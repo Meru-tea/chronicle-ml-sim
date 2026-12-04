@@ -58,6 +58,13 @@ class EraMeta(ResponseModel):
     feature_names: list[str] = Field(default_factory=list)
     diplomacy_actions: dict[str, dict[str, Any]] = Field(default_factory=dict)
     ml_badges: list[dict[str, Any]] = Field(default_factory=list)
+    # —— 双层物理指标与开局简报（向后兼容新增） ——
+    player_country_name: str = ""
+    metric_specs: dict[str, Any] = Field(default_factory=dict)
+    intro_briefing: dict[str, Any] = Field(default_factory=dict)
+    defeat_thresholds: dict[str, float | None] = Field(default_factory=dict)
+    victory_thresholds: dict[str, float | None] = Field(default_factory=dict)
+    flag_id: str = ""
 
 
 class HistoryPoint(ResponseModel):
@@ -303,7 +310,28 @@ class GuideChapter(ResponseModel):
     ccp_alpha_curves: dict[str, list[dict[str, Any]]] = Field(default_factory=dict)
 
 
+class EraCatalogEntry(ResponseModel):
+    era_id: str
+    title: str
+    subtitle: str
+    skin: str
+    player_country: str
+    player_country_name: str
+    start_year: int
+    end_year: int
+    total_turns: int
+    flag_id: str
+    difficulty: str
+    short_pitch: str
+    full_story: str
+    objectives: dict[str, str] = Field(default_factory=dict)
+    ml_overview: list[dict[str, Any]] = Field(default_factory=list)
+    signature_models: list[str] = Field(default_factory=list)
+    metric_specs: dict[str, Any] = Field(default_factory=dict)
+
+
 class ModelsGuideResponse(ResponseModel):
     chapters: list[GuideChapter]
     generated_at: str = ""
     model_status: dict[str, Any] = Field(default_factory=dict)
+    eras_catalog: list[EraCatalogEntry] = Field(default_factory=list)

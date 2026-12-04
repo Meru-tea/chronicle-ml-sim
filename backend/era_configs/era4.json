@@ -101,6 +101,97 @@
     "map_zoom": 4,
     "map_geojson_url": "/data/maps/world_1994.geojson"
   },
+  "metric_specs": {
+    "economy": {
+      "title": "宏观景气",
+      "physical_min": -6.0,
+      "physical_max": 12.0,
+      "unit": "%",
+      "precision": 1,
+      "signed": true,
+      "tiers": [
+        {"max": 25, "label": "危急", "tone": "danger"},
+        {"max": 50, "label": "承压", "tone": "warning"},
+        {"max": 75, "label": "企稳", "tone": "ok"},
+        {"max": 100, "label": "强劲", "tone": "accent"}
+      ],
+      "defeat_threshold": 35,
+      "victory_threshold": 50,
+      "meaning": "GDP 同比增速与内需景气，衡量汉江奇迹能否在外汇危机后重新点火。",
+      "drivers": "受财政扩张与基建、基准利率与货币紧缩、战略科技研发补贴影响，由 Ridge / GBDT 回归与 macro_regressor 推演。"
+    },
+    "military": {
+      "title": "外汇安全",
+      "physical_min": 1.0,
+      "physical_max": 9.0,
+      "unit": "个月",
+      "precision": 1,
+      "signed": false,
+      "tiers": [
+        {"max": 25, "label": "危急", "tone": "danger"},
+        {"max": 50, "label": "承压", "tone": "warning"},
+        {"max": 75, "label": "企稳", "tone": "ok"},
+        {"max": 100, "label": "强劲", "tone": "accent"}
+      ],
+      "defeat_threshold": 30,
+      "victory_threshold": 40,
+      "meaning": "以月计的外汇储备覆盖度，是国家抵御资本外逃、偿付短债的战略弹药。",
+      "drivers": "受基准利率与货币紧缩、金融与资本账户开放影响，由 SVR 回归与 macro_regressor 推演储备覆盖月数。"
+    },
+    "society": {
+      "title": "就业物价",
+      "physical_min": 0,
+      "physical_max": 100,
+      "unit": "%",
+      "precision": 0,
+      "signed": false,
+      "tiers": [
+        {"max": 25, "label": "危急", "tone": "danger"},
+        {"max": 50, "label": "承压", "tone": "warning"},
+        {"max": 75, "label": "企稳", "tone": "ok"},
+        {"max": 100, "label": "强劲", "tone": "accent"}
+      ],
+      "defeat_threshold": 25,
+      "victory_threshold": 40,
+      "meaning": "失业率与通胀合成的社会体感，决定财阀重组与结构调整能否被民众承受。",
+      "drivers": "受社保兜底与职业再训、基准利率与货币紧缩影响，由 GBDT、神经网络大臣与 macro_regressor 推演就业物价健康度。"
+    },
+    "diplomacy": {
+      "title": "国际信用",
+      "physical_min": 0,
+      "physical_max": 100,
+      "unit": "分",
+      "precision": 0,
+      "signed": false,
+      "tiers": [
+        {"max": 25, "label": "危急", "tone": "danger"},
+        {"max": 50, "label": "承压", "tone": "warning"},
+        {"max": 75, "label": "企稳", "tone": "ok"},
+        {"max": 100, "label": "强劲", "tone": "accent"}
+      ],
+      "defeat_threshold": 15,
+      "victory_threshold": 30,
+      "meaning": "与 IMF、美国、日本、中国之间的信用与融资渠道，决定危机时能否借到救命钱。",
+      "drivers": "受金融与资本账户开放、财政扩张与基建影响，由 war_risk_model 归因、event_bayes_model 危机后验与 stacking_model 共识推演。"
+    }
+  },
+  "intro_briefing": {
+    "flag_id": "KOR",
+    "difficulty": "困难",
+    "short_pitch": "外汇见底、财阀告急，用十年把汉江奇迹从 IMF 手中赎回。",
+    "full_story": "1997年，亚洲金融风暴撞开韩国外汇闸门，储备见底、韩元暴跌，财阀连锁违约，政府被迫接受 IMF 的苛刻救助协议。汉江奇迹的骄傲一夜之间变成主权信用危机。\n\n财政扩张能托住总需求，货币紧缩能稳住汇率却压垮负债企业；战略科技补贴押注半导体与通信的未来，社保兜底决定民众能否承受重组阵痛，资本账户开放则把国家暴露在全球热钱潮汐之下。美国、日本、中国与 IMF 都在盯着你的每一次选择。\n\n十个回合内，你必须化解违约风险、把经济推回 50 以上并完成产业升级。外汇见底违约、社会崩溃或深陷滞胀，都会让危机再次吞没国家。",
+    "objectives": {
+      "victory": "在2006年前把经济推到 50、外汇覆盖与就业物价回稳，完成产业升级并提前偿还 IMF 贷款。",
+      "defeat": "外汇储备见底违约、社会崩溃或陷入长期滞胀，国家陷入主权债务危机。"
+    },
+    "ml_overview": [
+      {"model": "war_risk_model", "chapter": 3, "role": "对数几率回归估计外部冲击与信用事件风险", "where_to_see": "国际信用风险条与 X-Ray 归因面板"},
+      {"model": "event_bayes_model", "chapter": 7, "role": "GaussianNB 依据当前状态计算危机事件后验概率", "where_to_see": "危机预警卡的贝叶斯后验与事件预览"},
+      {"model": "macro_regressor", "chapter": 3, "role": "Ridge / GBDT 推演 GDP 增速与外汇覆盖变化", "where_to_see": "回合预览的宏观投影与双轨折线"},
+      {"model": "neural_minister", "chapter": 6, "role": "多层感知机给出非线性政策组合的风险判断", "where_to_see": "内阁预测卡的神经大臣意见与共识分歧"},
+      {"model": "kmeans_model", "chapter": 9, "role": "聚类识别当前发展流派与历史经济体坐标", "where_to_see": "X-Ray 发展流派标签与地图状态色"}
+    ]
+  },
   "initial_state": {
     "economy": 48.0,
     "military": 60.0,

@@ -391,3 +391,89 @@ def test_declare_war_settlement_for_every_era(client: TestClient, era_id: str):
     assert body["end_report"] is not None
     assert body["end_report"]["player_series"]
     assert body["end_report"]["historical_series"]
+
+
+@pytest.mark.parametrize("era_id", ERA_IDS)
+def test_metric_specs_align_with_victory_conditions(client: TestClient, era_id: str):
+    config = ERA_CONFIGS[era_id]
+    start = _start(client, era_id)
+    meta = start["era_meta"]
+    specs = meta["metric_specs"]
+    conditions = config["victory_conditions"]
+
+    assert meta["player_country_name"] == config["player_country_name"]
+    assert meta["flag_id"] == config["intro_briefing"]["flag_id"]
+    assert set(specs) == set(METRICS)
+    assert set(meta["defeat_thresholds"]) == set(METRICS)
+    assert set(meta["victory_thresholds"]) == set(METRICS)
+
+    for key in METRICS:
+        spec = specs[key]
+        assert CJK.search(spec["title"]), f"{era_id}/{key} 缺少中文物理指标名"
+        assert spec["physical_max"] > spec["physical_min"]
+        assert isinstance(spec["unit"], str) and spec["unit"]
+        assert isinstance(spec["precision"], int) and spec["precision"] >= 0
+        assert isinstance(spec["signed"], bool)
+        assert spec["meaning"] and spec["drivers"]
+        assert [tier["max"] for tier in spec["tiers"]] == [25, 50, 75, 100]
+        assert {tier["tone"] for tier in spec["tiers"]} == {
+            "danger",
+            "warning",
+            "ok",
+            "accent",
+        }
+        assert all(tier["label"] for tier in spec["tiers"])
+        assert spec["defeat_threshold"] == conditions["min_state_metrics"][key]
+        expected_victory = (conditions.get("victory_min_state_metrics") or {}).get(key)
+        assert spec["victory_threshold"] == expected_victory
+        assert meta["defeat_thresholds"][key] == spec["defeat_threshold"]
+        assert meta["victory_thresholds"][key] == spec["victory_threshold"]
+
+
+@pytest.mark.parametrize("era_id", ERA_IDS)
+def test_intro_briefing_supports_dual_tab_opening(client: TestClient, era_id: str):
+    config = ERA_CONFIGS[era_id]
+    briefing = _start(client, era_id)["era_meta"]["intro_briefing"]
+
+    assert briefing["flag_id"] == config["intro_briefing"]["flag_id"]
+    assert len(briefing["flag_id"]) == 3
+    assert briefing["difficulty"]
+    assert 25 <= len(briefing["short_pitch"]) <= 45, briefing["short_pitch"]
+    paragraphs = [p for p in briefing["full_story"].split("\n\n") if p.strip()]
+    assert 2 <= len(paragraphs) <= 3
+    assert all(CJK.search(p) for p in paragraphs)
+    assert set(briefing["objectives"]) == {"victory", "defeat"}
+    assert all(briefing["objectives"].values())
+    assert 4 <= len(briefing["ml_overview"]) <= 5
+    for item in briefing["ml_overview"]:
+        assert set(item) == {"model", "chapter", "role", "where_to_see"}
+        assert isinstance(item["chapter"], int)
+        assert CJK.search(item["role"]) and CJK.search(item["where_to_see"])
+
+
+def test_models_guide_exposes_full_eras_catalog(client: TestClient):
+    response = client.get("/api/models/guide")
+    assert response.status_code == 200, response.text
+    catalog = response.json()["eras_catalog"]
+
+    assert [entry["era_id"] for entry in catalog] == ERA_IDS
+    for entry in catalog:
+        config = ERA_CONFIGS[entry["era_id"]]
+        meta = config["era_meta"]
+        briefing = config["intro_briefing"]
+        assert entry["title"] == meta["title"]
+        assert entry["subtitle"] == meta["subtitle"]
+        assert entry["skin"] == meta["skin"]
+        assert entry["player_country"] == config["player_country"]
+        assert entry["player_country_name"] == config["player_country_name"]
+        assert entry["start_year"] == meta["start_year"]
+        assert entry["end_year"] == meta["end_year"]
+        assert entry["total_turns"] == meta["total_turns"]
+        assert entry["flag_id"] == briefing["flag_id"]
+        assert entry["difficulty"] == briefing["difficulty"]
+        assert entry["short_pitch"] == briefing["short_pitch"]
+        assert entry["full_story"] == briefing["full_story"]
+        assert entry["objectives"] == briefing["objectives"]
+        assert entry["ml_overview"] == briefing["ml_overview"]
+        assert entry["signature_models"]
+        assert set(entry["metric_specs"]) == set(METRICS)

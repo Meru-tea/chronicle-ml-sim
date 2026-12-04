@@ -1028,8 +1028,47 @@ class SimulationEngine:
         ordered = [chapters[key] for key in sorted(chapters)]
         return {
             "chapters": ordered,
+            "eras_catalog": [
+                self._eras_catalog_entry(config)
+                for config in (self._try_load_config(era_id) for era_id in ERA_ORDER)
+                if config is not None
+            ],
             "generated_at": datetime.now(timezone.utc).isoformat(),
             "model_status": status,
+        }
+
+    def _eras_catalog_entry(self, config: dict[str, Any]) -> dict[str, Any]:
+        """主菜单/剧本选择页所需的四时代完整目录，无需前端硬编码。"""
+        meta = config.get("era_meta") or {}
+        briefing = config.get("intro_briefing") or {}
+        specs = config.get("metric_specs") or {}
+        signature_models = list(
+            dict.fromkeys(
+                str(badge.get("model"))
+                for badge in config.get("ml_badges", [])
+                if badge.get("model")
+            )
+        )
+        return {
+            "era_id": str(config.get("era_id", "")),
+            "title": str(meta.get("title", "")),
+            "subtitle": str(meta.get("subtitle", "")),
+            "skin": str(meta.get("skin", "")),
+            "player_country": str(config.get("player_country", "")),
+            "player_country_name": str(
+                config.get("player_country_name", config.get("player_country", ""))
+            ),
+            "start_year": int(meta.get("start_year", 0)),
+            "end_year": int(meta.get("end_year", 0)),
+            "total_turns": int(meta.get("total_turns", 0)),
+            "flag_id": str(briefing.get("flag_id", "")),
+            "difficulty": str(briefing.get("difficulty", "")),
+            "short_pitch": str(briefing.get("short_pitch", "")),
+            "full_story": str(briefing.get("full_story", "")),
+            "objectives": dict(briefing.get("objectives") or {}),
+            "ml_overview": list(briefing.get("ml_overview") or []),
+            "signature_models": signature_models,
+            "metric_specs": specs,
         }
 
     # ------------------------------------------------------------- payloads
@@ -1051,11 +1090,25 @@ class SimulationEngine:
 
     def _era_meta_payload(self, config: dict[str, Any]) -> dict[str, Any]:
         meta = dict(config["era_meta"])
+        specs = dict(config.get("metric_specs") or {})
+        briefing = dict(config.get("intro_briefing") or {})
         meta["slider_defs"] = list(config.get("sliders", []))
         meta["feature_labels"] = dict(config.get("feature_labels") or {})
         meta["feature_names"] = list(config.get("feature_names") or [])
         meta["diplomacy_actions"] = dict(config.get("diplomacy_actions") or {})
         meta["ml_badges"] = list(config.get("ml_badges") or [])
+        meta["player_country_name"] = str(
+            config.get("player_country_name", config.get("player_country", ""))
+        )
+        meta["metric_specs"] = specs
+        meta["intro_briefing"] = briefing
+        meta["flag_id"] = str(briefing.get("flag_id", ""))
+        meta["defeat_thresholds"] = {
+            key: spec.get("defeat_threshold") for key, spec in specs.items()
+        }
+        meta["victory_thresholds"] = {
+            key: spec.get("victory_threshold") for key, spec in specs.items()
+        }
         return meta
 
     def _start_payload(self, state: GameState) -> dict[str, Any]:

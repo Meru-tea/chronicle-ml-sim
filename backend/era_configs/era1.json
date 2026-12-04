@@ -97,6 +97,97 @@
     "map_zoom": 6,
     "map_geojson_url": "/data/maps/world_bc400.geojson"
   },
+  "metric_specs": {
+    "economy": {
+      "title": "城邦库银",
+      "physical_min": 200,
+      "physical_max": 1200,
+      "unit": "塔兰特",
+      "precision": 0,
+      "signed": false,
+      "tiers": [
+        {"max": 25, "label": "危急", "tone": "danger"},
+        {"max": 50, "label": "告急", "tone": "warning"},
+        {"max": 75, "label": "稳固", "tone": "ok"},
+        {"max": 100, "label": "鼎盛", "tone": "accent"}
+      ],
+      "defeat_threshold": 10,
+      "victory_threshold": 20,
+      "meaning": "阿提卡银矿、提洛同盟贡金与黑海粮道共同撑起的城邦财政，决定雅典能供养多少战船与公民津贴。",
+      "drivers": "受农业粮储与基建、同盟赋税征敛度影响，由 Ridge 回归与 macro_regressor 推演下回合收入变化。"
+    },
+    "military": {
+      "title": "舰队城防",
+      "physical_min": 40,
+      "physical_max": 320,
+      "unit": "艘",
+      "precision": 0,
+      "signed": false,
+      "tiers": [
+        {"max": 25, "label": "危急", "tone": "danger"},
+        {"max": 50, "label": "告急", "tone": "warning"},
+        {"max": 75, "label": "稳固", "tone": "ok"},
+        {"max": 100, "label": "鼎盛", "tone": "accent"}
+      ],
+      "defeat_threshold": 10,
+      "victory_threshold": 20,
+      "meaning": "三列桨战舰与长墙守备构成雅典海上帝国的投射力，直接决定能否顶住斯巴达陆军与波斯舰队。",
+      "drivers": "受海军与城防军费、同盟赋税征敛度影响，由 SVR 回归、RBF SVC 决算与 macro_regressor 推演。"
+    },
+    "society": {
+      "title": "公民安定",
+      "physical_min": 0,
+      "physical_max": 100,
+      "unit": "%",
+      "precision": 0,
+      "signed": false,
+      "tiers": [
+        {"max": 25, "label": "危急", "tone": "danger"},
+        {"max": 50, "label": "告急", "tone": "warning"},
+        {"max": 75, "label": "稳固", "tone": "ok"},
+        {"max": 100, "label": "鼎盛", "tone": "accent"}
+      ],
+      "defeat_threshold": 15,
+      "victory_threshold": 25,
+      "meaning": "公民大会、陪审法庭与瘟疫后的民心安定；跌破底线意味着政体倾覆与粮道断绝。",
+      "drivers": "受城邦行政与法制、农业粮储影响，由 GBDT、神经网络大臣与 macro_regressor 推演民心波动。"
+    },
+    "diplomacy": {
+      "title": "提洛威望",
+      "physical_min": 0,
+      "physical_max": 100,
+      "unit": "点",
+      "precision": 0,
+      "signed": false,
+      "tiers": [
+        {"max": 25, "label": "危急", "tone": "danger"},
+        {"max": 50, "label": "告急", "tone": "warning"},
+        {"max": 75, "label": "稳固", "tone": "ok"},
+        {"max": 100, "label": "鼎盛", "tone": "accent"}
+      ],
+      "defeat_threshold": 5,
+      "victory_threshold": 12,
+      "meaning": "提洛同盟盟邦的向背，以及对斯巴达、波斯的威慑信用，决定雅典能否避免两线受敌。",
+      "drivers": "受同盟赋税征敛度、城邦行政与法制影响，由 war_risk_model 归因与 stacking_model 顾问共识推演。"
+    }
+  },
+  "intro_briefing": {
+    "flag_id": "ATH",
+    "difficulty": "中等",
+    "short_pitch": "伯罗奔尼撒战云压境，以提洛同盟的银币与三列桨舰队守住雅典的独立。",
+    "full_story": "前431年，雅典把希波战争后的提洛同盟锻造成海上帝国，却与斯巴达领衔的伯罗奔尼撒同盟迎头相撞。阿提卡的橄榄园与银矿养不起两线战争，黑海粮道与长墙是城邦真正的生命线。\n\n开战次年雅典大瘟疫夺走四分之一人口，公民大会仍在远征西西里与固守阿提卡之间摇摆；国库、舰队与民心同时被拉扯。斯巴达陆军每年入侵，科林斯与底比斯伺机而动，波斯则以金钱操纵希腊世界。\n\n你必须在十五个回合内撑到前401年：四项指标不得跌破存续下限，社会稳定尤其不能崩。任一指标触底、粮道断绝或战败，雅典就会沦为霸权附庸。",
+    "objectives": {
+      "victory": "撑至前401年，经济、军备、社会稳定与外交均不低于存续下限，保持雅典独立与公民政体。",
+      "defeat": "社会稳定跌破 15、粮道断绝或战败，雅典被迫接受斯巴达驻军并沦为附庸。"
+    },
+    "ml_overview": [
+      {"model": "war_risk_model", "chapter": 3, "role": "以对数几率回归估计各邻国开战概率，并给出特征归因", "where_to_see": "顶部朝堂风险条、外交面板与 X-Ray 归因列表"},
+      {"model": "macro_regressor", "chapter": 3, "role": "Ridge 回归推演下回合四维指标的基线变化", "where_to_see": "回合预览的下回合指标投影与折线图预演"},
+      {"model": "stacking_model", "chapter": 8, "role": "熔炼四位顾问意见形成开战共识", "where_to_see": "内阁预测卡的十将军共识与风险徽章"},
+      {"model": "gmm_model", "chapter": 9, "role": "检测国策组合是否偏离历史流形", "where_to_see": "X-Ray 分布守夜人徽章与异常红色告警"},
+      {"model": "cart_model", "chapter": 4, "role": "沿真实决策树路径生成史官白话判词", "where_to_see": "X-Ray 史官判词与回合结算摘要"}
+    ]
+  },
   "initial_state": {
     "economy": 62.0,
     "military": 66.0,
