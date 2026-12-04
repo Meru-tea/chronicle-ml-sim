@@ -1,0 +1,339 @@
+/**
+ * game.js — 对局编排：startEra / preview / nextTurn / xray / 地图载入。
+ *
+ * 状态一律写 store；视图层通过 subscribe 重绘，不在此处直接碰 DOM。
+ */
+
+import { api } from './api.js';
+import { num } from './format.js';
+import { store } from './state.js';
+import { toast } from './toast.js';
+import { renderLegend } from './hud/shell.js';
+import { setPreviewStatus } from './hud/domestic.js';
+import { hideMetricTip } from './hud/topbar.js';
+
+let previewTimer = null;
+let previewToken = 0;
+let xrayToken = 0;
+let mapInstance = null;
+let mapLoadToken = 0;
+
+export function setMapInstance(instance) {
+  mapInstance = instance;
+}
+
+export function getMapInstance() {
+  return mapInstance;
+}
+
+/* -------------------------------------------------------------- 地图 */
+
+export async function loadEraMap(center, zoom) {
+  const map = mapInstance;
+  if (!map) return;
+  const token = ++mapLoadToken;
+  store.setUi({ mapLoading: true });
+  try {
+    const url = store.game.mapGeojsonUrl;
+    if (!url) throw new Error('后端未下发地图地址。');
+    await map.load(url, { center, zoom });
+    if (token !== mapLoadToken) return;
+    map.setPlayerName(store.game.playerName);
+    map.setStates(store.game.mapStates, store.game.playerCode, store.game.neighbors);
+    map.setMode(store.ui.mapMode);
+    renderLegend();
+  } catch (error) {
+    toast(`地图载入失败：${error?.message || '未知错误'}`, 'error', 6000);
+  } finally {
+    if (token === mapLoadToken) store.setUi({ mapLoading: false });
+  }
+}
+
+/* -------------------------------------------------------------- 开局 */
+
+function normalizeSliderDefs(defs) {
+  if (!Array.isArray(defs)) return [];
+  return defs.map((def, index) => {
+    if (!def || typeof def !== 'object') return null;
+    const min = num(def.min, 0);
+    const max = num(def.max, 100);
+    const step = num(def.step, 1);
+    return {
+      key: String(def.key ?? def.id ?? `policy_${index}`),
+      label: String(def.label ?? def.key ?? ''),
+      hint: String(def.hint ?? ''),
+      min,
+      max,
+      step: step > 0 ? step : 1,
+      value: num(def.default ?? def.value, (min + max) / 2),
+      cost: num(def.budget_cost, 0),
+    };
+  }).filter(Boolean);
+}
+
+function normalizeNeighbors(raw) {
+  const list = Array.isArray(raw) ? raw : [];
+  return list.filter(Boolean).map((item) => {
+    if (typeof item === 'string') return { code: item };
+    return {
+      code: String(item.code || ''),
+      name: item.name || item.display_name || item.code,
+      display_name: item.display_name || item.name || item.code,
+      relation: item.relation,
+      cinc: item.cinc,
+      war_risk: item.war_risk,
+      svm_win_rate: item.svm_win_rate,
+      status: item.status,
+      diplomacy_status: item.diplomacy_status,
+    };
+  }).filter((item) => item.code);
+}
+
+export async function startEra(eraId, { showIntro = false, silent = false } = {}) {
+  if (!eraId) return;
+  if (store.game.nextLocked) {
+    toast('回合结算中，请稍候切换时代。', 'warn');
+    return;
+  }
+
+  const { showMenuLoading, showMenuError, closeMainMenu, openIntroBriefing } = await import('./hud/menu.js');
+  showMenuLoading('载入 era 配置与 sklearn 模型包（首次约需数秒）');
+  store.setUi({ startingEra: eraId, startError: '' });
+
+  try {
+    const data = await api.startEra(eraId);
+    const meta = data?.era_meta && typeof data.era_meta === 'object' ? data.era_meta : {};
+    const sliderDefs = normalizeSliderDefs(meta.slider_defs);
+    const sliders = {};
+    for (const def of sliderDefs) sliders[def.key] = def.value;
+    for (const [key, value] of Object.entries(data?.current_sliders || {})) {
+      if (key in sliders && Number.isFinite(Number(value))) sliders[key] = Number(value);
+    }
+
+    const skin = ['era1', 'era2', 'era3', 'era4'].includes(meta.skin) ? meta.skin : 'era3';
+    document.body.dataset.era = skin;
+    hideMetricTip();
+
+    store.resetGame({
+      eraId: data?.era_id || eraId,
+      eraMeta: meta,
+      metricSpecs: meta.metric_specs && typeof meta.metric_specs === 'object' ? meta.metric_specs : {},
+      introBriefing: meta.intro_briefing && typeof meta.intro_briefing === 'object' ? meta.intro_briefing : null,
+      mapGeojsonUrl: data?.map_geojson_url || meta.map_geojson_url || '',
+      playerCode: String(data?.player_country || meta.flag_id || ''),
+      playerName: meta.player_country_name || String(data?.player_country || ''),
+      flagId: meta.flag_id || String(data?.player_country || ''),
+      year: data?.year ?? meta.start_year ?? null,
+      currentTurn: num(data?.current_turn, 1),
+      totalTurns: num(meta.total_turns, 0),
+      budgetLimit: num(data?.budget_limit, NaN),
+      budgetUsed: NaN,
+      budgetBreakdown: {},
+      budgetValid: true,
+      gmmWarning: '',
+      diplomacyPoints: num(data?.diplomacy_points, 0),
+      stateMetrics: data?.state_metrics || {},
+      metricDeltas: {},
+      mapStates: data?.map_states || {},
+      neighbors: normalizeNeighbors(data?.neighbors),
+      historySeries: Array.isArray(data?.history_series) ? data.history_series : [],
+      sliderDefs,
+      sliders,
+      preview: null,
+      xray: null,
+      guide: store.game.guide,
+      erasCatalog: store.game.erasCatalog,
+      activeEvent: data?.active_event || null,
+      selectedEventOptionId: null,
+      selectedEventOption: null,
+      endReport: null,
+      victoryStatus: data?.victory_status || 'ongoing',
+      gameOver: false,
+      log: [{ year: data?.year ?? meta.start_year, text: `剧本开幕：${meta.title || eraId} · ${meta.player_country_name || ''}`, kind: 'era' }],
+    });
+    store.resetUi({
+      dockTab: 'domestic',
+      dockCollapsed: false,
+      mapMode: 'political',
+      startingEra: null,
+    });
+
+    closeMainMenu();
+    await loadEraMap(
+      Array.isArray(meta.map_center) ? meta.map_center : undefined,
+      num(meta.map_zoom, NaN),
+    );
+    schedulePreview({ immediate: true });
+
+    if (showIntro) {
+      openIntroBriefing();
+    } else if (store.game.activeEvent && !silent) {
+      const { openEventCard } = await import('./hud/event.js');
+      window.setTimeout(openEventCard, 420);
+    }
+  } catch (error) {
+    store.setUi({ startingEra: null, startError: error?.message || '载入失败' });
+    showMenuError(`剧本载入失败：${error?.message || '未知错误'}。请确认本地服务与模型包完整后重试。`);
+  }
+}
+
+/* -------------------------------------------------------------- 推演 */
+
+export function schedulePreview({ immediate = false } = {}) {
+  if (!store.game.eraId || store.game.gameOver) return;
+  clearTimeout(previewTimer);
+  const token = ++previewToken;
+  store.setGame({ previewPending: true });
+  setPreviewStatus('推演中…', 'is-busy');
+  previewTimer = setTimeout(async () => {
+    try {
+      const data = await api.previewTurn(store.game.eraId, store.game.sliders);
+      if (token !== previewToken) return;
+      applyPreview(data);
+      setPreviewStatus('已推演', 'is-ok');
+    } catch {
+      if (token === previewToken) setPreviewStatus('推演失败', 'is-error');
+    } finally {
+      if (token === previewToken) store.setGame({ previewPending: false });
+    }
+  }, immediate ? 0 : 300);
+}
+
+function applyPreview(data) {
+  const used = num(data?.budget_used, NaN);
+  const limit = num(data?.budget_limit, NaN);
+  const over = Number.isFinite(used) && Number.isFinite(limit) && used > limit;
+  const explicitlyInvalid = data?.budget_valid === false;
+
+  store.setGame({
+    preview: data || {},
+    budgetUsed: Number.isFinite(used) ? used : store.game.budgetUsed,
+    budgetLimit: Number.isFinite(limit) ? limit : store.game.budgetLimit,
+    budgetBreakdown: data?.budget_breakdown && typeof data.budget_breakdown === 'object'
+      ? data.budget_breakdown : store.game.budgetBreakdown,
+    budgetValid: !over && !explicitlyInvalid,
+    gmmWarning: String(data?.gmm_penalty_warning || ''),
+  });
+}
+
+/* -------------------------------------------------------------- 回合 */
+
+export async function nextTurn() {
+  const { game, ui } = store;
+  if (game.nextLocked || ui.mapLoading || game.gameOver || !game.eraId) return;
+  if (game.previewPending) {
+    toast('政策影响推演中，请稍候再推进。', 'warn');
+    return;
+  }
+  if (game.budgetValid === false) {
+    toast('预算超限：请先下调政策投入再推进回合。', 'warn');
+    return;
+  }
+  if (game.activeEvent && game.selectedEventOptionId === null) {
+    const { openEventCard } = await import('./hud/event.js');
+    openEventCard();
+    toast('存在待决事件，请先做出抉择。', 'warn');
+    return;
+  }
+
+  const selectedOptionId = game.activeEvent ? game.selectedEventOptionId : null;
+  store.setGame({ nextLocked: true });
+
+  let triggered = null;
+  let ended = false;
+  try {
+    const data = await api.nextTurn(game.sliders, selectedOptionId);
+    const previous = game.stateMetrics || {};
+    const deltas = {};
+    for (const key of ['economy', 'military', 'society', 'diplomacy']) {
+      const before = Number(previous[key]);
+      const after = Number(data.state_metrics?.[key]);
+      deltas[key] = Number.isFinite(before) && Number.isFinite(after)
+        ? Math.round((after - before) * 10) / 10 : 0;
+    }
+
+    triggered = data.triggered_event && typeof data.triggered_event === 'object'
+      ? data.triggered_event : null;
+    ended = Boolean(data.is_game_over);
+
+    store.setGame({
+      year: data.year ?? game.year,
+      currentTurn: num(data.current_turn, game.currentTurn + 1),
+      stateMetrics: data.state_metrics || game.stateMetrics,
+      metricDeltas: deltas,
+      diplomacyPoints: data.diplomacy_points ?? game.diplomacyPoints,
+      budgetLimit: data.budget_limit ?? game.budgetLimit,
+      mapStates: data.map_states || game.mapStates,
+      neighbors: normalizeNeighbors(data.neighbors ?? game.neighbors),
+      historySeries: Array.isArray(data.history_series) ? data.history_series : game.historySeries,
+      activeEvent: triggered,
+      selectedEventOptionId: null,
+      selectedEventOption: null,
+      gameOver: ended,
+      endReport: data.end_report || null,
+    });
+
+    for (const line of data.turn_summary || []) {
+      store.pushLog({ text: String(line), kind: 'turn' });
+    }
+
+    mapInstance?.setPlayerName(store.game.playerName);
+    mapInstance?.setStates(store.game.mapStates, store.game.playerCode, store.game.neighbors);
+    mapInstance?.setMode(store.ui.mapMode);
+    renderLegend();
+
+    if (ended) toast('推演终局已生成。', 'ok');
+  } catch {
+    /* api.js 已统一提示 */
+  } finally {
+    store.setGame({ nextLocked: false });
+    window.setTimeout(() => import('./charts.js').then(({ resizeAllCharts }) => resizeAllCharts()), 30);
+  }
+
+  if (ended) {
+    const { openEndReport } = await import('./hud/endreport.js');
+    openEndReport();
+  } else if (triggered) {
+    const { openEventCard } = await import('./hud/event.js');
+    window.setTimeout(openEventCard, 220);
+  } else {
+    schedulePreview({ immediate: true });
+  }
+}
+
+/* -------------------------------------------------------------- 透视 */
+
+export async function fetchXray() {
+  if (!store.game.eraId) return;
+  const token = ++xrayToken;
+  try {
+    const data = await api.xray();
+    if (token !== xrayToken) return;
+    store.setGame({ xray: data || {} });
+  } catch {
+    /* api.js 已统一提示 */
+  }
+}
+
+/** 探测后端是否已有进行中的对局（/api/turn/xray 无对局时返回 409）。 */
+export async function probeActiveGame() {
+  try {
+    await api.xray();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function loadEraCatalog() {
+  try {
+    const data = await api.modelGuide();
+    store.setGame({
+      guide: data,
+      erasCatalog: Array.isArray(data?.eras_catalog) && data.eras_catalog.length
+        ? data.eras_catalog : null,
+    });
+  } catch {
+    store.setGame({ erasCatalog: null });
+  }
+}

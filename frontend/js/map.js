@@ -1,38 +1,38 @@
 /**
  * map.js — 纯离线 Leaflet 矢量地图引擎（P 社风政治地图 + 连续世界循环）。
  *
- * 关键约束：
- *  - 不创建任何在线瓦片图层，只渲染后端下发的 GeoJSON。
- *  - 切换着色模式 / 更新回合状态只对现存图层调用 setStyle + setTooltipContent，
- *    绝不销毁重建 GeoJSON 图层（load() 仅在切换时代时调用）。
- *  - 每个政体按经度偏移生成 -360° / 0° / +360° 三份矢量副本，拖拽永不进入空白海洋。
- *  - 外交连线取最短跨经度路径，并在三份副本上同步渲染。
+ * 相对重写前的改动：
+ *  - 经度副本从 5 份降为 3 份（minZoom 已保证一屏至少一个完整世界宽度）；
+ *  - 只为活跃政体（主角国 + 邻国）绘制中文国名标注，背景政体不标字；
+ *  - 悬停卡瘦身：国旗 + 国名 + 当前图层下的一个关键数 + 一行操作提示；
+ *  - 所有 SVG 路径设置 aria-hidden，键盘等价入口由情报页签的邻国名单提供；
+ *  - setStates 只对样式实际变化的要素调用 setStyle，避免整图重绘。
  */
 
 import { renderFlagSvg } from './flags.js';
 
 const MODES = ['political', 'crisis', 'diplomacy', 'development', 'anomaly'];
-// 五份水平无缝副本：即使拖到美洲 / 东亚并越过日界线，视口也不会露白。
-const COPY_OFFSETS = [-720, -360, 0, 360, 720];
+// 三份水平无缝副本：minZoom 保证一屏覆盖完整世界宽度，拖过日界线后由 _wrapCenter 回卷。
+const COPY_OFFSETS = [-360, 0, 360];
 
 /** 20 个核心活跃政体的历史经典配色。 */
 const ACTIVE_FILLS = {
-  DEU: '#556b7d',
-  GBR: '#b33b3b',
-  FRA: '#355f96',
-  RUS: '#3a7a52',
-  AUT: '#c9a24b',
   ATH: '#2e6fa3',
   SPA: '#a63232',
   PER: '#7d4b8a',
   COR: '#bf7e38',
   THE: '#5e7a45',
-  VEN: '#2d7d8a',
+  VEN: '#8f1f2e',
   OTT: '#2f7d57',
   GEN: '#c48a3a',
   HRE: '#bfa048',
   PAP: '#c7b98b',
-  KOR: '#2e66b8',
+  DEU: '#3a3a3a',
+  GBR: '#b33b3b',
+  FRA: '#355f96',
+  RUS: '#3a7a52',
+  AUT: '#c9a24b',
+  KOR: '#d9d3c4',
   USA: '#34517a',
   JPN: '#b83b4d',
   CHN: '#bd3c30',
@@ -41,9 +41,9 @@ const ACTIVE_FILLS = {
 
 /** 18 色低饱和复古地图色板：泥土、橄榄、灰紫、沙褐、浅蓝灰、暗赭。 */
 const BACKGROUND_PALETTE = [
-  '#7a7358', '#6d7a6a', '#8a745a', '#6f6f7d', '#8d8266', '#5f7470',
-  '#80705e', '#737a62', '#8b7b6d', '#66757b', '#7d6c57', '#707a6e',
-  '#88705f', '#6c6f5a', '#7f7a6b', '#68756d', '#857a67', '#756b5e',
+  '#6d7a6a', '#8a6f52', '#5f6f7a', '#7a6553', '#6b7d6f', '#86765a',
+  '#586b78', '#7c6858', '#6f7a5c', '#8a7358', '#5f6b6d', '#7b6a4f',
+  '#6a5f73', '#7d7460', '#5c6f63', '#836a62', '#67707d', '#7f7359',
 ];
 
 const FALLBACK_THEME = {
@@ -59,7 +59,8 @@ const FALLBACK_THEME = {
   mapBorder: '#1e2420',
   sea: '#0b1a17',
   secondary: '#8d9aa3',
-  clusters: ['#c08548', '#8d9aa3', '#c24a3f', '#6a9a72', '#9a7fae', '#b5a25f'],
+  alliance: '#4f82c8',
+  clusters: ['#c08548', '#8d9aa3', '#6a9a72', '#c9a04a', '#b07a5c', '#7f8fa8'],
   riskLow: '#4f7d5c',
   riskMid: '#c9a04a',
   riskHigh: '#c24a3f',
@@ -71,51 +72,43 @@ function cssVar(name, fallback) {
 }
 
 function hexToRgb(color) {
-  if (typeof color !== 'string') return null;
-  const value = color.trim();
-  if (value.startsWith('#')) {
-    let hex = value.slice(1);
-    if (hex.length === 3) hex = hex.split('').map((c) => c + c).join('');
-    if (hex.length !== 6) return null;
-    const num = Number.parseInt(hex, 16);
-    if (Number.isNaN(num)) return null;
-    return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
+  const text = String(color || '').trim();
+  if (text.startsWith('#')) {
+    const hex = text.slice(1);
+    const full = hex.length === 3 ? hex.split('').map((c) => c + c).join('') : hex;
+    const n = Number.parseInt(full, 16);
+    if (Number.isFinite(n)) return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
   }
-  const match = value.match(/^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/i);
-  if (!match) return null;
-  return { r: Number(match[1]), g: Number(match[2]), b: Number(match[3]) };
+  const match = text.match(/rgba?\(([^)]+)\)/);
+  if (match) {
+    const parts = match[1].split(',').map((part) => Number.parseFloat(part));
+    if (parts.length >= 3 && parts.slice(0, 3).every(Number.isFinite)) return parts.slice(0, 3);
+  }
+  return [128, 128, 128];
 }
 
 function blend(colorA, colorB, t) {
   const a = hexToRgb(colorA);
   const b = hexToRgb(colorB);
-  if (!a || !b) return colorA;
-  const ratio = Math.max(0, Math.min(1, t));
-  const r = Math.round(a.r + (b.r - a.r) * ratio);
-  const g = Math.round(a.g + (b.g - a.g) * ratio);
-  const bl = Math.round(a.b + (b.b - a.b) * ratio);
-  return `rgb(${r}, ${g}, ${bl})`;
+  const mix = a.map((value, index) => Math.round(value + (b[index] - value) * t));
+  return `rgb(${mix[0]}, ${mix[1]}, ${mix[2]})`;
 }
 
 function gradient3(t, low, mid, high) {
-  const ratio = Math.max(0, Math.min(1, t));
-  return ratio < 0.5
-    ? blend(low, mid, ratio * 2)
-    : blend(mid, high, (ratio - 0.5) * 2);
+  const clamped = clamp01(t);
+  return clamped < 0.5
+    ? blend(low, mid, clamped * 2)
+    : blend(mid, high, (clamped - 0.5) * 2);
 }
 
 function clamp01(value) {
   const n = Number(value);
   if (!Number.isFinite(n)) return 0;
-  return Math.max(0, Math.min(1, n > 1.0001 && n <= 100 ? n / 100 : n));
+  return Math.min(1, Math.max(0, n));
 }
 
 function pct(value) {
-  if (value === null || value === undefined || value === '') return '—';
-  const n = Number(value);
-  if (!Number.isFinite(n)) return '—';
-  const normalized = n <= 1 ? n * 100 : n;
-  return `${Math.round(normalized)}%`;
+  return `${Math.round(clamp01(value) * 100)}%`;
 }
 
 function escapeHtml(value) {
@@ -123,7 +116,8 @@ function escapeHtml(value) {
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;');
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
 }
 
 /** FNV-1a：稳定字符串哈希，保证背景国家每次载入同色。 */
@@ -159,6 +153,7 @@ export class EraMap {
     this.geoData = null;
     this.playerName = '';
     this.theme = { ...FALLBACK_THEME };
+    this.labelGroup = null;
 
     const minZoom = this._minimumZoom();
     this.map = L.map(containerId, {
@@ -168,14 +163,11 @@ export class EraMap {
       maxZoom: 8,
       zoomSnap: 0.25,
       zoomDelta: 0.5,
-      // 禁用 Leaflet 内建回卷（与自建 _wrapCenter 冲突），改由五份副本 +
-      // 高缓冲 SVG 渲染器保证任意拖拽下都无竖直切边。
-      // 不设 maxBounds：其纬度跨度在最小缩放时小于视口高度，Leaflet 的
-      // panInsideBounds 无法同时满足上下边界，会无限重排直至栈溢出。
+      // 禁用 Leaflet 内建回卷（与自建 _wrapCenter 冲突），改由三份副本 + 高缓冲 SVG 渲染器。
+      // 不设 maxBounds：其纬度跨度在最小缩放时小于视口高度，panInsideBounds 会无限重排。
       worldCopyJump: false,
       preferCanvas: false,
     });
-    // 高缓冲 SVG 渲染器：视口外 padding 1.0 个视口，杜绝拖拽时的竖直切边。
     this.renderer = L.svg({ padding: 1.0 });
     this.map.setView([30, 18], 3);
 
@@ -193,7 +185,14 @@ export class EraMap {
     linePane.style.zIndex = '450';
     linePane.style.pointerEvents = 'none';
 
+    this.map.createPane('chronicle-labels');
+    const labelPane = this.map.getPane('chronicle-labels');
+    labelPane.style.zIndex = '460';
+    labelPane.style.pointerEvents = 'none';
+
     this.lineGroup = L.layerGroup();
+    this.labelGroup = L.layerGroup().addTo(this.map);
+
     this.map.on('moveend', () => {
       this._wrapCenter();
       this._refreshRenderer();
@@ -225,8 +224,7 @@ export class EraMap {
   _wrapCenter() {
     const center = this.map.getCenter();
     if (center.lng >= -180 && center.lng <= 180) return;
-    const lng = wrapLng(center.lng);
-    this.map.setView([center.lat, lng], this.map.getZoom(), { animate: false });
+    this.map.setView([center.lat, wrapLng(center.lng)], this.map.getZoom(), { animate: false });
   }
 
   /** 回卷 / 尺寸变化后强制刷新 SVG 渲染器视口，避免视口外图层被裁掉。 */
@@ -251,7 +249,7 @@ export class EraMap {
       mapBorder: cssVar('--map-border', FALLBACK_THEME.mapBorder),
       sea: cssVar('--map-sea', FALLBACK_THEME.sea),
       secondary: cssVar('--secondary', FALLBACK_THEME.secondary),
-      alliance: cssVar('--line-alliance', '#4f82c8'),
+      alliance: cssVar('--line-alliance', FALLBACK_THEME.alliance),
       clusters: [1, 2, 3, 4, 5, 6].map((i) => cssVar(`--c${i}`, FALLBACK_THEME.clusters[i - 1])),
       riskLow: cssVar('--risk-low', FALLBACK_THEME.riskLow),
       riskMid: cssVar('--risk-mid', FALLBACK_THEME.riskMid),
@@ -289,10 +287,7 @@ export class EraMap {
             type: feature.geometry.type,
             coordinates: this._shiftCoordinates(feature.geometry.coordinates, offset),
           },
-          properties: {
-            ...(feature.properties || {}),
-            __copy_offset: offset,
-          },
+          properties: { ...(feature.properties || {}), __copy_offset: offset },
         });
       }
     }
@@ -311,6 +306,7 @@ export class EraMap {
       }
     }
 
+    this._applyAriaHidden();
     this._syncMinZoom();
     if (Array.isArray(center) && center.length === 2) {
       this.map.setView(center, Number.isFinite(zoom) ? zoom : this.map.getZoom(), { animate: false });
@@ -323,11 +319,17 @@ export class EraMap {
     this._applyModeLayers();
   }
 
+  /** 地图路径不进入无障碍树；等价入口在情报页签的邻国名单。 */
+  _applyAriaHidden() {
+    const container = this.map.getContainer();
+    for (const path of container.querySelectorAll('.leaflet-pane svg path')) {
+      path.setAttribute('aria-hidden', 'true');
+    }
+  }
+
   _shiftCoordinates(coords, offset) {
     if (!Array.isArray(coords)) return coords;
-    if (typeof coords[0] === 'number') {
-      return [coords[0] + offset, ...coords.slice(1)];
-    }
+    if (typeof coords[0] === 'number') return [coords[0] + offset, ...coords.slice(1)];
     return coords.map((item) => this._shiftCoordinates(item, offset));
   }
 
@@ -345,7 +347,7 @@ export class EraMap {
     this.playerName = name || '';
   }
 
-  /** 只更新状态：就地 setStyle + tooltip，不重建 GeoJSON。 */
+  /** 只更新状态：就地 setStyle + 标注 + 连线，不重建 GeoJSON。 */
   setStates(mapStates, playerCode, neighbors) {
     this.states = mapStates && typeof mapStates === 'object' ? mapStates : {};
     if (playerCode) this.playerCode = playerCode;
@@ -361,6 +363,7 @@ export class EraMap {
     }
     this._applyAllStyles();
     this._drawLines();
+    this._drawLabels();
   }
 
   setMode(mode) {
@@ -369,6 +372,7 @@ export class EraMap {
     this._hideHoverTip();
     this._applyModeLayers();
     this._applyAllStyles();
+    this._drawLabels();
   }
 
   _applyModeLayers() {
@@ -409,6 +413,7 @@ export class EraMap {
       offset,
       isActor: Boolean(props.is_actor),
       centroid: rawCentroid ? [rawCentroid[0], rawCentroid[1] + offset] : null,
+      styleKey: '',
     };
     this.records.push(record);
     if (code) {
@@ -418,7 +423,6 @@ export class EraMap {
     }
 
     layer.on('add', () => this._syncBackgroundClass(record));
-
     layer.on('mouseover', () => this._setHover(code, true, record));
     layer.on('mouseout', () => this._setHover(code, false, record));
     layer.on('click', (event) => {
@@ -436,10 +440,7 @@ export class EraMap {
     if (!element) return;
     const interactive = Boolean(record.isActor && this.states?.[record.code]);
     element.classList.toggle('is-background', !interactive);
-    element.classList.toggle(
-      'is-diplo-target',
-      interactive && record.code !== this.playerCode,
-    );
+    element.classList.toggle('is-diplo-target', interactive && record.code !== this.playerCode);
   }
 
   /**
@@ -466,56 +467,54 @@ export class EraMap {
           opacity: 1,
           fillOpacity: Math.min(0.96, (base.fillOpacity || 0.6) + 0.1),
         });
+        copy.styleKey = '';
       }
     }
     this._showHoverTip(record);
   }
 
+  /** 悬停卡只给当前图层下的一个关键数 + 一行操作提示。 */
   _hoverTipHtml(record) {
     const props = record.props || {};
     const mapState = this._stateFor(record);
     const isActor = Boolean(record.isActor && this.states?.[record.code]);
     const isPlayer = record.code === this.playerCode;
     const name = mapState.display_name || props.display_name || props.name || record.code;
-    const flag = renderFlagSvg(record.code, { size: 28, name });
+    const flag = renderFlagSvg(record.code, { size: 22, name });
     const rows = [];
 
     if (isPlayer) {
-      rows.push('<span class="tip-tag">操控国（本国）</span>');
-      if (this.mode === 'political') {
-        if (mapState.knn_tag) rows.push(`kNN 史鉴：<b>${escapeHtml(mapState.knn_tag)}</b>`);
-      } else if (this.mode === 'crisis') {
-        rows.push(`本国开战风险：<b>${pct(mapState.war_risk)}</b>`);
-      } else if (this.mode === 'diplomacy') {
-        rows.push(`RBF SVM 胜率：<b>${pct(mapState.svm_win_rate)}</b>`);
-      } else if (this.mode === 'development') {
-        rows.push(`发展流派：<b>${escapeHtml(mapState.cluster_label || '—')}</b>`);
-      } else if (this.mode === 'anomaly') {
-        rows.push(`GMM 异常：<b>${mapState.is_anomaly ? '黑天鹅' : '常态'}</b>`);
-        if (mapState.gmm_score !== undefined) {
-          rows.push(`对数似然：<b>${Number(mapState.gmm_score).toFixed(3)}</b>`);
-        }
-      }
+      rows.push('<span class="tip-tag">操控国</span>');
+      rows.push(this._modeRow(mapState, true));
     } else if (isActor) {
-      if (this.mode === 'political') {
-        if (mapState.knn_tag) rows.push(`kNN 史鉴：<b>${escapeHtml(mapState.knn_tag)}</b>`);
-        if (mapState.relation !== undefined) rows.push(`关系：<b>${Math.round(Number(mapState.relation))}</b>`);
-      } else if (this.mode === 'crisis') {
-        rows.push(`开战风险：<b>${pct(mapState.war_risk)}</b>`);
-      } else if (this.mode === 'diplomacy') {
-        rows.push(`RBF SVM 胜率：<b>${pct(mapState.svm_win_rate)}</b>`);
-      } else if (this.mode === 'development') {
-        rows.push(`发展流派：<b>${escapeHtml(mapState.cluster_label || '—')}</b>`);
-      } else if (this.mode === 'anomaly') {
-        rows.push(`GMM 异常：<b>${mapState.is_anomaly ? '黑天鹅' : '常态'}</b>`);
-      }
+      rows.push(this._modeRow(mapState, false));
       rows.push('<span class="tip-action">点击开展外交</span>');
     } else {
       rows.push('<span class="tip-tag">背景政体</span>');
     }
 
     return `<div class="tip-head">${flag}<span class="tip-name">${escapeHtml(name)}</span></div>`
-      + rows.map((row) => `<div class="tip-row">${row}</div>`).join('');
+      + rows.filter(Boolean).map((row) => `<div class="tip-row">${row}</div>`).join('');
+  }
+
+  /** 当前图层模式下的单个关键读数。 */
+  _modeRow(mapState, isPlayer) {
+    switch (this.mode) {
+      case 'crisis':
+        return `${isPlayer ? '最高开战风险' : '开战风险'}：<b>${pct(mapState.war_risk)}</b>`;
+      case 'diplomacy':
+        return `RBF SVM 胜率：<b>${pct(mapState.svm_win_rate)}</b>`;
+      case 'development':
+        return `发展流派：<b>${escapeHtml(mapState.cluster_label || '—')}</b>`;
+      case 'anomaly':
+        return `GMM：<b>${mapState.is_anomaly ? '黑天鹅' : '常态'}</b>`;
+      default:
+        if (mapState.knn_tag) return `kNN 史鉴：<b>${escapeHtml(mapState.knn_tag)}</b>`;
+        if (!isPlayer && mapState.relation !== undefined) {
+          return `关系：<b>${Math.round(Number(mapState.relation))}</b>`;
+        }
+        return '';
+    }
   }
 
   _showHoverTip(record) {
@@ -557,13 +556,11 @@ export class EraMap {
   }
 
   _riskOf(record) {
-    const state = this._stateFor(record);
-    return clamp01(state.war_risk);
+    return clamp01(this._stateFor(record).war_risk);
   }
 
   _winRateOf(record) {
-    const state = this._stateFor(record);
-    return clamp01(state.svm_win_rate);
+    return clamp01(this._stateFor(record).svm_win_rate);
   }
 
   _clusterColor(record) {
@@ -690,10 +687,62 @@ export class EraMap {
     for (const record of this.records) this._applyStyle(record);
   }
 
+  /** 只在样式键变化时才 setStyle：模式切换与状态刷新都避免整图重绘。 */
   _applyStyle(record) {
     if (!record?.layer) return;
-    record.layer.setStyle(this._style(record));
+    const style = this._style(record);
+    const key = `${style.color}|${style.weight}|${style.opacity}|${style.fillColor}|${style.fillOpacity}`;
+    if (key === record.styleKey) {
+      this._syncBackgroundClass(record);
+      return;
+    }
+    record.styleKey = key;
+    record.layer.setStyle(style);
     this._syncBackgroundClass(record);
+  }
+
+  /** 国名标注：只画 5 个活跃政体（主角国 + 邻国）。 */
+  _drawLabels() {
+    if (!this.labelGroup) return;
+    this.labelGroup.clearLayers();
+    const codes = new Set();
+    if (this.playerCode) codes.add(this.playerCode);
+    for (const item of this.neighbors) if (item?.code) codes.add(item.code);
+
+    for (const code of codes) {
+      const record = this._primaryRecord(code);
+      if (!record?.centroid) continue;
+      const state = this._stateFor(record);
+      const name = state.display_name || record.props.display_name || record.props.name || code;
+      const chip = this._labelChip(state);
+      const isPlayer = code === this.playerCode;
+      const html = `<div class="country-label${isPlayer ? ' is-player' : ''}">`
+        + `<span class="cl-name">${escapeHtml(name)}</span>`
+        + (chip ? `<span class="cl-chip">${escapeHtml(chip)}</span>` : '')
+        + '</div>';
+      const marker = L.marker(record.centroid, {
+        pane: 'chronicle-labels',
+        interactive: false,
+        icon: L.divIcon({ className: 'country-label-wrap', html, iconSize: [0, 0] }),
+      });
+      this.labelGroup.addLayer(marker);
+    }
+  }
+
+  /** 标注下的小徽标：随图层模式给一个关键数。 */
+  _labelChip(state) {
+    switch (this.mode) {
+      case 'crisis':
+        return pct(state.war_risk);
+      case 'diplomacy':
+        return pct(state.svm_win_rate);
+      case 'development':
+        return state.cluster_label || '';
+      case 'anomaly':
+        return state.is_anomaly ? '黑天鹅' : '';
+      default:
+        return '';
+    }
   }
 
   /** 外交贝塞尔连线：同盟蓝实线、贸易绿虚线、交战/威慑红虚线；三份副本同步。 */
@@ -706,8 +755,8 @@ export class EraMap {
     const playerCentroid = playerRecord?.centroid;
     if (!playerCentroid) return;
 
-    const neighborCodes = this.neighbors.map((item) => item.code);
-    for (const code of neighborCodes) {
+    for (const item of this.neighbors) {
+      const code = item.code;
       if (code === this.playerCode) continue;
       const record = this._primaryRecord(code);
       if (!record?.centroid) continue;
@@ -715,8 +764,7 @@ export class EraMap {
       const [lat1, lng1] = playerCentroid;
       const [lat2, lng2] = record.centroid;
       const delta = shortestDelta(lng1, lng2);
-      const state = this._stateFor(record);
-      const stroke = this._lineStroke(state);
+      const stroke = this._lineStroke(this._stateFor(record));
 
       for (const offset of COPY_OFFSETS) {
         const start = [lat1, lng1 + offset];
@@ -724,7 +772,7 @@ export class EraMap {
         const points = this._bezierPoints(start, end);
         if (points.length < 2) continue;
 
-        const line = L.polyline(points, {
+        this.lineGroup.addLayer(L.polyline(points, {
           pane: 'chronicle-lines',
           color: stroke.color,
           weight: 2,
@@ -732,8 +780,7 @@ export class EraMap {
           dashArray: stroke.dashArray || null,
           interactive: false,
           lineCap: 'round',
-        });
-        this.lineGroup.addLayer(line);
+        }));
 
         this.lineGroup.addLayer(L.circleMarker(start, {
           pane: 'chronicle-lines',
@@ -797,7 +844,7 @@ export class EraMap {
     return points;
   }
 
-  /** 动态图例数据，由 hud.js 渲染。 */
+  /** 动态图例数据，由 hud/map-panel.js 渲染。 */
   getLegend() {
     const t = this.theme;
     if (this.mode === 'crisis') {
@@ -857,6 +904,14 @@ export class EraMap {
         { label: '背景政体', color: '#737a62' },
       ],
     };
+  }
+
+  /** 目标国疆域中心（屏幕坐标），供外交卡锚定。 */
+  screenPointFor(code) {
+    const record = this._primaryRecord(code);
+    if (!record?.centroid) return null;
+    const point = this.map.latLngToContainerPoint(record.centroid);
+    return { x: point.x, y: point.y };
   }
 
   invalidateSize() {

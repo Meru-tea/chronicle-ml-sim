@@ -1,117 +1,55 @@
 /* ==========================================================================
-   era1 · 伯里克利时代 — 大理石白金 + 爱琴海深蓝
+   era1 · 雅典的黄昏 — 大理石 / 陶瓶黑绘
+   颜色与字体见 tokens.css；这里只加材质：细黑线描边、陶瓶赤陶红点缀、
+   面板顶部一道大理石高光。
    ========================================================================== */
-body[data-era="era1"] {
-  --bg: #e8e1d2;
-  --ink: #22303f;
-  --ink-dim: #566675;
-  --ink-faint: #88929a;
 
-  --panel-glass: rgba(246, 241, 231, .90);
-  --panel-solid: #f4efe4;
-  --panel-inset: rgba(255, 255, 255, .42);
-  --panel-inset-line: rgba(255, 255, 255, .60);
-  --panel-border: rgba(150, 119, 52, .34);
-  --panel-border-strong: #b08d3f;
-  --modal-bg: #f6f1e7;
-  --tooltip-bg: #f6f1e7;
-  --tooltip-ink: #22303f;
-
-  --accent: #b08d3f;
-  --accent-strong: #d8ba72;
-  --accent-soft: rgba(176, 141, 63, .14);
-  --accent-glow: rgba(176, 141, 63, .45);
-  --secondary: #173a5e;
-
-  --danger: #a33a32;
-  --warning: #b7741f;
-  --ok: #3f6f58;
-  --budget-fill: #b08d3f;
-  --track: rgba(34, 48, 63, .16);
-
-  --map-sea: #14304d;
-  --map-sea-glow: rgba(74, 129, 170, .30);
-  --map-grid: rgba(201, 218, 233, .11);
-  --grid-size: 74px;
-  --grid-opacity: .60;
-  --map-vignette: rgba(4, 12, 22, .62);
-  --map-vignette-top: rgba(8, 24, 42, .72);
-  --map-vignette-bottom: rgba(4, 12, 22, .55);
-  --land-bg: #8d9ba0;
-  --land-border: #c7d2d7;
-  --map-border: #33454e;
-
-  --topbar-bg: rgba(245, 240, 230, .97);
-  --topbar-bg-2: rgba(245, 240, 230, .74);
-  --shadow-color: rgba(20, 44, 70, .38);
-  --shadow-soft: 0 10px 30px -16px rgba(20, 44, 70, .55);
-
-  --btn-bg: rgba(255, 255, 255, .38);
-  --btn-primary-ink: #241b08;
-  --seal-bg: #173a5e;
-  --seal-bg-2: #2f6390;
-  --seal-ink: #eddfb8;
-
-  --m-economy: #b08d3f;
-  --m-military: #a33a32;
-  --m-society: #3f6f58;
-  --line-alliance: #2f6bb0;
-  --m-diplomacy: #2b5c86;
-
-  --risk-low: #3f7f57;
-  --risk-mid: #c39a2a;
-  --risk-high: #a83a32;
-
-  --c1: #b08d3f;
-  --c2: #2b5c86;
-  --c3: #a33a32;
-  --c4: #3f7f57;
-  --c5: #7a5c9e;
-  --c6: #b7741f;
-  --chart-grid: rgba(34, 48, 63, .14);
-  --chart-axis: rgba(34, 48, 63, .42);
-  --chart-text: #4c5c6a;
-
-  --font-display: Georgia, "Palatino Linotype", "Songti SC", SimSun, serif;
-}
-
-body[data-era="era1"] .drawer-body,
-body[data-era="era1"] .layer-switcher {
+body[data-era="era1"] .hud-top,
+body[data-era="era1"] .dock,
+body[data-era="era1"] .layer-bar,
+body[data-era="era1"] .card {
   background-image:
-    linear-gradient(135deg, rgba(255, 255, 255, .42), transparent 38%),
-    radial-gradient(ellipse at 100% 0%, rgba(176, 141, 63, .08), transparent 55%);
-}
-
-body[data-era="era1"] .hud-top {
-  background-image:
-    linear-gradient(180deg, rgba(255, 255, 255, .42), transparent 58%),
-    linear-gradient(180deg, var(--topbar-bg) 0%, var(--topbar-bg-2) 82%, transparent 100%);
+    linear-gradient(180deg, rgba(255, 255, 255, .40), transparent 42%),
+    radial-gradient(ellipse at 100% 0%, rgba(140, 58, 42, .07), transparent 55%);
 }
 
 body[data-era="era1"] .metric,
 body[data-era="era1"] .summary-cell,
 body[data-era="era1"] .neighbor-row,
 body[data-era="era1"] .diplo-stat,
-body[data-era="era1"] .chapter-card,
 body[data-era="era1"] .chart-card,
-body[data-era="era1"] .era-card {
+body[data-era="era1"] .chapter-card,
+body[data-era="era1"] .menu-era-card,
+body[data-era="era1"] .intro-objective,
+body[data-era="era1"] .intro-model-card {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55);
 }
 
+/* 黑绘：赤陶红细线 + 象牙底 */
+body[data-era="era1"] .panel-head,
+body[data-era="era1"] .card-head,
+body[data-era="era1"] .card-foot,
+body[data-era="era1"] .dock-tabs {
+  border-image: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 20%, transparent)) 1;
+}
+
 body[data-era="era1"] .btn-primary {
-  color: #f8f2df;
   background: linear-gradient(180deg, #264e75, #173a5e);
-  border-color: #b08d3f;
-  text-shadow: 0 1px 0 rgba(0, 0, 0, .25);
+  border-color: #8c3a2a;
+  color: #f8f2df;
 }
 
-body[data-era="era1"] .btn-primary:hover { box-shadow: 0 0 16px rgba(176, 141, 63, .55); }
+body[data-era="era1"] .btn-primary:hover:not(:disabled) { box-shadow: 0 0 14px rgba(140, 58, 42, .5); }
 
-body[data-era="era1"] .modal-root { background: rgba(8, 20, 34, .58); }
+body[data-era="era1"] .overlay-scrim { background: rgba(8, 20, 34, .58); }
 
-/* 可读性：浅色羊皮纸底上的辅助文字提高一档对比度。 */
-body[data-era="era1"] {
-  --ink-dim: #46586a;
-  --ink-faint: #6c7a84;
-  --chart-text: #3f5060;
+body[data-era="era1"] .metric-track i { background-image: linear-gradient(90deg, var(--metric-color), color-mix(in srgb, var(--metric-color) 60%, #fff)); }
+
+body[data-era="era1"] .slider-control input[type="range"]::-webkit-slider-thumb,
+body[data-era="era1"] .slider-control input[type="range"]::-moz-range-thumb {
+  background: var(--accent);
+  border-color: #22303f;
 }
+
+body[data-era="era1"] .country-label .cl-name { color: #f4eee0; }
+body[data-era="era1"] .country-label.is-player .cl-name { color: #f0c07a; }
