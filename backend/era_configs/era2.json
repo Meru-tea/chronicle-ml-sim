@@ -1,0 +1,1194 @@
+{
+  "era_id": "era2_renaissance",
+  "player_country": "VEN",
+  "player_country_name": "威尼斯共和国",
+  "player_cinc": 0.09,
+  "budget_limit": 60.0,
+  "diplomacy_points_per_turn": 3,
+  "years_per_turn": 2,
+  "feature_names": [
+    "economy",
+    "military",
+    "society",
+    "diplomacy",
+    "overseas_trade",
+    "public_health",
+    "guild_tax",
+    "fleet_academy",
+    "relation_avg",
+    "relation_min",
+    "cinc_ratio"
+  ],
+  "feature_mapping": {
+    "economy": "state_metrics.economy",
+    "military": "state_metrics.military",
+    "society": "state_metrics.society",
+    "diplomacy": "state_metrics.diplomacy",
+    "overseas_trade": "sliders.overseas_trade",
+    "public_health": "sliders.public_health",
+    "guild_tax": "sliders.guild_tax",
+    "fleet_academy": "sliders.fleet_academy",
+    "relation_avg": "mean(neighbors.relation)",
+    "relation_min": "min(neighbors.relation)",
+    "cinc_ratio": "player_cinc / (player_cinc + mean(neighbors.cinc))"
+  },
+  "feature_labels": {
+    "economy": "经济景气",
+    "military": "军备强度",
+    "society": "社会稳定",
+    "diplomacy": "外交空间",
+    "overseas_trade": "海外商队投资",
+    "public_health": "公共卫生与赈济",
+    "guild_tax": "行会税率调控",
+    "fleet_academy": "舰队武装与学术",
+    "relation_avg": "平均邦交",
+    "relation_min": "最恶劣邦交",
+    "cinc_ratio": "相对国力比"
+  },
+  "ml_mapping": {
+    "standardization": "StandardScaler 统一按 bundle.feature_names 顺序标准化",
+    "war_risk": "LogisticRegression 输出 P(开战)，coef_ 映射为史官归因",
+    "war_outcome": "RBF SVC(probability=True) 输入双方国力差与军备强度输出胜率",
+    "macro": "macro_regressor 逐指标输出下回合变化量（delta），经济维度以 Ridge 与 SVR 交叉校验",
+    "anomaly": "GaussianMixture.score_samples 低于 gmm_threshold 判为异常",
+    "fallback": {
+      "note": "未训练时代仅用于启动保障，响应 model_status.fallback_mode=true 明确标记，bundle.joblib 存在时永不进入此分支",
+      "war_risk_intercept": -1.55,
+      "war_risk_weights": {
+        "military": 0.02,
+        "fleet_academy": 0.014,
+        "guild_tax": 0.005,
+        "society": -0.007,
+        "cinc_ratio": 1.1,
+        "relation_target": -0.028
+      },
+      "macro_baseline": {
+        "economy": 0.55,
+        "military": 0.12,
+        "society": 0.12,
+        "diplomacy": -0.02
+      },
+      "feature_importances": {
+        "economy": 0.07,
+        "military": 0.14,
+        "society": 0.05,
+        "diplomacy": 0.1,
+        "overseas_trade": 0.14,
+        "public_health": 0.08,
+        "guild_tax": 0.07,
+        "fleet_academy": 0.11,
+        "relation_avg": 0.09,
+        "relation_min": 0.09,
+        "cinc_ratio": 0.06
+      }
+    }
+  },
+  "era_meta": {
+    "title": "泻湖的复兴",
+    "subtitle": "1348–1378 · 黑死病、热那亚战争与威尼斯的海上重建",
+    "skin": "era2",
+    "start_year": 1348,
+    "end_year": 1378,
+    "total_turns": 15,
+    "map_center": [
+      43.0,
+      15.0
+    ],
+    "map_zoom": 5,
+    "map_geojson_url": "/data/maps/world_1400.geojson"
+  },
+  "initial_state": {
+    "economy": 68.0,
+    "military": 44.0,
+    "society": 52.0,
+    "diplomacy": 58.0
+  },
+  "sliders": [
+    {
+      "key": "overseas_trade",
+      "label": "海外商队投资",
+      "hint": "黎凡特、黑海与佛兰德斯商路是威尼斯血脉；商队投资越高，国库与船队越旺，也越招热那亚忌恨。",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "default": 60,
+      "budget_cost": 0.3,
+      "feature_map": {
+        "economy": 0.55,
+        "diplomacy": 0.15,
+        "society": -0.05
+      },
+      "macro_effects": {
+        "economy": 0.03,
+        "diplomacy": 0.008,
+        "society": -0.005
+      }
+    },
+    {
+      "key": "public_health",
+      "label": "公共卫生与赈济",
+      "hint": "拉撒路病院、检疫站与兄弟会赈济构成潟湖的免疫屏障；投入不足会让瘟疫再次击穿人口。",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "default": 45,
+      "budget_cost": 0.25,
+      "feature_map": {
+        "society": 0.5,
+        "economy": -0.05
+      },
+      "macro_effects": {
+        "economy": -0.005,
+        "society": 0.03,
+        "diplomacy": 0.005
+      }
+    },
+    {
+      "key": "guild_tax",
+      "label": "行会税率调控",
+      "hint": "行会与盐税是共和国财政基石；税率越高财政越稳，工匠与商贩的怨气也越重。",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "default": 50,
+      "budget_cost": -0.2,
+      "feature_map": {
+        "economy": 0.35,
+        "society": -0.25
+      },
+      "macro_effects": {
+        "economy": 0.02,
+        "society": -0.012
+      }
+    },
+    {
+      "key": "fleet_academy",
+      "label": "舰队武装与学术",
+      "hint": "威尼斯兵工厂与帕多瓦大学共同支撑海权；舰队与学术投入决定桨帆船战力与航海技术代差。",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "default": 40,
+      "budget_cost": 0.3,
+      "feature_map": {
+        "military": 0.5,
+        "diplomacy": 0.1,
+        "economy": -0.05
+      },
+      "macro_effects": {
+        "economy": -0.008,
+        "military": 0.025,
+        "diplomacy": 0.005
+      }
+    }
+  ],
+  "historical_baseline": [
+    {
+      "year": 1348,
+      "economy": 68,
+      "military": 44,
+      "society": 52,
+      "diplomacy": 58,
+      "label": "黑死病危机"
+    },
+    {
+      "year": 1350,
+      "economy": 50,
+      "military": 42,
+      "society": 44,
+      "diplomacy": 52,
+      "label": "黑死病危机"
+    },
+    {
+      "year": 1352,
+      "economy": 47,
+      "military": 43,
+      "society": 43,
+      "diplomacy": 50,
+      "label": "瘟疫余波"
+    },
+    {
+      "year": 1354,
+      "economy": 45,
+      "military": 40,
+      "society": 42,
+      "diplomacy": 48,
+      "label": "热那亚战争危机"
+    },
+    {
+      "year": 1356,
+      "economy": 47,
+      "military": 42,
+      "society": 45,
+      "diplomacy": 50,
+      "label": "热那亚战争危机"
+    },
+    {
+      "year": 1358,
+      "economy": 51,
+      "military": 44,
+      "society": 48,
+      "diplomacy": 53,
+      "label": "战后复苏"
+    },
+    {
+      "year": 1360,
+      "economy": 55,
+      "military": 45,
+      "society": 50,
+      "diplomacy": 56,
+      "label": "战后复苏"
+    },
+    {
+      "year": 1362,
+      "economy": 58,
+      "military": 46,
+      "society": 52,
+      "diplomacy": 58,
+      "label": "和平演进"
+    },
+    {
+      "year": 1364,
+      "economy": 61,
+      "military": 47,
+      "society": 54,
+      "diplomacy": 60,
+      "label": "和平演进"
+    },
+    {
+      "year": 1366,
+      "economy": 64,
+      "military": 48,
+      "society": 55,
+      "diplomacy": 62,
+      "label": "和平演进"
+    },
+    {
+      "year": 1368,
+      "economy": 66,
+      "military": 48,
+      "society": 56,
+      "diplomacy": 63,
+      "label": "和平演进"
+    },
+    {
+      "year": 1370,
+      "economy": 69,
+      "military": 49,
+      "society": 57,
+      "diplomacy": 64,
+      "label": "和平演进"
+    },
+    {
+      "year": 1372,
+      "economy": 71,
+      "military": 50,
+      "society": 58,
+      "diplomacy": 64,
+      "label": "东方商道危机"
+    },
+    {
+      "year": 1374,
+      "economy": 74,
+      "military": 50,
+      "society": 59,
+      "diplomacy": 65,
+      "label": "商业复兴"
+    },
+    {
+      "year": 1376,
+      "economy": 77,
+      "military": 51,
+      "society": 60,
+      "diplomacy": 66,
+      "label": "商业复兴"
+    }
+  ],
+  "neighbors": [
+    {
+      "code": "OTT",
+      "name": "Ottoman Beylik",
+      "display_name": "奥斯曼帝国",
+      "centroid": [
+        41.01,
+        28.98
+      ],
+      "initial_relation": -5,
+      "cinc": 0.17,
+      "historical_relations": [
+        {
+          "year": 1348,
+          "relation": -5,
+          "cinc": 0.15
+        },
+        {
+          "year": 1360,
+          "relation": 5,
+          "cinc": 0.17
+        },
+        {
+          "year": 1372,
+          "relation": 15,
+          "cinc": 0.19
+        },
+        {
+          "year": 1376,
+          "relation": 10,
+          "cinc": 0.2
+        }
+      ]
+    },
+    {
+      "code": "GEN",
+      "name": "Republic of Genoa",
+      "display_name": "热那亚共和国",
+      "centroid": [
+        44.41,
+        8.93
+      ],
+      "initial_relation": -45,
+      "cinc": 0.07,
+      "historical_relations": [
+        {
+          "year": 1348,
+          "relation": -45,
+          "cinc": 0.07
+        },
+        {
+          "year": 1354,
+          "relation": -80,
+          "cinc": 0.07
+        },
+        {
+          "year": 1360,
+          "relation": -50,
+          "cinc": 0.065
+        },
+        {
+          "year": 1376,
+          "relation": -20,
+          "cinc": 0.06
+        }
+      ]
+    },
+    {
+      "code": "HRE",
+      "name": "Holy Roman Empire",
+      "display_name": "神圣罗马帝国",
+      "centroid": [
+        50.0,
+        10.0
+      ],
+      "initial_relation": 20,
+      "cinc": 0.12,
+      "historical_relations": [
+        {
+          "year": 1348,
+          "relation": 20,
+          "cinc": 0.12
+        },
+        {
+          "year": 1355,
+          "relation": 15,
+          "cinc": 0.12
+        },
+        {
+          "year": 1365,
+          "relation": 18,
+          "cinc": 0.115
+        },
+        {
+          "year": 1376,
+          "relation": 12,
+          "cinc": 0.11
+        }
+      ]
+    },
+    {
+      "code": "PAP",
+      "name": "Papal States",
+      "display_name": "教皇国",
+      "centroid": [
+        41.9,
+        12.45
+      ],
+      "initial_relation": 35,
+      "cinc": 0.05,
+      "historical_relations": [
+        {
+          "year": 1348,
+          "relation": 35,
+          "cinc": 0.05
+        },
+        {
+          "year": 1355,
+          "relation": 28,
+          "cinc": 0.05
+        },
+        {
+          "year": 1365,
+          "relation": 32,
+          "cinc": 0.048
+        },
+        {
+          "year": 1376,
+          "relation": 25,
+          "cinc": 0.046
+        }
+      ]
+    }
+  ],
+  "background_polities": [
+    {
+      "code": "NAP",
+      "name": "Kingdom of Naples",
+      "display_name": "那不勒斯王国",
+      "centroid": [
+        40.85,
+        14.26
+      ],
+      "relation": 10,
+      "cinc": 0.045,
+      "status": "neutral"
+    },
+    {
+      "code": "MIL",
+      "name": "Duchy of Milan",
+      "display_name": "米兰公国",
+      "centroid": [
+        45.46,
+        9.19
+      ],
+      "relation": 15,
+      "cinc": 0.05,
+      "status": "neutral"
+    },
+    {
+      "code": "MAM",
+      "name": "Mamluk Sultanate",
+      "display_name": "马穆鲁克苏丹国",
+      "centroid": [
+        30.04,
+        31.24
+      ],
+      "relation": 5,
+      "cinc": 0.08,
+      "status": "neutral"
+    },
+    {
+      "code": "HUN",
+      "name": "Kingdom of Hungary",
+      "display_name": "匈牙利王国",
+      "centroid": [
+        47.5,
+        19.04
+      ],
+      "relation": 10,
+      "cinc": 0.06,
+      "status": "neutral"
+    }
+  ],
+  "diplomacy_actions": {
+    "alliance": {
+      "label": "缔结同盟",
+      "cost": 2,
+      "relation_delta": 25,
+      "war_risk_delta": -0.15
+    },
+    "trade_pact": {
+      "label": "签订商约与治外法权",
+      "cost": 1,
+      "relation_delta": 12,
+      "war_risk_delta": -0.05
+    },
+    "non_aggression_pact": {
+      "label": "互不侵犯与调停",
+      "cost": 1,
+      "relation_delta": 8,
+      "war_risk_delta": -0.08
+    },
+    "deterrence": {
+      "label": "桨帆船队示威",
+      "cost": 1,
+      "relation_delta": -10,
+      "war_risk_delta": 0.04
+    },
+    "declare_war": {
+      "label": "宣战",
+      "cost": 2,
+      "relation_delta": -100,
+      "war_risk_delta": 1.0,
+      "state_effects": {
+        "military": -4,
+        "society": -5,
+        "economy": -5
+      }
+    }
+  },
+  "historical_events": [
+    {
+      "id": "evt_black_death_1348",
+      "year": 1348,
+      "title": "大运河黑死病",
+      "subtitle": "疫船自克里米亚抵港，潟湖三分之一人口凋零",
+      "description": "1348年春，热那亚商船把黑死病带入西西里与意大利本土，威尼斯运河区迅速沦陷。共和国必须在封港、赈济与维持东方贸易之间做出抉择。",
+      "is_historical": true,
+      "options": [
+        {
+          "id": "plague_health_board",
+          "text": "设立公共卫生临时委员会并实施四十日隔离",
+          "description": "历史选项：由大议会拨款设立卫生官署，封锁疫船、隔离病患、集中埋葬死者，同时维持兵工厂运转。",
+          "is_historical": true,
+          "effects": {
+            "state": {
+              "economy": -7,
+              "military": -2,
+              "society": -4,
+              "diplomacy": 2
+            },
+            "relations": {
+              "PAP": 5,
+              "HRE": 3
+            },
+            "flags": [
+              "quarantine_board"
+            ]
+          },
+          "outcome_hint": "以短期贸易换长期生存"
+        },
+        {
+          "id": "plague_charity_trade",
+          "text": "开放教堂与兄弟会赈济，维持运河贸易",
+          "description": "不封港，以宗教慈善收殓死者，保住商船周转，但疫情扩散更快。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "economy": 3,
+              "military": -2,
+              "society": -9,
+              "diplomacy": -1
+            },
+            "relations": {
+              "OTT": 3,
+              "GEN": -2
+            },
+            "flags": [
+              "plague_open_port"
+            ]
+          },
+          "outcome_hint": "贸易不断，死亡攀升"
+        },
+        {
+          "id": "plague_lockdown",
+          "text": "封锁潟湖并驱逐外邦商人",
+          "description": "以铁腕封城，禁止一切外来船只靠岸，短期稳住疫情却重创商誉。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "economy": -12,
+              "society": 4,
+              "diplomacy": -6,
+              "military": -2
+            },
+            "relations": {
+              "OTT": -5,
+              "GEN": -3,
+              "PAP": -4,
+              "HRE": -2
+            },
+            "flags": [
+              "plague_lockdown"
+            ]
+          },
+          "outcome_hint": "疫情受控，商路受损"
+        }
+      ]
+    },
+    {
+      "id": "evt_genoa_blockade_1354",
+      "year": 1354,
+      "title": "热那亚舰队封锁",
+      "subtitle": "萨皮恩扎海战失利，总督被俘，亚得里亚海门户洞开",
+      "description": "威尼斯与热那亚的商路争霸升级为全面海战。1354年，热那亚舰队在萨皮恩扎海域重创威尼斯桨帆船队，共和国必须决定是决战、守潟湖还是借教皇之力求和。",
+      "is_historical": true,
+      "options": [
+        {
+          "id": "genoa_sapienza_battle",
+          "text": "集结桨帆船队于萨皮恩扎迎战",
+          "description": "历史选项：由总督亲自率队出击，试图一举击溃热那亚封锁舰队。",
+          "is_historical": true,
+          "effects": {
+            "state": {
+              "military": -12,
+              "economy": -8,
+              "society": -3,
+              "diplomacy": -4
+            },
+            "relations": {
+              "GEN": -25,
+              "HRE": -5
+            },
+            "flags": [
+              "sapienza_defeat"
+            ]
+          },
+          "outcome_hint": "舰队受创，总督被俘"
+        },
+        {
+          "id": "genoa_lagoon_defense",
+          "text": "依托潟湖链防与炮台，避免决战",
+          "description": "放弃远海决战，把舰队撤回潟湖，以链防、浅滩与炮台消耗敌军。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "military": -2,
+              "economy": -5,
+              "diplomacy": 3,
+              "society": 1
+            },
+            "relations": {
+              "GEN": -8,
+              "PAP": 3
+            },
+            "flags": [
+              "lagoon_defense"
+            ]
+          },
+          "outcome_hint": "保守但可控"
+        },
+        {
+          "id": "genoa_papal_mediation",
+          "text": "请教皇与米兰调停，割让达尔马提亚利益",
+          "description": "以商业特权与达尔马提亚据点换取停战，把资源转向东方商路。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "diplomacy": 8,
+              "economy": -5,
+              "society": -3,
+              "military": -1
+            },
+            "relations": {
+              "GEN": 12,
+              "PAP": 10,
+              "HRE": 5
+            },
+            "flags": [
+              "genoa_peace"
+            ]
+          },
+          "outcome_hint": "割地求和，保存实力"
+        }
+      ]
+    },
+    {
+      "id": "evt_levant_1372",
+      "year": 1372,
+      "title": "东方商道危机",
+      "subtitle": "奥斯曼进逼巴尔干，黎凡特航线税卡林立",
+      "description": "1372年，奥斯曼势力在巴尔干迅速扩张，黑海与黎凡特商路的安全成本骤升。威尼斯必须决定是向苏丹续约、以舰队护航，还是转向马穆鲁克治下的亚历山大。",
+      "is_historical": true,
+      "options": [
+        {
+          "id": "levant_ottoman_treaty",
+          "text": "与奥斯曼苏丹续签商约，重开黑海航线",
+          "description": "历史选项：以贡金与领事裁判权换取商路安全，把威尼斯商站继续留在君士坦丁堡与黑海。",
+          "is_historical": true,
+          "effects": {
+            "state": {
+              "economy": 6,
+              "military": -1,
+              "diplomacy": -1,
+              "society": 1
+            },
+            "relations": {
+              "OTT": 15,
+              "GEN": -8,
+              "PAP": -5
+            },
+            "flags": [
+              "ottoman_commercial_treaty"
+            ]
+          },
+          "outcome_hint": "商路重开，教廷不满"
+        },
+        {
+          "id": "levant_armed_convoy",
+          "text": "武装护航黎凡特商队",
+          "description": "以桨帆船队为商船护航，向海盗与地方领主展示武力。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "military": 4,
+              "economy": -3,
+              "diplomacy": -3,
+              "society": 1
+            },
+            "relations": {
+              "OTT": -10,
+              "GEN": -5,
+              "MAM": 4
+            }
+          },
+          "outcome_hint": "以武护商"
+        },
+        {
+          "id": "levant_alexandria",
+          "text": "转向亚历山大与马穆鲁克商路",
+          "description": "绕开奥斯曼税卡，把香料与丝绸贸易重心南移。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "economy": 3,
+              "diplomacy": 3,
+              "society": 1
+            },
+            "relations": {
+              "OTT": -5,
+              "PAP": 3,
+              "MAM": 10
+            }
+          },
+          "outcome_hint": "另辟商道"
+        }
+      ]
+    }
+  ],
+  "dynamic_crisis_pool": [
+    {
+      "id": "dyn_lazzaretto_riot",
+      "year": 0,
+      "title": "拉撒路检疫骚乱",
+      "subtitle": "GMM 侦测到公共卫生与民生异常，隔离区爆发骚乱",
+      "description": "检疫站强制隔离疑似病患，家属与船工冲击拉撒路病院，要求放人并恢复装卸。共和国必须在防疫与民怨之间取舍。",
+      "is_historical": false,
+      "source": "gmm_anomaly",
+      "options": [
+        {
+          "id": "dyn_lazzaretto_enforce",
+          "text": "增派卫队，强制维持隔离",
+          "description": "以武力执行检疫，控制疫情但激化矛盾。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "society": -5,
+              "economy": 1,
+              "military": 1
+            },
+            "relations": {}
+          },
+          "outcome_hint": "防疫优先"
+        },
+        {
+          "id": "dyn_lazzaretto_relief",
+          "text": "开放兄弟会赈济并补偿停工船工",
+          "description": "用粮食与银币安抚隔离区。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "economy": -4,
+              "society": 7,
+              "diplomacy": 1
+            },
+            "relations": {
+              "PAP": 3
+            }
+          },
+          "outcome_hint": "花钱消灾"
+        },
+        {
+          "id": "dyn_lazzaretto_lift",
+          "text": "撤销隔离，恢复运河装卸",
+          "description": "向商人让步，疫情风险重新上升。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "economy": 3,
+              "society": -6,
+              "military": -1
+            },
+            "relations": {
+              "GEN": -2
+            }
+          },
+          "outcome_hint": "商船先走"
+        }
+      ]
+    },
+    {
+      "id": "dyn_levant_pirates",
+      "year": 0,
+      "title": "黎凡特商船海盗袭扰",
+      "subtitle": "GMM 异常叠加舰队空虚，商队接连失踪",
+      "description": "多艘香料商船在塞浦路斯外海失踪，保险费用飙升。热那亚私掠船与北非海盗都可能是幕后黑手。",
+      "is_historical": false,
+      "source": "gmm_anomaly",
+      "options": [
+        {
+          "id": "dyn_pirates_escort",
+          "text": "派桨帆船队全程护航",
+          "description": "以军力保商路，成本高昂。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "military": -2,
+              "economy": 3,
+              "diplomacy": 1
+            },
+            "relations": {
+              "GEN": -4,
+              "OTT": -2
+            }
+          },
+          "outcome_hint": "护航成功"
+        },
+        {
+          "id": "dyn_pirates_insurance",
+          "text": "设立国家海上保险基金",
+          "description": "以保险费分摊损失，维持商队信心。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "economy": -3,
+              "society": 3,
+              "diplomacy": 2
+            },
+            "relations": {
+              "GEN": 2
+            }
+          },
+          "outcome_hint": "金融缓冲"
+        },
+        {
+          "id": "dyn_pirates_bribe",
+          "text": "向地方领主缴纳买路钱",
+          "description": "以贡金换取默许，短期省钱，长期养寇。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "economy": -1,
+              "diplomacy": -3,
+              "society": 1
+            },
+            "relations": {
+              "OTT": 6,
+              "MAM": 4
+            }
+          },
+          "outcome_hint": "破财免灾"
+        }
+      ]
+    },
+    {
+      "id": "dyn_council_debt",
+      "year": 0,
+      "title": "十人议会财政挤兑",
+      "subtitle": "Stacking 风险超标，战争公债滞销，银行家族挤兑",
+      "description": "连年海战与瘟疫赈济让共和国债务高企。十人议会要求增发强制公债，贝加莫与佛罗伦萨的银行家同时要求兑付。",
+      "is_historical": false,
+      "source": "stacking_risk",
+      "options": [
+        {
+          "id": "dyn_debt_forced_loan",
+          "text": "向行会与富商摊派强制公债",
+          "description": "以国家信用强行融资，保住军费。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "economy": 3,
+              "society": -6,
+              "diplomacy": -2
+            },
+            "relations": {}
+          },
+          "outcome_hint": "寅吃卯粮"
+        },
+        {
+          "id": "dyn_debt_austerity",
+          "text": "削减赈济与舰队开支",
+          "description": "紧缩财政，优先偿债。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "economy": 4,
+              "society": -5,
+              "military": -3
+            },
+            "relations": {
+              "GEN": 2
+            }
+          },
+          "outcome_hint": "财政回血，军备缩水"
+        },
+        {
+          "id": "dyn_debt_monte",
+          "text": "设立国家公债基金（Monte）重组债务",
+          "description": "以长期低息公债置换短期债务，稳定金融。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "economy": 2,
+              "society": 2,
+              "diplomacy": 1
+            },
+            "relations": {
+              "HRE": 3
+            }
+          },
+          "outcome_hint": "以时间换空间"
+        }
+      ]
+    },
+    {
+      "id": "dyn_guild_strike",
+      "year": 0,
+      "title": "行会罢工抗税",
+      "subtitle": "Stacking 共识示警，兵工厂与毛纺行会停工",
+      "description": "新税与强制公债激起行会不满，兵工厂工匠与毛纺工人同时罢工，港口装卸停摆。",
+      "is_historical": false,
+      "source": "stacking_risk",
+      "options": [
+        {
+          "id": "dyn_strike_concede",
+          "text": "减税并承认行会谈判权",
+          "description": "以财政让步换取复工。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "economy": -4,
+              "society": 7,
+              "diplomacy": 1
+            },
+            "relations": {}
+          },
+          "outcome_hint": "安抚行会"
+        },
+        {
+          "id": "dyn_strike_break",
+          "text": "招募外邦工匠，强行复工",
+          "description": "以替代劳动力打破罢工，社会撕裂。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "economy": 3,
+              "society": -8,
+              "military": -1
+            },
+            "relations": {
+              "HRE": -3
+            }
+          },
+          "outcome_hint": "铁腕复工"
+        },
+        {
+          "id": "dyn_strike_mediate",
+          "text": "由宗主教与行会长老联合调停",
+          "description": "以宗教权威促成折中方案。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "economy": -1,
+              "society": 4,
+              "diplomacy": 2
+            },
+            "relations": {
+              "PAP": 4
+            }
+          },
+          "outcome_hint": "折中妥协"
+        }
+      ]
+    }
+  ],
+  "event_trigger_policy": {
+    "stacking_risk_threshold": 0.6,
+    "gmm_anomaly_always_triggers": true,
+    "dynamic_cooldown_turns": 2,
+    "historical_precedence": true
+  },
+  "anomaly_penalty": {
+    "economy": -3.0,
+    "military": -2.0,
+    "society": -8.0,
+    "diplomacy": -2.0,
+    "macro_effect_multiplier": 0.5,
+    "message": "GMM 判定当前国策组合逸出历史流形：潟湖瘟疫流言与行会挤兑同时爆发，本回合宏观推演效果减半。"
+  },
+  "victory_conditions": {
+    "min_state_metrics": {
+      "economy": 35,
+      "military": 20,
+      "society": 25,
+      "diplomacy": 12
+    },
+    "victory_min_state_metrics": {
+      "economy": 65,
+      "military": 20,
+      "society": 40,
+      "diplomacy": 25
+    },
+    "survive_to_year": 1378,
+    "bonus_no_war": 10,
+    "description": "十五回合内把经济推回瘟疫前基准（65）以上并保持社会稳定，判定「泻湖复兴」胜利；财政破产、霸权瓦解或社会崩溃则失败。",
+    "victory_reason": "威尼斯熬过黑死病与热那亚封锁，经济重回瘟疫前基准，商船队重新支配东地中海。",
+    "defeat_reason": "战争公债崩盘、行会与殖民地相继背离，共和国丧失海上霸权。",
+    "target_miss_reason": "共和国熬过瘟疫与海战，却未能在1378年前把经济推回瘟疫前基准，复兴半途而废。"
+  },
+  "scoring": {
+    "base": 40,
+    "grade_bands": {
+      "S": 90,
+      "A": 78,
+      "B": 65,
+      "C": 50
+    }
+  },
+  "ml_badges": [
+    {
+      "id": "badge_stacking",
+      "label": "十人议会共识",
+      "model": "stacking_model",
+      "condition": "stacking_consensus.war_risk < 0.5",
+      "description": "四大臣分歧被 StackingClassifier 熔炼为低于 0.5 的开战共识。"
+    },
+    {
+      "id": "badge_gmm",
+      "label": "泻湖守夜人",
+      "model": "gmm_model",
+      "condition": "is_anomaly == false",
+      "description": "GaussianMixture 对数似然位于安全阈值之上，国策没有脱离历史流形。"
+    },
+    {
+      "id": "badge_logistic",
+      "label": "岭回归归因",
+      "model": "war_risk_model",
+      "condition": "war_risk < 0.35",
+      "description": "线性归因显示商路与邦交仍是压住战云的主要负向拉力。"
+    },
+    {
+      "id": "badge_svm",
+      "label": "SVR 决算者",
+      "model": "war_outcome_model",
+      "condition": "svm_win_rate > 0.6",
+      "description": "RBF SVM 评估威尼斯桨帆船队在海战中的胜率超过六成。"
+    },
+    {
+      "id": "badge_lda",
+      "label": "安全侧投影",
+      "model": "lda_model",
+      "condition": "boundary_status == safe",
+      "description": "LDA 将当前国策投影到崩溃分界的和平一侧。"
+    },
+    {
+      "id": "badge_cart",
+      "label": "史官判词",
+      "model": "cart_model",
+      "condition": "cart_verdict != crisis",
+      "description": "CART 决策路径未落入危机叶节点，共和国尚在正轨。"
+    },
+    {
+      "id": "badge_knn",
+      "label": "历史回声",
+      "model": "knn_model",
+      "condition": "knn_matches 非空",
+      "description": "kNN 找到最相似的黑死病与商战切片，为当下提供前车之鉴。"
+    },
+    {
+      "id": "badge_kmeans",
+      "label": "商路流派",
+      "model": "kmeans_model",
+      "condition": "cluster_id >= 0",
+      "description": "KMeans 为威尼斯标定发展流派簇：贸易帝国、海上强权或金融城邦。"
+    }
+  ],
+  "models_guide": [
+    {
+      "chapter": 3,
+      "model_type": "岭回归 / 对数几率回归",
+      "role": "经济复兴基线推演与开战概率预测",
+      "math_summary": "P(y=1|x)=σ(wᵀx+b)，以极大似然估计参数；Ridge 以 L2 正则最小化 ‖y−Xw‖²+α‖w‖²，抑制商路噪声。",
+      "model_keys": [
+        "war_risk_model",
+        "macro_regressor"
+      ],
+      "dataset_source": "ml_pipeline/data/era2 威尼斯商业与战争面板"
+    },
+    {
+      "chapter": 4,
+      "model_type": "CART 决策树 / 随机森林",
+      "role": "X-Ray 史官白话判词与非线性经济推演",
+      "math_summary": "以基尼不纯度 Gini=1−Σpₖ² 选择切分特征与阈值；随机森林以自助采样与特征子集对多棵树投票。",
+      "model_keys": [
+        "cart_model",
+        "macro_regressor"
+      ],
+      "dataset_source": "ml_pipeline/data/era2 政策-瘟疫标注集"
+    },
+    {
+      "chapter": 5,
+      "model_type": "支持向量机（SVR / RBF SVC）",
+      "role": "宣战决算胜率与经济 SVR 回归",
+      "math_summary": "SVR 在 ε-不敏感带内最小化 ½‖w‖²+CΣ(ξᵢ+ξᵢ*)；RBF 核 K(x,z)=exp(−γ‖x−z‖²)。",
+      "model_keys": [
+        "war_outcome_model",
+        "macro_regressor"
+      ],
+      "dataset_source": "ml_pipeline/data/era2 海战结果与商路收益样本"
+    },
+    {
+      "chapter": 6,
+      "model_type": "多层感知机 / 神经网络大臣",
+      "role": "宏观指标非线性推演与内阁神经派顾问",
+      "math_summary": "前向传播 a⁽ˡ⁾=φ(W⁽ˡ⁾a⁽ˡ⁻¹⁾+b⁽ˡ⁾)，以反向传播与 Adam 最小化交叉熵/均方误差。",
+      "model_keys": [
+        "neural_minister",
+        "macro_regressor"
+      ],
+      "dataset_source": "ml_pipeline/data/era2 高维政策组合样本"
+    },
+    {
+      "chapter": 7,
+      "model_type": "朴素贝叶斯（GaussianNB）",
+      "role": "瘟疫、海盗与财政挤兑等动态危机后验概率",
+      "math_summary": "P(c|x) ∝ P(c)ΠP(xᵢ|c)，高斯似然假设下以类条件均值与方差估计参数。",
+      "model_keys": [
+        "event_bayes_model"
+      ],
+      "dataset_source": "ml_pipeline/data/era2 危机事件触发记录"
+    },
+    {
+      "chapter": 8,
+      "model_type": "集成学习（Stacking / 随机森林 / AdaBoost）",
+      "role": "四大臣 meta 学习器熔炼开战共识",
+      "math_summary": "以基学习器 out-of-fold 预测作为元特征，训练 LogisticRegression 元分类器；AdaBoost 逐轮提升误分类样本权重。",
+      "model_keys": [
+        "stacking_model",
+        "cabinet_models",
+        "macro_regressor"
+      ],
+      "dataset_source": "ml_pipeline/data/era2 GroupKFold 折外预测"
+    },
+    {
+      "chapter": 9,
+      "model_type": "聚类（KMeans / 高斯混合）",
+      "role": "城邦发展流派分簇与国策异常检测",
+      "math_summary": "KMeans 最小化 Σ‖x−μ_c‖²；GMM 以 EM 估计 ΣπₖN(x|μₖ,Σₖ)，score_samples 给出对数似然。",
+      "model_keys": [
+        "kmeans_model",
+        "gmm_model"
+      ],
+      "dataset_source": "ml_pipeline/data/era2 城邦年度特征矩阵"
+    },
+    {
+      "chapter": 10,
+      "model_type": "降维与近邻（LDA / kNN）",
+      "role": "二维安全-崩溃投影与历史相似切片检索",
+      "math_summary": "LDA 最大化类间散度与类内散度比 S_w⁻¹S_b 的特征分解；kNN 以欧氏距离取最近 k 个历史样本投票。",
+      "model_keys": [
+        "lda_model",
+        "knn_model"
+      ],
+      "dataset_source": "ml_pipeline/data/era2 带危机标签的历史切片"
+    }
+  ]
+}

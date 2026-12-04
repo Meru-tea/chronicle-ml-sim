@@ -631,11 +631,15 @@ class ModelGateway:
         intercept = float(fallback.get("war_risk_intercept", -1.6))
         centers = {
             "military": 60.0,
-            "mobilization": 45.0,
-            "navy_budget": 55.0,
             "cinc_ratio": 0.5,
             "relation_target": 0.0,
         }
+        centers.update(
+            {
+                key: float(definition.get("default", 0.0))
+                for key, definition in self.slider_defs.items()
+            }
+        )
         z = intercept
         attributions: dict[str, float] = {}
         coefficients: dict[str, float] = {}
@@ -660,21 +664,12 @@ class ModelGateway:
 
     def _fallback_gmm_score(self, features: dict[str, float]) -> float:
         centers = {
-            "mobilization": 45.0,
-            "navy_budget": 55.0,
-            "industry": 60.0,
-            "rd_arms": 40.0,
-            "tax": 50.0,
-            "society": 60.0,
+            key: float(definition.get("default", 0.0))
+            for key, definition in self.slider_defs.items()
         }
-        spread = {
-            "mobilization": 30.0,
-            "navy_budget": 30.0,
-            "industry": 30.0,
-            "rd_arms": 30.0,
-            "tax": 30.0,
-            "society": 25.0,
-        }
+        centers["society"] = 60.0
+        spread = {key: 30.0 for key in centers}
+        spread["society"] = 25.0
         dev = sum(
             ((float(features.get(key, center)) - center) / spread[key]) ** 2
             for key, center in centers.items()
@@ -823,7 +818,14 @@ class ModelGateway:
                 )
             metrics = {key: float(point.get(key, 0.0)) for key in METRIC_KEYS}
             features = self._feature_dict(metrics, defaults, neighbor_views)
-            label = "大战危机" if year >= 1914 else "和平演进"
+            label = str(
+                point.get("label")
+                or (
+                    "大战危机"
+                    if year >= int(self.config.get("era_meta", {}).get("end_year", 0)) - 4
+                    else "和平演进"
+                )
+            )
             refs.append(
                 {"country": player_name, "year": year, "label": label, "features": features}
             )
