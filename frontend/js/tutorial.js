@@ -12,7 +12,7 @@
 const STEPS = [
   {
     id: 'realm',
-    eyebrow: 'STEP 01 · REALM',
+    eyebrow: '第 1 步 · 疆域与国力',
     title: '操控国与可读国力指标',
     targets: ['.brand-block', '#metrics'],
     placement: 'auto',
@@ -23,7 +23,7 @@ const STEPS = [
   },
   {
     id: 'time',
-    eyebrow: 'STEP 02 · CHRONOLOGY',
+    eyebrow: '第 2 步 · 时间轴',
     title: '中央时间轴与回合节奏',
     targets: ['.time-readout'],
     placement: 'auto',
@@ -34,7 +34,7 @@ const STEPS = [
   },
   {
     id: 'domestic',
-    eyebrow: 'STEP 03 · CABINET',
+    eyebrow: '第 3 步 · 内阁',
     title: '内政政策滑块与预算约束',
     targets: ['#drawer-left'],
     placement: 'right',
@@ -45,7 +45,7 @@ const STEPS = [
   },
   {
     id: 'diplomacy',
-    eyebrow: 'STEP 04 · DIPLOMACY',
+    eyebrow: '第 4 步 · 外交',
     title: '连续世界地图与外交博弈',
     targets: ['#map'],
     placement: 'center',
@@ -56,7 +56,7 @@ const STEPS = [
   },
   {
     id: 'layers',
-    eyebrow: 'STEP 05 · MAP LAYERS',
+    eyebrow: '第 5 步 · 地图视图',
     title: '五种机器学习地图图层',
     targets: ['#layer-switcher'],
     placement: 'left',
@@ -73,7 +73,7 @@ const STEPS = [
   },
   {
     id: 'xray',
-    eyebrow: 'STEP 06 · X-RAY',
+    eyebrow: '第 6 步 · 算法透视',
     title: '🔍 算法透视 与 📖 模型图鉴',
     targets: ['#btn-xray', '#btn-guide'],
     placement: 'auto',
@@ -84,7 +84,7 @@ const STEPS = [
   },
   {
     id: 'turn',
-    eyebrow: 'STEP 07 · NEXT TURN',
+    eyebrow: '第 7 步 · 推进回合',
     title: '推进回合与历史事件抉择',
     targets: ['#btn-next'],
     placement: 'auto',

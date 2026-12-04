@@ -9,7 +9,7 @@
 
 import { api, onApiError } from './api.js';
 import { EraMap } from './map.js';
-import { renderFlagSvg } from './flags.js';
+import { renderFlagSvg, loadFlagManifest } from './flags.js';
 import { MenuController } from './menu.js';
 import { TutorialGuide } from './tutorial.js';
 import {
@@ -88,6 +88,41 @@ const PLAYER_DISPLAY_NAMES = {
   KOR: '大韩民国',
 };
 
+const CODE_DISPLAY_NAMES = {
+  ATH: '雅典',
+  VEN: '威尼斯共和国',
+  DEU: '德意志帝国',
+  KOR: '大韩民国',
+  GBR: '大不列颠',
+  FRA: '法兰西第三共和国',
+  RUS: '俄罗斯帝国',
+  AUT: '奥匈帝国',
+  OTT: '奥斯曼帝国',
+  SPA: '西班牙',
+  USA: '美利坚合众国',
+  JPN: '大日本帝国',
+  CHN: '大清帝国',
+  PER: '波斯',
+  COR: '科林斯',
+  THE: '底比斯',
+  GEN: '热那亚',
+  HRE: '神圣罗马帝国',
+  PAP: '教宗国',
+  IMF: '国际货币基金组织',
+  GRC: '希腊',
+  ITA: '意大利',
+};
+
+const CJK_PATTERN = /[\u3400-\u9fff]/;
+
+/** 后端个别邻国字段仍是英文名时，优先采用中文显示名或代码映射。 */
+function localizedName(code, ...candidates) {
+  for (const value of candidates) {
+    if (value && CJK_PATTERN.test(String(value))) return String(value);
+  }
+  return CODE_DISPLAY_NAMES[String(code || '').toUpperCase()] || candidates.find(Boolean) || code;
+}
+
 const NUMERIC_MAPPING = {
   3: 'σ(w·x+b) → 0–100% 开战风险热力',
   4: '叶节点危机率 → 史官白话判词',
@@ -96,7 +131,7 @@ const NUMERIC_MAPPING = {
   7: '后验 P(C|x) → 动态事件触发概率',
   8: '元学习器输出 → 顶部 Stacking 共识',
   9: '簇中心距离 → 发展流派着色',
-  10: 'LD 投影 / 对数似然 → 决策空间与黑天鹅刻度',
+  10: '线性判别投影 / 对数似然 → 决策空间与黑天鹅刻度',
 };
 
 const DEFAULT_DIPLOMACY_ACTIONS = [
@@ -406,9 +441,12 @@ function toast(message, type = 'info', ttl = 4200) {
   setTimeout(() => node.remove(), ttl);
 }
 
+let modalLocked = false;
+
 function openModal({ html, className = '', onMount = null, dismissible = true }) {
   const root = $('#modal-root');
   if (!root) return null;
+  modalLocked = !dismissible;
   lastFocused = document.activeElement;
   root.innerHTML = `
     <div class="modal-card ${className}" role="dialog" aria-modal="true">
@@ -434,6 +472,7 @@ function openModal({ html, className = '', onMount = null, dismissible = true })
 function closeModal() {
   const root = $('#modal-root');
   if (!root || root.hidden) return;
+  modalLocked = false;
   root.hidden = true;
   root.innerHTML = '';
   root.onclick = null;
@@ -473,7 +512,7 @@ function badgeFor(metricKey) {
     const match = Array.isArray(badges)
       ? badges.find((item) => String(item?.model || '').includes(fallback.model))
       : null;
-    return match?.label ? `${match.label} · ${fallback.model}` : fallback.label;
+    return match?.label || fallback.label;
   }
   if (typeof raw === 'string') return raw;
   if (Array.isArray(raw)) return raw.join(' · ');
@@ -491,11 +530,11 @@ function renderTopbar() {
 
   const flagBox = $('#player-flag');
   if (flagBox && flagBox.dataset.code !== playerCode) {
-    flagBox.innerHTML = renderFlagSvg(playerCode, { size: 50 });
+    flagBox.innerHTML = renderFlagSvg(playerCode, { size: 50, name: playerName });
     flagBox.dataset.code = playerCode;
   }
   const codeLabel = $('#player-code-label');
-  if (codeLabel) codeLabel.textContent = `PLAYER · ${playerCode}`;
+  if (codeLabel) codeLabel.textContent = '操控国';
   const nameLabel = $('#player-name');
   if (nameLabel) nameLabel.textContent = playerName;
   $('#year-label').textContent = yearFullText(state.year ?? card.startYear);
@@ -777,11 +816,10 @@ function renderNeighbors() {
     const riskValue = riskPercent(risk);
     const riskCls = riskValue >= 65 ? 'risk-high' : riskValue >= 35 ? 'risk-mid' : 'risk-low';
     const riskLabel = riskValue >= 65 ? '高风险' : riskValue >= 35 ? '警戒' : '稳定';
-    const name = neighbor.name || neighbor.display_name || stateFor.display_name || code;
+    const name = localizedName(code, stateFor.display_name, neighbor.name, neighbor.display_name);
     return `
       <button type="button" class="neighbor-row" data-country-code="${escapeHtml(code)}">
-        <span class="neighbor-flag">${renderFlagSvg(code, { size: 22 })}</span>
-        <span class="neighbor-code">${escapeHtml(code)}</span>
+        <span class="neighbor-flag">${renderFlagSvg(code, { size: 22, name })}</span>
         <span class="neighbor-meta">
           <span class="neighbor-name">${escapeHtml(name)}</span>
           <span class="neighbor-rel">关系 ${relation === undefined || relation === null ? '—' : Math.round(Number(relation))} · 胜率 ${riskText(neighbor.svm_win_rate ?? stateFor.svm_win_rate)}</span>
@@ -1451,7 +1489,7 @@ function openDiplomacyModal(code, result = null) {
   if (!state.eraId) return;
   const mapState = state.mapStates?.[code] || {};
   const neighbor = findNeighbor(code) || {};
-  const name = neighbor.name || mapState.display_name || mapState.name || code;
+  const name = localizedName(code, mapState.display_name, neighbor.name, neighbor.display_name, mapState.name);
   const isSelf = code === state.playerCode;
   const relationRaw = neighbor.relation ?? mapState.relation;
   const relation = Number.isFinite(Number(relationRaw)) ? Number(relationRaw) : 0;
@@ -1476,8 +1514,8 @@ function openDiplomacyModal(code, result = null) {
     html: `
       <div class="modal-head">
         <div>
-          <span class="eyebrow">DIPLOMATIC INTERACTION</span>
-          <h2><span class="diplo-flag">${renderFlagSvg(code, { size: 26 })}</span>${escapeHtml(name)} <span style="color:var(--accent);font-size:12px;letter-spacing:.18em">${escapeHtml(code)}</span></h2>
+          <span class="eyebrow">外交互动</span>
+          <h2><span class="diplo-flag">${renderFlagSvg(code, { size: 26, name })}</span>${escapeHtml(name)}</h2>
           <p>${isSelf ? '当前执政政体 · 本土概览' : '关系值 / Logistic 开战概率 / RBF SVM 预估胜率'}</p>
         </div>
       </div>
@@ -1627,7 +1665,7 @@ function openEventModal() {
     html: `
       <div class="modal-head">
         <div>
-          <span class="eyebrow">HISTORICAL EVENT · TURN ${state.currentTurn}</span>
+          <span class="eyebrow">历史事件 · 第 ${state.currentTurn} 回合</span>
           <h2>${escapeHtml(event.title || event.name || '历史事件')}</h2>
           <p>${escapeHtml(event.subtitle || event.kicker || `${yearText(state.year)} · 历史 / 动态事件`)}</p>
         </div>
@@ -1641,14 +1679,14 @@ function openEventModal() {
         <div class="event-options">${optionsHtml || '<p class="empty-note">该事件没有可选选项。</p>'}</div>
       </div>
       <div class="modal-actions">
-        <span class="panel-hint">选择后高亮确认，结算将写入下一回合状态机。</span>
-        <button type="button" class="btn modal-dismiss" style="height:30px">稍后处理</button>
+        <span class="panel-hint">必须从三个选项中做出抉择，结算将写入下一回合状态机。</span>
         <button type="button" class="btn btn-primary" id="event-confirm" disabled style="height:30px">确认抉择</button>
       </div>`,
     className: 'wide',
+    // 历史 / 动态危机事件为强制抉择：无遮罩关闭、无 Esc、无右上角 ×。
+    dismissible: false,
     onMount: (card) => {
       const confirm = card.querySelector('#event-confirm');
-      card.querySelector('.modal-dismiss')?.addEventListener('click', closeModal);
       for (const button of card.querySelectorAll('[data-option-index]')) {
         button.addEventListener('click', () => {
           const index = Number(button.dataset.optionIndex);
@@ -1762,7 +1800,7 @@ function renderGuideModal(data) {
         <header>
           <span class="chapter-no">${escapeHtml(no)}</span>
           <h3>${escapeHtml(chapter.model_type || chapter.title || chapter.name || '模型')}</h3>
-          <span class="chapter-type">CH.${escapeHtml(no)}</span>
+          <span class="chapter-type">第 ${escapeHtml(no)} 章</span>
         </header>
         <p class="chapter-role">${escapeHtml(chapter.role || '')}</p>
         <p class="chapter-math">${escapeHtml(chapter.math_summary || chapter.math || '')}</p>
@@ -1776,7 +1814,7 @@ function renderGuideModal(data) {
     html: `
       <div class="modal-head">
         <div>
-          <span class="eyebrow">MODEL CODEX · CHAPTER 3 — 10</span>
+          <span class="eyebrow">模型图鉴 · 第 3–10 章</span>
           <h2>📖 模型图鉴</h2>
           <p>《机器学习》教材目录编排 · 数学原理 / 数值映射 / 时序测试集真实指标</p>
         </div>
@@ -1814,7 +1852,7 @@ async function openGuideModal() {
     html: `
       <div class="modal-head">
         <div>
-          <span class="eyebrow">MODEL CODEX</span>
+          <span class="eyebrow">模型图鉴</span>
           <h2>📖 模型图鉴</h2>
           <p>正在读取模型指标与章节数据…</p>
         </div>
@@ -1886,7 +1924,7 @@ function openEndModal() {
     html: `
       <div class="modal-head">
         <div>
-          <span class="eyebrow">COUNTERFACTUAL REVIEW · ${escapeHtml(yearText(state.year))}</span>
+          <span class="eyebrow">终局复盘 · ${escapeHtml(yearText(state.year))}</span>
           <h2>终局反事实复盘</h2>
           <p>玩家改写轨迹 vs 真实历史数据 · 史官评语与偏差统计</p>
         </div>
@@ -1899,7 +1937,7 @@ function openEndModal() {
             <span class="e-sub">${escapeHtml(state.playerName || '')} · 第 ${state.currentTurn} 回合 · ${escapeHtml(yearText(state.year))}</span>
           </div>
           <div class="end-score">
-            <span class="s-label">FINAL SCORE</span>
+            <span class="s-label">终局评分</span>
             <span class="s-value">${score === undefined || score === null ? '—' : escapeHtml(Number(score).toFixed(1))}</span>
           </div>
         </div>
@@ -1995,7 +2033,7 @@ function bindStaticEvents() {
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
     const root = $('#modal-root');
-    if (root && !root.hidden) closeModal();
+    if (root && !root.hidden && !modalLocked) closeModal();
   });
 
   window.addEventListener('resize', debounce(() => {
@@ -2007,17 +2045,18 @@ function bindStaticEvents() {
 /* --------------------------------------------------------------------------
    Boot
    -------------------------------------------------------------------------- */
-function boot() {
+async function boot() {
   bindStaticEvents();
   onApiError((error, context) => {
     toast(`${context || '请求'}失败：${error.message}`, 'error', 5600);
   });
+  await loadFlagManifest();
   renderTopbar();
   renderProjected();
   renderSummary();
   renderLegend();
   state.booted = true;
-  void bootMenu();
+  await bootMenu();
 }
 
 async function bootMenu() {
@@ -2028,4 +2067,4 @@ async function bootMenu() {
   }
 }
 
-boot();
+void boot();
