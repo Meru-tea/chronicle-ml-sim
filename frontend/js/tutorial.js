@@ -25,7 +25,7 @@ const STEPS = [
     id: 'time',
     eyebrow: 'STEP 02 · CHRONOLOGY',
     title: '中央时间轴与回合节奏',
-    targets: ['.time-center', '.time-readout'],
+    targets: ['.time-readout'],
     placement: 'auto',
     pad: 6,
     body: `

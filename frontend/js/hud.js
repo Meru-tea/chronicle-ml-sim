@@ -10,6 +10,8 @@
 import { api, onApiError } from './api.js';
 import { EraMap } from './map.js';
 import { renderFlagSvg } from './flags.js';
+import { MenuController } from './menu.js';
+import { TutorialGuide } from './tutorial.js';
 import {
   renderCabinetChart,
   renderLdaChart,
@@ -27,16 +29,10 @@ const ERA_CARDS = [
   {
     id: 'era1_ancient',
     skin: 'era1',
-    numeral: 'I',
-    kicker: 'ERA I · CLASSICAL',
     title: '伯里克利时代',
-    subtitle: '爱琴海的黄金时代',
     country: '雅典',
     code: 'ATH',
-    years: '公元前 431 — 前 404',
     startYear: -431,
-    blurb: '提洛同盟与伯罗奔尼撒的战云之下，民主、海军与银矿共同支撑着雅典的荣光。',
-    ml: 'LDA 决策边界 · kNN 史鉴 · Stacking 内阁',
     mapUrl: '/data/maps/world_bc400.geojson',
     center: [38, 22],
     zoom: 4,
@@ -44,16 +40,10 @@ const ERA_CARDS = [
   {
     id: 'era2_renaissance',
     skin: 'era2',
-    numeral: 'II',
-    kicker: 'ERA II · RENAISSANCE',
     title: '威尼斯共和国',
-    subtitle: '潟湖之上的商业帝国',
     country: '威尼斯',
     code: 'VEN',
-    years: '1400 — 1500',
     startYear: 1400,
-    blurb: '地中海贸易的黄金年代，奥斯曼的阴影与热那亚的宿怨同时逼近潟湖。',
-    ml: 'Logistic 开战概率 · RBF SVM 胜率 · GMM 异常',
     mapUrl: '/data/maps/world_1400.geojson',
     center: [43, 14],
     zoom: 4,
@@ -61,16 +51,10 @@ const ERA_CARDS = [
   {
     id: 'era3_imperial',
     skin: 'era3',
-    numeral: 'III',
-    kicker: 'ERA III · IMPERIAL',
     title: '德意志帝国',
-    subtitle: '参谋部推演 · 1914',
     country: '德意志帝国',
     code: 'DEU',
-    years: '1914 — 1918',
     startYear: 1914,
-    blurb: '施里芬计划与两线作战的豪赌，工业、军备与帝国外交在总动员前夜紧绷到极限。',
-    ml: 'GMM 黑天鹅 · CART 史官判词 · Stacking 内阁',
     mapUrl: '/data/maps/world_1914.geojson',
     center: [48, 14],
     zoom: 4,
@@ -78,16 +62,10 @@ const ERA_CARDS = [
   {
     id: 'era4_modern',
     skin: 'era4',
-    numeral: 'IV',
-    kicker: 'ERA IV · MODERN',
     title: '大韩民国',
-    subtitle: '金融终端 · 1994',
     country: '韩国',
     code: 'KOR',
-    years: '1994 — 2004',
     startYear: 1994,
-    blurb: '亚洲四小龙的冲刺与 IMF 风暴的前夜，半导体、财阀与地缘风险同频震荡。',
-    ml: 'KMeans 发展流派 · AdaBoost 危机 · CART 判词',
     mapUrl: '/data/maps/world_1994.geojson',
     center: [36, 122],
     zoom: 4,
@@ -175,6 +153,11 @@ let previewTimer = null;
 let previewToken = 0;
 let xrayToken = 0;
 let lastFocused = null;
+let menu = null;
+let tutorial = null;
+let erasCatalog = null;
+let pendingEventAfterTutorial = false;
+let introCloseTimer = null;
 
 /* --------------------------------------------------------------------------
    工具
@@ -1178,91 +1161,89 @@ function applyTurn(data) {
 }
 
 /* --------------------------------------------------------------------------
-   时代剧本
+   主菜单 / 教程串联
    -------------------------------------------------------------------------- */
-function openIntroBriefing() {
-  const briefing = state.introBriefing;
-  if (!briefing) {
-    toast('当前时代尚未下发开局简报。', 'warn');
-    return;
-  }
-  const flagId = briefing.flag_id || state.playerCode || 'DEU';
-  const paragraphs = String(briefing.full_story || briefing.short_pitch || '')
-    .split(/\n{2,}/)
-    .filter(Boolean)
-    .map((text) => `<p>${escapeHtml(text)}</p>`)
-    .join('');
-  const objectives = briefing.objectives && typeof briefing.objectives === 'object' ? briefing.objectives : {};
-  const overview = Array.isArray(briefing.ml_overview) ? briefing.ml_overview : [];
-  openModal({
-    html: `
-      <div class="modal-head">
-        <div>
-          <span class="eyebrow">INTRO BRIEFING · ${escapeHtml(briefing.difficulty || '推演')}</span>
-          <h2><span class="diplo-flag">${renderFlagSvg(flagId, { size: 28 })}</span>${escapeHtml(state.playerName || '开局简报')}</h2>
-          <p>交互教程 · 时代目标与模型分工</p>
-        </div>
-      </div>
-      <div class="modal-body">
-        <div class="intro-pitch">${escapeHtml(briefing.short_pitch || '')}</div>
-        <div class="intro-story">${paragraphs || '<p>暂无详细背景。</p>'}</div>
-        <div class="intro-objectives">
-          <div><span class="mini-label">通关目标</span><p>${escapeHtml(objectives.victory || '—')}</p></div>
-          <div><span class="mini-label">失败条件</span><p>${escapeHtml(objectives.defeat || '—')}</p></div>
-        </div>
-        <span class="mini-label">模型分工</span>
-        <div class="intro-models">
-          ${overview.length ? overview.map((item) => `
-            <div class="intro-model-row">
-              <b>${escapeHtml(item.model || '')}</b>
-              <span>${escapeHtml(item.role || '')}</span>
-              <em>${escapeHtml(item.where_to_see || '')}</em>
-            </div>`).join('') : '<p class="empty-note">暂无模型分工。</p>'}
-        </div>
-      </div>
-      <div class="modal-actions">
-        <button type="button" class="btn btn-primary modal-dismiss" style="height:30px">开始推演</button>
-      </div>`,
-    className: 'wide',
-    onMount: (card) => {
-      card.querySelector('.modal-dismiss')?.addEventListener('click', closeModal);
-    },
+function ensureMenu() {
+  if (menu) return menu;
+  menu = new MenuController({
+    renderFlagSvg,
+    onStartEra: (eraId) => { void startEra(eraId, { showIntro: true }); },
+    onOpenGuide: () => { void openGuideModal(); },
+    onStartTutorial: () => { void startTutorial({ ensureEra: true }); },
+    onIntroClose: ({ reason }) => handleIntroClose(reason),
   });
+  return menu;
 }
 
-function openEraModal() {
-  const cards = ERA_CARDS.map((card) => `
-    <button type="button" class="era-card${card.id === state.eraId ? ' is-current' : ''}"
-            data-era-id="${card.id}" data-era="${card.skin}">
-      <span class="era-kicker">${card.kicker}</span>
-      <h3>${card.title}</h3>
-      <span class="era-country">主角国 <b>${card.code}</b> ${card.country} · ${card.years}</span>
-      <span class="era-blurb">${card.blurb}</span>
-      <span class="era-ml"><b>ML</b> ${card.ml}</span>
-    </button>`).join('');
-
-  openModal({
-    html: `
-      <div class="modal-head">
-        <div>
-          <span class="eyebrow">CHRONICLE · ML SIMULATION</span>
-          <h2>选择时代剧本</h2>
-          <p>四套历史压力测试 · 随时热切换 · 模型与地图由后端统一装载</p>
-        </div>
-      </div>
-      <div class="modal-body">
-        <div class="era-cards">${cards}</div>
-      </div>`,
-    className: 'wide',
-    onMount: (card) => {
-      for (const button of card.querySelectorAll('[data-era-id]')) {
-        button.addEventListener('click', () => startEra(button.dataset.eraId));
+function ensureTutorial() {
+  if (tutorial) return tutorial;
+  tutorial = new TutorialGuide({
+    onBeforeStep: async (step) => {
+      const targets = Array.isArray(step?.targets) ? step.targets : [];
+      if (targets.includes('#drawer-left') && document.body.classList.contains('left-collapsed')) {
+        document.getElementById('toggle-left')?.click();
+        await new Promise((resolve) => setTimeout(resolve, 340));
+      }
+      if (targets.includes('#drawer-right') && document.body.classList.contains('right-collapsed')) {
+        document.getElementById('toggle-right')?.click();
+        await new Promise((resolve) => setTimeout(resolve, 340));
       }
     },
+    onFinish: ({ completed }) => {
+      if (!completed || !pendingEventAfterTutorial || !state.activeEvent) return;
+      pendingEventAfterTutorial = false;
+      setTimeout(openEventModal, 260);
+    },
   });
+  return tutorial;
 }
 
-async function startEra(eraId) {
+async function loadEraCatalog() {
+  try {
+    const data = await api.modelGuide();
+    state.guide = data;
+    erasCatalog = Array.isArray(data?.eras_catalog) && data.eras_catalog.length
+      ? data.eras_catalog
+      : null;
+  } catch {
+    erasCatalog = null;
+  }
+  return erasCatalog;
+}
+
+function openMainMenu() {
+  tutorial?.stop();
+  ensureMenu().openMainMenu(erasCatalog);
+}
+
+function openScenarioSelect() {
+  tutorial?.stop();
+  ensureMenu().openScenarioSelect(erasCatalog, state.eraId);
+}
+
+async function startTutorial({ ensureEra = false } = {}) {
+  if (ensureEra && !state.eraId) {
+    await startEra('era3_imperial', { showIntro: false, silent: true });
+  }
+  ensureMenu().closeMenu(true);
+  ensureTutorial().start(0);
+}
+
+function handleIntroClose(reason) {
+  window.clearTimeout(introCloseTimer);
+  if (!state.activeEvent) return;
+  if (reason === 'tutorial') {
+    pendingEventAfterTutorial = true;
+    return;
+  }
+  introCloseTimer = window.setTimeout(() => {
+    introCloseTimer = null;
+    if (!state.activeEvent || tutorial?.isActive()) return;
+    openEventModal();
+  }, 320);
+}
+
+async function startEra(eraId, { showIntro = false, silent = false } = {}) {
   const card = ERA_CARDS.find((item) => item.id === eraId);
   if (!card) return;
   if (state.nextLocked) {
@@ -1272,6 +1253,8 @@ async function startEra(eraId) {
 
   try {
     const data = await api.startEra(eraId);
+    window.clearTimeout(introCloseTimer);
+    pendingEventAfterTutorial = false;
     applyEraPayload(data, card);
     closeModal();
     renderAll();
@@ -1281,9 +1264,17 @@ async function startEra(eraId) {
     );
     schedulePreview({ immediate: true });
     if (state.xrayOn) fetchXray();
-    if (state.activeEvent) setTimeout(openEventModal, 420);
+    if (showIntro) {
+      ensureMenu().openIntroBriefing({
+        era_id: state.eraId,
+        era_meta: state.eraMeta,
+        intro_briefing: state.introBriefing || {},
+      });
+    } else if (state.activeEvent && !silent) {
+      setTimeout(openEventModal, 420);
+    }
   } catch {
-    /* api.js 已统一提示；保留时代选择弹窗 */
+    /* api.js 已统一提示；保留主菜单供重新选择 */
   }
 }
 
@@ -1942,7 +1933,7 @@ function openEndModal() {
       });
       card.querySelector('#end-switch-era')?.addEventListener('click', () => {
         closeModal();
-        openEraModal();
+        openScenarioSelect();
       });
     },
   });
@@ -1966,10 +1957,10 @@ function toggleDrawer(side) {
 }
 
 function bindStaticEvents() {
-  $('#btn-main-menu')?.addEventListener('click', openEraModal);
-  $('#btn-menu')?.addEventListener('click', openEraModal);
-  $('#btn-switch-era')?.addEventListener('click', openEraModal);
-  $('#btn-tutorial')?.addEventListener('click', openIntroBriefing);
+  $('#btn-main-menu')?.addEventListener('click', openMainMenu);
+  $('#btn-menu')?.addEventListener('click', openMainMenu);
+  $('#btn-switch-era')?.addEventListener('click', openScenarioSelect);
+  $('#btn-tutorial')?.addEventListener('click', () => { void startTutorial(); });
   $('#btn-next')?.addEventListener('click', () => nextTurn());
   $('#btn-xray')?.addEventListener('click', toggleXray);
   $('#btn-guide')?.addEventListener('click', openGuideModal);
@@ -2026,7 +2017,15 @@ function boot() {
   renderSummary();
   renderLegend();
   state.booted = true;
-  openEraModal();
+  void bootMenu();
+}
+
+async function bootMenu() {
+  await loadEraCatalog();
+  ensureMenu().openMainMenu(erasCatalog);
+  if (!state.eraId) {
+    void startEra('era3_imperial', { showIntro: false, silent: true });
+  }
 }
 
 boot();
