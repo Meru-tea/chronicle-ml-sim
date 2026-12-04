@@ -6,6 +6,9 @@
 ```bash
 python ml_pipeline/fetch_maps.py
 python ml_pipeline/preprocess.py
+python ml_pipeline/fetch_era1_seshat.py
+python ml_pipeline/fetch_era2_maddison.py
+python ml_pipeline/fetch_era4_wdi.py
 ```
 
 `--force` 可强制重新下载。下载时间统一为 **2026-12-04（Asia/Shanghai）**。
@@ -120,3 +123,204 @@ MID 结果编码：1=Side A 胜，2=Side B 胜，3=Side A 屈服，4=Side B 屈�
 
 ### 输出
 `data/processed/era3.csv`：1,640 行 × 38 列，25 国，1870–1939；`DEU` 1905–1918 连续 14 行完整。
+
+---
+
+## 3. Seshat Global History Databank（第 1 章 · 古典时代）
+
+| 文件 | URL | 原始大小 | 说明 |
+| :--- | :--- | ---: | :--- |
+| `seshat_equinox_2022.xlsx` | https://raw.githubusercontent.com/datasets/seshat/main/Equinox_on_GitHub_June9_2022.xlsx | 4,681,760 B | Seshat 官方公开 GitHub 镜像（`https://github.com/datasets/seshat`）的 Equinox 2022 工作簿 |
+
+使用工作表：
+
+| 工作表 | 规模 | 用途 |
+| :--- | :--- | :--- |
+| `Polities` | 444 条政体记录 / 373 个唯一 `PolID` / 35 个 NGA | `PolID` / `PolName` / `NGA` / `Start` / `End` / `World Region` |
+| `TSDat123` | 1,494 行 × 168 列 | 373 个政体 × 156 个百年切片；人口、疆域、行政/军事层级、基建、货币、军事技术、战争类型 |
+| `AggrSCWarAgriRelig` | 1,494 行 × 28 列 | 官方社会复杂度分量 `Pop/Terr/Cap/Hier/Gov/Infra/Info/Money` 与 `Agri/Defense` |
+| `SPC_MilTech` | 1,494 行 × 7 列 | 官方 `SPC` 与 `MilTech` 军事技术指数 |
+
+### 输出
+`data/processed/era1.csv`：**922 行 × 48 列，192 个政体，24 个 NGA，前 13600–公元 500 年**。
+`group_id = polity_id`，供 `GroupKFold` 按政体切分。上游有 444 条政体记录；本面板只保留
+`PropCoded ≥ 50`（Seshat 官方质量门槛）且 `Time ≤ 500`（上古—古典时代）的切片。
+
+### 字段映射
+
+| 源 | 输出列 | 规则 |
+| :--- | :--- | :--- |
+| `PolID` / `PolName` / `NGA` | `polity_id` / `polity_name` / `nga` | 直接保留；`group_id = polity_id` |
+| `Time` | `year` / `period_start` / `period_end` | 百年切片；`period_end = year + 99` |
+| `Start` | `start_year` | 政体起始年（过去信息，安全）；`End` 不入库，避免把政体终结年份当成特征 |
+| `PropCoded` | `prop_coded` | 该切片已编码变量百分比 |
+| `Pop/Terr/Cap/Hier/Gov/Infra/Info/Money` | `log_population` / `log_territory` / `log_capital_pop` / `adm_hierarchy` / `gov_score` / `infra_score` / `info_score` / `money_score` | Seshat 官方聚合分量（`Pop/Terr/Cap` 已是 log10） |
+| 上述 8 个分量 | `social_complexity` | 各自扩展窗口 z 分数取均值 → 0–100 |
+| `Agri/Money/Market` | `economy_idx` | 扩展窗口 z 均值 → 0–100 |
+| `MilTech/MilLev/ArmySize/Defense` | `military_idx` | `z(MilTech)`、`z(MilLev)`、`z(log1p(ArmySize))`、`z(Defense)` 均值 |
+| `Pop/Cap/Info/Hier` | `society_idx` | 扩展窗口 z 均值 |
+| `Market/ExternalW/InternalW` | `diplomacy_idx` | `z(Market) − z(ExternalW) − z(InternalW)` 的均值 |
+
+### 4 个古典政策滑块（0–100）
+
+| 输出列 | Seshat 变量（已编码分量均值；缺失不计 0） |
+| :--- | :--- |
+| `navy_defense` | `SmallVessel`, `Merchant`, `SpecVessel`, 城防 `DefPosition`…`ModernFort`（75%）+ `AdmLev`/`MilLev` 等级（25%） |
+| `agriculture_infra` | `Irrigation`, `WaterSuppl`, `FoodStor`, `Road`, `Bridge`, `Canal`, `Port`, `Mine` |
+| `civic_admin` | `Court`, `LegCode`, `Judge`, `Lawyer`, `FullTBur`, `ExamSyst`, `GovtBldg`（75%）+ `AdmLev`（25%） |
+| `league_tribute` | `Market`, `Token`, `PrecMetal`, `ForCoin`, `IndigCoin`, `PaperCurr`, `GovtBldg`（75%）+ `AdmLev`（25%） |
+
+`LongWall` 在 Seshat 中存的是长度而非 0/1，统一截到 `[0,1]` 表示“设施是否存在”。
+
+### 目标与滞后（严格后视）
+
+| 输出列 | 定义 |
+| :--- | :--- |
+| `crisis_collapse` | 下一世纪 `social_complexity` 下跌 ≥10%，或政体在 100 年内终结（1/0） |
+| `polity_ends_within_100y` | `End ≤ year + 100`，目标构造分量 |
+| `sc_change_next` / `next_social_complexity` | 下一世纪社会复杂度变化率 / 水平，目标构造分量 |
+| `war_win` | 该切片 `ExternalW ≥ 0.5` 且下一世纪 `PolTerr` 扩大（1/0）；无战争或疆域缺失为 NaN。**这是领土结果代理，不是 Seshat 直接编码的战役胜负** |
+| `lag1`–`lag3` | 同 NGA/政体前 1–3 个世纪的 `polity_power`（社会复杂度 + 军事技术综合指数） |
+| `*_idx_lag1` | 四维指数上一世纪值 |
+
+- **不插值**：Seshat 是百年切片，世纪中点没有观测，跨切片插值等于造数；缺失保留 NaN。
+- 四维指数、社会复杂度、政策滑块全部用**扩展窗口** z 分数，t 年只消费 ≤t 的切片。
+- `crisis_collapse` 两类：693 稳定 / 229 危机；`war_win` 非空 125 条（18 胜 / 107 负）。
+
+---
+
+## 4. Maddison Project Database 2023 + Seshat（第 2 章 · 中世纪与文艺复兴）
+
+| 文件 | URL | 原始大小 | 说明 |
+| :--- | :--- | ---: | :--- |
+| `mpd2023_web.xlsx` | https://dataverse.nl/api/access/datafile/421302 | 4,903,804 B | Maddison Project Database 2023，doi:10.34894/INZBF2；使用 `Full data` 工作表（131,144 行 × 6 列，169 个 countrycode） |
+| `seshat_equinox_2022.xlsx` | 同上第 3 节 | 4,681,760 B | 晚中世纪制度/商业/海军/公共卫生代理，按 NGA + 世纪关联 |
+
+### 输出
+`data/processed/era2.csv`：**3,307 行 × 33 列，12 个国家/地区，1000–1700 年**。
+`group_id = country_code`，供 `GroupKFold` 按国家切分。
+
+| code | 覆盖年份 | 行数 | Seshat 关联 |
+| :--- | :--- | ---: | :--- |
+| GBR | 1000, 1252–1700 | 450 | 区域代理（Paris Basin + Latium 同世纪均值） |
+| FRA | 1276–1700 | 425 | 直接：Paris Basin |
+| ESP | 1277–1700 | 424 | 区域代理 |
+| SWE | 1300–1700 | 401 | 区域代理 |
+| NLD | 1348–1700 | 353 | 区域代理 |
+| POL | 1400–1700 | 301 | 区域代理 |
+| ITA | 1451–1700 | 250 | 直接：Latium（教皇国核心区，非威尼斯） |
+| BEL | 1500–1700 | 201 | 区域代理 |
+| DEU | 1500–1700 | 201 | 区域代理 |
+| PRT | 1530–1700 | 171 | 区域代理 |
+| TUR | 1000, 1150, 1348, 1450–1500, 1650–1700 | 105 | 直接：Konya Plain（奥斯曼核心区） |
+| EGY | 1000, 1150, 1280–1300, 1400, 1500 | 25 | 直接：Upper Egypt |
+
+- **Greece 剔除**：MPD 2023 在 1000–1750 没有 `gdppc` 观测，按“禁止捏造”原则不进入面板。
+- **Iraq 剔除**：仅 1000/1150 两个可用基准，无法构成时间序列折。
+
+### 插值口径（绝不跨未来外推）
+
+- `gdppc`：只填同国**长度 ≤60 年**的内部缺口；更长缺口保持 NaN（如 GBR 1000→1252 的 252 年空档）。
+- `pop`：MPD 前现代人口只有 1000/1500/1600/1700 四个基准，允许同国 ≤600 年的内部线性插值。
+- `gdppc_interp` / `pop_interp` 标记被插值的行；首/末观测必须是真实值（脚本断言）。
+- 因此 17.1% 的 `gdppc` 行、98.9% 的 `pop` 行是插值行；`gdppc` 直接观测比例更高，避免把
+  长期趋势伪装成逐年观测。
+
+### 字段与政策映射
+
+| 输出列 | 来源 / 定义 |
+| :--- | :--- |
+| `gdppc`, `pop` | MPD 2023 `Full data`（2011 年国际元 / 千人） |
+| `gdppc_growth`, `pop_growth` | 同国同比变化率；分母 0 / 前值缺失 → NaN |
+| `economy_idx` | `z(gdppc_growth)` 与 `z(log gdppc)` 的扩展窗口均值 → 0–100 |
+| `military_idx` | `z(log(gdppc × pop))`（总产出/财政动员规模） |
+| `society_idx` | `z(pop_growth)` 与 `z(log gdppc)` 的均值 |
+| `diplomacy_idx` | `−z(5 年滚动 gdppc 增速标准差)`（经济稳定度代理） |
+| `overseas_trade` | Seshat `Port/Market/Merchant/SpecVessel/ForCoin/IndigCoin/PaperCurr` |
+| `public_health` | Seshat `WaterSuppl/FoodStor/Canal/Bridge/PostService` |
+| `guild_tax` | Seshat `Market/Court/LegCode/Judge/FullTBur/GovtBldg/Token/PrecMetal`（75%）+ `AdmLev`（25%） |
+| `fleet_academy` | Seshat `SpecVessel/Merchant/SmallVessel/SciLit/Philosophy/Port`（75%）+ `MilLev`（25%） |
+| `seshat_matched` | 1=按国家→NGA 直接匹配；0=Paris Basin + Latium 同世纪区域代理 |
+| `seshat_external_war`, `seshat_miltech` | Seshat `ExternalW` / `MilTech`；代理行取区域均值 |
+
+> 8 个没有 Seshat NGA 的欧洲国家使用 **Paris Basin + Latium 同世纪实测均值**，并在
+> `seshat_matched=0` 明确标记；这不是把法国数据当成英国观测，而是“同区域同期制度代理”。
+
+### 目标与滞后
+
+| 输出列 | 定义 |
+| :--- | :--- |
+| `next_gdppc_growth` | 同国下一年 `gdppc_growth`（回归目标） |
+| `crisis_event` | 下一年 `gdppc_growth ≤ −2%`（1/0；末年 NaN） |
+| `war_win` | Seshat 同 NGA 政体该世纪有外部战争且下一世纪疆域扩大（1/0）；仅直接匹配政体世纪有 76 条非空（24 胜 / 52 负），无匹配为 NaN |
+| `prosperity_tier` | 同国**扩展窗口** 1/3、2/3 分位切分的 0/1/2 三档繁荣层级（不使用未来分位） |
+| `prosperity_high` | `prosperity_tier == 2` |
+| `lag1`–`lag3` | 同国前 1–3 年 `gdppc`（年度网格上计算；长缺口自然为 NaN） |
+
+`crisis_event` 两类：2,464 稳定 / 822 危机（21 条末年无下一年观测）。
+
+---
+
+## 5. World Bank WDI（第 4 章 · 现代金融）
+
+| 指标 | WDI code | 含义 |
+| :--- | :--- | :--- |
+| `gdp_growth` | `NY.GDP.MKTP.KD.ZG` | GDP 增速（不变价，年 %） |
+| `cpi` | `FP.CPI.TOTL.ZG` | CPI 通胀（年 %） |
+| `unemployment` | `SL.UEM.TOTL.ZS` | 失业率（ILO 模型估计，%） |
+| `govt_consumption` | `NE.CON.GOVT.ZS` | 政府最终消费支出（% GDP） |
+| `rd_expenditure` | `GB.XPD.RSDV.GD.ZS` | 研发支出（% GDP） |
+| `education_expenditure` | `SE.XPD.TOTL.GD.ZS` | 教育支出（% GDP） |
+| `trade_openness` | `NE.TRD.GNFS.ZS` | 贸易开放度（进出口合计 % GDP） |
+| `real_interest_rate` | `FR.INR.RINR` | 实际利率（%） |
+| `reserves_months` | `FI.RES.TOTL.MO` | 外汇储备（月进口额） |
+| `current_account` | `BN.CAB.XOKA.GD.ZS` | 经常账户（% GDP） |
+| `military_expenditure` | `MS.MIL.XPND.GD.ZS` | 军费支出（% GDP；`military_idx` 的真实分量） |
+
+下载端点（世行官方 API v2，批量 CSV 出口；JSON 端点等价）：
+
+```
+https://api.worldbank.org/v2/en/indicator/<INDICATOR>?downloadformat=csv
+https://api.worldbank.org/v2/country/<CODES>/indicator/<INDICATOR>?format=json&date=1970:2022&per_page=20000
+```
+
+原始压缩包 `data/raw/wdi/*.zip` 共 959,185 B，11 个指标。
+
+### 输出
+`data/processed/era4.csv`：**2,491 行 × 32 列，47 个经济体，1970–2022 年**。
+`group_id = country_code`。覆盖 KOR, USA, JPN, CHN, DEU, GBR, FRA, ITA, CAN, AUS, THA, IDN,
+MYS, PHL, SGP, MEX, BRA, ARG, TUR, IND, SWE, NLD, ESP, POL, AUT, BEL, CHE, DNK, FIN, NOR,
+PRT, GRC, IRL, ISR, SAU, ZAF, RUS, UKR, CZE, HUN, CHL, COL, PER, NZL, EGY, NGA, VNM。
+
+### 清洗与特征
+
+- 缺失只在同国年度序列内插值，**缺口 ≤3 年**；更长缺口保留 NaN，不外推。
+- 四维指数（0–100，同国扩展窗口 z 分数）：
+  - `economy_idx` = `z(gdp_growth) − z(cpi) − z(unemployment)` 均值
+  - `military_idx` = `z(military_expenditure)`
+  - `society_idx` = `z(education_expenditure) − z(unemployment)` 均值
+  - `diplomacy_idx` = `z(trade_openness) + z(current_account) + z(reserves_months)` 均值
+- 5 个滑块映射：
+  - `fiscal_stimulus` = `z(govt_consumption) + z(gdp_growth)`
+  - `monetary_tightening` = `z(real_interest_rate) − z(cpi)`
+  - `tech_rd` = `z(rd_expenditure)`
+  - `social_safety` = `z(education_expenditure) − z(unemployment)`
+  - `capital_openness` = `z(trade_openness) + z(reserves_months) + z(current_account)`
+- 目标（全部 y+1）：
+  - `next_gdp_growth`, `next_cpi`, `next_unemployment`
+  - `crisis_onset` = 下一年 GDP 增速 ≤ −2% **或** CPI ≥ 10% **或** 失业率上升 ≥2 个百分点
+  - `war_win` = 金融博弈胜出代理：下一年 GDP 增速 > 0 且 CPI < 10
+- `lag1`–`lag3` = 同国前 1–3 年 `gdp_growth`。
+
+### 1997 韩国金融风暴回测锚点（脚本断言）
+
+`KOR 1990–2006` 共 17 行，真实 WDI 序列：
+
+| year | gdp_growth | cpi | unemployment | crisis_onset |
+| ---: | ---: | ---: | ---: | ---: |
+| 1997 | 6.28% | 4.44% | 2.61% | 1 |
+| 1998 | **−4.94%** | **7.51%** | **6.96%** | 0 |
+| 1999 | **11.62%** | 0.81% | 6.34% | 0 |
+
+1997 年标签 `crisis_onset=1` 正确指向 1998 年的产出骤降 + 通胀飙升；1999 年复苏清晰可见。
+
