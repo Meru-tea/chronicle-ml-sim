@@ -1,0 +1,119 @@
+/* ==========================================================================
+   era2 · 文艺复兴 — 羊皮纸棕金 + 威尼斯深红
+   ========================================================================== */
+body[data-era="era2"] {
+  --bg: #d8c7a4;
+  --ink: #3a2a1c;
+  --ink-dim: #6d5940;
+  --ink-faint: #97866c;
+
+  --panel-glass: rgba(236, 221, 190, .91);
+  --panel-solid: #eaddbd;
+  --panel-inset: rgba(255, 249, 232, .44);
+  --panel-inset-line: rgba(255, 250, 235, .55);
+  --panel-border: rgba(122, 86, 40, .34);
+  --panel-border-strong: #9b7a3c;
+  --modal-bg: #eee1c4;
+  --tooltip-bg: #eee1c4;
+  --tooltip-ink: #3a2a1c;
+
+  --accent: #8b2a25;
+  --accent-strong: #b2473c;
+  --accent-soft: rgba(139, 42, 37, .12);
+  --accent-glow: rgba(139, 42, 37, .42);
+  --secondary: #a98436;
+
+  --danger: #8b2a25;
+  --warning: #a86a18;
+  --ok: #4d6b43;
+  --budget-fill: #a98436;
+  --track: rgba(58, 42, 28, .16);
+
+  --map-sea: #1d4a4f;
+  --map-sea-glow: rgba(86, 143, 137, .28);
+  --map-grid: rgba(218, 200, 164, .12);
+  --grid-size: 88px;
+  --grid-opacity: .55;
+  --map-vignette: rgba(18, 12, 5, .62);
+  --map-vignette-top: rgba(35, 25, 12, .70);
+  --map-vignette-bottom: rgba(18, 12, 5, .55);
+  --land-bg: #968d72;
+  --land-border: #cec3a0;
+
+  --topbar-bg: rgba(238, 225, 195, .97);
+  --topbar-bg-2: rgba(238, 225, 195, .72);
+  --shadow-color: rgba(45, 30, 10, .42);
+  --shadow-soft: 0 10px 30px -16px rgba(45, 30, 10, .55);
+
+  --btn-bg: rgba(255, 248, 230, .40);
+  --btn-primary-ink: #f4e6c8;
+  --seal-bg: #701f1d;
+  --seal-bg-2: #9c322c;
+  --seal-ink: #e8cf9a;
+
+  --m-economy: #a98436;
+  --m-military: #8b2a25;
+  --m-society: #4d6b43;
+  --line-alliance: #2f6f8f;
+  --m-diplomacy: #3b6b70;
+
+  --risk-low: #4d7a4a;
+  --risk-mid: #bd902f;
+  --risk-high: #9c2f28;
+
+  --c1: #8b2a25;
+  --c2: #a98436;
+  --c3: #3b6b70;
+  --c4: #4d6b43;
+  --c5: #6a4a78;
+  --c6: #a86a18;
+  --chart-grid: rgba(58, 42, 28, .15);
+  --chart-axis: rgba(58, 42, 28, .42);
+  --chart-text: #5b4a36;
+
+  --font-display: Georgia, "Palatino Linotype", "Songti SC", SimSun, serif;
+}
+
+body[data-era="era2"] .drawer-body,
+body[data-era="era2"] .layer-switcher {
+  background-image:
+    radial-gradient(ellipse at 12% 6%, rgba(255, 250, 232, .55), transparent 45%),
+    radial-gradient(ellipse at 96% 96%, rgba(139, 42, 37, .07), transparent 52%),
+    repeating-linear-gradient(0deg, rgba(122, 86, 40, .022) 0 1px, transparent 1px 3px);
+}
+
+body[data-era="era2"] .hud-top {
+  background-image:
+    linear-gradient(180deg, rgba(255, 250, 232, .38), transparent 55%),
+    repeating-linear-gradient(90deg, rgba(122, 86, 40, .018) 0 1px, transparent 1px 4px),
+    linear-gradient(180deg, var(--topbar-bg) 0%, var(--topbar-bg-2) 82%, transparent 100%);
+}
+
+body[data-era="era2"] .seal-btn {
+  border-color: #c9a55c;
+  box-shadow: inset 0 0 0 2px rgba(232, 207, 154, .25);
+}
+
+body[data-era="era2"] .metric,
+body[data-era="era2"] .summary-cell,
+body[data-era="era2"] .neighbor-row,
+body[data-era="era2"] .diplo-stat,
+body[data-era="era2"] .chapter-card,
+body[data-era="era2"] .chart-card,
+body[data-era="era2"] .era-card {
+  box-shadow: inset 0 1px 0 rgba(255, 250, 235, .5);
+}
+
+body[data-era="era2"] .btn-primary {
+  color: #f8ecd0;
+  background: linear-gradient(180deg, #a33a31, #701f1d);
+  border-color: #c9a55c;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, .25);
+}
+
+body[data-era="era2"] .btn-primary:hover { box-shadow: 0 0 16px rgba(139, 42, 37, .55); }
+
+body[data-era="era2"] .modal-root { background: rgba(24, 15, 6, .64); }
+
+body[data-era="era2"] .era-card::before,
+body[data-era="era2"] .chapter-no { color: #8b2a25; }

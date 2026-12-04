@@ -1,0 +1,132 @@
+/* ==========================================================================
+   era4 · 现代金融终端 — 暗黑底 + 霓虹青 / 警报红
+   ========================================================================== */
+body[data-era="era4"] {
+  --bg: #05080b;
+  --ink: #d7e8e6;
+  --ink-dim: #8ba3a2;
+  --ink-faint: #5c7273;
+
+  --panel-glass: rgba(6, 15, 19, .93);
+  --panel-solid: #071116;
+  --panel-inset: rgba(41, 224, 208, .045);
+  --panel-inset-line: rgba(41, 224, 208, .07);
+  --panel-border: rgba(41, 224, 208, .22);
+  --panel-border-strong: #1fa89c;
+  --modal-bg: #061015;
+  --tooltip-bg: #07141a;
+  --tooltip-ink: #d7e8e6;
+
+  --accent: #29e0d0;
+  --accent-strong: #7bf3e9;
+  --accent-soft: rgba(41, 224, 208, .10);
+  --accent-glow: rgba(41, 224, 208, .55);
+  --secondary: #ff3b53;
+
+  --danger: #ff3b53;
+  --warning: #ffb02e;
+  --ok: #35d08a;
+  --budget-fill: #29e0d0;
+  --track: rgba(215, 232, 230, .10);
+
+  --map-sea: #030a0e;
+  --map-sea-glow: rgba(20, 82, 88, .26);
+  --map-grid: rgba(41, 224, 208, .10);
+  --grid-size: 64px;
+  --grid-opacity: .85;
+  --map-vignette: rgba(0, 4, 8, .78);
+  --map-vignette-top: rgba(0, 4, 8, .88);
+  --map-vignette-bottom: rgba(0, 4, 8, .68);
+  --land-bg: #1a2a30;
+  --land-border: #3d6b6c;
+
+  --topbar-bg: rgba(4, 10, 13, .98);
+  --topbar-bg-2: rgba(4, 10, 13, .78);
+  --shadow-color: rgba(0, 0, 0, .8);
+  --shadow-soft: 0 12px 34px -16px rgba(0, 0, 0, .9);
+
+  --btn-bg: rgba(10, 26, 30, .55);
+  --btn-primary-ink: #02110f;
+  --seal-bg: #06282a;
+  --seal-bg-2: #0c4547;
+  --seal-ink: #8ff5ec;
+
+  --m-economy: #29e0d0;
+  --m-military: #ff3b53;
+  --m-society: #35d08a;
+  --line-alliance: #6a8dff;
+  --m-diplomacy: #6a8dff;
+
+  --risk-low: #35d08a;
+  --risk-mid: #ffb02e;
+  --risk-high: #ff3b53;
+
+  --c1: #29e0d0;
+  --c2: #6a8dff;
+  --c3: #ff3b53;
+  --c4: #35d08a;
+  --c5: #c77dff;
+  --c6: #ffb02e;
+  --chart-grid: rgba(41, 224, 208, .08);
+  --chart-axis: rgba(41, 224, 208, .26);
+  --chart-text: #8ba3a2;
+
+  --font-display: Bahnschrift, "Consolas", "Cascadia Mono", "Microsoft YaHei", monospace;
+}
+
+body[data-era="era4"] .drawer-body,
+body[data-era="era4"] .layer-switcher {
+  background-image:
+    linear-gradient(180deg, rgba(41, 224, 208, .035), transparent 30%),
+    repeating-linear-gradient(0deg, rgba(41, 224, 208, .015) 0 1px, transparent 1px 3px);
+}
+
+body[data-era="era4"] .hud-top {
+  background-image:
+    linear-gradient(180deg, rgba(41, 224, 208, .04), transparent 55%),
+    repeating-linear-gradient(90deg, rgba(41, 224, 208, .015) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, var(--topbar-bg) 0%, var(--topbar-bg-2) 82%, transparent 100%);
+}
+
+body[data-era="era4"] .hud-top::after {
+  background: linear-gradient(90deg, transparent, var(--accent) 18%, var(--accent) 82%, transparent);
+  box-shadow: 0 0 12px var(--accent-glow);
+}
+
+body[data-era="era4"] .seal-btn {
+  box-shadow: inset 0 0 0 2px rgba(143, 245, 236, .16), 0 0 22px rgba(41, 224, 208, .22);
+}
+
+body[data-era="era4"] .metric,
+body[data-era="era4"] .summary-cell,
+body[data-era="era4"] .neighbor-row,
+body[data-era="era4"] .diplo-stat,
+body[data-era="era4"] .chapter-card,
+body[data-era="era4"] .chart-card,
+body[data-era="era4"] .era-card {
+  box-shadow: inset 0 1px 0 rgba(41, 224, 208, .05);
+}
+
+body[data-era="era4"] .btn-primary {
+  color: #02110f;
+  background: linear-gradient(180deg, #63f2e7, #1fc4b8);
+  border-color: #8ff5ec;
+  box-shadow: 0 0 0 1px rgba(41, 224, 208, .25), 0 0 16px rgba(41, 224, 208, .18);
+  text-shadow: none;
+}
+
+body[data-era="era4"] .btn-primary:hover { box-shadow: 0 0 24px rgba(41, 224, 208, .55); }
+
+body[data-era="era4"] .modal-root { background: rgba(0, 3, 5, .8); }
+
+body[data-era="era4"] .era-title,
+body[data-era="era4"] .year-line #year-label {
+  text-shadow: 0 0 16px rgba(41, 224, 208, .35);
+}
+
+body[data-era="era4"] .chart-card,
+body[data-era="era4"] .budget-card { background: rgba(3, 10, 13, .38); }
+
+body[data-era="era4"] .live-dot { box-shadow: 0 0 12px var(--ok), 0 0 3px var(--ok); }
+
+body[data-era="era4"] .map-grid-label { color: var(--accent); opacity: .38; }

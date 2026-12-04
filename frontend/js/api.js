@@ -1,0 +1,145 @@
+/**
+ * api.js — 6 个 RESTful 接口的统一封装。
+ * 无第三方依赖；仅使用 fetch。所有失败统一抛出 ApiError，并广播到注册的错误处理器。
+ */
+
+export class ApiError extends Error {
+  constructor(message, { status = 0, payload = null, context = '' } = {}) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.payload = payload;
+    this.context = context;
+  }
+}
+
+const errorHandlers = new Set();
+
+/** 注册统一错误提示处理器，返回取消注册函数。 */
+export function onApiError(handler) {
+  errorHandlers.add(handler);
+  return () => errorHandlers.delete(handler);
+}
+
+function emitError(error, context) {
+  for (const handler of errorHandlers) {
+    try {
+      handler(error, context);
+    } catch (nested) {
+      console.error('[api] 错误处理器自身异常', nested);
+    }
+  }
+  try {
+    window.dispatchEvent(new CustomEvent('api:error', { detail: { error, context } }));
+  } catch {
+    /* 非浏览器环境忽略 */
+  }
+}
+
+const CONTEXT_LABEL = {
+  startEra: '载入时代剧本',
+  previewTurn: '推演政策影响',
+  diplomacyAct: '外交行动结算',
+  nextTurn: '推进回合',
+  xray: '读取算法透视',
+  modelGuide: '读取模型图鉴',
+};
+
+async function request(path, { method = 'GET', body, signal } = {}) {
+  let response;
+  try {
+    response = await fetch(path, {
+      method,
+      cache: 'no-store',
+      credentials: 'same-origin',
+      headers: body === undefined ? { Accept: 'application/json' } : { Accept: 'application/json', 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal,
+    });
+  } catch (error) {
+    if (error?.name === 'AbortError') throw error;
+    throw new ApiError('无法连接后端服务，请确认本地服务已启动。', { status: 0, payload: null });
+  }
+
+  const text = await response.text();
+  let payload = null;
+  if (text) {
+    try {
+      payload = JSON.parse(text);
+    } catch {
+      throw new ApiError('后端返回了无法解析的响应。', { status: response.status, payload: text });
+    }
+  }
+
+  if (!response.ok) {
+    const detail = payload && (payload.detail || payload.message || payload.error);
+    const message = typeof detail === 'string' && detail ? detail : `请求失败（HTTP ${response.status}）`;
+    throw new ApiError(message, { status: response.status, payload });
+  }
+
+  if (payload === null) {
+    throw new ApiError('后端返回了空响应。', { status: response.status });
+  }
+
+  return payload;
+}
+
+async function guard(name, run) {
+  try {
+    return await run();
+  } catch (error) {
+    if (error?.name === 'AbortError') throw error;
+    const apiError = error instanceof ApiError
+      ? error
+      : new ApiError(error?.message || '未知网络错误', {});
+    apiError.context = CONTEXT_LABEL[name] || name;
+    emitError(apiError, CONTEXT_LABEL[name] || name);
+    throw apiError;
+  }
+}
+
+export const api = {
+  /** POST /api/era/start */
+  startEra(eraId) {
+    return guard('startEra', () => request('/api/era/start', {
+      method: 'POST',
+      body: { era_id: eraId },
+    }));
+  },
+
+  /** POST /api/turn/preview */
+  previewTurn(eraId, sliders) {
+    return guard('previewTurn', () => request('/api/turn/preview', {
+      method: 'POST',
+      body: { era_id: eraId, sliders: { ...sliders } },
+    }));
+  },
+
+  /** POST /api/diplomacy/act */
+  diplomacyAct(targetCountry, action) {
+    return guard('diplomacyAct', () => request('/api/diplomacy/act', {
+      method: 'POST',
+      body: { target_country: targetCountry, action },
+    }));
+  },
+
+  /** POST /api/turn/next */
+  nextTurn(sliders, selectedEventOptionId = null) {
+    return guard('nextTurn', () => request('/api/turn/next', {
+      method: 'POST',
+      body: { sliders: { ...sliders }, selected_event_option_id: selectedEventOptionId },
+    }));
+  },
+
+  /** GET /api/turn/xray */
+  xray(signal) {
+    return guard('xray', () => request('/api/turn/xray', { signal }));
+  },
+
+  /** GET /api/models/guide */
+  modelGuide() {
+    return guard('modelGuide', () => request('/api/models/guide'));
+  },
+};
+
+export default api;

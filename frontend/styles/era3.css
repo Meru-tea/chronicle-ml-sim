@@ -1,0 +1,116 @@
+/* ==========================================================================
+   era3 · 帝国参谋部 — 墨绿 + 铜铁灰
+   ========================================================================== */
+body[data-era="era3"] {
+  --bg: #101512;
+  --ink: #e8e2d2;
+  --ink-dim: #a7aa9e;
+  --ink-faint: #737a70;
+
+  --panel-glass: rgba(19, 29, 23, .91);
+  --panel-solid: #141d17;
+  --panel-inset: rgba(60, 78, 64, .16);
+  --panel-inset-line: rgba(211, 189, 143, .07);
+  --panel-border: rgba(176, 113, 60, .30);
+  --panel-border-strong: #a06a3a;
+  --modal-bg: #151f18;
+  --tooltip-bg: #1a2720;
+  --tooltip-ink: #ece6d6;
+
+  --accent: #c08548;
+  --accent-strong: #dda76a;
+  --accent-soft: rgba(192, 133, 72, .14);
+  --accent-glow: rgba(192, 133, 72, .40);
+  --secondary: #8d9aa3;
+
+  --danger: #c24a3f;
+  --warning: #c9a04a;
+  --ok: #6a9a72;
+  --budget-fill: #c08548;
+  --track: rgba(232, 226, 210, .12);
+
+  --map-sea: #0b1a17;
+  --map-sea-glow: rgba(63, 115, 97, .24);
+  --map-grid: rgba(180, 196, 178, .075);
+  --grid-size: 72px;
+  --grid-opacity: .7;
+  --map-vignette: rgba(2, 8, 6, .72);
+  --map-vignette-top: rgba(4, 12, 9, .82);
+  --map-vignette-bottom: rgba(2, 8, 6, .62);
+  --land-bg: #47554b;
+  --land-border: #8d9a8a;
+
+  --topbar-bg: rgba(16, 23, 18, .97);
+  --topbar-bg-2: rgba(16, 23, 18, .76);
+  --shadow-color: rgba(0, 0, 0, .62);
+  --shadow-soft: 0 12px 34px -16px rgba(0, 0, 0, .75);
+
+  --btn-bg: rgba(45, 58, 47, .35);
+  --btn-primary-ink: #1a1208;
+  --seal-bg: #273c2e;
+  --seal-bg-2: #3f5a44;
+  --seal-ink: #e9c98f;
+
+  --m-economy: #c08548;
+  --m-military: #c24a3f;
+  --m-society: #6a9a72;
+  --line-alliance: #5f8fbf;
+  --m-diplomacy: #8d9aa3;
+
+  --risk-low: #4f7d5c;
+  --risk-mid: #c9a04a;
+  --risk-high: #c24a3f;
+
+  --c1: #c08548;
+  --c2: #8d9aa3;
+  --c3: #c24a3f;
+  --c4: #6a9a72;
+  --c5: #9a7fae;
+  --c6: #b5a25f;
+  --chart-grid: rgba(232, 226, 210, .09);
+  --chart-axis: rgba(232, 226, 210, .28);
+  --chart-text: #a7aa9e;
+
+  --font-display: Georgia, "Palatino Linotype", "Songti SC", SimSun, serif;
+}
+
+body[data-era="era3"] .drawer-body,
+body[data-era="era3"] .layer-switcher {
+  background-image:
+    radial-gradient(ellipse at 0% 0%, rgba(192, 133, 72, .07), transparent 45%),
+    repeating-linear-gradient(135deg, rgba(141, 154, 163, .018) 0 1px, transparent 1px 5px);
+}
+
+body[data-era="era3"] .hud-top {
+  background-image:
+    linear-gradient(180deg, rgba(192, 133, 72, .06), transparent 55%),
+    repeating-linear-gradient(90deg, rgba(141, 154, 163, .02) 0 1px, transparent 1px 4px),
+    linear-gradient(180deg, var(--topbar-bg) 0%, var(--topbar-bg-2) 82%, transparent 100%);
+}
+
+body[data-era="era3"] .seal-btn {
+  box-shadow: inset 0 0 0 2px rgba(233, 201, 143, .20), 0 0 18px rgba(192, 133, 72, .16);
+}
+
+body[data-era="era3"] .metric,
+body[data-era="era3"] .summary-cell,
+body[data-era="era3"] .neighbor-row,
+body[data-era="era3"] .diplo-stat,
+body[data-era="era3"] .chapter-card,
+body[data-era="era3"] .chart-card,
+body[data-era="era3"] .era-card {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .035);
+}
+
+body[data-era="era3"] .btn-primary {
+  color: #1c1309;
+  background: linear-gradient(180deg, #d9a263, #b0713c);
+  border-color: #e0b077;
+}
+
+body[data-era="era3"] .btn-primary:hover { box-shadow: 0 0 18px rgba(192, 133, 72, .55); }
+
+body[data-era="era3"] .modal-root { background: rgba(2, 7, 4, .72); }
+
+body[data-era="era3"] .chart-card,
+body[data-era="era3"] .budget-card { background: rgba(8, 14, 10, .32); }
