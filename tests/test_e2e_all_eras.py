@@ -120,15 +120,44 @@ def test_frontend_assets_are_offline(client: TestClient):
     assert "Chronicle ML Sim" in html
 
     for path in (
+        "/styles/tokens.css",
         "/styles/base.css",
+        "/styles/hud.css",
+        "/styles/overlays.css",
         "/styles/era1.css",
         "/styles/era2.css",
         "/styles/era3.css",
         "/styles/era4.css",
+        "/js/main.js",
         "/js/api.js",
-        "/js/hud.js",
+        "/js/state.js",
+        "/js/format.js",
+        "/js/i18n.js",
+        "/js/overlay.js",
+        "/js/toast.js",
+        "/js/game.js",
         "/js/map.js",
         "/js/charts.js",
+        "/js/flags.js",
+        "/js/hud/topbar.js",
+        "/js/hud/shell.js",
+        "/js/hud/domestic.js",
+        "/js/hud/intel.js",
+        "/js/hud/xray.js",
+        "/js/hud/diplomacy.js",
+        "/js/hud/event.js",
+        "/js/hud/guide.js",
+        "/js/hud/endreport.js",
+        "/js/hud/menu.js",
+        "/js/hud/tutorial.js",
+        "/assets/flags/manifest.json",
+        "/assets/events/manifest.json",
+        "/assets/fonts/CormorantGaramond-var.woff2",
+        "/assets/fonts/EBGaramond-var.woff2",
+        "/assets/fonts/IBMPlexMono-400.woff2",
+        "/assets/fonts/IBMPlexMono-600.woff2",
+        "/assets/fonts/JetBrainsMono-var.woff2",
+        "/assets/fonts/LICENSES.txt",
         "/vendor/leaflet.css",
         "/vendor/leaflet.js",
         "/vendor/echarts.min.js",
@@ -136,6 +165,14 @@ def test_frontend_assets_are_offline(client: TestClient):
         response = client.get(path)
         assert response.status_code == 200, f"{path} -> {response.status_code}"
         assert response.content, f"{path} 为空"
+
+    # 字体必须由本地相对路径 @font-face 引入，且全部为 woff2。
+    tokens = client.get("/styles/tokens.css").text
+    assert tokens.count("@font-face") == 5
+    for url in re.findall(r"""url\("([^"]+)"\)""", tokens):
+        assert url.startswith("../assets/fonts/"), f"字体引用非本地相对路径：{url}"
+        assert url.endswith(".woff2"), f"字体格式非 woff2：{url}"
+        assert client.get(url.replace("../", "/", 1)).status_code == 200, url
 
     for era_id in ERA_IDS:
         url = ERA_CONFIGS[era_id]["era_meta"]["map_geojson_url"]

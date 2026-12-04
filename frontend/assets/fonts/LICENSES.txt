@@ -1,0 +1,38 @@
+本目录下的字体文件均为 SIL Open Font License 1.1（OFL-1.1）授权，
+允许随软件包自由分发与嵌入。全部文件已离线化，运行时不访问任何网络。
+
+授权全文：https://openfontlicense.org/open-font-license-official-text/
+
+--------------------------------------------------------------------------
+1. CormorantGaramond-var.woff2
+   字体：Cormorant Garamond（可变字重 300–700）
+   版权：Copyright 2015 The Cormorant Project Authors
+   来源：Google Fonts（fonts.gstatic.com/s/cormorantgaramond/v21）
+   授权：SIL OFL 1.1
+   用途：era1 / era2 展示体（年份、国名、数值）
+
+2. EBGaramond-var.woff2
+   字体：EB Garamond（可变字重 400–800）
+   版权：Copyright 2017 The EB Garamond Project Authors
+   来源：Google Fonts（fonts.gstatic.com/s/ebgaramond/v33）
+   授权：SIL OFL 1.1
+   用途：era1 / era2 正文拉丁字符
+
+3. IBMPlexMono-400.woff2 / IBMPlexMono-600.woff2
+   字体：IBM Plex Mono
+   版权：Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"
+   来源：Google Fonts（fonts.gstatic.com/s/ibmplexmono/v23）
+   授权：SIL OFL 1.1
+   用途：era3 参谋部打字机体（数值、年代）
+
+4. JetBrainsMono-var.woff2
+   字体：JetBrains Mono（可变字重 400–800）
+   版权：Copyright 2020 The JetBrains Mono Project Authors
+   来源：Google Fonts（fonts.gstatic.com/s/jetbrainsmono/v24）
+   授权：SIL OFL 1.1
+   用途：era4 金融终端等宽体（数值、指标）
+
+--------------------------------------------------------------------------
+中文文字不使用本目录字体，全部回落到 Windows / macOS 系统字体
+（楷体 KaiTi、仿宋 FangSong、微软雅黑 Microsoft YaHei），
+以保证零体积与零缺字。

@@ -1,6 +1,13 @@
 /**
- * charts.js — 基于本地 ECharts 的 6 个图表渲染函数。
+ * charts.js — 基于本地 ECharts 的图表渲染函数。
+ *
  * 主题从当前 era 的 CSS Variables 实时读取，切换时代后重新 render 即可换肤。
+ * 相对重写前的改动：
+ *  - 全部图表 animation 关闭（回合推进已有一次过场，图表不再各自抢帧）；
+ *  - 去掉默认工具栏 / 图例冗余，字号与 HUD 统一；
+ *  - LDA 只画后端提供的 1D 分界（boundary_x），不伪造 2D 决策面；
+ *  - 新增 renderMiniTrack（内政坞的玩家 vs 史实双轨迷你折线）；
+ *  - 新增 renderCcpAlphaCurves（图鉴第 4 章的四时代剪枝曲线对比）。
  */
 
 const instances = new Map();
@@ -25,8 +32,9 @@ export function chartTheme() {
     axis: cssVar('--chart-axis', 'rgba(232,226,210,.28)'),
     text: cssVar('--chart-text', '#a7aa9e'),
     palette: [1, 2, 3, 4, 5, 6].map((i) => cssVar(`--c${i}`, '#c08548')),
-    font: '"Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif',
-    serif: 'Georgia, "Songti SC", SimSun, serif',
+    font: cssVar('--font-body', '"Microsoft YaHei", sans-serif'),
+    serif: cssVar('--font-display', 'Georgia, serif'),
+    num: cssVar('--font-num', 'Consolas, monospace'),
   };
 }
 
@@ -86,7 +94,7 @@ function axisCommon(theme) {
   return {
     axisLine: { lineStyle: { color: theme.axis } },
     axisTick: { show: false },
-    axisLabel: { color: theme.text, fontSize: 10.5, fontFamily: theme.font },
+    axisLabel: { color: theme.text, fontSize: 10, fontFamily: theme.num },
     splitLine: { lineStyle: { color: theme.grid, type: 'dashed' } },
   };
 }
@@ -109,18 +117,20 @@ function emptyOption(message, theme) {
       type: 'text',
       left: 'center',
       top: 'middle',
-      style: {
-        text: message,
-        fill: theme.inkFaint,
-        fontSize: 11,
-        fontFamily: theme.font,
-      },
+      style: { text: message, fill: theme.inkFaint, fontSize: 11, fontFamily: theme.font },
     }],
   };
 }
 
+function disposeChart(target) {
+  const el = typeof target === 'string' ? document.getElementById(target) : target;
+  const chart = el ? echarts.getInstanceByDom(el) : null;
+  if (chart && !chart.isDisposed()) chart.dispose();
+  instances.delete(el);
+}
+
 /* --------------------------------------------------------------------------
-   1. Stacking 内阁圆桌：4 大臣投票分歧柱状图
+   1. Stacking 内阁圆桌：4 大臣投票分歧柱状图 + 元共识标线
    -------------------------------------------------------------------------- */
 export function renderCabinetChart(target, predictions = {}, consensus = null) {
   const chart = ensureChart(target);
@@ -135,53 +145,21 @@ export function renderCabinetChart(target, predictions = {}, consensus = null) {
   ];
   const labels = ministers.map((item) => item[0]);
   const values = ministers.map((item) => riskPct(item[1]));
-  const consensusValue = consensus === null || consensus === undefined
-    ? null
-    : riskPct(consensus);
-
+  const consensusValue = consensus === null || consensus === undefined ? null : riskPct(consensus);
   const colors = [theme.palette[0], theme.palette[1], theme.palette[2], theme.palette[3]];
 
-  const series = {
-    type: 'bar',
-    barWidth: '48%',
-    data: values.map((value, index) => ({
-      value,
-      itemStyle: {
-        color: colors[index],
-        borderColor: theme.accentStrong,
-        borderWidth: 0,
-      },
-    })),
-    itemStyle: { opacity: 0.9 },
-    label: {
-      show: true,
-      position: 'top',
-      color: theme.ink,
-      fontSize: 10.5,
-      fontFamily: theme.font,
-      formatter: '{c}%',
-    },
-    markLine: consensusValue === null ? undefined : {
-      silent: true,
-      symbol: 'none',
-      data: [{ yAxis: consensusValue }],
-      lineStyle: { color: theme.accentStrong, type: 'dashed', width: 1.2 },
-      label: { show: false },
-    },
-  };
-
   chart.setOption({
-    animationDuration: 420,
-    grid: { left: 32, right: 10, top: 24, bottom: 24 },
+    animation: false,
+    grid: { left: 34, right: 12, top: 22, bottom: 22 },
     graphic: consensusValue === null ? [] : [{
       type: 'text',
-      left: 4,
-      top: 1,
+      left: 2,
+      top: 0,
       style: {
         text: `元共识 ${consensusValue}%`,
         fill: theme.accentStrong,
         fontSize: 11,
-        fontFamily: theme.font,
+        fontFamily: theme.num,
       },
     }],
     tooltip: {
@@ -198,7 +176,7 @@ export function renderCabinetChart(target, predictions = {}, consensus = null) {
       data: labels,
       ...axisCommon(theme),
       splitLine: { show: false },
-      axisLabel: { ...axisCommon(theme).axisLabel, interval: 0, fontSize: 11 },
+      axisLabel: { ...axisCommon(theme).axisLabel, interval: 0, fontSize: 10, fontFamily: theme.font },
     },
     yAxis: {
       type: 'value',
@@ -207,12 +185,34 @@ export function renderCabinetChart(target, predictions = {}, consensus = null) {
       ...axisCommon(theme),
       axisLabel: { ...axisCommon(theme).axisLabel, formatter: '{value}%' },
     },
-    series: [series],
+    series: [{
+      type: 'bar',
+      barWidth: '46%',
+      data: values.map((value, index) => ({
+        value,
+        itemStyle: { color: colors[index], opacity: 0.9 },
+      })),
+      label: {
+        show: true,
+        position: 'top',
+        color: theme.ink,
+        fontSize: 10.5,
+        fontFamily: theme.num,
+        formatter: '{c}%',
+      },
+      markLine: consensusValue === null ? undefined : {
+        silent: true,
+        symbol: 'none',
+        data: [{ yAxis: consensusValue }],
+        lineStyle: { color: theme.accentStrong, type: 'dashed', width: 1.2 },
+        label: { show: false },
+      },
+    }],
   }, true);
 }
 
 /* --------------------------------------------------------------------------
-   2. LDA 决策空间：存续 / 崩溃散点 + 分界线
+   2. LDA 判别投影：存续 / 崩溃散点 + 1D 竖直分界（不画 2D 决策面）
    -------------------------------------------------------------------------- */
 export function renderLdaChart(target, projection = {}) {
   const chart = ensureChart(target);
@@ -238,8 +238,8 @@ export function renderLdaChart(target, projection = {}) {
       name: '存续切片',
       type: 'scatter',
       data: safe,
-      symbolSize: 5,
-      itemStyle: { color: theme.ok, opacity: 0.55 },
+      symbolSize: 4,
+      itemStyle: { color: theme.ok, opacity: 0.34 },
     });
   }
   if (crisis.length) {
@@ -247,51 +247,47 @@ export function renderLdaChart(target, projection = {}) {
       name: '崩溃切片',
       type: 'scatter',
       data: crisis,
-      symbolSize: 5,
-      itemStyle: { color: theme.danger, opacity: 0.55 },
+      symbolSize: 4,
+      itemStyle: { color: theme.danger, opacity: 0.34 },
     });
   }
   if (hasCurrent) {
+    const statusText = { safe: '存续安全', crisis: '危机边缘' }[proj.boundary_status] || '';
     series.push({
       name: '当前局势',
       type: 'scatter',
       data: [[currentX, currentY]],
-      symbol: 'diamond',
-      symbolSize: 13,
+      symbol: 'circle',
+      symbolSize: 12,
       itemStyle: {
         color: theme.accent,
         borderColor: theme.ink,
-        borderWidth: 1.2,
-        shadowBlur: 10,
+        borderWidth: 1.5,
+        shadowBlur: 12,
         shadowColor: theme.accent,
       },
       label: {
         show: true,
         position: 'right',
-        distance: 5,
+        distance: 6,
         color: theme.accentStrong,
         fontSize: 10.5,
         fontFamily: theme.font,
-        formatter: proj.boundary_status
-          ? `当前 · ${{ safe: '存续安全', crisis: '危机边缘' }[proj.boundary_status] || proj.boundary_status}`
-          : '当前',
+        formatter: statusText ? `当前 · ${statusText}` : '当前',
       },
       z: 10,
     });
   }
 
+  const sideLabels = Number.isFinite(boundary) ? [
+    { type: 'text', left: 6, top: 2, style: { text: '← 存续侧', fill: theme.ok, fontSize: 10, fontFamily: theme.font } },
+    { type: 'text', right: 6, top: 2, style: { text: '崩溃侧 →', fill: theme.danger, fontSize: 10, fontFamily: theme.font } },
+  ] : [];
+
   chart.setOption({
-    animationDuration: 360,
-    grid: { left: 36, right: 14, top: 16, bottom: 38 },
-    legend: {
-      show: true,
-      bottom: 0,
-      left: 'center',
-      itemWidth: 8,
-      itemHeight: 8,
-      textStyle: { color: theme.text, fontSize: 11, fontFamily: theme.font },
-      icon: 'rect',
-    },
+    animation: false,
+    grid: { left: 34, right: 14, top: 18, bottom: 30 },
+    graphic: sideLabels,
     tooltip: {
       trigger: 'item',
       ...tooltipCommon(theme),
@@ -301,15 +297,15 @@ export function renderLdaChart(target, projection = {}) {
       type: 'value',
       scale: true,
       name: '判别轴 1',
-      nameTextStyle: { color: theme.inkFaint, fontSize: 11 },
+      nameLocation: 'middle',
+      nameGap: 18,
+      nameTextStyle: { color: theme.inkFaint, fontSize: 10, fontFamily: theme.font },
       ...axisCommon(theme),
       axisLabel: { ...axisCommon(theme).axisLabel, formatter: (v) => Number(v).toFixed(1) },
     },
     yAxis: {
       type: 'value',
       scale: true,
-      name: '判别轴 2',
-      nameTextStyle: { color: theme.inkFaint, fontSize: 11 },
       ...axisCommon(theme),
       axisLabel: { ...axisCommon(theme).axisLabel, formatter: (v) => Number(v).toFixed(1) },
     },
@@ -319,12 +315,12 @@ export function renderLdaChart(target, projection = {}) {
         silent: true,
         symbol: 'none',
         data: [{ xAxis: boundary }],
-        lineStyle: { color: theme.accentStrong, type: 'dashed', width: 1.2 },
+        lineStyle: { color: theme.accentStrong, type: 'dashed', width: 1.4 },
         label: {
-          formatter: 'LDA 分界',
+          formatter: `分界 ${boundary.toFixed(2)}`,
           color: theme.accentStrong,
-          fontSize: 11,
-          fontFamily: theme.font,
+          fontSize: 10,
+          fontFamily: theme.num,
           position: 'insideEndTop',
         },
       },
@@ -361,56 +357,51 @@ export function renderGmmGauge(target, payload = {}) {
     : [[Math.max(0.02, thresholdRatio), theme.ok], [1, theme.warning]];
 
   chart.setOption({
-    animationDuration: 520,
+    animation: false,
     series: [{
       type: 'gauge',
       min,
       max,
-      startAngle: 210,
-      endAngle: -30,
-      splitNumber: 5,
-      radius: '92%',
-      center: ['50%', '56%'],
+      startAngle: 205,
+      endAngle: -25,
+      splitNumber: 4,
+      radius: '90%',
+      center: ['50%', '58%'],
       progress: {
         show: true,
-        width: 7,
+        width: 6,
         itemStyle: {
           color: isAnomaly ? theme.danger : theme.accent,
-          shadowBlur: 8,
+          shadowBlur: 6,
           shadowColor: isAnomaly ? theme.danger : theme.accent,
         },
       },
-      axisLine: {
-        lineStyle: {
-          width: 7,
-          color: axisColors,
-        },
-      },
+      axisLine: { lineStyle: { width: 6, color: axisColors } },
       axisTick: { show: false },
-      splitLine: { length: 5, lineStyle: { color: theme.axis, width: 1 } },
+      splitLine: { length: 4, lineStyle: { color: theme.axis, width: 1 } },
       axisLabel: {
         color: theme.inkFaint,
-        fontSize: 11,
-        fontFamily: theme.font,
-        distance: 10,
+        fontSize: 10,
+        fontFamily: theme.num,
+        distance: 8,
         formatter: (value) => Number(value).toFixed(1),
       },
       pointer: {
         width: 3,
-        length: '58%',
+        length: '56%',
         itemStyle: { color: isAnomaly ? theme.danger : theme.accentStrong },
       },
       anchor: {
         show: true,
-        size: 7,
+        size: 6,
         itemStyle: { color: isAnomaly ? theme.danger : theme.accent, borderColor: theme.panel, borderWidth: 1 },
       },
       detail: {
-        valueAnimation: true,
+        valueAnimation: false,
         offsetCenter: [0, '62%'],
-        fontSize: 18,
-        fontFamily: theme.serif,
-        fontWeight: 700,
+        fontSize: 17,
+        fontFamily: theme.num,
+        fontWeight: 600,
         color: isAnomaly ? theme.danger : theme.accent,
         formatter: (value) => Number(value).toFixed(2),
       },
@@ -420,29 +411,26 @@ export function renderGmmGauge(target, payload = {}) {
         fontSize: 10.5,
         fontFamily: theme.font,
       },
-      data: [{
-        value: score,
-        name: isAnomaly ? '黑天鹅预警' : '常态区间',
-      }],
+      data: [{ value: score, name: isAnomaly ? '黑天鹅预警' : '常态区间' }],
     }],
     graphic: [{
       type: 'text',
       left: 'center',
-      bottom: 2,
+      bottom: 0,
       style: {
         text: Number.isFinite(threshold) ? `第 5 百分位阈值 ${threshold.toFixed(2)}` : '阈值未下发',
         fill: theme.inkFaint,
-        fontSize: 11,
-        fontFamily: theme.font,
+        fontSize: 10,
+        fontFamily: theme.num,
       },
     }],
   }, true);
 }
 
 /* --------------------------------------------------------------------------
-   4. 特征重要性条形图
+   4. 特征重要性 / Logistic 归因条形图
    -------------------------------------------------------------------------- */
-export function renderFeatureImportanceChart(target, importances = {}) {
+export function renderFeatureImportanceChart(target, importances = {}, labels = {}) {
   const chart = ensureChart(target);
   if (!chart) return;
   const theme = chartTheme();
@@ -464,28 +452,34 @@ export function renderFeatureImportanceChart(target, importances = {}) {
 
   entries = entries
     .filter((item) => item.name && Number.isFinite(item.value))
-    .sort((a, b) => b.value - a.value)
+    .sort((a, b) => Math.abs(b.value) - Math.abs(a.value))
     .slice(0, 8)
-    .reverse();
+    .reverse()
+    .map((item) => ({ ...item, label: labels[item.name] || item.name }));
 
   if (!entries.length) {
-    chart.setOption(emptyOption('暂无特征重要性', theme), true);
+    chart.setOption(emptyOption('暂无特征归因', theme), true);
     return;
   }
 
-  const maxValue = Math.max(...entries.map((item) => item.value), 1);
+  const maxAbs = Math.max(...entries.map((item) => Math.abs(item.value)), 1);
 
   chart.setOption({
-    animationDuration: 420,
-    grid: { left: 74, right: 26, top: 8, bottom: 8 },
+    animation: false,
+    grid: { left: 92, right: 34, top: 6, bottom: 6 },
     tooltip: {
       trigger: 'axis',
       axisPointer: { type: 'shadow' },
       ...tooltipCommon(theme),
+      formatter: (params) => {
+        const p = params?.[0];
+        return `${p?.name || ''}<br/>贡献 <b>${Number(p?.value).toFixed(4)}</b>`;
+      },
     },
     xAxis: {
       type: 'value',
-      max: maxValue * 1.12,
+      min: -maxAbs * 1.1,
+      max: maxAbs * 1.1,
       axisLine: { show: false },
       axisTick: { show: false },
       axisLabel: { show: false },
@@ -493,27 +487,33 @@ export function renderFeatureImportanceChart(target, importances = {}) {
     },
     yAxis: {
       type: 'category',
-      data: entries.map((item) => item.name),
+      data: entries.map((item) => item.label),
       axisLine: { show: false },
       axisTick: { show: false },
-      axisLabel: { color: theme.text, fontSize: 11, fontFamily: theme.font, width: 68, overflow: 'truncate' },
+      axisLabel: {
+        color: theme.text,
+        fontSize: 10.5,
+        fontFamily: theme.font,
+        width: 86,
+        overflow: 'truncate',
+      },
     },
     series: [{
       type: 'bar',
-      data: entries.map((item, index) => ({
+      barWidth: '56%',
+      data: entries.map((item) => ({
         value: item.value,
         itemStyle: {
-          color: index === entries.length - 1 ? theme.accent : theme.palette[index % theme.palette.length],
-          opacity: 0.85,
+          color: item.value >= 0 ? theme.accent : theme.danger,
+          opacity: 0.88,
         },
       })),
-      barWidth: '54%',
       label: {
         show: true,
         position: 'right',
         color: theme.inkDim,
-        fontSize: 11,
-        fontFamily: theme.font,
+        fontSize: 10,
+        fontFamily: theme.num,
         formatter: (p) => Number(p.value).toFixed(3),
       },
     }],
@@ -521,7 +521,85 @@ export function renderFeatureImportanceChart(target, importances = {}) {
 }
 
 /* --------------------------------------------------------------------------
-   5. 终局双轨对比：玩家改写轨迹 vs 真实历史数据
+   5. 内政坞：玩家 vs 史实 双轨迷你折线
+   -------------------------------------------------------------------------- */
+export function renderMiniTrack(target, series = [], metricKey = 'economy', label = '') {
+  const chart = ensureChart(target);
+  if (!chart) return;
+  const theme = chartTheme();
+
+  const points = Array.isArray(series) ? series : [];
+  const player = points.map((point) => num(point?.[metricKey], NaN));
+  const baseline = points.map((point) => num(point?.[`baseline_${metricKey}`], NaN));
+  const hasBaseline = baseline.some(Number.isFinite);
+
+  if (!player.some(Number.isFinite)) {
+    chart.setOption(emptyOption('尚无轨迹数据', theme), true);
+    return;
+  }
+
+  chart.setOption({
+    animation: false,
+    grid: { left: 30, right: 8, top: 8, bottom: 20 },
+    tooltip: {
+      trigger: 'axis',
+      ...tooltipCommon(theme),
+      formatter: (params) => {
+        const index = params?.[0]?.dataIndex ?? 0;
+        const year = points[index]?.year;
+        const lines = [`${Number(year) < 0 ? `前${Math.abs(year)}` : year} 年`];
+        params.forEach((p) => {
+          if (Number.isFinite(Number(p.value))) lines.push(`${p.seriesName}：<b>${Number(p.value).toFixed(1)}</b>`);
+        });
+        return lines.join('<br/>');
+      },
+    },
+    xAxis: {
+      type: 'category',
+      boundaryGap: false,
+      data: points.map((point) => (Number(point?.year) < 0 ? `前${Math.abs(point.year)}` : String(point?.year ?? ''))),
+      ...axisCommon(theme),
+      splitLine: { show: false },
+      axisLabel: { ...axisCommon(theme).axisLabel, hideOverlap: true, fontSize: 9.5 },
+    },
+    yAxis: {
+      type: 'value',
+      scale: true,
+      ...axisCommon(theme),
+      axisLabel: { ...axisCommon(theme).axisLabel, fontSize: 9.5 },
+    },
+    series: [
+      {
+        name: `玩家${label ? `·${label}` : ''}`,
+        type: 'line',
+        symbol: 'circle',
+        symbolSize: 3,
+        data: player,
+        lineStyle: { color: theme.accent, width: 1.8 },
+        itemStyle: { color: theme.accent },
+        endLabel: { show: false },
+        markPoint: {
+          symbol: 'circle',
+          symbolSize: 6,
+          data: [{ type: 'max', name: '当前' }],
+          itemStyle: { color: theme.accentStrong, borderColor: theme.panel, borderWidth: 1 },
+          label: { show: false },
+        },
+      },
+      hasBaseline ? {
+        name: '史实基线',
+        type: 'line',
+        symbol: 'none',
+        data: baseline,
+        lineStyle: { color: theme.inkDim, width: 1.2, type: 'dashed' },
+        itemStyle: { color: theme.inkDim },
+      } : null,
+    ].filter(Boolean),
+  }, true);
+}
+
+/* --------------------------------------------------------------------------
+   6. 终局双轨对比：玩家改写轨迹 vs 真实历史数据（可切换四维 / 综合）
    -------------------------------------------------------------------------- */
 function compositeValue(point) {
   if (typeof point === 'number') return point;
@@ -535,23 +613,24 @@ function compositeValue(point) {
   return values.reduce((sum, value) => sum + value, 0) / values.length;
 }
 
-function seriesToPoints(list) {
+function seriesToPoints(list, metricKey = 'composite') {
   if (!Array.isArray(list)) return [];
   return list.map((point, index) => {
     const label = point && typeof point === 'object'
       ? (point.year ?? point.turn ?? point.label ?? index + 1)
       : index + 1;
-    return { label: String(label), value: compositeValue(point) };
+    const value = metricKey === 'composite' ? compositeValue(point) : num(point?.[metricKey], NaN);
+    return { label: String(label), value };
   }).filter((point) => Number.isFinite(point.value));
 }
 
-export function renderFinalComparisonChart(target, playerSeries, historicalSeries) {
+export function renderFinalComparisonChart(target, playerSeries, historicalSeries, metricKey = 'composite', metricLabel = '综合国力') {
   const chart = ensureChart(target);
   if (!chart) return;
   const theme = chartTheme();
 
-  const player = seriesToPoints(playerSeries);
-  const historical = seriesToPoints(historicalSeries);
+  const player = seriesToPoints(playerSeries, metricKey);
+  const historical = seriesToPoints(historicalSeries, metricKey);
 
   if (!player.length && !historical.length) {
     chart.setOption(emptyOption('终局数据缺失，无法复盘', theme), true);
@@ -564,41 +643,9 @@ export function renderFinalComparisonChart(target, playerSeries, historicalSerie
     labels.push((player[i] || historical[i])?.label || String(i + 1));
   }
 
-  const series = [
-    {
-      name: '玩家改写轨迹',
-      type: 'line',
-      smooth: true,
-      symbol: 'circle',
-      symbolSize: 4,
-      data: player.map((point) => point.value),
-      lineStyle: { color: theme.accent, width: 2.2 },
-      itemStyle: { color: theme.accent },
-      areaStyle: {
-        color: {
-          type: 'linear',
-          x: 0, y: 0, x2: 0, y2: 1,
-          colorStops: [
-            { offset: 0, color: `${theme.accent}55` },
-            { offset: 1, color: `${theme.accent}00` },
-          ],
-        },
-      },
-    },
-    {
-      name: '真实历史数据',
-      type: 'line',
-      smooth: true,
-      symbol: 'none',
-      data: historical.map((point) => point.value),
-      lineStyle: { color: theme.inkDim, width: 1.4, type: 'dashed' },
-      itemStyle: { color: theme.inkDim },
-    },
-  ].filter((item) => item.data.length);
-
   chart.setOption({
-    animationDuration: 700,
-    grid: { left: 34, right: 14, top: 30, bottom: 26 },
+    animation: false,
+    grid: { left: 36, right: 14, top: 28, bottom: 26 },
     legend: {
       top: 0,
       left: 'center',
@@ -624,131 +671,144 @@ export function renderFinalComparisonChart(target, playerSeries, historicalSerie
       type: 'value',
       scale: true,
       ...axisCommon(theme),
-      name: '综合国力',
-      nameTextStyle: { color: theme.inkFaint, fontSize: 11 },
+      name: metricLabel,
+      nameTextStyle: { color: theme.inkFaint, fontSize: 10.5, fontFamily: theme.font },
     },
-    series,
+    series: [
+      {
+        name: '玩家改写轨迹',
+        type: 'line',
+        smooth: true,
+        symbol: 'circle',
+        symbolSize: 4,
+        data: player.map((point) => point.value),
+        lineStyle: { color: theme.accent, width: 2.2 },
+        itemStyle: { color: theme.accent },
+        areaStyle: {
+          color: {
+            type: 'linear',
+            x: 0, y: 0, x2: 0, y2: 1,
+            colorStops: [
+              { offset: 0, color: `${theme.accent}44` },
+              { offset: 1, color: `${theme.accent}00` },
+            ],
+          },
+        },
+      },
+      {
+        name: '真实历史数据',
+        type: 'line',
+        smooth: true,
+        symbol: 'none',
+        data: historical.map((point) => point.value),
+        lineStyle: { color: theme.inkDim, width: 1.4, type: 'dashed' },
+        itemStyle: { color: theme.inkDim },
+      },
+    ].filter((item) => item.data.length),
   }, true);
 }
 
 /* --------------------------------------------------------------------------
-   6. 模型图鉴 CART ccp_alpha 剪枝曲线
+   7. 图鉴第 4 章：四时代 ccp_alpha 剪枝曲线对比（对数横轴 + 最优点标记）
    -------------------------------------------------------------------------- */
 function normalizeCcpCurve(curve) {
-  if (!curve) return { xs: [], test: [], train: [] };
-  if (Array.isArray(curve)) {
-    if (!curve.length) return { xs: [], test: [], train: [] };
-    if (typeof curve[0] === 'number') {
-      return {
-        xs: curve.map((_, index) => index),
-        test: curve.map((value) => Number(value)),
-        train: [],
-      };
-    }
-    const xs = [];
-    const test = [];
-    const train = [];
-    curve.forEach((item, index) => {
-      if (!item || typeof item !== 'object') return;
-      xs.push(num(item.ccp_alpha ?? item.alpha ?? item.x, index));
-      test.push(num(
-        item.test_score
-          ?? item.test_accuracy
-          ?? item.val_accuracy
-          ?? item.test
-          ?? item.score
-          ?? item.accuracy,
-        NaN,
-      ));
-      train.push(num(item.train_score ?? item.train_accuracy ?? item.train, NaN));
-    });
-    return { xs, test, train };
-  }
-  if (typeof curve === 'object') {
-    const xs = curve.ccp_alpha ?? curve.alphas ?? curve.alpha ?? curve.x ?? [];
-    const rawTest = curve.test_score ?? curve.test_scores ?? curve.test_accuracy ?? curve.scores ?? curve.y ?? [];
-    const rawTrain = curve.train_score ?? curve.train_scores ?? curve.train_accuracy ?? curve.train ?? [];
-    const xsArr = Array.isArray(xs) ? xs : [];
-    const testArr = Array.isArray(rawTest) ? rawTest : [];
-    const trainArr = Array.isArray(rawTrain) ? rawTrain : [];
-    return {
-      xs: xsArr.map((value, index) => num(value, index)),
-      test: testArr.map((value) => num(value, NaN)),
-      train: trainArr.map((value) => num(value, NaN)),
-    };
-  }
-  return { xs: [], test: [], train: [] };
+  if (!Array.isArray(curve) || !curve.length) return [];
+  return curve.map((item, index) => {
+    if (!item || typeof item !== 'object') return null;
+    const alpha = num(item.ccp_alpha ?? item.alpha ?? item.x, index);
+    const val = num(item.val_accuracy ?? item.test_accuracy ?? item.test_score ?? item.score, NaN);
+    const train = num(item.train_accuracy ?? item.train_score ?? item.train, NaN);
+    const leaves = num(item.leaves ?? item.n_leaves, NaN);
+    if (!Number.isFinite(alpha) || !Number.isFinite(val)) return null;
+    return { alpha, val, train, leaves };
+  }).filter(Boolean);
 }
 
-export function renderCcpAlphaChart(target, curve) {
+export function renderCcpAlphaCurves(target, curvesByEra = {}, eraLabels = {}) {
   const chart = ensureChart(target);
   if (!chart) return;
   const theme = chartTheme();
-  const { xs, test, train } = normalizeCcpCurve(curve);
 
-  if (!xs.length || !test.some(Number.isFinite)) {
-    chart.setOption(emptyOption('暂无 ccp_alpha 剪枝曲线', theme), true);
+  const entries = Object.entries(curvesByEra || {})
+    .map(([eraId, curve]) => ({ eraId, label: eraLabels[eraId] || eraId, points: normalizeCcpCurve(curve) }))
+    .filter((item) => item.points.length);
+
+  if (!entries.length) {
+    disposeChart(target);
     return;
   }
 
-  const series = [{
-    name: '测试集得分',
-    type: 'line',
-    smooth: true,
-    symbol: 'circle',
-    symbolSize: 4,
-    data: test,
-    lineStyle: { color: theme.accent, width: 2 },
-    itemStyle: { color: theme.accent },
-  }];
-  if (train.some(Number.isFinite)) {
-    series.push({
-      name: '训练集得分',
-      type: 'line',
-      smooth: true,
-      symbol: 'none',
-      data: train,
-      lineStyle: { color: theme.inkDim, width: 1.2, type: 'dashed' },
-      itemStyle: { color: theme.inkDim },
-    });
-  }
+  const colors = [theme.palette[0], theme.palette[1], theme.palette[2], theme.palette[3]];
 
   chart.setOption({
-    animationDuration: 520,
-    grid: { left: 36, right: 10, top: 24, bottom: 26 },
+    animation: false,
+    grid: { left: 40, right: 16, top: 26, bottom: 30 },
     legend: {
       top: 0,
       left: 'center',
       icon: 'roundRect',
-      itemWidth: 10,
+      itemWidth: 12,
       itemHeight: 3,
-      textStyle: { color: theme.text, fontSize: 11, fontFamily: theme.font },
+      textStyle: { color: theme.text, fontSize: 10.5, fontFamily: theme.font },
     },
     tooltip: {
-      trigger: 'axis',
+      trigger: 'item',
       ...tooltipCommon(theme),
-      formatter: (params) => {
-        const index = params?.[0]?.dataIndex ?? 0;
-        const lines = [`ccp_alpha = <b>${Number(xs[index]).toFixed(4)}</b>`];
-        params.forEach((p) => {
-          if (Number.isFinite(Number(p.value))) lines.push(`${p.seriesName}: <b>${Number(p.value).toFixed(4)}</b>`);
-        });
+      formatter: (p) => {
+        const point = entries[p.seriesIndex]?.points?.[p.dataIndex];
+        if (!point) return p.seriesName;
+        const lines = [
+          `${p.seriesName}`,
+          `ccp_alpha <b>${point.alpha.toFixed(5)}</b>`,
+          `验证准确率 <b>${point.val.toFixed(4)}</b>`,
+        ];
+        if (Number.isFinite(point.train)) lines.push(`训练准确率 <b>${point.train.toFixed(4)}</b>`);
+        if (Number.isFinite(point.leaves)) lines.push(`叶节点数 <b>${point.leaves}</b>`);
         return lines.join('<br/>');
       },
     },
     xAxis: {
-      type: 'category',
-      data: xs.map((value) => Number(value).toFixed(3)),
+      type: 'log',
+      name: 'ccp_alpha（对数轴）',
+      nameLocation: 'middle',
+      nameGap: 20,
+      nameTextStyle: { color: theme.inkFaint, fontSize: 10, fontFamily: theme.font },
       ...axisCommon(theme),
-      splitLine: { show: false },
-      axisLabel: { ...axisCommon(theme).axisLabel, hideOverlap: true, fontSize: 11 },
+      axisLabel: { ...axisCommon(theme).axisLabel, formatter: (v) => Number(v).toExponential(0) },
     },
     yAxis: {
       type: 'value',
       scale: true,
+      name: '验证准确率',
+      nameTextStyle: { color: theme.inkFaint, fontSize: 10, fontFamily: theme.font },
       ...axisCommon(theme),
-      axisLabel: { ...axisCommon(theme).axisLabel, fontSize: 11 },
     },
-    series,
+    series: entries.map((entry, index) => {
+      const color = colors[index % colors.length];
+      // 对数轴不能取 0：alpha = 0 的点用最小正 alpha 的一半代替。
+      const minPositive = Math.min(...entry.points.map((p) => (p.alpha > 0 ? p.alpha : Infinity)));
+      const fallback = Number.isFinite(minPositive) ? minPositive / 2 : 1e-6;
+      const data = entry.points.map((p) => [p.alpha > 0 ? p.alpha : fallback, p.val]);
+      const best = entry.points.reduce((acc, p) => (p.val > acc.val ? p : acc), entry.points[0]);
+      return {
+        name: entry.label,
+        type: 'line',
+        smooth: true,
+        symbol: 'circle',
+        symbolSize: 4,
+        data,
+        lineStyle: { color, width: 1.8 },
+        itemStyle: { color },
+        markPoint: {
+          symbol: 'diamond',
+          symbolSize: 10,
+          data: [{ coord: [best.alpha > 0 ? best.alpha : fallback, best.val] }],
+          itemStyle: { color, borderColor: theme.panel, borderWidth: 1 },
+          label: { show: false },
+        },
+      };
+    }),
   }, true);
 }
+
+export { disposeChart };

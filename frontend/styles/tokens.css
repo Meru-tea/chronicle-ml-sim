@@ -1,0 +1,414 @@
+/* ==========================================================================
+   tokens.css — 四时代设计 token（颜色 / 字体 / 描边 / 圆角 / 动效）
+   --------------------------------------------------------------------------
+   骨架、间距、组件尺寸四时代完全一致（见 base.css / hud.css），
+   这里只换「材质语言」：era1 大理石黑绘、era2 羊皮纸手稿、
+   era3 参谋部地图桌、era4 金融终端。
+   ========================================================================== */
+
+@font-face {
+  font-family: "Chronicle Display";
+  src: url("../assets/fonts/CormorantGaramond-var.woff2") format("woff2");
+  font-weight: 300 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Chronicle Serif";
+  src: url("../assets/fonts/EBGaramond-var.woff2") format("woff2");
+  font-weight: 400 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Chronicle Type";
+  src: url("../assets/fonts/IBMPlexMono-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Chronicle Type";
+  src: url("../assets/fonts/IBMPlexMono-600.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Chronicle Mono";
+  src: url("../assets/fonts/JetBrainsMono-var.woff2") format("woff2");
+  font-weight: 400 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* --------------------------------------------------------------------------
+   结构 token：与时代无关，四时代共享同一套骨架尺寸
+   -------------------------------------------------------------------------- */
+:root {
+  --topbar-h: 64px;
+  --layerbar-h: 40px;
+  --dock-h: 188px;
+  --dock-collapsed-h: 44px;
+  --dock-w: min(1320px, 100vw - 32px);
+  --edge: 16px;
+  --radius: 2px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+
+  --fs-micro: 11px;
+  --fs-small: 12px;
+  --fs-body: 13px;
+  --fs-lead: 15px;
+  --fs-title: 18px;
+  --fs-hero: 26px;
+
+  --fast: 140ms ease;
+  --slow: 280ms ease;
+
+  --z-map: 1;
+  --z-hud: 100;
+  --z-float: 400;
+  --z-overlay: 1000;
+  --z-toast: 1200;
+
+  /* 默认（未载入剧本时的中性皮肤） */
+  --bg: #101512;
+  --ink: #e8e2d2;
+  --ink-dim: #a7aa9e;
+  --ink-faint: #737a70;
+  --panel-bg: rgba(19, 29, 23, .92);
+  --panel-solid: #141d17;
+  --panel-inset: rgba(60, 78, 64, .16);
+  --panel-border: rgba(176, 113, 60, .30);
+  --panel-border-strong: #a06a3a;
+  --tooltip-bg: #1a2720;
+  --tooltip-ink: #ece6d6;
+  --accent: #c08548;
+  --accent-strong: #dda76a;
+  --accent-soft: rgba(192, 133, 72, .14);
+  --accent-glow: rgba(192, 133, 72, .40);
+  --secondary: #8d9aa3;
+  --danger: #c24a3f;
+  --warning: #c9a04a;
+  --ok: #6a9a72;
+  --track: rgba(232, 226, 210, .12);
+  --map-sea: #0b1a17;
+  --map-sea-glow: rgba(63, 115, 97, .24);
+  --map-grid: rgba(180, 196, 178, .075);
+  --map-vignette: rgba(2, 8, 6, .72);
+  --land-bg: #47554b;
+  --land-border: #8d9a8a;
+  --map-border: #1e2420;
+  --shadow-color: rgba(0, 0, 0, .62);
+  --shadow-soft: 0 12px 34px -16px rgba(0, 0, 0, .75);
+  --btn-bg: rgba(45, 58, 47, .35);
+  --btn-primary-ink: #1a1208;
+  --m-economy: #c08548;
+  --m-military: #c24a3f;
+  --m-society: #6a9a72;
+  --m-diplomacy: #8d9aa3;
+  --line-alliance: #5f8fbf;
+  --risk-low: #4f7d5c;
+  --risk-mid: #c9a04a;
+  --risk-high: #c24a3f;
+  --c1: #c08548;
+  --c2: #8d9aa3;
+  --c3: #6a9a72;
+  --c4: #c9a04a;
+  --c5: #b07a5c;
+  --c6: #7f8fa8;
+  --chart-grid: rgba(232, 226, 210, .09);
+  --chart-axis: rgba(232, 226, 210, .28);
+  --chart-text: #a7aa9e;
+
+  --font-display: "Chronicle Display", Georgia, "Songti SC", SimSun, serif;
+  --font-body: "Chronicle Serif", "Segoe UI", "Microsoft YaHei", sans-serif;
+  --font-num: "Chronicle Type", "Consolas", monospace;
+  --font-cjk-title: "KaiTi", "STKaiti", "Songti SC", SimSun, serif;
+  --font-cjk-body: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", sans-serif;
+}
+
+/* ==========================================================================
+   era1 · 雅典的黄昏 — 大理石 / 陶瓶黑绘
+   象牙白面板 + 赤陶红 + 爱琴海深蓝；描边细黑线，圆角 0
+   ========================================================================== */
+body[data-era="era1"] {
+  --bg: #e8e1d2;
+  --ink: #22303f;
+  --ink-dim: #46586a;
+  --ink-faint: #6c7a84;
+
+  --panel-bg: rgba(244, 238, 224, .93);
+  --panel-solid: #f4eee0;
+  --panel-inset: rgba(34, 48, 63, .06);
+  --panel-border: rgba(34, 48, 63, .26);
+  --panel-border-strong: #8c3a2a;
+  --tooltip-bg: #f6f0e2;
+  --tooltip-ink: #22303f;
+
+  --accent: #8c3a2a;
+  --accent-strong: #a84a34;
+  --accent-soft: rgba(140, 58, 42, .12);
+  --accent-glow: rgba(140, 58, 42, .32);
+  --secondary: #2f5a80;
+
+  --danger: #a83232;
+  --warning: #b0822c;
+  --ok: #4f7d5c;
+  --track: rgba(34, 48, 63, .14);
+
+  --map-sea: #14304d;
+  --map-sea-glow: rgba(72, 130, 178, .28);
+  --map-grid: rgba(226, 236, 246, .10);
+  --map-vignette: rgba(8, 20, 34, .58);
+  --land-bg: #5d6b72;
+  --land-border: #9aa7ad;
+  --map-border: #1b2833;
+
+  --shadow-color: rgba(12, 24, 38, .40);
+  --shadow-soft: 0 12px 30px -18px rgba(12, 24, 38, .55);
+  --btn-bg: rgba(34, 48, 63, .08);
+  --btn-primary-ink: #f8f2df;
+
+  --m-economy: #b0822c;
+  --m-military: #a83232;
+  --m-society: #4f7d5c;
+  --m-diplomacy: #2f5a80;
+  --line-alliance: #2f5a80;
+
+  --risk-low: #4f7d5c;
+  --risk-mid: #b0822c;
+  --risk-high: #a83232;
+
+  --c1: #8c3a2a;
+  --c2: #2f5a80;
+  --c3: #4f7d5c;
+  --c4: #b0822c;
+  --c5: #6b4a7a;
+  --c6: #7a6a52;
+
+  --chart-grid: rgba(34, 48, 63, .10);
+  --chart-axis: rgba(34, 48, 63, .32);
+  --chart-text: #46586a;
+
+  --radius: 0;
+  --font-display: "Chronicle Display", "KaiTi", "STKaiti", "Songti SC", SimSun, serif;
+  --font-body: "Chronicle Serif", "Microsoft YaHei", "PingFang SC", sans-serif;
+  --font-num: "Chronicle Display", Georgia, serif;
+}
+
+/* ==========================================================================
+   era2 · 泻湖的复兴 — 羊皮纸 / 铁胆墨手稿
+   暖褐羊皮纸 + 威尼斯红 + 墨褐；描边双线
+   ========================================================================== */
+body[data-era="era2"] {
+  --bg: #d8c7a4;
+  --ink: #3a2a1c;
+  --ink-dim: #5c4632;
+  --ink-faint: #7d6650;
+
+  --panel-bg: rgba(236, 224, 196, .94);
+  --panel-solid: #ece0c4;
+  --panel-inset: rgba(58, 42, 28, .07);
+  --panel-border: rgba(58, 42, 28, .30);
+  --panel-border-strong: #8b2a25;
+  --tooltip-bg: #f0e6cc;
+  --tooltip-ink: #3a2a1c;
+
+  --accent: #8b2a25;
+  --accent-strong: #a63a33;
+  --accent-soft: rgba(139, 42, 37, .12);
+  --accent-glow: rgba(139, 42, 37, .30);
+  --secondary: #2c5f63;
+
+  --danger: #9c2f24;
+  --warning: #a87b24;
+  --ok: #55793f;
+  --track: rgba(58, 42, 28, .15);
+
+  --map-sea: #1d4a4f;
+  --map-sea-glow: rgba(78, 150, 152, .26);
+  --map-grid: rgba(232, 240, 232, .10);
+  --map-vignette: rgba(14, 28, 30, .56);
+  --land-bg: #6b6452;
+  --land-border: #a69c84;
+  --map-border: #2a2118;
+
+  --shadow-color: rgba(40, 26, 12, .42);
+  --shadow-soft: 0 12px 30px -18px rgba(40, 26, 12, .6);
+  --btn-bg: rgba(58, 42, 28, .08);
+  --btn-primary-ink: #f6ecd6;
+
+  --m-economy: #a87b24;
+  --m-military: #9c2f24;
+  --m-society: #55793f;
+  --m-diplomacy: #2c5f63;
+  --line-alliance: #2c5f63;
+
+  --risk-low: #55793f;
+  --risk-mid: #a87b24;
+  --risk-high: #9c2f24;
+
+  --c1: #8b2a25;
+  --c2: #2c5f63;
+  --c3: #55793f;
+  --c4: #a87b24;
+  --c5: #6a4a6e;
+  --c6: #8a6a4a;
+
+  --chart-grid: rgba(58, 42, 28, .12);
+  --chart-axis: rgba(58, 42, 28, .34);
+  --chart-text: #5c4632;
+
+  --radius: 1px;
+  --font-display: "Chronicle Display", "FangSong", "STFangsong", "Songti SC", SimSun, serif;
+  --font-body: "Chronicle Serif", "Microsoft YaHei", "PingFang SC", sans-serif;
+  --font-num: "Chronicle Display", Georgia, serif;
+}
+
+/* ==========================================================================
+   era3 · 欧洲火药桶 — 参谋部地图桌
+   深橄榄 + 黄铜 + 打字机等宽数字
+   ========================================================================== */
+body[data-era="era3"] {
+  --bg: #101512;
+  --ink: #e8e2d2;
+  --ink-dim: #a7aa9e;
+  --ink-faint: #737a70;
+
+  --panel-bg: rgba(19, 29, 23, .93);
+  --panel-solid: #141d17;
+  --panel-inset: rgba(60, 78, 64, .16);
+  --panel-border: rgba(176, 113, 60, .30);
+  --panel-border-strong: #a06a3a;
+  --tooltip-bg: #1a2720;
+  --tooltip-ink: #ece6d6;
+
+  --accent: #c08548;
+  --accent-strong: #dda76a;
+  --accent-soft: rgba(192, 133, 72, .14);
+  --accent-glow: rgba(192, 133, 72, .40);
+  --secondary: #8d9aa3;
+
+  --danger: #c24a3f;
+  --warning: #c9a04a;
+  --ok: #6a9a72;
+  --track: rgba(232, 226, 210, .12);
+
+  --map-sea: #0b1a17;
+  --map-sea-glow: rgba(63, 115, 97, .24);
+  --map-grid: rgba(180, 196, 178, .075);
+  --map-vignette: rgba(2, 8, 6, .72);
+  --land-bg: #47554b;
+  --land-border: #8d9a8a;
+  --map-border: #1e2420;
+
+  --shadow-color: rgba(0, 0, 0, .62);
+  --shadow-soft: 0 12px 34px -16px rgba(0, 0, 0, .75);
+  --btn-bg: rgba(45, 58, 47, .35);
+  --btn-primary-ink: #1a1208;
+
+  --m-economy: #c08548;
+  --m-military: #c24a3f;
+  --m-society: #6a9a72;
+  --m-diplomacy: #8d9aa3;
+  --line-alliance: #5f8fbf;
+
+  --risk-low: #4f7d5c;
+  --risk-mid: #c9a04a;
+  --risk-high: #c24a3f;
+
+  --c1: #c08548;
+  --c2: #8d9aa3;
+  --c3: #6a9a72;
+  --c4: #c9a04a;
+  --c5: #b07a5c;
+  --c6: #7f8fa8;
+
+  --chart-grid: rgba(232, 226, 210, .09);
+  --chart-axis: rgba(232, 226, 210, .28);
+  --chart-text: #a7aa9e;
+
+  --radius: 2px;
+  --font-display: "Chronicle Type", "Microsoft YaHei", "PingFang SC", sans-serif;
+  --font-body: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", sans-serif;
+  --font-num: "Chronicle Type", "Consolas", monospace;
+}
+
+/* ==========================================================================
+   era4 · 汉江风暴 — 金融终端
+   近黑底 + 青 / 琥珀双主色（刻意不用「近黑 + 单一荧光绿」）
+   ========================================================================== */
+body[data-era="era4"] {
+  --bg: #05080b;
+  --ink: #d7e8e6;
+  --ink-dim: #8ba3a2;
+  --ink-faint: #5c7273;
+
+  --panel-bg: rgba(6, 15, 19, .94);
+  --panel-solid: #071116;
+  --panel-inset: rgba(41, 224, 208, .045);
+  --panel-border: rgba(41, 224, 208, .22);
+  --panel-border-strong: #1fa89c;
+  --tooltip-bg: #07141a;
+  --tooltip-ink: #d7e8e6;
+
+  --accent: #29e0d0;
+  --accent-strong: #7bf3e9;
+  --accent-soft: rgba(41, 224, 208, .10);
+  --accent-glow: rgba(41, 224, 208, .55);
+  --secondary: #ffb02e;
+
+  --danger: #ff3b53;
+  --warning: #ffb02e;
+  --ok: #35d08a;
+  --track: rgba(215, 232, 230, .10);
+
+  --map-sea: #030a0e;
+  --map-sea-glow: rgba(20, 82, 88, .26);
+  --map-grid: rgba(41, 224, 208, .10);
+  --map-vignette: rgba(0, 4, 8, .78);
+  --land-bg: #1a2a30;
+  --land-border: #3d6b6c;
+  --map-border: #1f2a33;
+
+  --shadow-color: rgba(0, 0, 0, .8);
+  --shadow-soft: 0 12px 34px -16px rgba(0, 0, 0, .9);
+  --btn-bg: rgba(10, 26, 30, .55);
+  --btn-primary-ink: #02110f;
+
+  --m-economy: #29e0d0;
+  --m-military: #ffb02e;
+  --m-society: #35d08a;
+  --m-diplomacy: #6a8dff;
+  --line-alliance: #6a8dff;
+
+  --risk-low: #35d08a;
+  --risk-mid: #ffb02e;
+  --risk-high: #ff3b53;
+
+  --c1: #29e0d0;
+  --c2: #ffb02e;
+  --c3: #6a8dff;
+  --c4: #35d08a;
+  --c5: #ff3b53;
+  --c6: #b08cff;
+
+  --chart-grid: rgba(215, 232, 230, .08);
+  --chart-axis: rgba(215, 232, 230, .26);
+  --chart-text: #8ba3a2;
+
+  --radius: 2px;
+  --font-display: "Chronicle Mono", "Microsoft YaHei", "PingFang SC", sans-serif;
+  --font-body: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", sans-serif;
+  --font-num: "Chronicle Mono", "Consolas", monospace;
+}

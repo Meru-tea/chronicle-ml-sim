@@ -6,8 +6,10 @@
   <title>Chronicle ML Sim · 机器学习历史推演</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="vendor/leaflet.css">
+  <link rel="stylesheet" href="styles/tokens.css">
   <link rel="stylesheet" href="styles/base.css">
-  <link rel="stylesheet" href="styles/menu_tutorial.css">
+  <link rel="stylesheet" href="styles/hud.css">
+  <link rel="stylesheet" href="styles/overlays.css">
   <link rel="stylesheet" href="styles/era1.css">
   <link rel="stylesheet" href="styles/era2.css">
   <link rel="stylesheet" href="styles/era3.css">
@@ -15,181 +17,208 @@
 </head>
 <body data-era="era3">
   <div id="app">
-    <!-- 全屏离线矢量地图 -->
+    <!-- 全屏离线矢量地图：始终 100vw × 100vh 铺底，所有 HUD 浮在其上 -->
     <div id="map" aria-label="历史政体疆域地图"></div>
     <div class="map-vignette" aria-hidden="true"></div>
-    <div class="map-grid-label" aria-hidden="true">跨时代治国模拟 · 机器学习沙盘</div>
 
-    <!-- 顶部 HUD -->
-    <header id="topbar" class="hud-top">
+    <!-- 顶栏：国旗国名 / 年份回合 / 四维指标 / 外交点数 / 推进回合 -->
+    <header id="topbar" class="hud-top" aria-label="国力与时间">
       <div class="brand-block">
-        <div class="player-emblem">
-          <div id="player-flag" class="player-flag" aria-hidden="true"></div>
-        </div>
+        <div class="player-emblem"><div id="player-flag" class="player-flag" aria-hidden="true"></div></div>
         <div class="player-id">
-          <span class="eyebrow" id="player-code-label">操控国</span>
-          <h1 class="player-name" id="player-name">德意志帝国</h1>
-          <div class="brand-buttons">
-            <button id="btn-main-menu" class="icon-btn" type="button" title="返回主菜单" aria-label="返回主菜单">⌂</button>
-            <button id="btn-switch-era" class="icon-btn" type="button" title="切换时代">⇄</button>
-          </div>
+          <h1 class="player-name" id="player-name">等待剧本</h1>
+          <span class="player-sub" id="player-sub">跨时代治国模拟</span>
         </div>
       </div>
 
       <div class="time-readout" id="time-readout" aria-label="时间与回合">
-        <span class="time-eyebrow">年代 · 回合</span>
-        <div class="clock-year" id="year-label">1905 年</div>
+        <div class="clock-year" id="year-label">—</div>
         <div class="turn-line">
-          <span id="turn-label">回合 1 / 14</span>
-          <span class="turn-progress"><i id="turn-progress-fill"></i></span>
+          <span id="turn-label">回合 — / —</span>
+          <span class="turn-progress" aria-hidden="true"><i id="turn-progress-fill"></i></span>
         </div>
       </div>
+
+      <div class="metrics" id="metrics" aria-label="核心国力指标"></div>
 
       <div class="top-actions">
-        <div class="resource-block">
+        <div class="resource-block" title="本回合可用外交点数">
           <span class="resource-label">外交点数</span>
-          <strong class="resource-value" id="diplomacy-points">0</strong>
+          <strong class="resource-value" id="diplomacy-points">—</strong>
         </div>
-        <div class="budget-block">
-          <div class="budget-head">
-            <span class="resource-label">预算</span>
-            <span class="budget-text" id="budget-text">0 / 0</span>
-          </div>
-          <div class="budget-track"><i id="budget-fill"></i></div>
-        </div>
-        <div class="action-buttons">
-          <button id="btn-next" class="btn btn-primary" type="button">推进回合</button>
-          <button id="btn-xray" class="btn btn-ghost" type="button" aria-pressed="false">🔍 算法透视</button>
-          <button id="btn-guide" class="btn btn-ghost" type="button">📖 模型图鉴</button>
-          <button id="btn-tutorial" class="btn btn-ghost btn-icon" type="button" title="交互教程" aria-label="交互教程">❓</button>
-          <button id="btn-menu" class="btn btn-ghost btn-icon" type="button" title="主菜单" aria-label="主菜单">☰</button>
+        <button id="btn-next" class="btn btn-primary" type="button" disabled>推进回合</button>
+        <div class="icon-buttons">
+          <button id="btn-guide" class="icon-btn" type="button" title="模型图鉴（G）" aria-label="模型图鉴">鉴</button>
+          <button id="btn-tutorial" class="icon-btn" type="button" title="操作教程" aria-label="操作教程">导</button>
+          <button id="btn-menu" class="icon-btn" type="button" title="主菜单" aria-label="主菜单">册</button>
         </div>
       </div>
-
-      <div class="metrics" id="metrics" aria-label="核心指标"></div>
     </header>
 
     <div id="metric-tip" class="metric-tip" role="tooltip" hidden></div>
 
-    <!-- 左侧内政抽屉 -->
-    <aside id="drawer-left" class="drawer drawer-left" aria-label="内政政策">
-      <button id="toggle-left" class="drawer-handle handle-left" type="button" aria-expanded="true">
-        <span class="handle-icon">‹</span><span class="handle-text">内政</span>
+    <!-- 地图图层条：居中悬浮于底部坞之上 -->
+    <nav id="layer-bar" class="layer-bar" aria-label="地图图层">
+      <div id="layer-buttons" class="layer-buttons" role="group"></div>
+      <button id="legend-toggle" class="legend-toggle" type="button" aria-expanded="false" aria-controls="map-legend">
+        图例
       </button>
-      <div class="drawer-body" id="drawer-left-body">
-        <div class="panel-head">
-          <div>
-            <span class="eyebrow">内政统筹</span>
-            <h2>内政政策</h2>
-          </div>
-          <span class="panel-hint">拖动滑块 · 300ms 推演</span>
-        </div>
-        <div id="slider-list" class="slider-list">
-          <p class="empty-note">等待时代剧本载入…</p>
-        </div>
-        <div class="budget-card">
-          <div class="budget-card-head">
-            <span>预算占用</span>
-            <strong id="budget-card-value">— / —</strong>
-          </div>
-          <div class="budget-track budget-track-wide"><i id="budget-card-fill"></i></div>
-          <div class="budget-warning" id="budget-warning" hidden></div>
-        </div>
-        <div class="projected-block">
-          <div class="projected-head">
-            <span>预计变化</span>
-            <span class="preview-state" id="preview-state">待推演</span>
-          </div>
-          <div id="projected-deltas" class="projected-grid">
-            <span class="empty-note">拖动滑块后显示预测</span>
-          </div>
-        </div>
-        <div class="panel-footnote" id="preview-note">模型：Stacking 内阁 + 宏观回归器</div>
+      <div id="map-legend" class="map-legend" hidden></div>
+    </nav>
+
+    <!-- 底部坞：三页签（内政 / 情报 / 算法透视），可折叠为图标条 -->
+    <section id="dock" class="dock" aria-label="治国面板">
+      <div class="dock-tabs" role="tablist" aria-label="面板页签">
+        <button class="dock-tab is-active" type="button" role="tab" id="tab-domestic"
+                aria-selected="true" aria-controls="panel-domestic" data-tab="domestic">
+          <span class="dock-tab-name">内政</span>
+          <span class="dock-tab-hint">政策与预算</span>
+        </button>
+        <button class="dock-tab" type="button" role="tab" id="tab-intel"
+                aria-selected="false" aria-controls="panel-intel" data-tab="intel">
+          <span class="dock-tab-name">情报</span>
+          <span class="dock-tab-hint">邻国与编年</span>
+        </button>
+        <button class="dock-tab" type="button" role="tab" id="tab-xray"
+                aria-selected="false" aria-controls="panel-xray" data-tab="xray">
+          <span class="dock-tab-name">算法透视</span>
+          <span class="dock-tab-hint">模型内窥</span>
+        </button>
+        <button id="dock-collapse" class="dock-collapse" type="button" aria-expanded="true"
+                title="折叠 / 展开面板（B）" aria-label="折叠或展开面板">▾</button>
       </div>
-    </aside>
 
-    <!-- 右侧预警 / 算法透视抽屉 -->
-    <aside id="drawer-right" class="drawer drawer-right" aria-label="预警与算法透视">
-      <button id="toggle-right" class="drawer-handle handle-right" type="button" aria-expanded="true">
-        <span class="handle-icon">›</span><span class="handle-text">预警</span>
-      </button>
-      <div class="drawer-body" id="drawer-right-body">
-        <div class="panel-head compact">
-          <div>
-            <span class="eyebrow">情报研判</span>
-            <h2>政局与预警</h2>
-          </div>
-          <span class="live-dot" title="情报在线"></span>
-        </div>
-
-        <section id="summary-panel" class="summary-panel">
-          <div class="summary-grid" id="politics-summary"></div>
-          <div class="panel-subhead"><span>邻国风险简报</span><em>点击交互</em></div>
-          <div id="neighbor-brief" class="neighbor-list"><p class="empty-note">暂无邻国情报</p></div>
-          <div class="panel-subhead"><span>历史事件日志</span><em>最新在上</em></div>
-          <ol id="event-log" class="event-log"><li class="empty-note">尚无事件</li></ol>
-        </section>
-
-        <section id="xray-panel" class="xray-panel" aria-label="算法透视面板">
-          <div class="xray-banner">
-            <span class="xray-pulse"></span>
-            <div><strong>算法透视已开启</strong><small>实时模型内窥 · 四顾问会诊</small></div>
-          </div>
-
-          <article class="chart-card">
-            <header><span class="chart-index">01</span><h3>Stacking 内阁圆桌</h3><em>4 大臣开战分歧</em></header>
-            <div class="chart-box chart-box-tall" id="chart-cabinet"></div>
-          </article>
-
-          <article class="chart-card">
-            <header><span class="chart-index">02</span><h3>LDA 决策空间</h3><em>存续 / 崩溃分界</em></header>
-            <div class="chart-box chart-box-tall" id="chart-lda"></div>
-          </article>
-
-          <article class="chart-card">
-            <header><span class="chart-index">03</span><h3>GMM 黑天鹅刻度</h3><em>对数似然异常</em></header>
-            <div class="chart-box" id="chart-gmm"></div>
-          </article>
-
-          <article class="chart-card">
-            <header><span class="chart-index">04</span><h3>CART 史官判词</h3><em>决策路径 + kNN 史鉴</em></header>
-            <div id="cart-verdict" class="cart-verdict">等待模型判词…</div>
-            <div class="knn-block">
-              <span class="mini-label">历史最相似 3 切片</span>
-              <div id="knn-matches" class="knn-list"></div>
+      <div class="dock-body">
+        <!-- 内政：政策条 + 分段预算 + 下回合预测 + 史实双轨折线 -->
+        <div class="dock-panel is-active" id="panel-domestic" role="tabpanel"
+             aria-labelledby="tab-domestic" data-panel="domestic">
+          <div class="domestic-col domestic-sliders">
+            <div class="panel-head">
+              <h2>内政政策</h2>
+              <span class="preview-state" id="preview-state">待推演</span>
             </div>
-            <span class="mini-label">特征重要性</span>
-            <div class="chart-box" id="chart-feature-importance"></div>
-          </article>
-        </section>
-      </div>
-    </aside>
+            <div id="slider-list" class="slider-list">
+              <p class="empty-note">等待时代剧本载入…</p>
+            </div>
+          </div>
 
-    <!-- 右下角图层切换器 -->
-    <div id="layer-switcher" class="layer-switcher" aria-label="地图图层">
-      <div class="layer-head">
-        <span class="eyebrow">地图视图</span>
-        <strong>图层</strong>
+          <div class="domestic-col domestic-budget">
+            <div class="panel-head">
+              <h2>预算占用</h2>
+              <strong class="budget-value" id="budget-value">— / —</strong>
+            </div>
+            <div class="budget-stack" id="budget-stack" aria-label="各政策预算占用"></div>
+            <div class="budget-legend" id="budget-legend"></div>
+            <div class="budget-warning" id="budget-warning" hidden></div>
+            <div class="projected-block">
+              <span class="mini-label">下回合预计变化</span>
+              <div id="projected-deltas" class="projected-grid">
+                <span class="empty-note">拖动政策条后显示预测</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="domestic-col domestic-chart">
+            <div class="panel-head">
+              <h2>玩家 vs 史实</h2>
+              <div id="mini-chart-tabs" class="mini-tabs" role="group" aria-label="折线指标"></div>
+            </div>
+            <div class="chart-box chart-box-mini" id="chart-mini-track"></div>
+          </div>
+        </div>
+
+        <!-- 情报：共识 / 后验 / 异常 + 邻国名单 + 编年史 -->
+        <div class="dock-panel" id="panel-intel" role="tabpanel"
+             aria-labelledby="tab-intel" data-panel="intel" hidden>
+          <div class="intel-col intel-summary">
+            <div class="panel-head"><h2>政局研判</h2></div>
+            <div id="politics-summary" class="summary-grid"></div>
+            <div id="event-decision" class="event-decision" hidden></div>
+          </div>
+          <div class="intel-col intel-neighbors">
+            <div class="panel-head">
+              <h2>邻国情报</h2>
+              <span class="panel-hint">点击或回车开展外交</span>
+            </div>
+            <div id="neighbor-brief" class="neighbor-list">
+              <p class="empty-note">暂无邻国情报</p>
+            </div>
+          </div>
+          <div class="intel-col intel-log">
+            <div class="panel-head">
+              <h2>编年史</h2>
+              <span class="panel-hint">最新在上</span>
+            </div>
+            <ol id="event-log" class="event-log"><li class="empty-note">尚无记载</li></ol>
+          </div>
+        </div>
+
+        <!-- 算法透视：左栏随政策实时变，右栏回合结算后更新 -->
+        <div class="dock-panel" id="panel-xray" role="tabpanel"
+             aria-labelledby="tab-xray" data-panel="xray" hidden>
+          <div class="xray-col xray-live">
+            <div class="panel-head">
+              <h2>政策推演</h2>
+              <span class="panel-tag is-live">随政策条实时变化</span>
+            </div>
+            <div class="xray-scroll">
+              <article class="chart-card">
+                <header><h3>Stacking 内阁圆桌</h3><em>四位大臣的开战风险分歧</em></header>
+                <div class="chart-box chart-box-wide" id="chart-cabinet"></div>
+              </article>
+              <div class="xray-live-row">
+                <article class="chart-card">
+                  <header><h3>GMM 黑天鹅刻度</h3><em>对数似然 vs 第 5 百分位阈值</em></header>
+                  <div class="chart-box chart-box-gauge" id="chart-gmm"></div>
+                </article>
+                <article class="chart-card">
+                  <header><h3>危机后验</h3><em>GaussianNB 动态危机概率</em></header>
+                  <div id="bayes-readout" class="bayes-readout">—</div>
+                  <p class="chart-note" id="stacking-note"></p>
+                </article>
+              </div>
+            </div>
+          </div>
+
+          <div class="xray-col xray-state">
+            <div class="panel-head">
+              <h2>当前局势</h2>
+              <span class="panel-tag is-static">回合结算后更新</span>
+            </div>
+            <div class="xray-scroll">
+              <article class="chart-card">
+                <header><h3>LDA 判别投影</h3><em>存续 / 崩溃分界</em></header>
+                <div class="chart-box chart-box-wide" id="chart-lda"></div>
+              </article>
+              <div class="xray-state-row">
+                <article class="chart-card">
+                  <header><h3>CART 史官判词</h3><em>真实决策树命中路径</em></header>
+                  <div id="cart-verdict" class="cart-verdict">等待模型判词…</div>
+                </article>
+                <article class="chart-card">
+                  <header><h3>kNN 历史回声</h3><em>最相似的三个历史切片</em></header>
+                  <div id="knn-matches" class="knn-list"></div>
+                </article>
+                <article class="chart-card">
+                  <header><h3>特征归因</h3><em>随机森林重要性 / Logistic 系数</em></header>
+                  <div class="chart-box chart-box-bars" id="chart-feature-importance"></div>
+                </article>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
-      <div id="layer-buttons" class="layer-buttons">
-        <button type="button" class="layer-btn is-active" data-mode="political"><span>01</span>政治疆域</button>
-        <button type="button" class="layer-btn" data-mode="crisis"><span>02</span>危机热力</button>
-        <button type="button" class="layer-btn" data-mode="diplomacy"><span>03</span>外交军事</button>
-        <button type="button" class="layer-btn" data-mode="development"><span>04</span>发展流派</button>
-        <button type="button" class="layer-btn" data-mode="anomaly"><span>05</span>黑天鹅预警</button>
-      </div>
-      <div class="legend-block">
-        <span class="mini-label">图例</span>
-        <div id="map-legend" class="map-legend"></div>
-      </div>
-    </div>
+    </section>
+
+    <!-- 观图模式：隐藏全部 HUD 后仅保留此提示 -->
+    <button id="hud-restore" class="hud-restore" type="button" hidden>按 Tab 恢复界面</button>
 
     <div id="toast-root" class="toast-root" role="status" aria-live="polite"></div>
-    <div id="modal-root" class="modal-root" hidden></div>
+    <div id="overlay-root" class="overlay-root" hidden></div>
   </div>
 
   <script src="vendor/leaflet.js"></script>
   <script src="vendor/echarts.min.js"></script>
-  <script type="module" src="js/hud.js"></script>
+  <script type="module" src="js/main.js"></script>
 </body>
 </html>
