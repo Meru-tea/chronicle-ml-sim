@@ -9,6 +9,7 @@
 
 import { api, onApiError } from './api.js';
 import { EraMap } from './map.js';
+import { renderFlagSvg } from './flags.js';
 import {
   renderCabinetChart,
   renderLdaChart,
@@ -102,6 +103,13 @@ const METRICS = [
 
 const DELTA_LABELS = { economy: '经济', military: '军事', society: '社会', diplomacy: '外交' };
 
+const PLAYER_DISPLAY_NAMES = {
+  ATH: '雅典·提洛同盟',
+  VEN: '威尼斯共和国',
+  DEU: '德意志帝国',
+  KOR: '大韩民国',
+};
+
 const NUMERIC_MAPPING = {
   3: 'σ(w·x+b) → 0–100% 开战风险热力',
   4: '叶节点危机率 → 史官白话判词',
@@ -136,6 +144,9 @@ const state = {
   gmmWarning: '',
   diplomacyPoints: 0,
   stateMetrics: {},
+  metricDeltas: {},
+  metricSpecs: {},
+  introBriefing: null,
   mapStates: {},
   neighbors: [],
   historySeries: [],
@@ -227,6 +238,149 @@ function yearText(value) {
   const n = Number(value);
   if (Number.isFinite(n) && n < 0) return `前 ${Math.abs(n)}`;
   return String(value);
+}
+
+/** 顶部时间牌：公元前 431 年 / 1905 年。 */
+function yearFullText(value) {
+  if (value === null || value === undefined || value === '') return '—';
+  const n = Number(value);
+  if (!Number.isFinite(n)) return String(value);
+  return n < 0 ? `公元前 ${Math.abs(n)} 年` : `${n} 年`;
+}
+
+/* --------------------------------------------------------------------------
+   双层物理指标：内部 0–100 评分 ↔ era_meta.metric_specs 物理量
+   -------------------------------------------------------------------------- */
+const METRIC_FALLBACK_SPEC = {
+  title: '',
+  physical_min: 0,
+  physical_max: 100,
+  unit: '',
+  precision: 0,
+  signed: false,
+  tiers: [
+    { max: 25, label: '危急', tone: 'danger' },
+    { max: 50, label: '吃紧', tone: 'warning' },
+    { max: 75, label: '稳固', tone: 'ok' },
+    { max: 100, label: '鼎盛', tone: 'accent' },
+  ],
+  defeat_threshold: 20,
+  victory_threshold: null,
+  meaning: '',
+  drivers: '',
+};
+
+function metricSpecFor(key) {
+  const raw = state.metricSpecs?.[key];
+  if (!raw || typeof raw !== 'object') return { ...METRIC_FALLBACK_SPEC, title: DELTA_LABELS[key] || key };
+  return { ...METRIC_FALLBACK_SPEC, ...raw, title: raw.title || DELTA_LABELS[key] || key };
+}
+
+function metricScore(key) {
+  return clamp(num(state.stateMetrics?.[key], 0), 0, 100);
+}
+
+function metricPhysicalValue(spec, score) {
+  const min = num(spec.physical_min, 0);
+  const max = num(spec.physical_max, 100);
+  return min + (clamp(score, 0, 100) / 100) * (max - min);
+}
+
+function formatPhysical(spec, value) {
+  const digits = clamp(Math.round(num(spec.precision, 0)), 0, 4);
+  const n = Number(value);
+  if (!Number.isFinite(n)) return '—';
+  const sign = spec.signed && n > 0 ? '+' : '';
+  const number = `${sign}${n.toFixed(digits)}`;
+  const unit = String(spec.unit || '');
+  if (!unit) return number;
+  return /%$/.test(unit) ? `${number}${unit}` : `${number} ${unit}`;
+}
+
+function metricTier(spec, score) {
+  const tiers = Array.isArray(spec.tiers) && spec.tiers.length
+    ? spec.tiers
+    : METRIC_FALLBACK_SPEC.tiers;
+  for (const tier of tiers) {
+    if (score <= num(tier.max, 100)) {
+      return { label: String(tier.label || ''), tone: String(tier.tone || 'accent') };
+    }
+  }
+  const last = tiers[tiers.length - 1];
+  return { label: String(last?.label || ''), tone: String(last?.tone || 'accent') };
+}
+
+function baselineScore(key) {
+  const series = state.historySeries;
+  if (!Array.isArray(series) || !series.length) return null;
+  const point = series[series.length - 1];
+  const raw = point?.[`baseline_${key}`];
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : null;
+}
+
+function metricTipHtml(key) {
+  const spec = metricSpecFor(key);
+  const score = metricScore(key);
+  const physical = formatPhysical(spec, metricPhysicalValue(spec, score));
+  const tier = metricTier(spec, score);
+  const delta = num(state.metricDeltas?.[key], 0);
+  const defeat = Number(spec.defeat_threshold);
+  const victory = spec.victory_threshold === null || spec.victory_threshold === undefined
+    ? null
+    : Number(spec.victory_threshold);
+  const baseline = baselineScore(key);
+  const baselineText = baseline === null
+    ? '暂无史实基线'
+    : `${score >= baseline ? '+' : ''}${(score - baseline).toFixed(1)} 分`;
+  const failureMargin = Number.isFinite(defeat) ? score - defeat : null;
+  const victoryGap = victory !== null && Number.isFinite(victory) ? score - victory : null;
+
+  const thresholdRows = [];
+  if (failureMargin !== null) {
+    thresholdRows.push(`<span class="fail">失败红线 ${defeat} · 余量 ${failureMargin >= 0 ? '+' : ''}${failureMargin.toFixed(1)}</span>`);
+  }
+  if (victoryGap !== null) {
+    thresholdRows.push(`<span class="win">通关金线 ${victory} · ${victoryGap >= 0 ? `超出 +${victoryGap.toFixed(1)}` : `尚差 ${Math.abs(victoryGap).toFixed(1)}`}</span>`);
+  }
+
+  return `
+    <div class="mt-head">
+      <span class="mt-title">${escapeHtml(spec.title)}</span>
+      <span class="mt-tier tone-${escapeHtml(tier.tone)}" style="color:var(--${escapeHtml(tier.tone === 'accent' ? 'accent' : tier.tone)})">${escapeHtml(tier.label)}</span>
+    </div>
+    <p class="mt-meaning">${escapeHtml(spec.meaning || '该指标由时代模型推演，暂无历史释义。')}</p>
+    <div class="mt-grid">
+      <span class="k">物理量</span><span class="v"><b>${escapeHtml(physical)}</b></span>
+      <span class="k">内部模型评分</span><span class="v">${score.toFixed(1)} / 100</span>
+      <span class="k">本回合变化</span><span class="v">${delta > 0.05 ? '▲ +' : delta < -0.05 ? '▼ ' : '◆ '}${delta.toFixed(1)} 分</span>
+      <span class="k">相对史实基线</span><span class="v">${baseline === null ? '—' : baselineText}</span>
+    </div>
+    <div class="mt-thresholds">${thresholdRows.join('') || '<span>无失败/达标阈值</span>'}</div>
+    <div class="mt-drivers"><span class="mt-label">驱动来源</span>${escapeHtml(spec.drivers || '由本时代 Stacking 内阁与宏观回归器共同驱动。')}</div>
+    <div class="mt-baseline"><span class="mt-label">史实对照</span>${baseline === null
+      ? '尚无真实历史基线切片。'
+      : `当前 ${score.toFixed(1)} 分，史实同期 ${baseline.toFixed(1)} 分，差值 <b>${baselineText}</b>。`}</div>`;
+}
+
+function showMetricTip(anchor, key) {
+  const tip = $('#metric-tip');
+  if (!tip || !anchor) return;
+  tip.innerHTML = metricTipHtml(key);
+  tip.hidden = false;
+  const rect = anchor.getBoundingClientRect();
+  const width = tip.offsetWidth;
+  const height = tip.offsetHeight;
+  const left = clamp(rect.left + rect.width / 2 - width / 2, 8, window.innerWidth - width - 8);
+  const below = rect.bottom + 10;
+  const top = below + height > window.innerHeight - 8 ? rect.top - height - 10 : below;
+  tip.style.left = `${Math.round(left)}px`;
+  tip.style.top = `${Math.round(Math.max(8, top))}px`;
+}
+
+function hideMetricTip() {
+  const tip = $('#metric-tip');
+  if (tip) tip.hidden = true;
 }
 
 function turnSummaryText(summary) {
@@ -325,7 +479,19 @@ function badgeFor(metricKey) {
   } else if (typeof badges === 'string') {
     raw = badges;
   }
-  if (raw === null || raw === undefined) return '';
+  if (raw === null || raw === undefined) {
+    const fallback = {
+      economy: { model: 'macro_regressor', label: '岭回归 / GBDT 宏观推演' },
+      military: { model: 'war_outcome_model', label: 'RBF SVC 国力决算' },
+      society: { model: 'neural_minister', label: 'MLP 神经大臣' },
+      diplomacy: { model: 'war_risk_model', label: 'Logistic 风险归因' },
+    }[metricKey];
+    if (!fallback) return '';
+    const match = Array.isArray(badges)
+      ? badges.find((item) => String(item?.model || '').includes(fallback.model))
+      : null;
+    return match?.label ? `${match.label} · ${fallback.model}` : fallback.label;
+  }
   if (typeof raw === 'string') return raw;
   if (Array.isArray(raw)) return raw.join(' · ');
   if (typeof raw === 'object') {
@@ -337,11 +503,19 @@ function badgeFor(metricKey) {
 function renderTopbar() {
   const card = ERA_CARDS.find((item) => item.id === state.eraId) || ERA_CARDS[2];
   const meta = state.eraMeta || {};
+  const playerCode = state.playerCode || card.code;
+  const playerName = state.playerName || meta.player_country_name || card.country;
 
-  $('#player-code').textContent = state.playerCode || card.code;
-  $('#era-title').textContent = meta.title || state.playerName || card.title;
-  $('#era-subtitle').textContent = meta.subtitle || card.subtitle;
-  $('#year-label').textContent = yearText(state.year ?? card.startYear);
+  const flagBox = $('#player-flag');
+  if (flagBox && flagBox.dataset.code !== playerCode) {
+    flagBox.innerHTML = renderFlagSvg(playerCode, { size: 50 });
+    flagBox.dataset.code = playerCode;
+  }
+  const codeLabel = $('#player-code-label');
+  if (codeLabel) codeLabel.textContent = `PLAYER · ${playerCode}`;
+  const nameLabel = $('#player-name');
+  if (nameLabel) nameLabel.textContent = playerName;
+  $('#year-label').textContent = yearFullText(state.year ?? card.startYear);
 
   const total = num(state.totalTurns, 0);
   const turn = num(state.currentTurn, 0);
@@ -351,18 +525,46 @@ function renderTopbar() {
   const progress = total > 0 ? clamp((turn / total) * 100, 0, 100) : 0;
   $('#turn-progress-fill').style.width = `${progress}%`;
 
-  $('#metrics').innerHTML = METRICS.map(({ key, label }) => {
-    const value = metricPercent(state.stateMetrics?.[key]);
+  $('#metrics').innerHTML = METRICS.map(({ key }) => {
+    const spec = metricSpecFor(key);
+    const score = metricScore(key);
+    const tier = metricTier(spec, score);
+    const delta = num(state.metricDeltas?.[key], 0);
+    const deltaCls = delta > 0.05 ? 'up' : delta < -0.05 ? 'down' : 'flat';
+    const deltaArrow = delta > 0.05 ? '▲' : delta < -0.05 ? '▼' : '◆';
+    const deltaText = `${deltaArrow} ${delta > 0 ? '+' : ''}${delta.toFixed(1)}`;
+    const physical = escapeHtml(formatPhysical(spec, metricPhysicalValue(spec, score)));
     const badge = badgeFor(key);
+    const defeat = Number(spec.defeat_threshold);
+    const victory = spec.victory_threshold === null || spec.victory_threshold === undefined
+      ? null
+      : Number(spec.victory_threshold);
+    const thresholds = [
+      Number.isFinite(defeat)
+        ? `<b class="metric-threshold is-defeat" style="left:${clamp(defeat, 0, 100)}%" title="失败红线 ${defeat}"></b>`
+        : '',
+      victory !== null && Number.isFinite(victory)
+        ? `<b class="metric-threshold is-victory" style="left:${clamp(victory, 0, 100)}%" title="通关达标线 ${victory}"></b>`
+        : '',
+    ].join('');
     return `
-      <div class="metric metric-${key}">
+      <article class="metric metric-${key}" data-metric="${key}" tabindex="0"
+               aria-label="${escapeHtml(spec.title)} ${physical}，${escapeHtml(tier.label)}">
         <div class="metric-head">
-          <span class="metric-label">${label}</span>
-          <span class="metric-value">${Math.round(value)}</span>
+          <span class="metric-label">${escapeHtml(spec.title)}</span>
+          <span class="metric-tier tone-${escapeHtml(tier.tone)}">${escapeHtml(tier.label)}</span>
         </div>
-        <div class="metric-track"><i style="width:${clamp(value, 0, 100)}%"></i></div>
+        <div class="metric-read">
+          <span class="metric-value">${physical}</span>
+          <span class="metric-delta ${deltaCls}">${deltaText}</span>
+        </div>
+        <div class="metric-track">
+          <i style="width:${clamp(score, 0, 100)}%"></i>
+          ${thresholds}
+        </div>
+        <div class="metric-score"><span>模型评分</span><b>${score.toFixed(1)}</b><span>/ 100</span></div>
         ${badge ? `<div class="ml-badge" title="算法透视：${escapeHtml(badge)}">${escapeHtml(badge)}</div>` : ''}
-      </div>`;
+      </article>`;
   }).join('');
 
   $('#diplomacy-points').textContent = Number.isFinite(Number(state.diplomacyPoints))
@@ -595,6 +797,7 @@ function renderNeighbors() {
     const name = neighbor.name || neighbor.display_name || stateFor.display_name || code;
     return `
       <button type="button" class="neighbor-row" data-country-code="${escapeHtml(code)}">
+        <span class="neighbor-flag">${renderFlagSvg(code, { size: 22 })}</span>
         <span class="neighbor-code">${escapeHtml(code)}</span>
         <span class="neighbor-meta">
           <span class="neighbor-name">${escapeHtml(name)}</span>
@@ -922,6 +1125,18 @@ function applyTurn(data) {
 
   state.year = data.year ?? state.year;
   state.currentTurn = num(data.current_turn, state.currentTurn + 1);
+  if (data.state_metrics && typeof data.state_metrics === 'object') {
+    const previous = state.stateMetrics || {};
+    const deltas = {};
+    for (const { key } of METRICS) {
+      const before = Number(previous[key]);
+      const after = Number(data.state_metrics[key]);
+      deltas[key] = Number.isFinite(before) && Number.isFinite(after)
+        ? Math.round((after - before) * 10) / 10
+        : 0;
+    }
+    state.metricDeltas = deltas;
+  }
   state.stateMetrics = data.state_metrics || state.stateMetrics;
   state.diplomacyPoints = data.diplomacy_points ?? state.diplomacyPoints;
   state.budgetLimit = data.budget_limit ?? state.budgetLimit;
@@ -965,6 +1180,56 @@ function applyTurn(data) {
 /* --------------------------------------------------------------------------
    时代剧本
    -------------------------------------------------------------------------- */
+function openIntroBriefing() {
+  const briefing = state.introBriefing;
+  if (!briefing) {
+    toast('当前时代尚未下发开局简报。', 'warn');
+    return;
+  }
+  const flagId = briefing.flag_id || state.playerCode || 'DEU';
+  const paragraphs = String(briefing.full_story || briefing.short_pitch || '')
+    .split(/\n{2,}/)
+    .filter(Boolean)
+    .map((text) => `<p>${escapeHtml(text)}</p>`)
+    .join('');
+  const objectives = briefing.objectives && typeof briefing.objectives === 'object' ? briefing.objectives : {};
+  const overview = Array.isArray(briefing.ml_overview) ? briefing.ml_overview : [];
+  openModal({
+    html: `
+      <div class="modal-head">
+        <div>
+          <span class="eyebrow">INTRO BRIEFING · ${escapeHtml(briefing.difficulty || '推演')}</span>
+          <h2><span class="diplo-flag">${renderFlagSvg(flagId, { size: 28 })}</span>${escapeHtml(state.playerName || '开局简报')}</h2>
+          <p>交互教程 · 时代目标与模型分工</p>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="intro-pitch">${escapeHtml(briefing.short_pitch || '')}</div>
+        <div class="intro-story">${paragraphs || '<p>暂无详细背景。</p>'}</div>
+        <div class="intro-objectives">
+          <div><span class="mini-label">通关目标</span><p>${escapeHtml(objectives.victory || '—')}</p></div>
+          <div><span class="mini-label">失败条件</span><p>${escapeHtml(objectives.defeat || '—')}</p></div>
+        </div>
+        <span class="mini-label">模型分工</span>
+        <div class="intro-models">
+          ${overview.length ? overview.map((item) => `
+            <div class="intro-model-row">
+              <b>${escapeHtml(item.model || '')}</b>
+              <span>${escapeHtml(item.role || '')}</span>
+              <em>${escapeHtml(item.where_to_see || '')}</em>
+            </div>`).join('') : '<p class="empty-note">暂无模型分工。</p>'}
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-primary modal-dismiss" style="height:30px">开始推演</button>
+      </div>`,
+    className: 'wide',
+    onMount: (card) => {
+      card.querySelector('.modal-dismiss')?.addEventListener('click', closeModal);
+    },
+  });
+}
+
 function openEraModal() {
   const cards = ERA_CARDS.map((card) => `
     <button type="button" class="era-card${card.id === state.eraId ? ' is-current' : ''}"
@@ -1026,6 +1291,8 @@ function applyEraPayload(data, card) {
   const meta = data?.era_meta && typeof data.era_meta === 'object' ? data.era_meta : {};
   state.eraId = data?.era_id || card.id;
   state.eraMeta = meta;
+  state.metricSpecs = meta.metric_specs && typeof meta.metric_specs === 'object' ? meta.metric_specs : {};
+  state.introBriefing = meta.intro_briefing && typeof meta.intro_briefing === 'object' ? meta.intro_briefing : null;
   state.mapGeojsonUrl = data?.map_geojson_url || meta.map_geojson_url || card.mapUrl;
 
   const skin = meta.skin || card.skin;
@@ -1044,6 +1311,7 @@ function applyEraPayload(data, card) {
   if (!state.playerName) {
     state.playerName = meta.player_name || card.country;
   }
+  state.playerName = PLAYER_DISPLAY_NAMES[state.playerCode] || state.playerName;
 
   state.year = data?.year ?? meta.start_year ?? card.startYear;
   state.currentTurn = num(data?.current_turn, 1);
@@ -1054,6 +1322,7 @@ function applyEraPayload(data, card) {
   state.gmmWarning = '';
   state.diplomacyPoints = num(data?.diplomacy_points, 0);
   state.stateMetrics = data?.state_metrics && typeof data.state_metrics === 'object' ? data.state_metrics : {};
+  state.metricDeltas = {};
   state.mapStates = data?.map_states && typeof data.map_states === 'object' ? data.map_states : {};
   state.neighbors = normalizeNeighbors(data?.neighbors, state.mapStates);
   state.historySeries = Array.isArray(data?.history_series) ? data.history_series : [];
@@ -1217,7 +1486,7 @@ function openDiplomacyModal(code, result = null) {
       <div class="modal-head">
         <div>
           <span class="eyebrow">DIPLOMATIC INTERACTION</span>
-          <h2>${escapeHtml(name)} <span style="color:var(--accent);font-size:12px;letter-spacing:.18em">${escapeHtml(code)}</span></h2>
+          <h2><span class="diplo-flag">${renderFlagSvg(code, { size: 26 })}</span>${escapeHtml(name)} <span style="color:var(--accent);font-size:12px;letter-spacing:.18em">${escapeHtml(code)}</span></h2>
           <p>${isSelf ? '当前执政政体 · 本土概览' : '关系值 / Logistic 开战概率 / RBF SVM 预估胜率'}</p>
         </div>
       </div>
@@ -1697,8 +1966,10 @@ function toggleDrawer(side) {
 }
 
 function bindStaticEvents() {
-  $('#btn-era-modal')?.addEventListener('click', openEraModal);
+  $('#btn-main-menu')?.addEventListener('click', openEraModal);
+  $('#btn-menu')?.addEventListener('click', openEraModal);
   $('#btn-switch-era')?.addEventListener('click', openEraModal);
+  $('#btn-tutorial')?.addEventListener('click', openIntroBriefing);
   $('#btn-next')?.addEventListener('click', () => nextTurn());
   $('#btn-xray')?.addEventListener('click', toggleXray);
   $('#btn-guide')?.addEventListener('click', openGuideModal);
@@ -1708,6 +1979,21 @@ function bindStaticEvents() {
   for (const button of $$('.layer-btn')) {
     button.addEventListener('click', () => selectLayer(button.dataset.mode));
   }
+
+  const metricsBox = $('#metrics');
+  metricsBox?.addEventListener('mouseover', (event) => {
+    const card = event.target.closest?.('[data-metric]');
+    if (card) showMetricTip(card, card.dataset.metric);
+  });
+  metricsBox?.addEventListener('mouseout', (event) => {
+    const card = event.target.closest?.('[data-metric]');
+    if (card && !event.relatedTarget?.closest?.('[data-metric]')) hideMetricTip();
+  });
+  metricsBox?.addEventListener('focusin', (event) => {
+    const card = event.target.closest?.('[data-metric]');
+    if (card) showMetricTip(card, card.dataset.metric);
+  });
+  metricsBox?.addEventListener('focusout', hideMetricTip);
 
   $('#neighbor-brief')?.addEventListener('click', (event) => {
     const row = event.target.closest('[data-country-code]');

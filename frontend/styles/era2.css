@@ -39,6 +39,7 @@ body[data-era="era2"] {
   --map-vignette-bottom: rgba(18, 12, 5, .55);
   --land-bg: #968d72;
   --land-border: #cec3a0;
+  --map-border: #1e2420;
 
   --topbar-bg: rgba(238, 225, 195, .97);
   --topbar-bg-2: rgba(238, 225, 195, .72);
@@ -87,11 +88,6 @@ body[data-era="era2"] .hud-top {
     linear-gradient(180deg, rgba(255, 250, 232, .38), transparent 55%),
     repeating-linear-gradient(90deg, rgba(122, 86, 40, .018) 0 1px, transparent 1px 4px),
     linear-gradient(180deg, var(--topbar-bg) 0%, var(--topbar-bg-2) 82%, transparent 100%);
-}
-
-body[data-era="era2"] .seal-btn {
-  border-color: #c9a55c;
-  box-shadow: inset 0 0 0 2px rgba(232, 207, 154, .25);
 }
 
 body[data-era="era2"] .metric,

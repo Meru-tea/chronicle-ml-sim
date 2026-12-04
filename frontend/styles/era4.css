@@ -39,6 +39,7 @@ body[data-era="era4"] {
   --map-vignette-bottom: rgba(0, 4, 8, .68);
   --land-bg: #1a2a30;
   --land-border: #3d6b6c;
+  --map-border: #1f2a33;
 
   --topbar-bg: rgba(4, 10, 13, .98);
   --topbar-bg-2: rgba(4, 10, 13, .78);
@@ -91,10 +92,6 @@ body[data-era="era4"] .hud-top {
 body[data-era="era4"] .hud-top::after {
   background: linear-gradient(90deg, transparent, var(--accent) 18%, var(--accent) 82%, transparent);
   box-shadow: 0 0 12px var(--accent-glow);
-}
-
-body[data-era="era4"] .seal-btn {
-  box-shadow: inset 0 0 0 2px rgba(143, 245, 236, .16), 0 0 22px rgba(41, 224, 208, .22);
 }
 
 body[data-era="era4"] .metric,
