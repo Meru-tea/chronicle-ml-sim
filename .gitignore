@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Packaging & build
+build/
+dist/
+*.egg-info/
+
+# OS & IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
+
+# Large raw archives (keep small metadata / manifests)
+data/raw/*.zip
+data/raw/*.tar.gz
+data/raw/*.xlsx
+data/raw/*.xls
+data/raw/*.csv
+data/raw/*.geojson
+!data/raw/.gitkeep
+!data/raw/README.md
