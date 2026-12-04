@@ -29,5 +29,6 @@ data/raw/*.xlsx
 data/raw/*.xls
 data/raw/*.csv
 data/raw/*.geojson
+data/raw/**/*.zip
 !data/raw/.gitkeep
 !data/raw/README.md
