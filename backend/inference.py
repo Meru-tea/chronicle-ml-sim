@@ -105,10 +105,21 @@ class ModelGateway:
         self.fallback_mode = True
         self.model_status = "untrained"
         self.load_error: str | None = None
-        self.bundle_path = self.models_root / era_id / "bundle.joblib"
-        self.metrics_path = self.models_root / era_id / "metrics.json"
+        self.bundle_path = self._resolve_artifact(era_id, "bundle.joblib")
+        self.metrics_path = self._resolve_artifact(era_id, "metrics.json")
         self._fallback_reference_cache: list[dict[str, Any]] | None = None
         self._load()
+
+    def _resolve_artifact(self, era_id: str, filename: str) -> Path:
+        short_dir = era_id.split("_", 1)[0]
+        candidates = [
+            self.models_root / short_dir / filename,
+            self.models_root / era_id / filename,
+        ]
+        for candidate in candidates:
+            if candidate.exists():
+                return candidate
+        return candidates[0]
 
     # ------------------------------------------------------------------ loading
     def _load(self) -> None:
