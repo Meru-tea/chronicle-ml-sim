@@ -22,25 +22,27 @@
     <!-- 顶部 HUD -->
     <header id="topbar" class="hud-top">
       <div class="brand-block">
-        <button id="btn-era-modal" class="seal-btn" type="button" title="切换时代剧本">
-          <span class="seal-code" id="player-code">DEU</span>
-          <span class="seal-caption">剧本</span>
-        </button>
-        <div class="era-id">
-          <span class="era-title" id="era-title">德意志帝国</span>
-          <span class="era-subtitle" id="era-subtitle">参谋部推演 · 1914</span>
-          <button class="era-link" id="btn-switch-era" type="button">切换时代 ▸</button>
+        <div class="player-emblem">
+          <div id="player-flag" class="player-flag" aria-hidden="true"></div>
         </div>
-        <div class="time-readout">
-          <div class="year-line"><span id="year-label">1914</span><em>年</em></div>
-          <div class="turn-line">
-            <span id="turn-label">回合 1 / 20</span>
-            <span class="turn-progress"><i id="turn-progress-fill"></i></span>
+        <div class="player-id">
+          <span class="eyebrow" id="player-code-label">PLAYER · DEU</span>
+          <h1 class="player-name" id="player-name">德意志帝国</h1>
+          <div class="brand-buttons">
+            <button id="btn-main-menu" class="icon-btn" type="button" title="返回主菜单" aria-label="返回主菜单">⌂</button>
+            <button id="btn-switch-era" class="icon-btn" type="button" title="切换时代">⇄</button>
           </div>
         </div>
       </div>
 
-      <div class="metrics" id="metrics" aria-label="核心指标"></div>
+      <div class="time-readout" id="time-readout" aria-label="时间与回合">
+        <span class="time-eyebrow">TIME · TURN</span>
+        <div class="clock-year" id="year-label">1905 年</div>
+        <div class="turn-line">
+          <span id="turn-label">回合 1 / 14</span>
+          <span class="turn-progress"><i id="turn-progress-fill"></i></span>
+        </div>
+      </div>
 
       <div class="top-actions">
         <div class="resource-block">
@@ -58,9 +60,15 @@
           <button id="btn-next" class="btn btn-primary" type="button">推进回合</button>
           <button id="btn-xray" class="btn btn-ghost" type="button" aria-pressed="false">🔍 算法透视</button>
           <button id="btn-guide" class="btn btn-ghost" type="button">📖 模型图鉴</button>
+          <button id="btn-tutorial" class="btn btn-ghost btn-icon" type="button" title="交互教程" aria-label="交互教程">❓</button>
+          <button id="btn-menu" class="btn btn-ghost btn-icon" type="button" title="主菜单" aria-label="主菜单">☰</button>
         </div>
       </div>
+
+      <div class="metrics" id="metrics" aria-label="核心指标"></div>
     </header>
+
+    <div id="metric-tip" class="metric-tip" role="tooltip" hidden></div>
 
     <!-- 左侧内政抽屉 -->
     <aside id="drawer-left" class="drawer drawer-left" aria-label="内政政策">
