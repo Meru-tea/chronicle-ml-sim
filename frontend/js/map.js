@@ -204,6 +204,11 @@ export class EraMap {
         .map((item) => (typeof item === 'string' ? { code: item } : item))
         .filter((item) => item && item.code);
     }
+    // 只有后端 map_states 中真实存在的政体才可交互；GeoJSON 中残留的
+    // is_actor 标记（例如 era1 的 GRC）不得被当成外交对象。
+    for (const record of this.records) {
+      record.isActor = Boolean(record.props?.is_actor) && Boolean(this.states[record.code]);
+    }
     this._applyAllStyles();
     this._drawLines();
   }
@@ -259,6 +264,7 @@ export class EraMap {
 
     if (record.isActor) {
       layer.on('mouseover', () => {
+        if (!this.states?.[code]) return;
         const base = this._style(record);
         layer.setStyle({
           weight: (base.weight || 1) + 1.4,
@@ -269,6 +275,7 @@ export class EraMap {
       });
       layer.on('mouseout', () => this._applyStyle(record));
       layer.on('click', (event) => {
+        if (!this.states?.[code]) return;
         if (event?.originalEvent) L.DomEvent.stopPropagation(event.originalEvent);
         this.onSelectCountry(code, record);
       });
@@ -340,7 +347,7 @@ export class EraMap {
         };
       }
       case 'anomaly': {
-        const threshold = Number(state.gmm_threshold ?? this.states?.__threshold);
+        const threshold = Number(state.gmm_threshold);
         const score = Number(state.gmm_score);
         const anomaly = Boolean(state.is_anomaly);
         const nearThreshold = !anomaly
@@ -473,18 +480,27 @@ export class EraMap {
   }
 
   _lineStroke(state) {
-    const raw = `${state.diplomacy_status || state.status || ''}`.toLowerCase();
-    if (/war|交战|宣战|hostile/.test(raw)) {
+    const status = `${state.status || ''}`.toLowerCase();
+    const diplo = `${state.diplomacy_status || ''}`.toLowerCase();
+    // 动作状态优先于关系枚举：商约/同盟即使关系仍显示「敌对 / 中立」，
+    // 也必须按已签署的动作着色，不能被关系标签覆盖。
+    if (/at_war|\bwar\b|交战|宣战/.test(status)) {
       return { color: this.theme.riskHigh, dashArray: '7 6' };
     }
-    if (/deter|威慑/.test(raw)) {
-      return { color: this.theme.riskHigh, dashArray: '3 5' };
-    }
-    if (/alliance|同盟|结盟/.test(raw)) {
+    if (/allied|alliance/.test(status) || /同盟|结盟/.test(diplo)) {
       return { color: this.theme.alliance, dashArray: null };
     }
-    if (/trade|贸易/.test(raw)) {
+    if (/trade|贸易|商约/.test(status)) {
       return { color: this.theme.ok, dashArray: '6 6' };
+    }
+    if (/deter|威慑/.test(status) || /威慑/.test(diplo)) {
+      return { color: this.theme.riskHigh, dashArray: '3 5' };
+    }
+    if (/truce|互不侵犯|调停/.test(status)) {
+      return { color: this.theme.ok, dashArray: '2 6' };
+    }
+    if (/敌对|hostile/.test(diplo)) {
+      return { color: this.theme.riskHigh, dashArray: '7 6' };
     }
     return { color: blend(this.theme.inkDim, this.theme.sea, 0.25), dashArray: '2 6' };
   }

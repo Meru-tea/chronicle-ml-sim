@@ -38,15 +38,15 @@
 
 ## 4. 6 个 RESTful API 契约（向后兼容扩展）
 1. `POST /api/era/start` Req: `{ "era_id": "era3_imperial" }`
-   Resp 必含第8节原字段：`current_turn`, `year`, `player_country`, `state_metrics`, `budget_limit`, `diplomacy_points`, `neighbors`, `map_geojson_url`；扩展字段：`era_id`, `era_meta` (含 `title`, `subtitle`, `skin`, `start_year`, `end_year`, `total_turns`, `map_center`, `map_zoom`, `slider_defs`, `diplomacy_actions`, `ml_badges`), `map_states` (按 `code` 索引各政体 `war_risk`, `cluster_id`, `cluster_label`, `gmm_score`, `is_anomaly`, `knn_tag`, `svm_win_rate`, `relation`, `status`), `history_series`, `active_event`。
+   Resp 必含第8节原字段：`current_turn`, `year`, `player_country`, `state_metrics`, `budget_limit`, `diplomacy_points`, `neighbors`, `map_geojson_url`；扩展字段：`era_id`, `era_meta` (含 `title`, `subtitle`, `skin`, `start_year`, `end_year`, `total_turns`, `map_center`, `map_zoom`, `map_geojson_url`, `slider_defs`, `diplomacy_actions`, `ml_badges`), `map_states` (按 `code` 索引各政体 `war_risk`, `cluster_id`, `cluster_label`, `gmm_score`, `gmm_threshold`, `is_anomaly`, `knn_tag`, `svm_win_rate`, `relation`, `diplomacy_status`, `status`), `history_series`, `active_event`, `current_sliders`, `model_status`。
 2. `POST /api/turn/preview` Req: `{ "era_id": "...", "sliders": { ... } }`
    Resp 必含原字段：`cabinet_predictions` (`linear_minister`, `tree_minister`, `svm_minister`, `neural_minister` 各含 `war_risk`), `stacking_consensus` (`war_risk`), `gmm_anomaly_score`, `is_anomaly`；扩展字段：`budget_used`, `budget_limit`, `budget_valid`, `gmm_threshold`, `gmm_penalty_warning`, `projected_deltas`, `bayes_crisis_prob`。
 3. `POST /api/diplomacy/act` Req: `{ "target_country": "GBR", "action": "non_aggression_pact" }`
    支持动作：`alliance`（结盟）, `trade_pact`（贸易协定）, `non_aggression_pact`（互不侵犯/调解）, `deterrence`（军事威慑）, `declare_war`（宣战）。
-   Resp 必含原字段：`success`, `remaining_points`, `updated_relation`, `updated_war_risk`, `svm_win_rate`；扩展字段：`message`, `diplomacy_status`, `war_result` (宣战时返回 RBF SVM 决算结果), `map_states`, `state_metrics`。
+   Resp 必含原字段：`success`, `remaining_points`, `updated_relation`, `updated_war_risk`, `svm_win_rate`；扩展字段：`message`, `diplomacy_status`, `war_result` (宣战时返回 RBF SVM 决算结果), `map_states` (含动作状态 `status` 与中文 `diplomacy_status`), `state_metrics`, `victory_status`, `is_game_over`, `end_report` (宣战终局时含双轨折线与反事实统计)。
 4. `POST /api/turn/next` Req: `{ "sliders": { ... }, "selected_event_option_id": null | "..." }`
-   Resp 必含原字段：`year`, `is_game_over`, `victory_status` (`ongoing`/`victory`/`defeat`), `state_metrics`, `triggered_event`, `historical_diff`；扩展字段：`current_turn`, `budget_limit`, `diplomacy_points`, `neighbors`, `map_states`, `history_series`, `turn_summary`, `end_report` (终局时含史官总结、反事实偏差统计与评分)。
+   Resp 必含原字段：`year`, `is_game_over`, `victory_status` (`ongoing`/`victory`/`defeat`), `state_metrics`, `triggered_event`, `historical_diff`；扩展字段：`current_turn`, `budget_limit`, `diplomacy_points`, `neighbors`, `map_states`, `history_series`, `turn_summary`, `end_report` (终局时含史官总结、`counterfactual` 反事实偏差统计、`player_series` / `historical_series` 双轨折线与评分)。
 5. `GET /api/turn/xray`
    Resp 必含原字段：`lda_projection` (`x`, `y`, `boundary_status`, 扩展 `boundary_x`, `safe_points`, `crisis_points`), `cart_verdict`, `knn_matches`, `feature_importances`；扩展字段：`cabinet_predictions`, `stacking_consensus`, `gmm_anomaly_score`, `gmm_threshold`, `is_anomaly`, `logistic_attributions`, `bayes_crisis_prob`, `history_series`。
 6. `GET /api/models/guide`
-   Resp 必含原字段：`chapters`（按教材第 3–10 章排序，每项含 `chapter`, `model_type`, `role`, `math_summary`, `metrics`，扩展 `era_bindings`, `dataset_source`, `ccp_alpha_curve`）。
+   Resp 必含原字段：`chapters`（按教材第 3–10 章排序，每项含 `chapter`, `model_type`, `role`, `math_summary`, `metrics`，扩展 `test_metrics` (按 `era_id` 索引的测试集指标胶囊), `era_bindings`, `dataset_source`, `ccp_alpha_curve`, `ccp_alpha_curves` (按 `era_id` 索引的四时代真实剪枝曲线)）。

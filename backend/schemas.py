@@ -90,10 +90,12 @@ class MapState(ResponseModel):
     cluster_id: int = -1
     cluster_label: str = ""
     gmm_score: float = 0.0
+    gmm_threshold: float = -2.0
     is_anomaly: bool = False
     knn_tag: str = ""
     svm_win_rate: float = 0.0
     relation: float = 0.0
+    diplomacy_status: str = "中立"
     status: str = "neutral"
 
 
@@ -215,6 +217,7 @@ class DiplomacyActResponse(ResponseModel):
     state_metrics: dict[str, float] = Field(default_factory=dict)
     victory_status: VictoryStatus = "ongoing"
     is_game_over: bool = False
+    end_report: dict[str, Any] | None = None
 
 
 class TurnNextRequest(RequestModel):
@@ -293,9 +296,11 @@ class GuideChapter(ResponseModel):
     role: str
     math_summary: str
     metrics: dict[str, Any] = Field(default_factory=dict)
+    test_metrics: dict[str, list[dict[str, Any]]] = Field(default_factory=dict)
     era_bindings: list[dict[str, Any]] = Field(default_factory=list)
     dataset_source: str = ""
     ccp_alpha_curve: list[dict[str, Any]] = Field(default_factory=list)
+    ccp_alpha_curves: dict[str, list[dict[str, Any]]] = Field(default_factory=dict)
 
 
 class ModelsGuideResponse(ResponseModel):

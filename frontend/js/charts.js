@@ -272,7 +272,9 @@ export function renderLdaChart(target, projection = {}) {
         color: theme.accentStrong,
         fontSize: 9,
         fontFamily: theme.font,
-        formatter: proj.boundary_status ? `当前 · ${proj.boundary_status}` : '当前',
+        formatter: proj.boundary_status
+          ? `当前 · ${{ safe: '存续安全', crisis: '危机边缘' }[proj.boundary_status] || proj.boundary_status}`
+          : '当前',
       },
       z: 10,
     });
@@ -649,7 +651,15 @@ function normalizeCcpCurve(curve) {
     curve.forEach((item, index) => {
       if (!item || typeof item !== 'object') return;
       xs.push(num(item.ccp_alpha ?? item.alpha ?? item.x, index));
-      test.push(num(item.test_score ?? item.test_accuracy ?? item.test ?? item.score ?? item.accuracy, NaN));
+      test.push(num(
+        item.test_score
+          ?? item.test_accuracy
+          ?? item.val_accuracy
+          ?? item.test
+          ?? item.score
+          ?? item.accuracy,
+        NaN,
+      ));
       train.push(num(item.train_score ?? item.train_accuracy ?? item.train, NaN));
     });
     return { xs, test, train };
