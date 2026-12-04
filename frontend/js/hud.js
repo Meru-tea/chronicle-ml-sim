@@ -1,0 +1,1684 @@
+/**
+ * hud.js — 主入口：协调 api.js / map.js / charts.js，驱动整套单屏 HUD。
+ *
+ * 状态机要点：
+ *  - 滑块 300ms 防抖 -> /api/turn/preview -> 预算超限即锁“推进回合”。
+ *  - 推进回合防连点：请求期间锁按钮并显示“结算中…”，地图与 HUD 重绘后才解锁。
+ *  - 算法透视 / 模型图鉴双开关；左右抽屉折叠后重算 ECharts 尺寸。
+ */
+
+import { api, onApiError } from './api.js';
+import { EraMap } from './map.js';
+import {
+  renderCabinetChart,
+  renderLdaChart,
+  renderGmmGauge,
+  renderFeatureImportanceChart,
+  renderFinalComparisonChart,
+  renderCcpAlphaChart,
+  resizeAllCharts,
+} from './charts.js';
+
+/* --------------------------------------------------------------------------
+   静态时代剧本（地图 / 模型 / 皮肤均由后端 era_meta 覆盖）
+   -------------------------------------------------------------------------- */
+const ERA_CARDS = [
+  {
+    id: 'era1_ancient',
+    skin: 'era1',
+    numeral: 'I',
+    kicker: 'ERA I · CLASSICAL',
+    title: '伯里克利时代',
+    subtitle: '爱琴海的黄金时代',
+    country: '雅典',
+    code: 'ATH',
+    years: '公元前 431 — 前 404',
+    startYear: -431,
+    blurb: '提洛同盟与伯罗奔尼撒的战云之下，民主、海军与银矿共同支撑着雅典的荣光。',
+    ml: 'LDA 决策边界 · kNN 史鉴 · Stacking 内阁',
+    mapUrl: '/data/maps/world_bc400.geojson',
+    center: [38, 22],
+    zoom: 4,
+  },
+  {
+    id: 'era2_renaissance',
+    skin: 'era2',
+    numeral: 'II',
+    kicker: 'ERA II · RENAISSANCE',
+    title: '威尼斯共和国',
+    subtitle: '潟湖之上的商业帝国',
+    country: '威尼斯',
+    code: 'VEN',
+    years: '1400 — 1500',
+    startYear: 1400,
+    blurb: '地中海贸易的黄金年代，奥斯曼的阴影与热那亚的宿怨同时逼近潟湖。',
+    ml: 'Logistic 开战概率 · RBF SVM 胜率 · GMM 异常',
+    mapUrl: '/data/maps/world_1400.geojson',
+    center: [43, 14],
+    zoom: 4,
+  },
+  {
+    id: 'era3_imperial',
+    skin: 'era3',
+    numeral: 'III',
+    kicker: 'ERA III · IMPERIAL',
+    title: '德意志帝国',
+    subtitle: '参谋部推演 · 1914',
+    country: '德意志帝国',
+    code: 'DEU',
+    years: '1914 — 1918',
+    startYear: 1914,
+    blurb: '施里芬计划与两线作战的豪赌，工业、军备与帝国外交在总动员前夜紧绷到极限。',
+    ml: 'GMM 黑天鹅 · CART 史官判词 · Stacking 内阁',
+    mapUrl: '/data/maps/world_1914.geojson',
+    center: [48, 14],
+    zoom: 4,
+  },
+  {
+    id: 'era4_modern',
+    skin: 'era4',
+    numeral: 'IV',
+    kicker: 'ERA IV · MODERN',
+    title: '大韩民国',
+    subtitle: '金融终端 · 1994',
+    country: '韩国',
+    code: 'KOR',
+    years: '1994 — 2004',
+    startYear: 1994,
+    blurb: '亚洲四小龙的冲刺与 IMF 风暴的前夜，半导体、财阀与地缘风险同频震荡。',
+    ml: 'KMeans 发展流派 · AdaBoost 危机 · CART 判词',
+    mapUrl: '/data/maps/world_1994.geojson',
+    center: [36, 122],
+    zoom: 4,
+  },
+];
+
+const METRICS = [
+  { key: 'economy', label: '经济' },
+  { key: 'military', label: '军事' },
+  { key: 'society', label: '社会' },
+  { key: 'diplomacy', label: '外交' },
+];
+
+const DELTA_LABELS = { economy: '经济', military: '军事', society: '社会', diplomacy: '外交' };
+
+const NUMERIC_MAPPING = {
+  3: 'σ(w·x+b) → 0–100% 开战风险热力',
+  4: '叶节点危机率 → 史官白话判词',
+  5: '隐层输出 → 四维指标预测',
+  6: '胜率概率 → 外交卡 RBF SVM 胜率',
+  7: '后验 P(C|x) → 动态事件触发概率',
+  8: '元学习器输出 → 顶部 Stacking 共识',
+  9: '簇中心距离 → 发展流派着色',
+  10: 'LD 投影 / 对数似然 → 决策空间与黑天鹅刻度',
+};
+
+const DEFAULT_DIPLOMACY_ACTIONS = [
+  { id: 'alliance', name: '缔结同盟', cost: 30, desc: '共同防御，关系大幅提升，开战风险下降。' },
+  { id: 'trade_pact', name: '贸易协定', cost: 20, desc: '开放商路，经济与社会指标受益。' },
+  { id: 'non_aggression_pact', name: '互不侵犯', cost: 15, desc: '外交调解，短期压制军事摩擦。' },
+  { id: 'deterrence', name: '军事威慑', cost: 25, desc: '以武力施压，风险与关系同时波动。' },
+  { id: 'declare_war', name: '宣战', cost: 10, desc: '进入战争状态，由 RBF SVM 决算胜负。' },
+];
+
+const state = {
+  eraId: null,
+  eraMeta: null,
+  playerCode: null,
+  playerName: '',
+  year: null,
+  currentTurn: 0,
+  totalTurns: 0,
+  budgetLimit: null,
+  budgetUsed: null,
+  budgetValid: true,
+  gmmWarning: '',
+  diplomacyPoints: 0,
+  stateMetrics: {},
+  mapStates: {},
+  neighbors: [],
+  historySeries: [],
+  sliderDefs: [],
+  sliders: {},
+  preview: null,
+  xray: null,
+  guide: null,
+  activeEvent: null,
+  selectedEventOptionId: null,
+  eventOptions: [],
+  endReport: null,
+  victoryStatus: 'ongoing',
+  gameOver: false,
+  log: [],
+  layerMode: 'political',
+  xrayOn: false,
+  nextLocked: false,
+  previewPending: false,
+  mapLoading: false,
+  booted: false,
+};
+
+let worldMap = null;
+let previewTimer = null;
+let previewToken = 0;
+let xrayToken = 0;
+let lastFocused = null;
+
+/* --------------------------------------------------------------------------
+   工具
+   -------------------------------------------------------------------------- */
+const $ = (selector) => document.querySelector(selector);
+const $$ = (selector) => Array.from(document.querySelectorAll(selector));
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+function num(value, fallback = NaN) {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+function clamp(value, min, max) {
+  return Math.max(min, Math.min(max, value));
+}
+
+function riskUnit(value) {
+  if (value && typeof value === 'object') {
+    return riskUnit(value.war_risk ?? value.risk ?? value.probability ?? value.value ?? value.p ?? 0);
+  }
+  const n = num(value, 0);
+  return clamp(n > 1.0001 && n <= 100 ? n / 100 : n, 0, 1);
+}
+
+function riskPercent(value) {
+  return Math.round(riskUnit(value) * 1000) / 10;
+}
+
+function riskText(value) {
+  const n = riskPercent(value);
+  return `${n}%`;
+}
+
+function metricPercent(value) {
+  const n = num(value, 0);
+  return clamp(n > 0 && n <= 1.2 ? n * 100 : n, 0, 100);
+}
+
+function fixed(value, digits = 1) {
+  const n = Number(value);
+  return Number.isFinite(n) ? n.toFixed(digits) : '—';
+}
+
+function signed(value, digits = 1) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return '—';
+  return `${n > 0 ? '+' : ''}${n.toFixed(digits)}`;
+}
+
+function yearText(value) {
+  if (value === null || value === undefined || value === '') return '—';
+  const n = Number(value);
+  if (Number.isFinite(n) && n < 0) return `前 ${Math.abs(n)}`;
+  return String(value);
+}
+
+function turnSummaryText(summary) {
+  if (!summary) return '';
+  if (typeof summary === 'string') return summary;
+  if (typeof summary === 'object') {
+    return summary.summary || summary.text || summary.headline || summary.message || summary.title || '';
+  }
+  return '';
+}
+
+function extractRiskValue(source) {
+  if (source === null || source === undefined) return null;
+  if (typeof source === 'number') return source;
+  if (typeof source === 'object') {
+    return source.war_risk ?? source.risk ?? source.probability ?? source.value ?? null;
+  }
+  return null;
+}
+
+function debounce(fn, wait) {
+  let timer = null;
+  return (...args) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn(...args), wait);
+  };
+}
+
+/* --------------------------------------------------------------------------
+   Toast / 模态框
+   -------------------------------------------------------------------------- */
+function toast(message, type = 'info', ttl = 4200) {
+  const root = $('#toast-root');
+  if (!root) return;
+  const node = document.createElement('div');
+  node.className = `toast${type && type !== 'info' ? ` is-${type}` : ''}`;
+  node.textContent = message;
+  root.append(node);
+  while (root.children.length > 4) root.firstElementChild?.remove();
+  setTimeout(() => node.remove(), ttl);
+}
+
+function openModal({ html, className = '', onMount = null, dismissible = true }) {
+  const root = $('#modal-root');
+  if (!root) return null;
+  lastFocused = document.activeElement;
+  root.innerHTML = `
+    <div class="modal-card ${className}" role="dialog" aria-modal="true">
+      <button type="button" class="modal-close" aria-label="关闭">×</button>
+      ${html}
+    </div>`;
+  root.hidden = false;
+  const card = root.querySelector('.modal-card');
+  const close = () => closeModal();
+  if (dismissible) {
+    card.querySelector('.modal-close')?.addEventListener('click', close);
+    root.onclick = (event) => {
+      if (event.target === root) close();
+    };
+  } else {
+    card.querySelector('.modal-close')?.remove();
+    root.onclick = null;
+  }
+  if (typeof onMount === 'function') onMount(card);
+  return card;
+}
+
+function closeModal() {
+  const root = $('#modal-root');
+  if (!root || root.hidden) return;
+  root.hidden = true;
+  root.innerHTML = '';
+  root.onclick = null;
+  if (lastFocused && typeof lastFocused.focus === 'function') {
+    try { lastFocused.focus(); } catch { /* ignore */ }
+  }
+}
+
+/* --------------------------------------------------------------------------
+   顶部 HUD / 预算 / 指标
+   -------------------------------------------------------------------------- */
+function badgeFor(metricKey) {
+  const badges = state.eraMeta?.ml_badges;
+  if (!badges) return '';
+  let raw = null;
+  if (Array.isArray(badges)) {
+    const found = badges.find((item) => {
+      if (!item || typeof item !== 'object') return false;
+      return [item.key, item.metric, item.id, item.field].includes(metricKey);
+    });
+    raw = found ? (found.label ?? found.model ?? found.name ?? found.value) : null;
+  } else if (typeof badges === 'object') {
+    raw = badges[metricKey]
+      ?? badges[`${metricKey}_model`]
+      ?? Object.entries(badges).find(([key]) => key.toLowerCase().includes(metricKey))?.[1];
+  } else if (typeof badges === 'string') {
+    raw = badges;
+  }
+  if (raw === null || raw === undefined) return '';
+  if (typeof raw === 'string') return raw;
+  if (Array.isArray(raw)) return raw.join(' · ');
+  if (typeof raw === 'object') {
+    return raw.label || raw.name || raw.model || raw.model_name || (Array.isArray(raw.models) ? raw.models.join(' · ') : '');
+  }
+  return String(raw);
+}
+
+function renderTopbar() {
+  const card = ERA_CARDS.find((item) => item.id === state.eraId) || ERA_CARDS[2];
+  const meta = state.eraMeta || {};
+
+  $('#player-code').textContent = state.playerCode || card.code;
+  $('#era-title').textContent = meta.title || state.playerName || card.title;
+  $('#era-subtitle').textContent = meta.subtitle || card.subtitle;
+  $('#year-label').textContent = yearText(state.year ?? card.startYear);
+
+  const total = num(state.totalTurns, 0);
+  const turn = num(state.currentTurn, 0);
+  $('#turn-label').textContent = state.eraId
+    ? `回合 ${turn || '—'} / ${total || '—'}`
+    : '等待剧本载入';
+  const progress = total > 0 ? clamp((turn / total) * 100, 0, 100) : 0;
+  $('#turn-progress-fill').style.width = `${progress}%`;
+
+  $('#metrics').innerHTML = METRICS.map(({ key, label }) => {
+    const value = metricPercent(state.stateMetrics?.[key]);
+    const badge = badgeFor(key);
+    return `
+      <div class="metric metric-${key}">
+        <div class="metric-head">
+          <span class="metric-label">${label}</span>
+          <span class="metric-value">${Math.round(value)}</span>
+        </div>
+        <div class="metric-track"><i style="width:${clamp(value, 0, 100)}%"></i></div>
+        ${badge ? `<div class="ml-badge" title="算法透视：${escapeHtml(badge)}">${escapeHtml(badge)}</div>` : ''}
+      </div>`;
+  }).join('');
+
+  $('#diplomacy-points').textContent = Number.isFinite(Number(state.diplomacyPoints))
+    ? String(state.diplomacyPoints)
+    : '—';
+
+  renderBudget();
+
+  const btnNext = $('#btn-next');
+  const blocked = state.nextLocked || state.previewPending || state.mapLoading || state.gameOver || !state.eraId || state.budgetValid === false;
+  btnNext.disabled = blocked;
+  btnNext.classList.toggle('is-busy', state.nextLocked);
+  btnNext.textContent = state.nextLocked
+    ? '结算中…'
+    : state.gameOver ? '推演结束' : '推进回合';
+
+  const btnXray = $('#btn-xray');
+  btnXray.classList.toggle('is-active', state.xrayOn);
+  btnXray.setAttribute('aria-pressed', String(state.xrayOn));
+  document.body.classList.toggle('xray-enabled', state.xrayOn);
+}
+
+function renderBudget() {
+  const limit = num(state.budgetLimit, NaN);
+  const used = num(state.budgetUsed, NaN);
+  const known = Number.isFinite(limit) && Number.isFinite(used);
+  const over = known && used > limit;
+  const ratio = known ? (limit > 0 ? clamp((used / limit) * 100, 0, 100) : 100) : 0;
+
+  const fill = $('#budget-fill');
+  const cardFill = $('#budget-card-fill');
+  fill.style.width = `${ratio}%`;
+  cardFill.style.width = `${ratio}%`;
+  fill.parentElement.classList.toggle('is-over', over);
+  cardFill.parentElement.classList.toggle('is-over', over);
+
+  $('#budget-text').textContent = known ? `${Math.round(used)} / ${Math.round(limit)}` : `— / ${Number.isFinite(limit) ? Math.round(limit) : '—'}`;
+  $('#budget-card-value').textContent = known ? `${Math.round(used)} / ${Math.round(limit)}` : `— / ${Number.isFinite(limit) ? Math.round(limit) : '—'}`;
+
+  const warning = $('#budget-warning');
+  const messages = [];
+  if (over) {
+    messages.push(`预算超限 ${Math.round(used - limit)} 点。推进回合已锁定，请下调政策投入。`);
+  }
+  if (state.gmmWarning) messages.push(state.gmmWarning);
+  if (messages.length) {
+    warning.hidden = false;
+    warning.textContent = messages.join(' ');
+  } else {
+    warning.hidden = true;
+    warning.textContent = '';
+  }
+}
+
+/* --------------------------------------------------------------------------
+   左侧政策滑块
+   -------------------------------------------------------------------------- */
+function normalizeSliderDefs(defs) {
+  if (!Array.isArray(defs)) return [];
+  return defs.map((def, index) => {
+    if (!def || typeof def !== 'object') return null;
+    const key = String(def.key ?? def.id ?? def.name ?? `policy_${index}`);
+    const min = num(def.min, 0);
+    const max = num(def.max, 100);
+    const step = num(def.step, 1);
+    const fallback = num(def.value ?? def.default ?? def.current, (min + max) / 2);
+    return {
+      key,
+      label: String(def.label ?? def.name ?? key),
+      min,
+      max,
+      step: step > 0 ? step : 1,
+      value: clamp(fallback, min, max),
+      unit: String(def.unit ?? ''),
+      desc: String(def.description ?? def.desc ?? def.effect ?? ''),
+      cost: num(def.budget_cost ?? def.budget ?? def.weight, NaN),
+    };
+  }).filter(Boolean);
+}
+
+function sliderValueText(def, value) {
+  const digits = def.step < 1 ? 1 : 0;
+  return `${Number(value).toFixed(digits)}${def.unit}`;
+}
+
+function renderSliders() {
+  const list = $('#slider-list');
+  if (!list) return;
+  const defs = state.sliderDefs;
+  if (!defs.length) {
+    list.innerHTML = '<p class="empty-note">后端尚未下发 slider_defs，无法显示政策滑块。</p>';
+    return;
+  }
+
+  list.innerHTML = defs.map((def) => {
+    const value = num(state.sliders[def.key], def.value);
+    const span = def.max - def.min;
+    const pct = span > 0 ? clamp(((value - def.min) / span) * 100, 0, 100) : 0;
+    const cost = Number.isFinite(def.cost) ? `<span class="slider-cost">预算 +${def.cost}</span>` : '';
+    return `
+      <div class="slider-row">
+        <div class="slider-top">
+          <label class="slider-name" for="slider-${escapeHtml(def.key)}">${escapeHtml(def.label)}</label>
+          <output class="slider-value" id="slider-out-${escapeHtml(def.key)}">${escapeHtml(sliderValueText(def, value))}</output>
+        </div>
+        <input id="slider-${escapeHtml(def.key)}" data-slider-key="${escapeHtml(def.key)}"
+               type="range" min="${def.min}" max="${def.max}" step="${def.step}" value="${value}"
+               style="--pct:${pct}%">
+        <div class="slider-meta">
+          <span>${escapeHtml(def.desc || `范围 ${def.min} — ${def.max}${def.unit}`)}</span>
+          ${cost}
+        </div>
+      </div>`;
+  }).join('');
+
+  for (const input of list.querySelectorAll('input[data-slider-key]')) {
+    input.addEventListener('input', () => {
+      const key = input.dataset.sliderKey;
+      const value = Number(input.value);
+      state.sliders[key] = value;
+      const def = state.sliderDefs.find((item) => item.key === key);
+      if (def) {
+        const span = def.max - def.min;
+        const pct = span > 0 ? clamp(((value - def.min) / span) * 100, 0, 100) : 0;
+        input.style.setProperty('--pct', `${pct}%`);
+        const output = document.getElementById(`slider-out-${key}`);
+        if (output) output.textContent = sliderValueText(def, value);
+      }
+      setPreviewStatus('待推演', '');
+      schedulePreview();
+    });
+  }
+}
+
+function setPreviewStatus(text, className = '') {
+  const el = $('#preview-state');
+  if (!el) return;
+  el.textContent = text;
+  el.className = `preview-state${className ? ` ${className}` : ''}`;
+}
+
+function renderProjected() {
+  const container = $('#projected-deltas');
+  if (!container) return;
+  const deltas = state.preview?.projected_deltas;
+  if (!deltas || typeof deltas !== 'object') {
+    container.innerHTML = '<span class="empty-note">拖动滑块后显示预测</span>';
+    return;
+  }
+  const keys = ['economy', 'military', 'society', 'diplomacy'];
+  const rows = keys.map((key) => {
+    if (!(key in deltas)) return '';
+    const raw = deltas[key];
+    const value = typeof raw === 'object' && raw !== null
+      ? num(raw.delta ?? raw.change ?? raw.value, NaN)
+      : num(raw, NaN);
+    if (!Number.isFinite(value)) return '';
+    const cls = value > 0.0001 ? 'up' : value < -0.0001 ? 'down' : 'flat';
+    return `<div class="projected-item"><span>${DELTA_LABELS[key]}</span><b class="${cls}">${signed(value)}</b></div>`;
+  }).filter(Boolean);
+  container.innerHTML = rows.length ? rows.join('') : '<span class="empty-note">本回合无显著变化</span>';
+}
+
+/* --------------------------------------------------------------------------
+   右侧摘要 / 邻国 / 事件日志
+   -------------------------------------------------------------------------- */
+function renderSummary() {
+  const summary = $('#politics-summary');
+  if (!summary) return;
+
+  const preview = state.preview || {};
+  const xray = state.xray || {};
+  const consensus = preview.stacking_consensus ?? xray.stacking_consensus;
+  const bayes = preview.bayes_crisis_prob ?? xray.bayes_crisis_prob;
+  const gmmScore = preview.gmm_anomaly_score ?? xray.gmm_anomaly_score;
+  const anomaly = preview.is_anomaly ?? xray.is_anomaly;
+  const budgetKnown = Number.isFinite(num(state.budgetUsed, NaN)) && Number.isFinite(num(state.budgetLimit, NaN));
+  const over = budgetKnown && Number(state.budgetUsed) > Number(state.budgetLimit);
+
+  const cells = [
+    {
+      label: 'Stacking 共识',
+      value: consensus === null || consensus === undefined ? '—' : riskText(consensus),
+      cls: riskPercent(consensus) >= 60 ? 'is-bad' : riskPercent(consensus) >= 35 ? 'is-warn' : 'is-good',
+    },
+    {
+      label: 'Bayes 危机后验',
+      value: bayes === null || bayes === undefined ? '—' : riskText(bayes),
+      cls: riskPercent(bayes) >= 60 ? 'is-bad' : riskPercent(bayes) >= 35 ? 'is-warn' : '',
+    },
+    {
+      label: 'GMM 异常',
+      value: anomaly === true ? '黑天鹅' : anomaly === false ? '常态' : (gmmScore === undefined ? '—' : fixed(gmmScore, 2)),
+      cls: anomaly === true ? 'is-bad' : '',
+    },
+    {
+      label: '预算状态',
+      value: over ? '超限' : budgetKnown ? '合规' : '待推演',
+      cls: over ? 'is-bad' : budgetKnown ? 'is-good' : '',
+    },
+  ];
+
+  summary.innerHTML = cells.map((cell) => `
+    <div class="summary-cell">
+      <span class="k">${cell.label}</span>
+      <span class="v ${cell.cls}">${escapeHtml(cell.value)}</span>
+    </div>`).join('');
+
+  renderNeighbors();
+  renderEventLog();
+}
+
+function renderNeighbors() {
+  const container = $('#neighbor-brief');
+  if (!container) return;
+  const list = state.neighbors;
+  if (!Array.isArray(list) || !list.length) {
+    container.innerHTML = '<p class="empty-note">暂无邻国情报</p>';
+    return;
+  }
+
+  container.innerHTML = list.map((neighbor) => {
+    const code = String(neighbor.code || '');
+    const stateFor = state.mapStates?.[code] || {};
+    const relation = neighbor.relation ?? stateFor.relation;
+    const risk = neighbor.war_risk ?? stateFor.war_risk;
+    const riskValue = riskPercent(risk);
+    const riskCls = riskValue >= 65 ? 'risk-high' : riskValue >= 35 ? 'risk-mid' : 'risk-low';
+    const riskLabel = riskValue >= 65 ? '高风险' : riskValue >= 35 ? '警戒' : '稳定';
+    const name = neighbor.name || neighbor.display_name || stateFor.display_name || code;
+    return `
+      <button type="button" class="neighbor-row" data-country-code="${escapeHtml(code)}">
+        <span class="neighbor-code">${escapeHtml(code)}</span>
+        <span class="neighbor-meta">
+          <span class="neighbor-name">${escapeHtml(name)}</span>
+          <span class="neighbor-rel">关系 ${relation === undefined || relation === null ? '—' : Math.round(Number(relation))} · 胜率 ${riskText(neighbor.svm_win_rate ?? stateFor.svm_win_rate)}</span>
+        </span>
+        <span class="risk-chip ${riskCls}">${riskLabel}</span>
+      </button>`;
+  }).join('');
+}
+
+function renderEventLog() {
+  const list = $('#event-log');
+  if (!list) return;
+  if (!state.log.length) {
+    list.innerHTML = '<li class="empty-note">尚无事件</li>';
+    return;
+  }
+  list.innerHTML = state.log.slice(0, 10).map((entry) => `
+    <li><em>${escapeHtml(entry.year ?? '')}</em>${entry.text ? `<strong>${escapeHtml(entry.text)}</strong>` : ''}</li>`).join('');
+}
+
+function pushLog(text, { year = state.year, silent = false } = {}) {
+  const clean = String(text || '').trim();
+  if (!clean) return;
+  state.log.unshift({ year: yearText(year), text: clean });
+  if (!silent) renderEventLog();
+}
+
+/* --------------------------------------------------------------------------
+   预览（300ms 防抖）
+   -------------------------------------------------------------------------- */
+function schedulePreview({ immediate = false } = {}) {
+  if (!state.eraId || state.gameOver) return;
+  clearTimeout(previewTimer);
+  const token = ++previewToken;
+  state.previewPending = true;
+  renderTopbar();
+  setPreviewStatus('推演中…', 'is-busy');
+  previewTimer = setTimeout(async () => {
+    try {
+      const data = await api.previewTurn(state.eraId, state.sliders);
+      if (token !== previewToken) return;
+      applyPreview(data);
+      setPreviewStatus('已推演', 'is-ok');
+    } catch {
+      if (token === previewToken) setPreviewStatus('推演失败', 'is-error');
+    } finally {
+      if (token === previewToken) {
+        state.previewPending = false;
+        renderTopbar();
+      }
+    }
+  }, immediate ? 0 : 300);
+}
+
+function applyPreview(data) {
+  state.preview = data || {};
+
+  const used = num(data?.budget_used, NaN);
+  const limit = num(data?.budget_limit, NaN);
+  if (Number.isFinite(used)) state.budgetUsed = used;
+  if (Number.isFinite(limit)) state.budgetLimit = limit;
+
+  const over = Number.isFinite(used) && Number.isFinite(limit) && used > limit;
+  const explicitlyInvalid = data?.budget_valid === false;
+  state.budgetValid = !over && !explicitlyInvalid;
+  state.gmmWarning = String(data?.gmm_penalty_warning || '');
+
+  renderBudget();
+  renderProjected();
+  renderSummary();
+  renderTopbar();
+
+  if (state.xrayOn) {
+    renderXrayLive();
+  }
+}
+
+function renderXrayLive() {
+  const preview = state.preview || {};
+  if (preview.cabinet_predictions) {
+    renderCabinetChart('chart-cabinet', preview.cabinet_predictions, preview.stacking_consensus);
+  }
+  if (preview.gmm_anomaly_score !== undefined) {
+    renderGmmGauge('chart-gmm', {
+      gmm_anomaly_score: preview.gmm_anomaly_score,
+      gmm_threshold: preview.gmm_threshold ?? state.xray?.gmm_threshold,
+      is_anomaly: preview.is_anomaly,
+    });
+  }
+}
+
+/* --------------------------------------------------------------------------
+   算法透视
+   -------------------------------------------------------------------------- */
+async function fetchXray() {
+  if (!state.eraId) return;
+  const token = ++xrayToken;
+  try {
+    const data = await api.xray();
+    if (token !== xrayToken) return;
+    state.xray = data || {};
+    if (state.xrayOn) {
+      renderXray();
+      setTimeout(resizeAllCharts, 30);
+    }
+    renderSummary();
+  } catch {
+    /* 统一错误提示已由 api.js 广播 */
+  }
+}
+
+function renderXray() {
+  const preview = state.preview || {};
+  const xray = state.xray || {};
+
+  renderCabinetChart(
+    'chart-cabinet',
+    preview.cabinet_predictions || xray.cabinet_predictions || {},
+    preview.stacking_consensus ?? xray.stacking_consensus,
+  );
+  renderLdaChart('chart-lda', xray.lda_projection || {});
+
+  renderGmmGauge('chart-gmm', {
+    gmm_anomaly_score: preview.gmm_anomaly_score ?? xray.gmm_anomaly_score,
+    gmm_threshold: preview.gmm_threshold ?? xray.gmm_threshold,
+    is_anomaly: preview.is_anomaly ?? xray.is_anomaly,
+  });
+
+  const verdict = xray.cart_verdict;
+  const verdictBox = $('#cart-verdict');
+  if (verdictBox) {
+    if (!verdict) {
+      verdictBox.innerHTML = '等待模型判词…';
+    } else if (typeof verdict === 'string') {
+      verdictBox.textContent = verdict;
+    } else {
+      const text = verdict.verdict || verdict.text || verdict.summary || verdict.label || verdict.decision || '模型已给出判词。';
+      const path = verdict.path || verdict.rule_path || verdict.decision_path || verdict.route;
+      const pathText = Array.isArray(path) ? path.join(' → ') : path;
+      verdictBox.innerHTML = `
+        <span>${escapeHtml(text)}</span>
+        ${pathText ? `<span class="verdict-path">决策路径：${escapeHtml(pathText)}</span>` : ''}`;
+    }
+  }
+
+  const knnBox = $('#knn-matches');
+  const matches = Array.isArray(xray.knn_matches) ? xray.knn_matches.slice(0, 3) : [];
+  if (knnBox) {
+    knnBox.innerHTML = matches.length
+      ? matches.map((match, index) => {
+        const who = `${match.country || match.name || '未知'} · ${match.year ?? '—'}`;
+        const tag = match.label || match.tag || match.status || '';
+        const distance = match.distance ?? match.dist ?? match.similarity;
+        return `
+          <div class="knn-item">
+            <span class="rank">0${index + 1}</span>
+            <span class="who">${escapeHtml(who)}</span>
+            <span class="tag">${escapeHtml(tag)}</span>
+            <span class="dist">${distance === undefined ? '' : `d=${fixed(distance, 2)}`}</span>
+          </div>`;
+      }).join('')
+      : '<p class="empty-note">暂无历史相似切片</p>';
+  }
+
+  const importances = xray.feature_importances || xray.logistic_attributions || {};
+  renderFeatureImportanceChart('chart-feature-importance', importances);
+}
+
+function toggleXray() {
+  state.xrayOn = !state.xrayOn;
+  document.body.classList.toggle('xray-enabled', state.xrayOn);
+  renderTopbar();
+  if (state.xrayOn) {
+    if (document.body.classList.contains('right-collapsed')) toggleDrawer('right');
+    renderXray();
+    if (!state.xray) fetchXray();
+    setTimeout(() => {
+      renderXray();
+      resizeAllCharts();
+    }, 330);
+  } else {
+    setTimeout(resizeAllCharts, 30);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   地图 / 图层
+   -------------------------------------------------------------------------- */
+function ensureMap() {
+  if (worldMap) return worldMap;
+  if (typeof L === 'undefined') {
+    toast('Leaflet 本地库未载入，地图不可用。', 'error', 6000);
+    return null;
+  }
+  worldMap = new EraMap('map', {
+    onSelectCountry: (code) => openDiplomacyModal(code),
+  });
+  return worldMap;
+}
+
+async function loadEraMap(center, zoom) {
+  const map = ensureMap();
+  if (!map) return;
+  state.mapLoading = true;
+  renderTopbar();
+  try {
+    const url = state.eraMeta?.map_url || state.mapGeojsonUrl || ERA_CARDS.find((c) => c.id === state.eraId)?.mapUrl;
+    await map.load(url, { center, zoom });
+    map.setPlayerName(state.playerName);
+    map.setStates(state.mapStates, state.playerCode, state.neighbors);
+    map.setMode(state.layerMode);
+    renderLegend();
+  } catch (error) {
+    toast(`地图载入失败：${error.message}`, 'error', 6000);
+  } finally {
+    state.mapLoading = false;
+    renderTopbar();
+  }
+}
+
+function renderLegend() {
+  const container = $('#map-legend');
+  if (!container) return;
+  if (!worldMap) {
+    container.innerHTML = '<span class="empty-note">等待地图载入</span>';
+    return;
+  }
+  const legend = worldMap.getLegend() || {};
+  const parts = [];
+  if (legend.caption) {
+    parts.push(`<div class="legend-caption"><span>${escapeHtml(legend.caption)}</span><span></span></div>`);
+  }
+  if (legend.gradient) {
+    parts.push(`<div class="legend-gradient" style="background:linear-gradient(90deg,${legend.gradient.join(',')})"></div>`);
+    if (legend.labels) {
+      parts.push(`<div class="legend-caption"><span>${escapeHtml(legend.labels[0] ?? '')}</span><span>${escapeHtml(legend.labels[1] ?? '')}</span></div>`);
+    }
+  }
+  for (const item of legend.items || []) {
+    const style = item.style === 'solid'
+      ? `border-top-color:${item.color}`
+      : item.style === 'dashed' ? `border-top-color:${item.color}` : `background:${item.color}`;
+    const cls = item.style ? ` line-${item.style}` : '';
+    parts.push(`
+      <div class="legend-row">
+        <span class="legend-swatch${cls}" style="${style}"></span>
+        <span>${escapeHtml(item.label)}</span>
+      </div>`);
+  }
+  container.innerHTML = parts.join('') || '<span class="empty-note">—</span>';
+}
+
+function selectLayer(mode) {
+  if (!['political', 'crisis', 'diplomacy', 'development', 'anomaly'].includes(mode)) return;
+  state.layerMode = mode;
+  for (const button of $$('.layer-btn')) {
+    button.classList.toggle('is-active', button.dataset.mode === mode);
+  }
+  if (worldMap) {
+    worldMap.setMode(mode);
+    worldMap.invalidateSize();
+  }
+  renderLegend();
+}
+
+/* --------------------------------------------------------------------------
+   回合推进
+   -------------------------------------------------------------------------- */
+async function nextTurn({ optionId = null, fromEvent = false } = {}) {
+  if (state.nextLocked || state.mapLoading || state.gameOver) return;
+  if (!state.eraId) {
+    toast('请先选择时代剧本。', 'warn');
+    return;
+  }
+  if (state.previewPending) {
+    toast('政策影响推演中，请稍候再推进。', 'warn');
+    return;
+  }
+  if (state.budgetValid === false) {
+    toast('预算超限：请先下调政策投入再推进回合。', 'warn');
+    return;
+  }
+  if (state.activeEvent && !fromEvent) {
+    openEventModal();
+    toast('存在待决事件，请先做出抉择。', 'warn');
+    return;
+  }
+
+  state.nextLocked = true;
+  renderTopbar();
+
+  let outcome = { event: null, end: null };
+  try {
+    const data = await api.nextTurn(state.sliders, optionId);
+    state.selectedEventOptionId = null;
+    state.activeEvent = null;
+    applyTurn(data);
+    outcome.event = state.activeEvent;
+    outcome.end = state.gameOver ? state.endReport : null;
+    if (outcome.end) {
+      toast('推演终局已生成。', 'ok');
+    }
+  } catch {
+    /* 统一错误提示 */
+  } finally {
+    state.nextLocked = false;
+    renderTopbar();
+    renderSummary();
+    setTimeout(resizeAllCharts, 30);
+  }
+
+  if (outcome.end) {
+    openEndModal();
+  } else if (outcome.event) {
+    setTimeout(openEventModal, 220);
+  }
+}
+
+function applyTurn(data) {
+  if (!data || typeof data !== 'object') return;
+
+  state.year = data.year ?? state.year;
+  state.currentTurn = num(data.current_turn, state.currentTurn + 1);
+  state.stateMetrics = data.state_metrics || state.stateMetrics;
+  state.diplomacyPoints = data.diplomacy_points ?? state.diplomacyPoints;
+  state.budgetLimit = data.budget_limit ?? state.budgetLimit;
+  if (data.budget_used !== undefined) state.budgetUsed = data.budget_used;
+  state.mapStates = data.map_states || state.mapStates;
+  state.historySeries = data.history_series || state.historySeries;
+  state.neighbors = normalizeNeighbors(data.neighbors ?? state.neighbors, state.mapStates);
+  state.victoryStatus = data.victory_status || state.victoryStatus;
+  state.gameOver = Boolean(data.is_game_over);
+  state.endReport = data.end_report || null;
+  state.activeEvent = data.triggered_event && typeof data.triggered_event === 'object'
+    ? data.triggered_event
+    : null;
+  if (state.activeEvent) {
+    state.selectedEventOptionId = null;
+  }
+
+  const summary = turnSummaryText(data.turn_summary);
+  if (summary) {
+    pushLog(summary, { silent: true });
+  } else {
+    pushLog(`${yearText(state.year)}，局势推进至第 ${state.currentTurn} 回合。`, { silent: true });
+  }
+  const diff = turnSummaryText(data.historical_diff);
+  if (diff) pushLog(`史实对照：${diff}`, { silent: true });
+
+  if (worldMap) {
+    worldMap.setPlayerName(state.playerName);
+    worldMap.setStates(state.mapStates, state.playerCode, state.neighbors);
+    worldMap.setMode(state.layerMode);
+  }
+
+  renderTopbar();
+  renderSummary();
+  renderLegend();
+
+  if (state.xrayOn) fetchXray();
+  schedulePreview();
+}
+
+/* --------------------------------------------------------------------------
+   时代剧本
+   -------------------------------------------------------------------------- */
+function openEraModal() {
+  const cards = ERA_CARDS.map((card) => `
+    <button type="button" class="era-card${card.id === state.eraId ? ' is-current' : ''}"
+            data-era-id="${card.id}" data-era="${card.skin}">
+      <span class="era-kicker">${card.kicker}</span>
+      <h3>${card.title}</h3>
+      <span class="era-country">主角国 <b>${card.code}</b> ${card.country} · ${card.years}</span>
+      <span class="era-blurb">${card.blurb}</span>
+      <span class="era-ml"><b>ML</b> ${card.ml}</span>
+    </button>`).join('');
+
+  openModal({
+    html: `
+      <div class="modal-head">
+        <div>
+          <span class="eyebrow">CHRONICLE · ML SIMULATION</span>
+          <h2>选择时代剧本</h2>
+          <p>四套历史压力测试 · 随时热切换 · 模型与地图由后端统一装载</p>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="era-cards">${cards}</div>
+      </div>`,
+    className: 'wide',
+    onMount: (card) => {
+      for (const button of card.querySelectorAll('[data-era-id]')) {
+        button.addEventListener('click', () => startEra(button.dataset.eraId));
+      }
+    },
+  });
+}
+
+async function startEra(eraId) {
+  const card = ERA_CARDS.find((item) => item.id === eraId);
+  if (!card) return;
+  if (state.nextLocked) {
+    toast('回合结算中，请稍候切换时代。', 'warn');
+    return;
+  }
+
+  try {
+    const data = await api.startEra(eraId);
+    applyEraPayload(data, card);
+    closeModal();
+    renderAll();
+    await loadEraMap(
+      Array.isArray(state.eraMeta?.map_center) ? state.eraMeta.map_center : card.center,
+      num(state.eraMeta?.map_zoom, card.zoom),
+    );
+    schedulePreview({ immediate: true });
+    if (state.xrayOn) fetchXray();
+    if (state.activeEvent) setTimeout(openEventModal, 420);
+  } catch {
+    /* api.js 已统一提示；保留时代选择弹窗 */
+  }
+}
+
+function applyEraPayload(data, card) {
+  const meta = data?.era_meta && typeof data.era_meta === 'object' ? data.era_meta : {};
+  state.eraId = data?.era_id || card.id;
+  state.eraMeta = meta;
+  state.mapGeojsonUrl = data?.map_geojson_url || meta.map_url || card.mapUrl;
+
+  const skin = meta.skin || card.skin;
+  document.body.dataset.era = ['era1', 'era2', 'era3', 'era4'].includes(skin) ? skin : card.skin;
+
+  state.playerName = '';
+  const player = data?.player_country;
+  if (typeof player === 'string') {
+    state.playerCode = player;
+  } else if (player && typeof player === 'object') {
+    state.playerCode = player.code || player.iso || card.code;
+    state.playerName = player.display_name || player.name || card.country;
+  } else {
+    state.playerCode = card.code;
+  }
+  if (!state.playerName) {
+    state.playerName = meta.player_name || card.country;
+  }
+
+  state.year = data?.year ?? meta.start_year ?? card.startYear;
+  state.currentTurn = num(data?.current_turn, 1);
+  state.totalTurns = num(meta.total_turns, 20);
+  state.budgetLimit = num(data?.budget_limit, NaN);
+  state.budgetUsed = num(data?.budget_used, NaN);
+  state.budgetValid = true;
+  state.gmmWarning = '';
+  state.diplomacyPoints = num(data?.diplomacy_points, 0);
+  state.stateMetrics = data?.state_metrics && typeof data.state_metrics === 'object' ? data.state_metrics : {};
+  state.mapStates = data?.map_states && typeof data.map_states === 'object' ? data.map_states : {};
+  state.neighbors = normalizeNeighbors(data?.neighbors, state.mapStates);
+  state.historySeries = Array.isArray(data?.history_series) ? data.history_series : [];
+  state.activeEvent = data?.active_event && typeof data.active_event === 'object' ? data.active_event : null;
+  state.selectedEventOptionId = null;
+  state.preview = null;
+  state.xray = null;
+  state.guide = null;
+  state.gameOver = false;
+  state.victoryStatus = 'ongoing';
+  state.endReport = null;
+  state.log = [];
+  state.layerMode = 'political';
+
+  state.sliderDefs = normalizeSliderDefs(meta.slider_defs);
+  state.sliders = {};
+  for (const def of state.sliderDefs) state.sliders[def.key] = def.value;
+  if (data?.sliders && typeof data.sliders === 'object') {
+    for (const [key, value] of Object.entries(data.sliders)) {
+      if (Number.isFinite(Number(value))) state.sliders[key] = Number(value);
+    }
+  }
+  for (const def of state.sliderDefs) {
+    if (Number.isFinite(state.sliders[def.key])) {
+      state.sliders[def.key] = clamp(state.sliders[def.key], def.min, def.max);
+    }
+  }
+
+  state.log = [{
+    year: yearText(state.year),
+    text: `剧本开幕：${meta.title || card.title} · ${state.playerName || card.country}`,
+  }];
+
+  pushLog(`政策基准已载入（${state.sliderDefs.length} 项）。`, { silent: true });
+
+  for (const button of $$('.layer-btn')) {
+    button.classList.toggle('is-active', button.dataset.mode === 'political');
+  }
+}
+
+function normalizeNeighbors(raw, mapStates) {
+  let list = [];
+  if (Array.isArray(raw)) {
+    list = raw;
+  } else if (raw && typeof raw === 'object') {
+    list = Object.entries(raw).map(([code, item]) => (item && typeof item === 'object'
+      ? { code, ...item }
+      : { code, name: String(item) }));
+  }
+  return list.filter(Boolean).map((item) => {
+    if (typeof item === 'string') {
+      const info = mapStates?.[item] || {};
+      return {
+        code: item,
+        name: info.display_name || info.name || item,
+        relation: info.relation,
+        war_risk: info.war_risk,
+        svm_win_rate: info.svm_win_rate,
+        status: info.status,
+      };
+    }
+    const code = String(item.code || item.country || '');
+    const info = mapStates?.[code] || {};
+    return {
+      code,
+      name: item.name || item.display_name || info.display_name || info.name || code,
+      relation: item.relation ?? info.relation,
+      war_risk: item.war_risk ?? info.war_risk,
+      svm_win_rate: item.svm_win_rate ?? info.svm_win_rate,
+      status: item.status || item.diplomacy_status || info.status,
+      raw: item,
+    };
+  }).filter((item) => item.code);
+}
+
+function renderAll() {
+  renderTopbar();
+  renderSliders();
+  renderProjected();
+  renderSummary();
+  renderLegend();
+  if (state.xrayOn) renderXray();
+}
+
+/* --------------------------------------------------------------------------
+   外交卡
+   -------------------------------------------------------------------------- */
+function diplomacyActions() {
+  const raw = state.eraMeta?.diplomacy_actions;
+  let list = [];
+  if (Array.isArray(raw)) {
+    list = raw.map((action) => {
+      if (typeof action === 'string') {
+        return DEFAULT_DIPLOMACY_ACTIONS.find((item) => item.id === action) || null;
+      }
+      return action;
+    }).filter(Boolean);
+  }
+  if (!list.length) list = DEFAULT_DIPLOMACY_ACTIONS;
+  return list.map((action, index) => {
+    if (typeof action === 'string') {
+      return { id: action, name: action, cost: 0, desc: '' };
+    }
+    return {
+      id: String(action.id ?? action.action ?? action.key ?? `action_${index}`),
+      name: String(action.name ?? action.label ?? action.title ?? action.id ?? `行动 ${index + 1}`),
+      cost: num(action.cost ?? action.points ?? action.diplomacy_cost, 0),
+      desc: String(action.description ?? action.desc ?? ''),
+    };
+  });
+}
+
+function findNeighbor(code) {
+  return state.neighbors.find((item) => item.code === code)
+    || (state.mapStates?.[code] ? { code, name: state.mapStates[code].display_name || state.mapStates[code].name || code } : null);
+}
+
+function openDiplomacyModal(code, result = null) {
+  if (state.nextLocked) {
+    toast('回合结算中，暂无法开展外交。', 'warn');
+    return;
+  }
+  if (!state.eraId) return;
+  const mapState = state.mapStates?.[code] || {};
+  const neighbor = findNeighbor(code) || {};
+  const name = neighbor.name || mapState.display_name || mapState.name || code;
+  const isSelf = code === state.playerCode;
+  const relationRaw = neighbor.relation ?? mapState.relation;
+  const relation = Number.isFinite(Number(relationRaw)) ? Number(relationRaw) : 0;
+  const warRisk = neighbor.war_risk ?? mapState.war_risk;
+  const winRate = neighbor.svm_win_rate ?? mapState.svm_win_rate;
+  const actions = diplomacyActions();
+
+  const relationPct = clamp((relation + 100) / 2, 0, 100);
+
+  const actionsHtml = actions.map((action) => {
+    const insufficient = Number(state.diplomacyPoints) < action.cost;
+    const disabled = isSelf || insufficient;
+    return `
+      <button type="button" class="diplo-action${/war|宣战/.test(action.id) ? ' is-war' : ''}"
+              data-action-id="${escapeHtml(action.id)}" ${disabled ? 'disabled' : ''}>
+        <span class="a-name">${escapeHtml(action.name)}<span class="a-cost">${action.cost > 0 ? `-${action.cost}` : '免费'}</span></span>
+        <span class="a-desc">${isSelf ? '不可对本国采取外交动作' : escapeHtml(action.desc || '')}</span>
+      </button>`;
+  }).join('');
+
+  openModal({
+    html: `
+      <div class="modal-head">
+        <div>
+          <span class="eyebrow">DIPLOMATIC INTERACTION</span>
+          <h2>${escapeHtml(name)} <span style="color:var(--accent);font-size:12px;letter-spacing:.18em">${escapeHtml(code)}</span></h2>
+          <p>${isSelf ? '当前执政政体 · 本土概览' : '关系值 / Logistic 开战概率 / RBF SVM 预估胜率'}</p>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="diplo-summary">
+          <div class="diplo-stat">
+            <span class="k">关系值</span>
+            <span class="v" style="color:${relation < 0 ? 'var(--danger)' : 'var(--accent)'}">${relation > 0 ? '+' : ''}${relation}</span>
+            <div class="relation-bar${relation < 0 ? ' negative' : ''}"><i style="width:${relationPct}%"></i></div>
+          </div>
+          <div class="diplo-stat">
+            <span class="k">开战概率</span>
+            <span class="v" style="color:${riskPercent(warRisk) >= 65 ? 'var(--danger)' : 'var(--accent)'}">${riskText(warRisk)}</span>
+          </div>
+          <div class="diplo-stat">
+            <span class="k">预估胜率</span>
+            <span class="v" style="color:var(--ok)">${riskText(winRate)}</span>
+          </div>
+        </div>
+        ${result ? renderDiplomacyResult(result) : ''}
+        <div class="diplo-actions">${actionsHtml}</div>
+      </div>
+      <div class="modal-actions">
+        <span class="panel-hint">可用外交点数 <b style="color:var(--accent)">${state.diplomacyPoints}</b></span>
+        <button type="button" class="btn modal-dismiss" style="height:30px">返回</button>
+      </div>`,
+    className: 'wide',
+    onMount: (card) => {
+      card.querySelector('.modal-dismiss')?.addEventListener('click', closeModal);
+      for (const button of card.querySelectorAll('[data-action-id]')) {
+        button.addEventListener('click', () => performDiplomacy(code, button.dataset.actionId, card));
+      }
+    },
+  });
+}
+
+function renderDiplomacyResult(data) {
+  if (!data) return '';
+  const success = data.success !== false;
+  const warResult = data.war_result;
+  let warHtml = '';
+  if (warResult) {
+    if (typeof warResult === 'string') {
+      warHtml = `<br/>战争决算：${escapeHtml(warResult)}`;
+    } else {
+      const outcome = warResult.outcome || warResult.result || warResult.status || (warResult.victory === true ? 'victory' : warResult.victory === false ? 'defeat' : '');
+      const text = outcome ? String(outcome) : JSON.stringify(warResult);
+      warHtml = `<br/>战争决算：${escapeHtml(text)}`;
+    }
+  }
+  return `
+    <div class="diplo-result${success ? '' : ' is-war'}">
+      <span class="res-title">${success ? '行动成功' : '行动失败'}</span>
+      ${escapeHtml(data.message || (success ? '外交指令已执行。' : '对方拒绝了提案。'))}
+      ${data.updated_relation !== undefined ? `<br/>关系值更新：${Math.round(Number(data.updated_relation))}` : ''}
+      ${data.updated_war_risk !== undefined ? ` · 开战风险：${riskText(data.updated_war_risk)}` : ''}
+      ${data.svm_win_rate !== undefined ? `<br/>RBF SVM 胜率：${riskText(data.svm_win_rate)}` : ''}
+      ${warHtml}
+    </div>`;
+}
+
+async function performDiplomacy(code, actionId, card) {
+  for (const button of card.querySelectorAll('[data-action-id]')) button.disabled = true;
+  try {
+    const data = await api.diplomacyAct(code, actionId);
+    state.diplomacyPoints = data.remaining_points ?? state.diplomacyPoints;
+    if (data.updated_relation !== undefined || data.updated_war_risk !== undefined) {
+      const target = state.mapStates?.[code] || (state.mapStates[code] = {});
+      if (data.updated_relation !== undefined) target.relation = data.updated_relation;
+      if (data.updated_war_risk !== undefined) target.war_risk = data.updated_war_risk;
+      if (data.svm_win_rate !== undefined) target.svm_win_rate = data.svm_win_rate;
+      if (data.diplomacy_status !== undefined) target.status = data.diplomacy_status;
+      const neighbor = state.neighbors.find((item) => item.code === code);
+      if (neighbor) {
+        if (data.updated_relation !== undefined) neighbor.relation = data.updated_relation;
+        if (data.updated_war_risk !== undefined) neighbor.war_risk = data.updated_war_risk;
+        if (data.svm_win_rate !== undefined) neighbor.svm_win_rate = data.svm_win_rate;
+      }
+    }
+    if (data.map_states && typeof data.map_states === 'object') state.mapStates = data.map_states;
+    if (data.state_metrics) state.stateMetrics = data.state_metrics;
+    if (Array.isArray(data.neighbors)) state.neighbors = normalizeNeighbors(data.neighbors, state.mapStates);
+
+    if (worldMap) {
+      worldMap.setStates(state.mapStates, state.playerCode, state.neighbors);
+    }
+    renderTopbar();
+    renderSummary();
+    renderLegend();
+    toast(data.message || (data.success === false ? '外交行动失败。' : '外交行动完成。'), data.success === false ? 'warn' : 'ok');
+    if (card?.isConnected) openDiplomacyModal(code, data);
+  } catch {
+    for (const button of card.querySelectorAll('[data-action-id]')) button.disabled = false;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   事件三选一
+   -------------------------------------------------------------------------- */
+function eventBadge(event) {
+  const raw = `${event?.badge || event?.source || event?.type || ''}`.toLowerCase();
+  if ((event?.is_historical === true) || /history|historical|史实|真实/.test(raw)) {
+    return { text: '史实', cls: 'badge-history' };
+  }
+  return { text: '架空', cls: 'badge-alt' };
+}
+
+function openEventModal() {
+  const event = state.activeEvent;
+  if (!event) return;
+  state.selectedEventOptionId = null;
+
+  const options = Array.isArray(event.options)
+    ? event.options
+    : Array.isArray(event.choices) ? event.choices : [];
+  state.eventOptions = options;
+
+  const badge = eventBadge(event);
+  const optionsHtml = options.map((option, index) => {
+    const optionBadge = eventBadge(option);
+    return `
+      <button type="button" class="event-option" data-option-index="${index}">
+        <span class="opt-index">${index + 1}</span>
+        <span>
+          <span class="opt-title">${escapeHtml(option.label || option.title || option.text || `选项 ${index + 1}`)}
+            <span class="badge ${optionBadge.cls}">${optionBadge.text}</span>
+          </span>
+          <span class="opt-desc">${escapeHtml(option.description || option.desc || option.effect || '')}</span>
+        </span>
+      </button>`;
+  }).join('');
+
+  openModal({
+    html: `
+      <div class="modal-head">
+        <div>
+          <span class="eyebrow">HISTORICAL EVENT · TURN ${state.currentTurn}</span>
+          <h2>${escapeHtml(event.title || event.name || '历史事件')}</h2>
+          <p>${escapeHtml(event.subtitle || event.kicker || `${yearText(state.year)} · 历史 / 动态事件`)}</p>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="event-badges">
+          <span class="badge ${badge.cls}">${badge.text}</span>
+          <span class="badge badge-ml">模型触发：${escapeHtml(event.model || event.trigger || '事件贝叶斯')}</span>
+        </div>
+        <p class="event-description">${escapeHtml(event.description || event.body || event.text || '局势走到了岔路口。')}</p>
+        <div class="event-options">${optionsHtml || '<p class="empty-note">该事件没有可选选项。</p>'}</div>
+      </div>
+      <div class="modal-actions">
+        <span class="panel-hint">选择后高亮确认，结算将写入下一回合状态机。</span>
+        <button type="button" class="btn modal-dismiss" style="height:30px">稍后处理</button>
+        <button type="button" class="btn btn-primary" id="event-confirm" disabled style="height:30px">确认抉择</button>
+      </div>`,
+    className: 'wide',
+    onMount: (card) => {
+      const confirm = card.querySelector('#event-confirm');
+      card.querySelector('.modal-dismiss')?.addEventListener('click', closeModal);
+      for (const button of card.querySelectorAll('[data-option-index]')) {
+        button.addEventListener('click', () => {
+          const index = Number(button.dataset.optionIndex);
+          const option = options[index];
+          if (!option) return;
+          state.selectedEventOptionId = option.id ?? option.option_id ?? option.value ?? String(index);
+          for (const item of card.querySelectorAll('.event-option')) {
+            item.classList.toggle('is-selected', item === button);
+          }
+          if (confirm) confirm.disabled = false;
+        });
+      }
+      confirm?.addEventListener('click', () => {
+        const optionId = state.selectedEventOptionId;
+        if (optionId === null || optionId === undefined) return;
+        closeModal();
+        nextTurn({ optionId, fromEvent: true });
+      });
+    },
+  });
+}
+
+/* --------------------------------------------------------------------------
+   模型图鉴
+   -------------------------------------------------------------------------- */
+function metricPills(metrics) {
+  if (!metrics) return '';
+  const pills = [];
+  const pushPill = (label, value) => {
+    if (value === null || value === undefined || value === '') return;
+    const display = typeof value === 'number'
+      ? (Math.abs(value) >= 1000 ? value.toLocaleString('zh-CN') : Number(value.toFixed(4)))
+      : String(value);
+    pills.push(`<span class="metric-pill">${escapeHtml(label)}<b>${escapeHtml(display)}</b></span>`);
+  };
+
+  if (typeof metrics === 'string') {
+    pills.push(`<span class="metric-pill">${escapeHtml(metrics)}</span>`);
+  } else if (Array.isArray(metrics)) {
+    for (const item of metrics) {
+      if (item && typeof item === 'object') pushPill(item.label || item.name || item.metric || item.key || '', item.value ?? item.score ?? item.result);
+      else pushPill('', item);
+    }
+  } else if (typeof metrics === 'object') {
+    for (const [key, value] of Object.entries(metrics)) {
+      if (value && typeof value === 'object') {
+        pushPill(value.label || key, value.value ?? value.score ?? value.accuracy ?? value.f1 ?? '');
+      } else {
+        pushPill(key, value);
+      }
+    }
+  }
+  return pills.slice(0, 8).join('');
+}
+
+function chapterNumber(chapter) {
+  const raw = chapter?.chapter ?? chapter?.chapter_no ?? chapter?.index ?? 0;
+  const match = String(raw).match(/\d+/);
+  return match ? Number(match[0]) : 0;
+}
+
+function findCcpCurve(data, chapters) {
+  if (data?.ccp_alpha_curve) return data.ccp_alpha_curve;
+  if (data?.metrics?.ccp_alpha_curve) return data.metrics.ccp_alpha_curve;
+  for (const chapter of chapters) {
+    if (chapter?.ccp_alpha_curve) return chapter.ccp_alpha_curve;
+    if (chapter?.metrics?.ccp_alpha_curve) return chapter.metrics.ccp_alpha_curve;
+  }
+  return null;
+}
+
+function renderGuideModal(data) {
+  const chapters = Array.isArray(data?.chapters)
+    ? [...data.chapters].sort((a, b) => chapterNumber(a) - chapterNumber(b))
+    : [];
+  const curve = findCcpCurve(data, chapters);
+  const dataset = data?.dataset_source || data?.dataset_summary?.source || '—';
+
+  const chaptersHtml = chapters.map((chapter) => {
+    const no = chapterNumber(chapter) || '—';
+    const bindings = Array.isArray(chapter.era_bindings)
+      ? chapter.era_bindings.join(' / ')
+      : chapter.era_bindings || '';
+    const mapping = chapter.numeric_mapping || chapter.mapping || chapter.numeric_mapping_summary || NUMERIC_MAPPING[no] || '';
+    return `
+      <article class="chapter-card">
+        <header>
+          <span class="chapter-no">${escapeHtml(no)}</span>
+          <h3>${escapeHtml(chapter.model_type || chapter.title || chapter.name || '模型')}</h3>
+          <span class="chapter-type">CH.${escapeHtml(no)}</span>
+        </header>
+        <p class="chapter-role">${escapeHtml(chapter.role || '')}</p>
+        <p class="chapter-math">${escapeHtml(chapter.math_summary || chapter.math || '')}</p>
+        ${mapping ? `<p class="chapter-map"><span>数值映射：</span>${escapeHtml(mapping)}</p>` : ''}
+        <div class="chapter-metrics">${metricPills(chapter.metrics) || '<span class="empty-note">指标待下发</span>'}</div>
+        ${bindings ? `<p class="guide-binding">时代绑定：${escapeHtml(bindings)}</p>` : ''}
+      </article>`;
+  }).join('');
+
+  openModal({
+    html: `
+      <div class="modal-head">
+        <div>
+          <span class="eyebrow">MODEL CODEX · CHAPTER 3 — 10</span>
+          <h2>📖 模型图鉴</h2>
+          <p>《机器学习》教材目录编排 · 数学原理 / 数值映射 / 时序测试集真实指标</p>
+        </div>
+      </div>
+      <div class="guide-scroll">
+        <div class="guide-hero">
+          <div class="guide-note">
+            <b>图鉴说明：</b>本页按第 3–10 章顺序呈现四时代模型包的训练配置。指标来自时序测试集与 GroupKFold 验证，
+            CART 使用 <b>ccp_alpha</b> 代价复杂度剪枝以抑制过拟合。当前数据集来源：${escapeHtml(dataset)}。
+          </div>
+          <div class="guide-chart-card">
+            <h4>CART 代价复杂度剪枝曲线</h4>
+            <p>ccp_alpha 增大 → 子树更浅；测试集得分峰值即推荐剪枝强度。</p>
+            <div id="chart-ccp-alpha"></div>
+          </div>
+        </div>
+        <div class="guide-chapters">${chaptersHtml || '<p class="empty-note">后端尚未返回章节数据。</p>'}</div>
+      </div>`,
+    className: 'full',
+    onMount: () => {
+      setTimeout(() => {
+        renderCcpAlphaChart('chart-ccp-alpha', curve);
+        resizeAllCharts();
+      }, 20);
+    },
+  });
+}
+
+async function openGuideModal() {
+  if (state.guide) {
+    renderGuideModal(state.guide);
+    return;
+  }
+  const loadingCard = openModal({
+    html: `
+      <div class="modal-head">
+        <div>
+          <span class="eyebrow">MODEL CODEX</span>
+          <h2>📖 模型图鉴</h2>
+          <p>正在读取模型指标与章节数据…</p>
+        </div>
+      </div>
+      <div class="modal-body"><p class="empty-note">加载中…</p></div>`,
+    className: 'full',
+  });
+  try {
+    const data = await api.modelGuide();
+    if (!loadingCard?.isConnected) return;
+    state.guide = data;
+    renderGuideModal(data);
+  } catch {
+    if (loadingCard?.isConnected) closeModal();
+  }
+}
+
+/* --------------------------------------------------------------------------
+   终局复盘
+   -------------------------------------------------------------------------- */
+function deviationEntries(report) {
+  const raw = report?.deviation_stats || report?.counterfactual_stats || report?.deviations || report?.counterfactual_deviation;
+  if (!raw || typeof raw !== 'object') return [];
+  const entries = [];
+  for (const [key, value] of Object.entries(raw)) {
+    if (value && typeof value === 'object') {
+      if (value.label || value.value !== undefined) {
+        entries.push([value.label || key, value.value ?? value.score ?? value.delta]);
+      }
+    } else {
+      entries.push([key, value]);
+    }
+  }
+  return entries.slice(0, 8);
+}
+
+function openEndModal() {
+  const report = state.endReport || {};
+  const statusRaw = report.victory_status || state.victoryStatus || (state.gameOver ? 'defeat' : 'ongoing');
+  const victory = /victory|win|胜利|胜/i.test(String(statusRaw));
+  const defeat = /defeat|loss|lose|败|亡/i.test(String(statusRaw));
+  const verdictText = victory ? '胜利' : defeat ? '败亡' : '终局';
+  const verdictClass = victory ? 'victory' : 'defeat';
+  const score = report.score ?? report.final_score ?? report.total_score ?? report.rating;
+  const summary = report.historian_summary || report.summary || report.commentary || report.verdict || report.conclusion || '史官尚未留下评语。';
+  const deviations = deviationEntries(report);
+
+  const playerSeries = report.player_series
+    || report.history_series
+    || report.modified_series
+    || state.historySeries;
+  const historicalSeries = report.historical_series
+    || report.counterfactual_series
+    || report.baseline_series
+    || report.real_history_series
+    || report.real_history
+    || [];
+
+  openModal({
+    html: `
+      <div class="modal-head">
+        <div>
+          <span class="eyebrow">COUNTERFACTUAL REVIEW · ${escapeHtml(yearText(state.year))}</span>
+          <h2>终局反事实复盘</h2>
+          <p>玩家改写轨迹 vs 真实历史数据 · 史官评语与偏差统计</p>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="end-hero">
+          <span class="end-verdict ${verdictClass}">${verdictText}</span>
+          <div class="end-meta">
+            <span class="e-title">${escapeHtml(state.eraMeta?.title || ERA_CARDS.find((c) => c.id === state.eraId)?.title || '历史推演')}</span>
+            <span class="e-sub">${escapeHtml(state.playerName || '')} · 第 ${state.currentTurn} 回合 · ${escapeHtml(yearText(state.year))}</span>
+          </div>
+          <div class="end-score">
+            <span class="s-label">FINAL SCORE</span>
+            <span class="s-value">${score === undefined || score === null ? '—' : escapeHtml(Number(score).toFixed(1))}</span>
+          </div>
+        </div>
+        <div class="end-chart-card">
+          <h3>轨迹对照</h3>
+          <p>综合国力 = 经济 / 军事 / 社会 / 外交 四维均值</p>
+          <div id="chart-final-compare"></div>
+        </div>
+        <div class="end-report-grid">
+          <div class="historian-note">${escapeHtml(summary)}</div>
+          <div>
+            <span class="mini-label">反事实偏差统计</span>
+            <div class="deviation-list">
+              ${deviations.length ? deviations.map(([label, value]) => `
+                <div class="deviation-item"><b>${escapeHtml(typeof value === 'number' ? Number(value.toFixed(2)) : value)}</b>${escapeHtml(label)}</div>`).join('') : '<p class="empty-note">暂无偏差统计</p>'}
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn" id="end-switch-era" style="height:30px">切换时代</button>
+        <button type="button" class="btn btn-primary" id="end-restart" style="height:30px">重开本时代</button>
+      </div>`,
+    className: 'wide',
+    onMount: (card) => {
+      renderFinalComparisonChart('chart-final-compare', playerSeries, historicalSeries);
+      setTimeout(resizeAllCharts, 30);
+      card.querySelector('#end-restart')?.addEventListener('click', () => {
+        closeModal();
+        startEra(state.eraId);
+      });
+      card.querySelector('#end-switch-era')?.addEventListener('click', () => {
+        closeModal();
+        openEraModal();
+      });
+    },
+  });
+}
+
+/* --------------------------------------------------------------------------
+   抽屉 / 静态事件
+   -------------------------------------------------------------------------- */
+function toggleDrawer(side) {
+  const bodyClass = `${side}-collapsed`;
+  const collapsed = document.body.classList.toggle(bodyClass);
+  const button = side === 'left' ? $('#toggle-left') : $('#toggle-right');
+  if (button) {
+    button.setAttribute('aria-expanded', String(!collapsed));
+    const icon = button.querySelector('.handle-icon');
+    if (icon) icon.textContent = side === 'left'
+      ? (collapsed ? '›' : '‹')
+      : (collapsed ? '‹' : '›');
+  }
+  setTimeout(resizeAllCharts, 320);
+}
+
+function bindStaticEvents() {
+  $('#btn-era-modal')?.addEventListener('click', openEraModal);
+  $('#btn-switch-era')?.addEventListener('click', openEraModal);
+  $('#btn-next')?.addEventListener('click', () => nextTurn());
+  $('#btn-xray')?.addEventListener('click', toggleXray);
+  $('#btn-guide')?.addEventListener('click', openGuideModal);
+  $('#toggle-left')?.addEventListener('click', () => toggleDrawer('left'));
+  $('#toggle-right')?.addEventListener('click', () => toggleDrawer('right'));
+
+  for (const button of $$('.layer-btn')) {
+    button.addEventListener('click', () => selectLayer(button.dataset.mode));
+  }
+
+  $('#neighbor-brief')?.addEventListener('click', (event) => {
+    const row = event.target.closest('[data-country-code]');
+    if (!row) return;
+    openDiplomacyModal(row.dataset.countryCode);
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    const root = $('#modal-root');
+    if (root && !root.hidden) closeModal();
+  });
+
+  window.addEventListener('resize', debounce(() => {
+    if (worldMap) worldMap.invalidateSize();
+    resizeAllCharts();
+  }, 140));
+}
+
+/* --------------------------------------------------------------------------
+   Boot
+   -------------------------------------------------------------------------- */
+function boot() {
+  bindStaticEvents();
+  onApiError((error, context) => {
+    toast(`${context || '请求'}失败：${error.message}`, 'error', 5600);
+  });
+  renderTopbar();
+  renderProjected();
+  renderSummary();
+  renderLegend();
+  state.booted = true;
+  openEraModal();
+}
+
+boot();
