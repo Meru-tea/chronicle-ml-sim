@@ -124,6 +124,7 @@ const DEFAULT_DIPLOMACY_ACTIONS = [
 const state = {
   eraId: null,
   eraMeta: null,
+  mapGeojsonUrl: null,
   playerCode: null,
   playerName: '',
   year: null,
@@ -801,7 +802,10 @@ async function loadEraMap(center, zoom) {
   state.mapLoading = true;
   renderTopbar();
   try {
-    const url = state.eraMeta?.map_url || state.mapGeojsonUrl || ERA_CARDS.find((c) => c.id === state.eraId)?.mapUrl;
+    const url = state.mapGeojsonUrl
+      || state.eraMeta?.map_geojson_url
+      || state.eraMeta?.map_url
+      || ERA_CARDS.find((c) => c.id === state.eraId)?.mapUrl;
     await map.load(url, { center, zoom });
     map.setPlayerName(state.playerName);
     map.setStates(state.mapStates, state.playerCode, state.neighbors);
@@ -1022,7 +1026,7 @@ function applyEraPayload(data, card) {
   const meta = data?.era_meta && typeof data.era_meta === 'object' ? data.era_meta : {};
   state.eraId = data?.era_id || card.id;
   state.eraMeta = meta;
-  state.mapGeojsonUrl = data?.map_geojson_url || meta.map_url || card.mapUrl;
+  state.mapGeojsonUrl = data?.map_geojson_url || meta.map_geojson_url || card.mapUrl;
 
   const skin = meta.skin || card.skin;
   document.body.dataset.era = ['era1', 'era2', 'era3', 'era4'].includes(skin) ? skin : card.skin;
@@ -1067,8 +1071,9 @@ function applyEraPayload(data, card) {
   state.sliderDefs = normalizeSliderDefs(meta.slider_defs);
   state.sliders = {};
   for (const def of state.sliderDefs) state.sliders[def.key] = def.value;
-  if (data?.sliders && typeof data.sliders === 'object') {
-    for (const [key, value] of Object.entries(data.sliders)) {
+  const initialSliders = data?.current_sliders || data?.sliders;
+  if (initialSliders && typeof initialSliders === 'object') {
+    for (const [key, value] of Object.entries(initialSliders)) {
       if (Number.isFinite(Number(value))) state.sliders[key] = Number(value);
     }
   }
@@ -1147,6 +1152,11 @@ function diplomacyActions() {
       }
       return action;
     }).filter(Boolean);
+  } else if (raw && typeof raw === 'object') {
+    // 后端 diplomacy_actions 是以动作 ID 为键的对象（label/cost/relation_delta）。
+    list = Object.entries(raw).map(([id, action]) => (
+      action && typeof action === 'object' ? { ...action, id } : { id, name: id, cost: 0 }
+    ));
   }
   if (!list.length) list = DEFAULT_DIPLOMACY_ACTIONS;
   return list.map((action, index) => {
@@ -1157,7 +1167,13 @@ function diplomacyActions() {
       id: String(action.id ?? action.action ?? action.key ?? `action_${index}`),
       name: String(action.name ?? action.label ?? action.title ?? action.id ?? `行动 ${index + 1}`),
       cost: num(action.cost ?? action.points ?? action.diplomacy_cost, 0),
-      desc: String(action.description ?? action.desc ?? ''),
+      desc: String(
+        action.description
+          ?? action.desc
+          ?? (Number.isFinite(Number(action.relation_delta))
+            ? `关系 ${Number(action.relation_delta) >= 0 ? '+' : ''}${Number(action.relation_delta)}`
+            : ''),
+      ),
     };
   });
 }
@@ -1247,8 +1263,11 @@ function renderDiplomacyResult(data) {
     if (typeof warResult === 'string') {
       warHtml = `<br/>战争决算：${escapeHtml(warResult)}`;
     } else {
-      const outcome = warResult.outcome || warResult.result || warResult.status || (warResult.victory === true ? 'victory' : warResult.victory === false ? 'defeat' : '');
-      const text = outcome ? String(outcome) : JSON.stringify(warResult);
+      const outcome = warResult.outcome || warResult.result || warResult.status
+        || (warResult.victory === true ? 'victory' : warResult.victory === false ? 'defeat' : '');
+      const text = warResult.winner
+        ? `${warResult.winner} 获胜（攻方胜率 ${riskText(warResult.attacker_win_rate)}，${warResult.method || 'RBF SVM'}）`
+        : outcome ? String(outcome) : JSON.stringify(warResult);
       warHtml = `<br/>战争决算：${escapeHtml(text)}`;
     }
   }
@@ -1284,6 +1303,11 @@ async function performDiplomacy(code, actionId, card) {
     if (data.map_states && typeof data.map_states === 'object') state.mapStates = data.map_states;
     if (data.state_metrics) state.stateMetrics = data.state_metrics;
     if (Array.isArray(data.neighbors)) state.neighbors = normalizeNeighbors(data.neighbors, state.mapStates);
+    if (data.victory_status) state.victoryStatus = data.victory_status;
+    if (data.is_game_over) {
+      state.gameOver = true;
+      state.endReport = data.end_report || null;
+    }
 
     if (worldMap) {
       worldMap.setStates(state.mapStates, state.playerCode, state.neighbors);
@@ -1292,6 +1316,11 @@ async function performDiplomacy(code, actionId, card) {
     renderSummary();
     renderLegend();
     toast(data.message || (data.success === false ? '外交行动失败。' : '外交行动完成。'), data.success === false ? 'warn' : 'ok');
+    if (state.gameOver) {
+      closeModal();
+      if (state.endReport) openEndModal();
+      return;
+    }
     if (card?.isConnected) openDiplomacyModal(code, data);
   } catch {
     for (const button of card.querySelectorAll('[data-action-id]')) button.disabled = false;
@@ -1412,7 +1441,7 @@ function metricPills(metrics) {
       }
     }
   }
-  return pills.slice(0, 8).join('');
+  return pills.slice(0, 12).join('');
 }
 
 function chapterNumber(chapter) {
@@ -1421,12 +1450,16 @@ function chapterNumber(chapter) {
   return match ? Number(match[0]) : 0;
 }
 
+function hasCurve(value) {
+  return Array.isArray(value) ? value.length > 0 : Boolean(value);
+}
+
 function findCcpCurve(data, chapters) {
-  if (data?.ccp_alpha_curve) return data.ccp_alpha_curve;
-  if (data?.metrics?.ccp_alpha_curve) return data.metrics.ccp_alpha_curve;
+  if (hasCurve(data?.ccp_alpha_curve)) return data.ccp_alpha_curve;
+  if (hasCurve(data?.metrics?.ccp_alpha_curve)) return data.metrics.ccp_alpha_curve;
   for (const chapter of chapters) {
-    if (chapter?.ccp_alpha_curve) return chapter.ccp_alpha_curve;
-    if (chapter?.metrics?.ccp_alpha_curve) return chapter.metrics.ccp_alpha_curve;
+    if (hasCurve(chapter?.ccp_alpha_curve)) return chapter.ccp_alpha_curve;
+    if (hasCurve(chapter?.metrics?.ccp_alpha_curve)) return chapter.metrics.ccp_alpha_curve;
   }
   return null;
 }
@@ -1436,14 +1469,34 @@ function renderGuideModal(data) {
     ? [...data.chapters].sort((a, b) => chapterNumber(a) - chapterNumber(b))
     : [];
   const curve = findCcpCurve(data, chapters);
-  const dataset = data?.dataset_source || data?.dataset_summary?.source || '—';
+  const dataset = data?.dataset_source
+    || data?.dataset_summary?.source
+    || chapters.find((chapter) => chapter?.dataset_source)?.dataset_source
+    || '四时代离线历史数据集';
 
   const chaptersHtml = chapters.map((chapter) => {
     const no = chapterNumber(chapter) || '—';
     const bindings = Array.isArray(chapter.era_bindings)
-      ? chapter.era_bindings.join(' / ')
+      ? chapter.era_bindings
+        .map((item) => (typeof item === 'string' ? item : item?.era_title || item?.era_id || ''))
+        .filter(Boolean)
+        .join(' / ')
       : chapter.era_bindings || '';
     const mapping = chapter.numeric_mapping || chapter.mapping || chapter.numeric_mapping_summary || NUMERIC_MAPPING[no] || '';
+    const eraMetrics = chapter.metrics && typeof chapter.metrics === 'object'
+      ? Object.entries(chapter.metrics).map(([eraId, raw]) => {
+        const binding = Array.isArray(chapter.era_bindings)
+          ? chapter.era_bindings.find((item) => item?.era_id === eraId)
+          : null;
+        const pills = metricPills(chapter.test_metrics?.[eraId]) || metricPills(raw);
+        if (!pills) return '';
+        return `
+          <div class="guide-era">
+            <span class="guide-era-name">${escapeHtml(binding?.era_title || eraId)}</span>
+            <div class="chapter-metrics">${pills}</div>
+          </div>`;
+      }).filter(Boolean).join('')
+      : '';
     return `
       <article class="chapter-card">
         <header>
@@ -1454,7 +1507,7 @@ function renderGuideModal(data) {
         <p class="chapter-role">${escapeHtml(chapter.role || '')}</p>
         <p class="chapter-math">${escapeHtml(chapter.math_summary || chapter.math || '')}</p>
         ${mapping ? `<p class="chapter-map"><span>数值映射：</span>${escapeHtml(mapping)}</p>` : ''}
-        <div class="chapter-metrics">${metricPills(chapter.metrics) || '<span class="empty-note">指标待下发</span>'}</div>
+        <div class="chapter-era-metrics">${eraMetrics || '<span class="empty-note">指标待下发</span>'}</div>
         ${bindings ? `<p class="guide-binding">时代绑定：${escapeHtml(bindings)}</p>` : ''}
       </article>`;
   }).join('');
@@ -1522,17 +1575,26 @@ async function openGuideModal() {
 /* --------------------------------------------------------------------------
    终局复盘
    -------------------------------------------------------------------------- */
+const METRIC_LABELS = { economy: '经济', military: '军事', society: '社会', diplomacy: '外交' };
+
 function deviationEntries(report) {
-  const raw = report?.deviation_stats || report?.counterfactual_stats || report?.deviations || report?.counterfactual_deviation;
+  const raw = report?.counterfactual
+    || report?.deviation_stats
+    || report?.counterfactual_stats
+    || report?.deviations
+    || report?.counterfactual_deviation;
   if (!raw || typeof raw !== 'object') return [];
   const entries = [];
   for (const [key, value] of Object.entries(raw)) {
+    const label = METRIC_LABELS[key] || key;
     if (value && typeof value === 'object') {
-      if (value.label || value.value !== undefined) {
-        entries.push([value.label || key, value.value ?? value.score ?? value.delta]);
+      if (value.deviation !== undefined) {
+        entries.push([`${label}偏差`, value.deviation]);
+      } else if (value.label || value.value !== undefined) {
+        entries.push([value.label || label, value.value ?? value.score ?? value.delta]);
       }
     } else {
-      entries.push([key, value]);
+      entries.push([label, value]);
     }
   }
   return entries.slice(0, 8);

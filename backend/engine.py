@@ -22,6 +22,33 @@ RELATION_BANDS = (
     (-100.0, "敌对"),
 )
 
+# 外交动作 -> map_states.status，供前端贝塞尔连线枚举着色。
+ACTION_STATUS = {
+    "alliance": "allied",
+    "trade_pact": "trade",
+    "non_aggression_pact": "truce",
+    "deterrence": "deterrence",
+    "declare_war": "at_war",
+}
+
+MODEL_LABELS = {
+    "war_risk_model": "开战风险",
+    "macro_regressor": "宏观回归",
+    "cart_model": "CART",
+    "war_outcome_model": "SVM 决算",
+    "neural_minister": "神经网络大臣",
+    "linear_minister": "线性大臣",
+    "tree_minister": "树模型大臣",
+    "svm_minister": "SVM 大臣",
+    "event_bayes_model": "朴素贝叶斯",
+    "stacking_model": "Stacking",
+    "cabinet_models": "四顾问内阁",
+    "kmeans_model": "KMeans",
+    "gmm_model": "GMM",
+    "lda_model": "LDA",
+    "knn_model": "kNN",
+}
+
 
 class EngineError(Exception):
     """可映射为 HTTP 状态码的引擎错误。"""
@@ -65,6 +92,84 @@ def _interpolate_series(
             v0, v1 = float(left.get(key, default)), float(right.get(key, default))
             return v0 + (v1 - v0) * ratio
     return float(ordered[-1].get(key, default))
+
+
+def _resolve_metric_entry(
+    models_metrics: dict[str, Any], key: str
+) -> dict[str, Any] | None:
+    """按契约键取指标；新脚本把四顾问指标收在 cabinet_models.metrics 下时回退查找。"""
+    item = models_metrics.get(key)
+    if isinstance(item, dict):
+        return item
+    if item is not None:
+        return {"metrics": item}
+    cabinet = models_metrics.get("cabinet_models")
+    if isinstance(cabinet, dict):
+        nested = cabinet.get("metrics") if isinstance(cabinet.get("metrics"), dict) else cabinet
+        value = nested.get(key) if isinstance(nested, dict) else None
+        if isinstance(value, dict):
+            return {"metrics": value}
+    return None
+
+
+def _metric_digest(key: str, value: dict[str, Any]) -> list[dict[str, Any]]:
+    """把 metrics.json 的嵌套指标压成图鉴可直接渲染的测试集指标胶囊。"""
+    if not isinstance(value, dict):
+        return []
+    label = MODEL_LABELS.get(key, key)
+    pills: list[dict[str, Any]] = []
+
+    def add(text: str, raw: Any) -> None:
+        if isinstance(raw, bool) or not isinstance(raw, (int, float, str)):
+            return
+        if isinstance(raw, float):
+            raw = round(raw, 4)
+        pills.append({"label": text, "value": raw, "model": key})
+
+    if key == "cabinet_models" and isinstance(value.get("linear_minister"), dict):
+        for minister in (
+            "linear_minister",
+            "tree_minister",
+            "svm_minister",
+            "neural_minister",
+        ):
+            entry = value.get(minister)
+            if isinstance(entry, dict):
+                pills.extend(_metric_digest(minister, entry))
+        return pills
+
+    test = value.get("test")
+    if isinstance(test, dict):
+        if isinstance(test.get("accuracy"), (int, float)):
+            add(f"{label} 测试准确率", test["accuracy"])
+        if isinstance(test.get("roc_auc"), (int, float)):
+            add(f"{label} ROC-AUC", test["roc_auc"])
+        if isinstance(test.get("silhouette"), (int, float)):
+            add(f"{label} 测试轮廓系数", test["silhouette"])
+        nested_r2 = []
+        for stats in test.values():
+            if not isinstance(stats, dict):
+                continue
+            r2 = stats.get("r2")
+            if r2 is None and isinstance(stats.get("test"), dict):
+                r2 = stats["test"].get("r2")
+            if isinstance(r2, (int, float)):
+                nested_r2.append(float(r2))
+        if nested_r2:
+            add(f"{label} 测试平均 R²", sum(nested_r2) / len(nested_r2))
+
+    for field, text in (
+        ("test_boundary_accuracy", "LDA 测试边界准确率"),
+        ("val_boundary_accuracy", "LDA 验证边界准确率"),
+        ("gmm_threshold", "GMM 阈值"),
+        ("n_clusters", "KMeans 簇数"),
+        ("reference_rows", "kNN 参考切片"),
+    ):
+        if field in value:
+            add(text, value[field])
+    if "leaves" in value and "depth" in value:
+        add("CART 叶数/深度", f"{value['leaves']} / {value['depth']}")
+    return pills
 
 
 @dataclass
@@ -256,6 +361,7 @@ class SimulationEngine:
             neighbor["diplomacy_status"] = relation_status(neighbor["relation"])
 
         player_assignment = assignments.get(player_code, {})
+        gmm_threshold = round(gateway.gmm_cutoff, 4)
         map_states: dict[str, dict[str, Any]] = {
             player_code: {
                 "code": player_code,
@@ -267,10 +373,12 @@ class SimulationEngine:
                 "cluster_id": int(player_assignment.get("cluster_id", -1)),
                 "cluster_label": str(player_assignment.get("cluster_label", "")),
                 "gmm_score": float(player_assignment.get("gmm_score", 0.0)),
+                "gmm_threshold": gmm_threshold,
                 "is_anomaly": bool(player_assignment.get("is_anomaly", False)),
                 "knn_tag": str(player_assignment.get("knn_tag", "")),
                 "svm_win_rate": float(player_assignment.get("svm_win_rate", 0.5)),
                 "relation": 0.0,
+                "diplomacy_status": "本国",
                 "status": "player",
             }
         }
@@ -287,10 +395,12 @@ class SimulationEngine:
                 "cluster_id": int(assignment.get("cluster_id", -1)),
                 "cluster_label": str(assignment.get("cluster_label", "")),
                 "gmm_score": float(assignment.get("gmm_score", 0.0)),
+                "gmm_threshold": gmm_threshold,
                 "is_anomaly": bool(assignment.get("is_anomaly", False)),
                 "knn_tag": str(assignment.get("knn_tag", "")),
                 "svm_win_rate": float(assignment.get("svm_win_rate", 0.5)),
                 "relation": round(float(neighbor["relation"]), 2),
+                "diplomacy_status": relation_status(float(neighbor["relation"])),
                 "status": str(neighbor.get("status", "active")),
             }
         for polity in config.get("background_polities", []):
@@ -305,10 +415,12 @@ class SimulationEngine:
                 "cluster_id": int(player_assignment.get("cluster_id", -1)),
                 "cluster_label": str(player_assignment.get("cluster_label", "")),
                 "gmm_score": float(player_assignment.get("gmm_score", 0.0)),
+                "gmm_threshold": gmm_threshold,
                 "is_anomaly": bool(player_assignment.get("is_anomaly", False)),
                 "knn_tag": str(player_assignment.get("knn_tag", "")),
                 "svm_win_rate": 0.0,
                 "relation": float(polity.get("relation", 0.0)),
+                "diplomacy_status": relation_status(float(polity.get("relation", 0.0))),
                 "status": str(polity.get("status", "neutral")),
             }
         return map_states
@@ -365,9 +477,11 @@ class SimulationEngine:
         )
         if action != "declare_war":
             neighbor["relation"] = round(relation, 2)
-            neighbor["status"] = "allied" if action == "alliance" else str(neighbor["status"])
-            if action == "alliance":
+            # 同盟是更强承诺：后续商约不得把 allied 覆盖成 trade。
+            if action == "alliance" or neighbor.get("status") == "allied":
                 neighbor["status"] = "allied"
+            else:
+                neighbor["status"] = ACTION_STATUS.get(action, str(neighbor.get("status", "active")))
         else:
             neighbor["relation"] = -100.0
             neighbor["status"] = "at_war"
@@ -435,6 +549,7 @@ class SimulationEngine:
             "state_metrics": dict(state.metrics),
             "victory_status": state.victory_status,
             "is_game_over": state.game_over,
+            "end_report": state.end_report,
         }
 
     @staticmethod
@@ -530,10 +645,11 @@ class SimulationEngine:
         )
 
         self._drift_neighbors(state)
+        # 先落历史点再判终局：end_report 的双轨折线必须包含最后一个回合。
+        state.history_series.append(self._history_point(state))
         triggered = self._maybe_trigger_event(state, prediction)
         self._end_check(state)
         state.map_states = self._build_map_states(state)
-        state.history_series.append(self._history_point(state))
         state.last_turn_summary = summary
 
         return {
@@ -745,6 +861,26 @@ class SimulationEngine:
             f"相对真实历史基线，四大指标平均偏差 {avg_deviation:+.1f}，"
             f"综合评分 {score}，评级 {grade}。"
         )
+        player_series = [
+            {
+                "year": int(point["year"]),
+                **{
+                    key: round(float(point.get(key, 0.0)), 2)
+                    for key in METRIC_KEYS
+                },
+            }
+            for point in state.history_series
+        ]
+        historical_series = [
+            {
+                "year": int(point["year"]),
+                **{
+                    key: round(float(point.get(f"baseline_{key}", 0.0)), 2)
+                    for key in METRIC_KEYS
+                },
+            }
+            for point in state.history_series
+        ]
         return {
             "reason": reason,
             "summary": summary,
@@ -752,6 +888,8 @@ class SimulationEngine:
             "final_year": state.year,
             "turns_played": state.current_turn,
             "counterfactual": counterfactual,
+            "player_series": player_series,
+            "historical_series": historical_series,
             "average_deviation": round(avg_deviation, 2),
             "score": score,
             "grade": grade,
@@ -851,21 +989,28 @@ class SimulationEngine:
                         "role": str(entry.get("role", "")),
                         "math_summary": str(entry.get("math_summary", "")),
                         "metrics": {},
+                        "test_metrics": {},
                         "era_bindings": [],
                         "dataset_source": str(entry.get("dataset_source", "")),
                         "ccp_alpha_curve": [],
+                        "ccp_alpha_curves": {},
                     },
                 )
                 chapter_metrics: dict[str, Any] = {}
+                chapter_pills: list[dict[str, Any]] = []
                 models_metrics = metrics_doc.get("models") or {}
                 for key in entry.get("model_keys", []):
-                    item = models_metrics.get(key)
+                    item = _resolve_metric_entry(models_metrics, key)
                     if item is None:
                         continue
-                    chapter_metrics[key] = (
+                    value = (
                         item.get("metrics", item) if isinstance(item, dict) else item
                     )
+                    chapter_metrics[key] = value
+                    if isinstance(value, dict):
+                        chapter_pills.extend(_metric_digest(key, value))
                 node["metrics"][era_id] = chapter_metrics
+                node["test_metrics"][era_id] = chapter_pills
                 node["era_bindings"].append(
                     {
                         "era_id": era_id,
@@ -876,8 +1021,10 @@ class SimulationEngine:
                         "dataset_source": entry.get("dataset_source", ""),
                     }
                 )
-                if chapter == 4 and metrics_doc.get("ccp_alpha_curve"):
-                    node["ccp_alpha_curve"] = metrics_doc["ccp_alpha_curve"]
+                curve = metrics_doc.get("ccp_alpha_curve") or []
+                if chapter == 4 and curve:
+                    node["ccp_alpha_curves"][era_id] = curve
+                    node["ccp_alpha_curve"] = curve
         ordered = [chapters[key] for key in sorted(chapters)]
         return {
             "chapters": ordered,

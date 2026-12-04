@@ -152,6 +152,13 @@ class ModelGateway:
             self.model_status = "invalid_bundle"
             self.load_error = f"{type(exc).__name__}: {exc}"
 
+    @property
+    def gmm_cutoff(self) -> float:
+        """真实 bundle 的 GMM 第 5 百分位阈值；降级路径固定 -2.0。"""
+        if self.bundle is not None and "gmm_threshold" in self.bundle:
+            return float(self.bundle["gmm_threshold"])
+        return -2.0
+
     def metadata(self) -> dict[str, Any]:
         return {
             "era_id": self.era_id,

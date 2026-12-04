@@ -1539,6 +1539,14 @@ body.right-collapsed .layer-switcher { right: var(--edge); }
 .chapter-map { font-size: 9px; color: var(--accent); line-height: 1.55; margin-bottom: 6px; }
 .chapter-map span { color: var(--ink-faint); }
 .chapter-metrics { display: flex; flex-wrap: wrap; gap: 4px; }
+.chapter-era-metrics { display: flex; flex-direction: column; gap: 5px; }
+.guide-era { display: flex; flex-direction: column; gap: 3px; }
+.guide-era-name {
+  font-size: 8px;
+  letter-spacing: .08em;
+  color: var(--ink-faint);
+  text-transform: uppercase;
+}
 
 .metric-pill {
   padding: 2px 6px;
