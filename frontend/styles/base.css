@@ -2103,3 +2103,213 @@ body {
   .metric { padding: 4px 8px 5px; }
   .drawer-body { padding: 12px 13px 15px; }
 }
+
+/* --------------------------------------------------------------------------
+   事件抉择：右侧「已定抉择」状态条 / 选项配图 / 悬停预计影响详卡
+   -------------------------------------------------------------------------- */
+.summary-decision {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 9px;
+  border: 1px solid var(--accent);
+  background:
+    linear-gradient(90deg, var(--accent-soft), transparent 88%),
+    var(--panel-inset);
+  text-align: left;
+  transition: background var(--fast), box-shadow var(--fast);
+}
+
+.summary-decision:hover {
+  background:
+    linear-gradient(90deg, var(--accent-soft), transparent 72%),
+    var(--panel-inset);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.summary-decision .sd-kicker {
+  font-size: 10px;
+  letter-spacing: .18em;
+  color: var(--accent);
+}
+
+.summary-decision .sd-line {
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.summary-decision .sd-note {
+  font-size: 10.5px;
+  letter-spacing: .04em;
+  color: var(--ink-faint);
+}
+
+.event-option.has-art {
+  grid-template-columns: 26px minmax(0, 1fr) 132px;
+  align-items: center;
+}
+
+.event-option .opt-main { display: block; min-width: 0; }
+
+.event-option .opt-art {
+  display: block;
+  width: 132px;
+  height: 82px;
+  overflow: hidden;
+  border: 1px solid var(--panel-border-strong);
+  background: var(--panel-solid);
+  box-shadow: 0 6px 16px -12px #000;
+  transition: border-color var(--fast), box-shadow var(--fast);
+}
+
+.event-option .opt-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform .38s cubic-bezier(.2, .7, .2, 1);
+}
+
+.event-option:hover .opt-art { border-color: var(--accent); }
+.event-option:hover .opt-art img { transform: scale(1.06); }
+
+.event-option.is-selected .opt-art {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent), 0 8px 20px -14px #000;
+}
+
+.event-choice-summary {
+  margin-right: auto;
+  max-width: 64%;
+  text-align: left;
+  line-height: 1.4;
+  color: var(--accent);
+}
+
+.event-effect-tip {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 1200;
+  width: 292px;
+  max-width: calc(100vw - 16px);
+  padding: 11px 12px 10px;
+  pointer-events: none;
+  background: var(--modal-bg);
+  border: 1px solid var(--accent);
+  box-shadow: 0 26px 60px -26px #000, inset 0 0 0 1px var(--panel-inset-line);
+  animation: fx-tip-in .14s ease both;
+}
+
+.event-effect-tip[hidden] { display: none; }
+
+.event-effect-tip::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--accent), transparent 86%);
+}
+
+@keyframes fx-tip-in {
+  from { opacity: 0; transform: translateY(4px); }
+}
+
+.fx-head {
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--panel-border);
+}
+
+.fx-kicker {
+  display: block;
+  font-size: 10px;
+  letter-spacing: .2em;
+  color: var(--accent);
+}
+
+.fx-title {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  line-height: 1.35;
+  color: var(--ink);
+}
+
+.fx-rows { display: flex; flex-direction: column; gap: 4px; }
+
+.fx-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12.5px;
+  color: var(--ink-dim);
+}
+
+.fx-k {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.fx-v {
+  flex: 0 0 auto;
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.fx-v.up { color: var(--ok); }
+.fx-v.down { color: var(--danger); }
+.fx-v.flat { color: var(--ink-faint); }
+
+.fx-flag { display: inline-flex; flex: 0 0 auto; }
+.fx-flag .flag-frame { width: 18px; height: 12.4px; box-shadow: 0 0 0 1px var(--panel-border-strong); }
+.fx-flag .flag-svg { width: 18px; height: 12.4px; }
+
+.fx-empty { font-size: 12px; color: var(--ink-faint); }
+
+.fx-flag-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 7px;
+  font-size: 11px;
+}
+
+.fx-flag-list .fx-label { letter-spacing: .08em; color: var(--ink-faint); }
+
+.fx-flag-list b {
+  padding: 1px 5px;
+  border: 1px solid var(--panel-border);
+  color: var(--ink-dim);
+  font-weight: 500;
+}
+
+.fx-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: 1px solid var(--panel-border);
+}
+
+.fx-tag {
+  padding: 1px 6px;
+  border: 1px solid currentColor;
+  font-size: 10.5px;
+  color: var(--ink-faint);
+}
+
+.fx-tag.is-history { color: var(--ok); }
+.fx-tag.is-outcome { color: var(--accent); }
