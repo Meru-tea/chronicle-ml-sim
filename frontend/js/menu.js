@@ -421,11 +421,12 @@ function brandCrestSvg() {
 /* ---------------------------------------------------------------- class */
 
 export class MenuController {
-  constructor({ renderFlagSvg, onStartEra, onOpenGuide, onStartTutorial } = {}) {
+  constructor({ renderFlagSvg, onStartEra, onOpenGuide, onStartTutorial, onIntroClose } = {}) {
     this.renderFlagSvg = typeof renderFlagSvg === 'function' ? renderFlagSvg : null;
     this.onStartEra = typeof onStartEra === 'function' ? onStartEra : null;
     this.onOpenGuide = typeof onOpenGuide === 'function' ? onOpenGuide : null;
     this.onStartTutorial = typeof onStartTutorial === 'function' ? onStartTutorial : null;
+    this.onIntroClose = typeof onIntroClose === 'function' ? onIntroClose : null;
 
     this.catalog = normalizeCatalog(null);
     this.root = null;
@@ -828,7 +829,7 @@ export class MenuController {
     this._introKeyHandler = (event) => {
       if (event.key === 'Escape') {
         event.preventDefault();
-        this.closeIntro();
+        this.closeIntro(false, 'dismiss');
       }
     };
     document.addEventListener('keydown', this._introKeyHandler);
@@ -838,7 +839,7 @@ export class MenuController {
     return this;
   }
 
-  closeIntro(immediate = false) {
+  closeIntro(immediate = false, reason = 'dismiss') {
     if (!this.introRoot) {
       this._introOpen = false;
       return;
@@ -860,6 +861,8 @@ export class MenuController {
     if (this._lastFocus && typeof this._lastFocus.focus === 'function') {
       try { this._lastFocus.focus({ preventScroll: true }); } catch { /* ignore */ }
     }
+    const eraId = this._introData?.eraId || '';
+    this.onIntroClose?.({ reason, eraId });
   }
 
   _ensureIntroRoot() {
@@ -1031,7 +1034,7 @@ export class MenuController {
   _bindIntro() {
     const root = this.introRoot;
     if (!root) return;
-    root.querySelector('.cm-brief-close')?.addEventListener('click', () => this.closeIntro());
+    root.querySelector('.cm-brief-close')?.addEventListener('click', () => this.closeIntro(false, 'dismiss'));
 
     root.querySelectorAll('.cm-tab').forEach((tab) => {
       tab.addEventListener('click', () => this._switchIntroTab(tab.dataset.tab));
@@ -1045,11 +1048,11 @@ export class MenuController {
     });
 
     root.querySelector('[data-intro-act="tutorial"]')?.addEventListener('click', () => {
-      this.closeIntro(true);
+      this.closeIntro(true, 'tutorial');
       this.onStartTutorial?.();
     });
     root.querySelector('[data-intro-act="start"]')?.addEventListener('click', () => {
-      this.closeIntro(true);
+      this.closeIntro(true, 'start');
     });
   }
 
