@@ -127,3 +127,10 @@ body[data-era="era4"] .budget-card { background: rgba(3, 10, 13, .38); }
 body[data-era="era4"] .live-dot { box-shadow: 0 0 12px var(--ok), 0 0 3px var(--ok); }
 
 body[data-era="era4"] .map-grid-label { color: var(--accent); opacity: .38; }
+
+/* 可读性：冷黑底辅助文字提亮，保证小字号提示仍清晰。 */
+body[data-era="era4"] {
+  --ink-dim: #9db4b3;
+  --ink-faint: #74898a;
+  --chart-text: #9db4b3;
+}
