@@ -111,3 +111,10 @@ body[data-era="era3"] .modal-root { background: rgba(2, 7, 4, .72); }
 
 body[data-era="era3"] .chart-card,
 body[data-era="era3"] .budget-card { background: rgba(8, 14, 10, .32); }
+
+/* 可读性：深色底辅助文字提亮，保证 12–13px 提示清晰可辨。 */
+body[data-era="era3"] {
+  --ink-dim: #b6baad;
+  --ink-faint: #8a9187;
+  --chart-text: #b6baad;
+}

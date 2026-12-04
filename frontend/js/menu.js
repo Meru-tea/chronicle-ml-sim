@@ -411,10 +411,10 @@ function brandCrestSvg() {
         <ellipse cx="102" cy="76" rx="3" ry="6" transform="rotate(28 102 76)"/>
         <ellipse cx="103" cy="85" rx="3" ry="6" transform="rotate(12 103 85)"/>
       </g>
-      <text x="66" y="73" text-anchor="middle" font-family="Georgia, serif" font-size="30"
-            font-weight="700" letter-spacing="2" fill="url(#cm-crest-gold)">CM</text>
-      <text x="66" y="88" text-anchor="middle" font-family="Georgia, serif" font-size="6.2"
-            letter-spacing="3.4" fill="#d9b45e" opacity=".82">CHRONICLE</text>
+      <text x="66" y="73" text-anchor="middle" font-family="Songti SC, SimSun, serif" font-size="28"
+            font-weight="700" letter-spacing="2" fill="url(#cm-crest-gold)">史</text>
+      <text x="66" y="88" text-anchor="middle" font-family="Songti SC, SimSun, serif" font-size="7"
+            letter-spacing="2.4" fill="#d9b45e" opacity=".82">编年史</text>
     </svg>`;
 }
 
@@ -554,8 +554,8 @@ export class MenuController {
     return `
       <div class="cm-main">
         <div class="cm-crest">${brandCrestSvg()}</div>
-        <p class="cm-eyebrow">CHRONICLE · MACHINE LEARNING · GRAND STRATEGY</p>
-        <h1 class="cm-title">跨时代治国模拟<span>· CHRONICLE ML</span></h1>
+        <p class="cm-eyebrow">跨时代治国模拟 · 机器学习沙盘</p>
+        <h1 class="cm-title">跨时代治国模拟</h1>
         <p class="cm-subtitle">真实历史面板 × 经典机器学习驱动的 P 社风治国沙盘</p>
         <div class="cm-ornament" aria-hidden="true"><i></i><span>◆</span><i></i></div>
         <div class="cm-era-strip" aria-label="四个历史时代">${chips}</div>
@@ -596,7 +596,7 @@ export class MenuController {
         <header class="cm-scenario-head">
           <button class="cm-back" type="button" data-act="back"><span>←</span> 返回主菜单</button>
           <div class="cm-scenario-heading">
-            <span class="cm-eyebrow">SCENARIO ARCHIVE · 剧本档案</span>
+            <span class="cm-eyebrow">剧本档案</span>
             <h2>选择历史剧本</h2>
           </div>
           <p class="cm-scenario-guide">悬停预览 · 点击锁定 · 再次确认</p>
@@ -618,9 +618,8 @@ export class MenuController {
         <span class="cm-card-corner" aria-hidden="true"></span>
         <span class="cm-card-watermark" aria-hidden="true">${String(index + 1).padStart(2, '0')}</span>
         <div class="cm-scenario-top">
-          <div class="cm-flag">${this._flag(era.flag_id || era.player_country)}</div>
+          <div class="cm-flag">${this._flag(era.flag_id || era.player_country, era.player_country_name)}</div>
           <div class="cm-scenario-id">
-            <span class="cm-card-code">${escapeHtml(era.flag_id || era.player_country || '—')}</span>
             <span class="cm-diff ${difficultyClass(era.difficulty)}">${escapeHtml(era.difficulty || '未评级')}</span>
           </div>
         </div>
@@ -793,19 +792,20 @@ export class MenuController {
     this.onOpenGuide();
   }
 
-  _flag(code) {
+  _flag(code, name = '') {
     const key = String(code || 'UNK').toUpperCase();
-    if (this._flagCache.has(key)) return this._flagCache.get(key);
+    const cacheKey = `${key}|${name || ''}`;
+    if (this._flagCache.has(cacheKey)) return this._flagCache.get(cacheKey);
     let svg = '';
     if (this.renderFlagSvg) {
       try {
-        svg = this.renderFlagSvg(key, { size: 72, width: 72, height: 48 });
+        svg = this.renderFlagSvg(key, { size: 72, name });
       } catch {
         svg = '';
       }
     }
     if (typeof svg !== 'string' || !svg.trim()) svg = buildDefaultFlag(key);
-    this._flagCache.set(key, svg);
+    this._flagCache.set(cacheKey, svg);
     return svg;
   }
 
@@ -935,9 +935,9 @@ export class MenuController {
         <span class="cm-brief-corner br" aria-hidden="true"></span>
 
         <header class="cm-brief-head">
-          <div class="cm-brief-flag">${this._flag(data.flag)}</div>
+          <div class="cm-brief-flag">${this._flag(data.flag, data.country)}</div>
           <div class="cm-brief-heading">
-            <span class="cm-eyebrow">IMPERIAL BRIEFING · 御前简报</span>
+            <span class="cm-eyebrow">御前简报</span>
             <h2 id="cm-brief-title">${escapeHtml(data.country)}</h2>
             <p>${escapeHtml(data.title)} · ${escapeHtml(yearRange(data.startYear, data.endYear))}
               <em>· ${Number(data.turns) || '—'} 回合</em></p>
@@ -989,7 +989,7 @@ export class MenuController {
         </div>
 
         <footer class="cm-brief-foot">
-          <span class="cm-brief-hint"><kbd>ESC</kbd> 关闭简报 · 所有模型均在本地离线推理</span>
+          <span class="cm-brief-hint"><kbd>Esc</kbd> 关闭简报 · 所有模型均在本地离线推理</span>
           <div class="cm-brief-actions">
             <button class="cm-btn" type="button" data-intro-act="tutorial">先看操作教程</button>
             <button class="cm-btn cm-btn-primary" type="button" data-intro-act="start">

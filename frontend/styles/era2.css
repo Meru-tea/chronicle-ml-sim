@@ -113,3 +113,10 @@ body[data-era="era2"] .modal-root { background: rgba(24, 15, 6, .64); }
 
 body[data-era="era2"] .era-card::before,
 body[data-era="era2"] .chapter-no { color: #8b2a25; }
+
+/* 可读性：暖纸底辅助文字加深，避免放大字号后仍发灰。 */
+body[data-era="era2"] {
+  --ink-dim: #5f4b31;
+  --ink-faint: #856f50;
+  --chart-text: #4d3d2a;
+}

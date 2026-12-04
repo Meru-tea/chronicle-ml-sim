@@ -1,12 +1,62 @@
 /**
- * flags.js — 纯离线内联 SVG 国旗库。
+ * flags.js — 本地离线国旗库（真实素材优先，内联 SVG 兜底）。
  *
- * 约束：不使用任何外部图片 / 字体 / 网络资源；全部为内联矢量图元。
- * 四个主角国（ATH / VEN / DEU / KOR）为精细纹章版本，其余核心政体为
- * 高辨识度简化旗；未知政体按 code 生成稳定的复古底色 + 字母旗。
+ * 启动时异步读取 assets/flags/manifest.json；命中 by_code / by_name 时直接
+ * 渲染本地真实国旗图片，未收录的古代 / 小国回退到内联 SVG。整个模块不发
+ * 任何外部网络请求。
  */
 
 const RATIO = 22 / 32;
+const MANIFEST_URL = 'assets/flags/manifest.json';
+
+let flagManifest = null;
+let manifestPromise = null;
+
+/** 读取一次本地真实国旗索引；文件缺失或格式异常时静默返回 null。 */
+export async function loadFlagManifest() {
+  if (manifestPromise) return manifestPromise;
+  manifestPromise = (async () => {
+    try {
+      const response = await fetch(MANIFEST_URL, {
+        cache: 'force-cache',
+        credentials: 'same-origin',
+      });
+      if (!response.ok) return null;
+      const data = await response.json();
+      if (!data || typeof data !== 'object') return null;
+      flagManifest = {
+        by_code: data.by_code && typeof data.by_code === 'object' ? data.by_code : {},
+        by_name: data.by_name && typeof data.by_name === 'object' ? data.by_name : {},
+      };
+      return flagManifest;
+    } catch {
+      flagManifest = null;
+      return null;
+    }
+  })();
+  return manifestPromise;
+}
+
+export function hasFlagManifest() {
+  return Boolean(flagManifest);
+}
+
+function escapeAttr(value) {
+  return String(value ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
+}
+
+function manifestFile(code, name) {
+  if (!flagManifest) return null;
+  const key = String(code || '').toUpperCase();
+  const byCode = key ? flagManifest.by_code?.[key] : null;
+  const byName = name ? flagManifest.by_name?.[name] : null;
+  const file = byCode || byName;
+  return typeof file === 'string' && file.trim() ? file.trim() : null;
+}
 
 const HISTORIC_COLORS = {
   ATH: '#2e6fa3',
@@ -344,12 +394,23 @@ const RENDERERS = {
   ITA: italy,
 };
 
-/** 返回离线国旗 SVG 字符串。 */
-export function renderFlagSvg(code, { size = 32, className = '' } = {}) {
+/**
+ * 返回国旗 HTML：命中本地真实素材时输出 <span class="flag-frame"><img …>，
+ * 否则回退到内联 SVG。函数名保持向后兼容。
+ */
+export function renderFlagSvg(code, { size = 32, className = '', name = '' } = {}) {
   const key = String(code || '').toUpperCase();
+  const width = Math.max(8, Number(size) || 32);
+  const file = manifestFile(key, name);
+  if (file) {
+    const height = Math.round(width * RATIO * 100) / 100;
+    const cls = className ? ` ${className}` : '';
+    const alt = `${name || key} 国旗`;
+    return `<span class="flag-frame${cls}" style="--flag-w:${width}px;--flag-h:${height}px">`
+      + `<img class="flag-img" src="assets/flags/${encodeURIComponent(file)}" alt="${escapeAttr(alt)}" loading="lazy" decoding="async" /></span>`;
+  }
   const render = RENDERERS[key] || generic;
   const svg = render(key);
-  const width = Math.max(8, Number(size) || 32);
   const height = Math.round(width * RATIO * 100) / 100;
   const cls = className ? ` ${className}` : '';
   return svg

@@ -86,7 +86,7 @@ function axisCommon(theme) {
   return {
     axisLine: { lineStyle: { color: theme.axis } },
     axisTick: { show: false },
-    axisLabel: { color: theme.text, fontSize: 9, fontFamily: theme.font },
+    axisLabel: { color: theme.text, fontSize: 10.5, fontFamily: theme.font },
     splitLine: { lineStyle: { color: theme.grid, type: 'dashed' } },
   };
 }
@@ -97,7 +97,7 @@ function tooltipCommon(theme) {
     borderColor: theme.accent,
     borderWidth: 1,
     padding: [6, 9],
-    textStyle: { color: theme.ink, fontSize: 10, fontFamily: theme.font },
+    textStyle: { color: theme.ink, fontSize: 11, fontFamily: theme.font },
     extraCssText: 'box-shadow:0 8px 24px -12px rgba(0,0,0,.8);border-radius:0;',
   };
 }
@@ -112,7 +112,7 @@ function emptyOption(message, theme) {
       style: {
         text: message,
         fill: theme.inkFaint,
-        fontSize: 10,
+        fontSize: 11,
         fontFamily: theme.font,
       },
     }],
@@ -157,7 +157,7 @@ export function renderCabinetChart(target, predictions = {}, consensus = null) {
       show: true,
       position: 'top',
       color: theme.ink,
-      fontSize: 9,
+      fontSize: 10.5,
       fontFamily: theme.font,
       formatter: '{c}%',
     },
@@ -180,7 +180,7 @@ export function renderCabinetChart(target, predictions = {}, consensus = null) {
       style: {
         text: `元共识 ${consensusValue}%`,
         fill: theme.accentStrong,
-        fontSize: 8,
+        fontSize: 11,
         fontFamily: theme.font,
       },
     }],
@@ -198,7 +198,7 @@ export function renderCabinetChart(target, predictions = {}, consensus = null) {
       data: labels,
       ...axisCommon(theme),
       splitLine: { show: false },
-      axisLabel: { ...axisCommon(theme).axisLabel, interval: 0, fontSize: 8 },
+      axisLabel: { ...axisCommon(theme).axisLabel, interval: 0, fontSize: 11 },
     },
     yAxis: {
       type: 'value',
@@ -270,7 +270,7 @@ export function renderLdaChart(target, projection = {}) {
         position: 'right',
         distance: 5,
         color: theme.accentStrong,
-        fontSize: 9,
+        fontSize: 10.5,
         fontFamily: theme.font,
         formatter: proj.boundary_status
           ? `当前 · ${{ safe: '存续安全', crisis: '危机边缘' }[proj.boundary_status] || proj.boundary_status}`
@@ -289,27 +289,27 @@ export function renderLdaChart(target, projection = {}) {
       left: 'center',
       itemWidth: 8,
       itemHeight: 8,
-      textStyle: { color: theme.text, fontSize: 8, fontFamily: theme.font },
+      textStyle: { color: theme.text, fontSize: 11, fontFamily: theme.font },
       icon: 'rect',
     },
     tooltip: {
       trigger: 'item',
       ...tooltipCommon(theme),
-      formatter: (p) => `${p.seriesName}<br/>LD1 <b>${Number(p.value?.[0]).toFixed(3)}</b><br/>LD2 <b>${Number(p.value?.[1]).toFixed(3)}</b>`,
+      formatter: (p) => `${p.seriesName}<br/>判别轴 1 <b>${Number(p.value?.[0]).toFixed(3)}</b><br/>判别轴 2 <b>${Number(p.value?.[1]).toFixed(3)}</b>`,
     },
     xAxis: {
       type: 'value',
       scale: true,
-      name: 'LD1',
-      nameTextStyle: { color: theme.inkFaint, fontSize: 8 },
+      name: '判别轴 1',
+      nameTextStyle: { color: theme.inkFaint, fontSize: 11 },
       ...axisCommon(theme),
       axisLabel: { ...axisCommon(theme).axisLabel, formatter: (v) => Number(v).toFixed(1) },
     },
     yAxis: {
       type: 'value',
       scale: true,
-      name: 'LD2',
-      nameTextStyle: { color: theme.inkFaint, fontSize: 8 },
+      name: '判别轴 2',
+      nameTextStyle: { color: theme.inkFaint, fontSize: 11 },
       ...axisCommon(theme),
       axisLabel: { ...axisCommon(theme).axisLabel, formatter: (v) => Number(v).toFixed(1) },
     },
@@ -323,7 +323,7 @@ export function renderLdaChart(target, projection = {}) {
         label: {
           formatter: 'LDA 分界',
           color: theme.accentStrong,
-          fontSize: 8,
+          fontSize: 11,
           fontFamily: theme.font,
           position: 'insideEndTop',
         },
@@ -390,7 +390,7 @@ export function renderGmmGauge(target, payload = {}) {
       splitLine: { length: 5, lineStyle: { color: theme.axis, width: 1 } },
       axisLabel: {
         color: theme.inkFaint,
-        fontSize: 8,
+        fontSize: 11,
         fontFamily: theme.font,
         distance: 10,
         formatter: (value) => Number(value).toFixed(1),
@@ -408,7 +408,7 @@ export function renderGmmGauge(target, payload = {}) {
       detail: {
         valueAnimation: true,
         offsetCenter: [0, '62%'],
-        fontSize: 17,
+        fontSize: 18,
         fontFamily: theme.serif,
         fontWeight: 700,
         color: isAnomaly ? theme.danger : theme.accent,
@@ -417,7 +417,7 @@ export function renderGmmGauge(target, payload = {}) {
       title: {
         offsetCenter: [0, '88%'],
         color: isAnomaly ? theme.danger : theme.inkDim,
-        fontSize: 9,
+        fontSize: 10.5,
         fontFamily: theme.font,
       },
       data: [{
@@ -432,7 +432,7 @@ export function renderGmmGauge(target, payload = {}) {
       style: {
         text: Number.isFinite(threshold) ? `第 5 百分位阈值 ${threshold.toFixed(2)}` : '阈值未下发',
         fill: theme.inkFaint,
-        fontSize: 8,
+        fontSize: 11,
         fontFamily: theme.font,
       },
     }],
@@ -496,7 +496,7 @@ export function renderFeatureImportanceChart(target, importances = {}) {
       data: entries.map((item) => item.name),
       axisLine: { show: false },
       axisTick: { show: false },
-      axisLabel: { color: theme.text, fontSize: 8, fontFamily: theme.font, width: 68, overflow: 'truncate' },
+      axisLabel: { color: theme.text, fontSize: 11, fontFamily: theme.font, width: 68, overflow: 'truncate' },
     },
     series: [{
       type: 'bar',
@@ -512,7 +512,7 @@ export function renderFeatureImportanceChart(target, importances = {}) {
         show: true,
         position: 'right',
         color: theme.inkDim,
-        fontSize: 8,
+        fontSize: 11,
         fontFamily: theme.font,
         formatter: (p) => Number(p.value).toFixed(3),
       },
@@ -605,7 +605,7 @@ export function renderFinalComparisonChart(target, playerSeries, historicalSerie
       icon: 'roundRect',
       itemWidth: 12,
       itemHeight: 3,
-      textStyle: { color: theme.text, fontSize: 9, fontFamily: theme.font },
+      textStyle: { color: theme.text, fontSize: 10.5, fontFamily: theme.font },
     },
     tooltip: {
       trigger: 'axis',
@@ -625,7 +625,7 @@ export function renderFinalComparisonChart(target, playerSeries, historicalSerie
       scale: true,
       ...axisCommon(theme),
       name: '综合国力',
-      nameTextStyle: { color: theme.inkFaint, fontSize: 8 },
+      nameTextStyle: { color: theme.inkFaint, fontSize: 11 },
     },
     series,
   }, true);
@@ -722,7 +722,7 @@ export function renderCcpAlphaChart(target, curve) {
       icon: 'roundRect',
       itemWidth: 10,
       itemHeight: 3,
-      textStyle: { color: theme.text, fontSize: 8, fontFamily: theme.font },
+      textStyle: { color: theme.text, fontSize: 11, fontFamily: theme.font },
     },
     tooltip: {
       trigger: 'axis',
@@ -741,13 +741,13 @@ export function renderCcpAlphaChart(target, curve) {
       data: xs.map((value) => Number(value).toFixed(3)),
       ...axisCommon(theme),
       splitLine: { show: false },
-      axisLabel: { ...axisCommon(theme).axisLabel, hideOverlap: true, fontSize: 8 },
+      axisLabel: { ...axisCommon(theme).axisLabel, hideOverlap: true, fontSize: 11 },
     },
     yAxis: {
       type: 'value',
       scale: true,
       ...axisCommon(theme),
-      axisLabel: { ...axisCommon(theme).axisLabel, fontSize: 8 },
+      axisLabel: { ...axisCommon(theme).axisLabel, fontSize: 11 },
     },
     series,
   }, true);

@@ -108,3 +108,10 @@ body[data-era="era1"] .btn-primary {
 body[data-era="era1"] .btn-primary:hover { box-shadow: 0 0 16px rgba(176, 141, 63, .55); }
 
 body[data-era="era1"] .modal-root { background: rgba(8, 20, 34, .58); }
+
+/* 可读性：浅色羊皮纸底上的辅助文字提高一档对比度。 */
+body[data-era="era1"] {
+  --ink-dim: #46586a;
+  --ink-faint: #6c7a84;
+  --chart-text: #3f5060;
+}

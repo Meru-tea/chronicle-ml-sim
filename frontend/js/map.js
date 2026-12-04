@@ -9,8 +9,11 @@
  *  - 外交连线取最短跨经度路径，并在三份副本上同步渲染。
  */
 
+import { renderFlagSvg } from './flags.js';
+
 const MODES = ['political', 'crisis', 'diplomacy', 'development', 'anomaly'];
-const COPY_OFFSETS = [-360, 0, 360];
+// 五份水平无缝副本：即使拖到美洲 / 东亚并越过日界线，视口也不会露白。
+const COPY_OFFSETS = [-720, -360, 0, 360, 720];
 
 /** 20 个核心活跃政体的历史经典配色。 */
 const ACTIVE_FILLS = {
@@ -165,12 +168,25 @@ export class EraMap {
       maxZoom: 8,
       zoomSnap: 0.25,
       zoomDelta: 0.5,
-      worldCopyJump: true,
-      maxBounds: [[-70, -540], [84, 540]],
-      maxBoundsViscosity: 0.9,
+      // 禁用 Leaflet 内建回卷（与自建 _wrapCenter 冲突），改由五份副本 +
+      // 高缓冲 SVG 渲染器保证任意拖拽下都无竖直切边。
+      // 不设 maxBounds：其纬度跨度在最小缩放时小于视口高度，Leaflet 的
+      // panInsideBounds 无法同时满足上下边界，会无限重排直至栈溢出。
+      worldCopyJump: false,
       preferCanvas: false,
     });
+    // 高缓冲 SVG 渲染器：视口外 padding 1.0 个视口，杜绝拖拽时的竖直切边。
+    this.renderer = L.svg({ padding: 1.0 });
     this.map.setView([30, 18], 3);
+
+    this.hoverTip = document.createElement('div');
+    this.hoverTip.className = 'map-hover-tip';
+    this.hoverTip.hidden = true;
+    this.hoverTip.setAttribute('aria-hidden', 'true');
+    this.map.getContainer().appendChild(this.hoverTip);
+    this._hoverCode = null;
+    this.map.getContainer().addEventListener('mouseleave', () => this._hideHoverTip());
+    this.map.on('mousemove', (event) => this._placeHoverTip(event.originalEvent));
 
     this.map.createPane('chronicle-lines');
     const linePane = this.map.getPane('chronicle-lines');
@@ -178,9 +194,14 @@ export class EraMap {
     linePane.style.pointerEvents = 'none';
 
     this.lineGroup = L.layerGroup();
-    this.map.on('moveend', () => this._wrapCenter());
+    this.map.on('moveend', () => {
+      this._wrapCenter();
+      this._refreshRenderer();
+    });
+    this.map.on('dragstart zoomstart', () => this._hideHoverTip());
 
     this.refreshTheme();
+    window.__eraMap = this;
   }
 
   _containerWidth() {
@@ -206,6 +227,14 @@ export class EraMap {
     if (center.lng >= -180 && center.lng <= 180) return;
     const lng = wrapLng(center.lng);
     this.map.setView([center.lat, lng], this.map.getZoom(), { animate: false });
+  }
+
+  /** 回卷 / 尺寸变化后强制刷新 SVG 渲染器视口，避免视口外图层被裁掉。 */
+  _refreshRenderer() {
+    const renderer = this.geoLayer ? this.map.getRenderer(this.geoLayer) : null;
+    try {
+      renderer?._update?.();
+    } catch { /* 渲染器尚未就绪时忽略 */ }
   }
 
   refreshTheme() {
@@ -270,6 +299,7 @@ export class EraMap {
 
     this.geoLayer = L.geoJSON({ type: 'FeatureCollection', features }, {
       pane: 'overlayPane',
+      renderer: this.renderer,
       style: (feature) => this._styleFor(feature),
       onEachFeature: (feature, layer) => this._bindFeature(feature, layer),
     }).addTo(this.map);
@@ -336,6 +366,7 @@ export class EraMap {
   setMode(mode) {
     if (!MODES.includes(mode) || mode === this.mode) return;
     this.mode = mode;
+    this._hideHoverTip();
     this._applyModeLayers();
     this._applyAllStyles();
   }
@@ -386,27 +417,16 @@ export class EraMap {
       else this.codeIndex.set(code, [record]);
     }
 
-    layer.bindTooltip(this._tooltip(record), {
-      sticky: true,
-      direction: 'top',
-      className: 'map-tip',
-      opacity: 1,
-      offset: [0, -6],
-    });
-
     layer.on('add', () => this._syncBackgroundClass(record));
 
-    layer.on('mouseover', () => {
-      if (!this.states?.[code]) return;
-      this._setHover(code, true);
-    });
-    layer.on('mouseout', () => {
-      if (!this.states?.[code]) return;
-      this._setHover(code, false);
-    });
+    layer.on('mouseover', () => this._setHover(code, true, record));
+    layer.on('mouseout', () => this._setHover(code, false, record));
     layer.on('click', (event) => {
-      if (!this.states?.[code]) return;
+      this._hideHoverTip();
       if (event?.originalEvent) L.DomEvent.stopPropagation(event.originalEvent);
+      // 本国不是外交对象：点击只收起提示，绝不弹外交卡。
+      if (code === this.playerCode) return;
+      if (!this.states?.[code]) return;
       this.onSelectCountry(code, record);
     });
   }
@@ -414,25 +434,126 @@ export class EraMap {
   _syncBackgroundClass(record) {
     const element = record.layer?.getElement?.();
     if (!element) return;
-    element.classList.toggle('is-background', !(record.isActor && this.states?.[record.code]));
+    const interactive = Boolean(record.isActor && this.states?.[record.code]);
+    element.classList.toggle('is-background', !interactive);
+    element.classList.toggle(
+      'is-diplo-target',
+      interactive && record.code !== this.playerCode,
+    );
   }
 
-  _setHover(code, entering) {
-    for (const record of this._recordsFor(code)) {
-      if (!record.layer) continue;
-      if (!entering) {
-        this._applyStyle(record);
-        continue;
+  /**
+   * 悬停高亮只改样式，绝不 bringToFront：SVG 节点重排会打断 Chromium 的
+   * mouseout / click 事件链，正是悬浮卡残留与点击外交失效的根因。
+   */
+  _setHover(code, entering, record) {
+    const interactive = Boolean(this.states?.[code]);
+    if (!entering) {
+      if (interactive) {
+        for (const copy of this._recordsFor(code)) this._applyStyle(copy);
       }
-      const base = this._style(record);
-      record.layer.setStyle({
-        weight: (base.weight || 1) + 1.2,
-        color: this.theme.accentStrong,
-        opacity: 1,
-        fillOpacity: Math.min(0.96, (base.fillOpacity || 0.6) + 0.1),
-      });
-      record.layer.bringToFront();
+      if (this._hoverCode === code) this._hideHoverTip();
+      return;
     }
+
+    if (interactive) {
+      for (const copy of this._recordsFor(code)) {
+        if (!copy.layer) continue;
+        const base = this._style(copy);
+        copy.layer.setStyle({
+          weight: (base.weight || 1) + 1.2,
+          color: this.theme.accentStrong,
+          opacity: 1,
+          fillOpacity: Math.min(0.96, (base.fillOpacity || 0.6) + 0.1),
+        });
+      }
+    }
+    this._showHoverTip(record);
+  }
+
+  _hoverTipHtml(record) {
+    const props = record.props || {};
+    const mapState = this._stateFor(record);
+    const isActor = Boolean(record.isActor && this.states?.[record.code]);
+    const isPlayer = record.code === this.playerCode;
+    const name = mapState.display_name || props.display_name || props.name || record.code;
+    const flag = renderFlagSvg(record.code, { size: 28, name });
+    const rows = [];
+
+    if (isPlayer) {
+      rows.push('<span class="tip-tag">操控国（本国）</span>');
+      if (this.mode === 'political') {
+        if (mapState.knn_tag) rows.push(`kNN 史鉴：<b>${escapeHtml(mapState.knn_tag)}</b>`);
+      } else if (this.mode === 'crisis') {
+        rows.push(`本国开战风险：<b>${pct(mapState.war_risk)}</b>`);
+      } else if (this.mode === 'diplomacy') {
+        rows.push(`RBF SVM 胜率：<b>${pct(mapState.svm_win_rate)}</b>`);
+      } else if (this.mode === 'development') {
+        rows.push(`发展流派：<b>${escapeHtml(mapState.cluster_label || '—')}</b>`);
+      } else if (this.mode === 'anomaly') {
+        rows.push(`GMM 异常：<b>${mapState.is_anomaly ? '黑天鹅' : '常态'}</b>`);
+        if (mapState.gmm_score !== undefined) {
+          rows.push(`对数似然：<b>${Number(mapState.gmm_score).toFixed(3)}</b>`);
+        }
+      }
+    } else if (isActor) {
+      if (this.mode === 'political') {
+        if (mapState.knn_tag) rows.push(`kNN 史鉴：<b>${escapeHtml(mapState.knn_tag)}</b>`);
+        if (mapState.relation !== undefined) rows.push(`关系：<b>${Math.round(Number(mapState.relation))}</b>`);
+      } else if (this.mode === 'crisis') {
+        rows.push(`开战风险：<b>${pct(mapState.war_risk)}</b>`);
+      } else if (this.mode === 'diplomacy') {
+        rows.push(`RBF SVM 胜率：<b>${pct(mapState.svm_win_rate)}</b>`);
+      } else if (this.mode === 'development') {
+        rows.push(`发展流派：<b>${escapeHtml(mapState.cluster_label || '—')}</b>`);
+      } else if (this.mode === 'anomaly') {
+        rows.push(`GMM 异常：<b>${mapState.is_anomaly ? '黑天鹅' : '常态'}</b>`);
+      }
+      rows.push('<span class="tip-action">点击开展外交</span>');
+    } else {
+      rows.push('<span class="tip-tag">背景政体</span>');
+    }
+
+    return `<div class="tip-head">${flag}<span class="tip-name">${escapeHtml(name)}</span></div>`
+      + rows.map((row) => `<div class="tip-row">${row}</div>`).join('');
+  }
+
+  _showHoverTip(record) {
+    if (!this.hoverTip || !record) return;
+    this._hoverCode = record.code;
+    this.hoverTip.innerHTML = this._hoverTipHtml(record);
+    this.hoverTip.hidden = false;
+    this._placeHoverTip(this._lastPointer);
+  }
+
+  _hideHoverTip() {
+    this._hoverCode = null;
+    if (!this.hoverTip) return;
+    this.hoverTip.hidden = true;
+    this.hoverTip.innerHTML = '';
+  }
+
+  _placeHoverTip(event) {
+    if (!this.hoverTip || this.hoverTip.hidden) return;
+    const container = this.map.getContainer();
+    const rect = container.getBoundingClientRect();
+    if (event && Number.isFinite(event.clientX) && Number.isFinite(event.clientY)) {
+      this._lastPointer = event;
+    }
+    const pointer = this._lastPointer;
+    if (!pointer) return;
+    const x = pointer.clientX - rect.left;
+    const y = pointer.clientY - rect.top;
+    const tip = this.hoverTip;
+    const width = tip.offsetWidth;
+    const height = tip.offsetHeight;
+    let left = x + 16;
+    if (left + width > rect.width - 8) left = x - width - 16;
+    left = Math.max(8, Math.min(left, Math.max(8, rect.width - width - 8)));
+    let top = y - height - 14;
+    if (top < 8) top = y + 18;
+    top = Math.max(8, Math.min(top, Math.max(8, rect.height - height - 8)));
+    tip.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
   }
 
   _riskOf(record) {
@@ -572,38 +693,7 @@ export class EraMap {
   _applyStyle(record) {
     if (!record?.layer) return;
     record.layer.setStyle(this._style(record));
-    record.layer.setTooltipContent(this._tooltip(record));
     this._syncBackgroundClass(record);
-  }
-
-  _tooltip(record) {
-    const props = record.props || {};
-    const mapState = this._stateFor(record);
-    const isActor = Boolean(record.isActor && this.states?.[record.code]);
-    const name = escapeHtml(mapState.display_name || props.display_name || props.name || record.code);
-    const code = escapeHtml(record.code);
-    const rows = [];
-
-    if (isActor) {
-      if (this.mode === 'political') {
-        rows.push(`kNN 史鉴：<b>${escapeHtml(mapState.knn_tag || '—')}</b>`);
-        if (mapState.relation !== undefined) rows.push(`关系：<b>${Math.round(Number(mapState.relation))}</b>`);
-      } else if (this.mode === 'crisis') {
-        rows.push(`开战风险：<b>${pct(mapState.war_risk)}</b>`);
-      } else if (this.mode === 'diplomacy') {
-        rows.push(`RBF SVM 胜率：<b>${pct(mapState.svm_win_rate)}</b>`);
-      } else if (this.mode === 'development') {
-        rows.push(`发展流派：<b>${escapeHtml(mapState.cluster_label || '—')}</b>`);
-      } else if (this.mode === 'anomaly') {
-        rows.push(`GMM 异常：<b>${mapState.is_anomaly ? '黑天鹅' : '常态'}</b>`);
-        if (mapState.gmm_score !== undefined) rows.push(`对数似然：<b>${Number(mapState.gmm_score).toFixed(3)}</b>`);
-      }
-      rows.push('<span class="tip-row">点击开展外交</span>');
-    } else {
-      rows.push('<span class="tip-row">背景政体</span>');
-    }
-
-    return `<div class="tip-name">${name}<span class="tip-code">${code}</span></div>${rows.map((row) => `<div class="tip-row">${row}</div>`).join('')}`;
   }
 
   /** 外交贝塞尔连线：同盟蓝实线、贸易绿虚线、交战/威慑红虚线；三份副本同步。 */
@@ -770,8 +860,9 @@ export class EraMap {
   }
 
   invalidateSize() {
-    this.map.invalidateSize({ animate: false });
+    this.map.invalidateSize({ animate: false, pan: false });
     this._syncMinZoom();
+    this._refreshRenderer();
   }
 
   get center() {
