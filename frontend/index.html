@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chronicle ML Sim · 机器学习历史推演</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="vendor/leaflet.css">
+  <link rel="stylesheet" href="styles/base.css">
+  <link rel="stylesheet" href="styles/era1.css">
+  <link rel="stylesheet" href="styles/era2.css">
+  <link rel="stylesheet" href="styles/era3.css">
+  <link rel="stylesheet" href="styles/era4.css">
+</head>
+<body data-era="era3">
+  <div id="app">
+    <!-- 全屏离线矢量地图 -->
+    <div id="map" aria-label="历史政体疆域地图"></div>
+    <div class="map-vignette" aria-hidden="true"></div>
+    <div class="map-grid-label" aria-hidden="true">CHRONICLE · ML SIMULATION</div>
+
+    <!-- 顶部 HUD -->
+    <header id="topbar" class="hud-top">
+      <div class="brand-block">
+        <button id="btn-era-modal" class="seal-btn" type="button" title="切换时代剧本">
+          <span class="seal-code" id="player-code">DEU</span>
+          <span class="seal-caption">剧本</span>
+        </button>
+        <div class="era-id">
+          <span class="era-title" id="era-title">德意志帝国</span>
+          <span class="era-subtitle" id="era-subtitle">参谋部推演 · 1914</span>
+          <button class="era-link" id="btn-switch-era" type="button">切换时代 ▸</button>
+        </div>
+        <div class="time-readout">
+          <div class="year-line"><span id="year-label">1914</span><em>年</em></div>
+          <div class="turn-line">
+            <span id="turn-label">回合 1 / 20</span>
+            <span class="turn-progress"><i id="turn-progress-fill"></i></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="metrics" id="metrics" aria-label="核心指标"></div>
+
+      <div class="top-actions">
+        <div class="resource-block">
+          <span class="resource-label">外交点数</span>
+          <strong class="resource-value" id="diplomacy-points">0</strong>
+        </div>
+        <div class="budget-block">
+          <div class="budget-head">
+            <span class="resource-label">预算</span>
+            <span class="budget-text" id="budget-text">0 / 0</span>
+          </div>
+          <div class="budget-track"><i id="budget-fill"></i></div>
+        </div>
+        <div class="action-buttons">
+          <button id="btn-next" class="btn btn-primary" type="button">推进回合</button>
+          <button id="btn-xray" class="btn btn-ghost" type="button" aria-pressed="false">🔍 算法透视</button>
+          <button id="btn-guide" class="btn btn-ghost" type="button">📖 模型图鉴</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 左侧内政抽屉 -->
+    <aside id="drawer-left" class="drawer drawer-left" aria-label="内政政策">
+      <button id="toggle-left" class="drawer-handle handle-left" type="button" aria-expanded="true">
+        <span class="handle-icon">‹</span><span class="handle-text">内政</span>
+      </button>
+      <div class="drawer-body" id="drawer-left-body">
+        <div class="panel-head">
+          <div>
+            <span class="eyebrow">DOMESTIC POLICY</span>
+            <h2>内政政策</h2>
+          </div>
+          <span class="panel-hint">拖动滑块 · 300ms 推演</span>
+        </div>
+        <div id="slider-list" class="slider-list">
+          <p class="empty-note">等待时代剧本载入…</p>
+        </div>
+        <div class="budget-card">
+          <div class="budget-card-head">
+            <span>预算占用</span>
+            <strong id="budget-card-value">— / —</strong>
+          </div>
+          <div class="budget-track budget-track-wide"><i id="budget-card-fill"></i></div>
+          <div class="budget-warning" id="budget-warning" hidden></div>
+        </div>
+        <div class="projected-block">
+          <div class="projected-head">
+            <span>预计变化</span>
+            <span class="preview-state" id="preview-state">待推演</span>
+          </div>
+          <div id="projected-deltas" class="projected-grid">
+            <span class="empty-note">拖动滑块后显示预测</span>
+          </div>
+        </div>
+        <div class="panel-footnote" id="preview-note">模型：Stacking 内阁 + 宏观回归器</div>
+      </div>
+    </aside>
+
+    <!-- 右侧预警 / 算法透视抽屉 -->
+    <aside id="drawer-right" class="drawer drawer-right" aria-label="预警与算法透视">
+      <button id="toggle-right" class="drawer-handle handle-right" type="button" aria-expanded="true">
+        <span class="handle-icon">›</span><span class="handle-text">预警</span>
+      </button>
+      <div class="drawer-body" id="drawer-right-body">
+        <div class="panel-head compact">
+          <div>
+            <span class="eyebrow">INTELLIGENCE</span>
+            <h2>政局与预警</h2>
+          </div>
+          <span class="live-dot" title="情报在线"></span>
+        </div>
+
+        <section id="summary-panel" class="summary-panel">
+          <div class="summary-grid" id="politics-summary"></div>
+          <div class="panel-subhead"><span>邻国风险简报</span><em>点击交互</em></div>
+          <div id="neighbor-brief" class="neighbor-list"><p class="empty-note">暂无邻国情报</p></div>
+          <div class="panel-subhead"><span>历史事件日志</span><em>最新在上</em></div>
+          <ol id="event-log" class="event-log"><li class="empty-note">尚无事件</li></ol>
+        </section>
+
+        <section id="xray-panel" class="xray-panel" aria-label="算法透视面板">
+          <div class="xray-banner">
+            <span class="xray-pulse"></span>
+            <div><strong>算法透视已开启</strong><small>实时模型内窥 · 四顾问会诊</small></div>
+          </div>
+
+          <article class="chart-card">
+            <header><span class="chart-index">01</span><h3>Stacking 内阁圆桌</h3><em>4 大臣开战分歧</em></header>
+            <div class="chart-box chart-box-tall" id="chart-cabinet"></div>
+          </article>
+
+          <article class="chart-card">
+            <header><span class="chart-index">02</span><h3>LDA 决策空间</h3><em>存续 / 崩溃分界</em></header>
+            <div class="chart-box chart-box-tall" id="chart-lda"></div>
+          </article>
+
+          <article class="chart-card">
+            <header><span class="chart-index">03</span><h3>GMM 黑天鹅刻度</h3><em>对数似然异常</em></header>
+            <div class="chart-box" id="chart-gmm"></div>
+          </article>
+
+          <article class="chart-card">
+            <header><span class="chart-index">04</span><h3>CART 史官判词</h3><em>决策路径 + kNN 史鉴</em></header>
+            <div id="cart-verdict" class="cart-verdict">等待模型判词…</div>
+            <div class="knn-block">
+              <span class="mini-label">历史最相似 3 切片</span>
+              <div id="knn-matches" class="knn-list"></div>
+            </div>
+            <span class="mini-label">特征重要性</span>
+            <div class="chart-box" id="chart-feature-importance"></div>
+          </article>
+        </section>
+      </div>
+    </aside>
+
+    <!-- 右下角图层切换器 -->
+    <div id="layer-switcher" class="layer-switcher" aria-label="地图图层">
+      <div class="layer-head">
+        <span class="eyebrow">MAP LAYERS</span>
+        <strong>图层</strong>
+      </div>
+      <div id="layer-buttons" class="layer-buttons">
+        <button type="button" class="layer-btn is-active" data-mode="political"><span>01</span>政治疆域</button>
+        <button type="button" class="layer-btn" data-mode="crisis"><span>02</span>危机热力</button>
+        <button type="button" class="layer-btn" data-mode="diplomacy"><span>03</span>外交军事</button>
+        <button type="button" class="layer-btn" data-mode="development"><span>04</span>发展流派</button>
+        <button type="button" class="layer-btn" data-mode="anomaly"><span>05</span>黑天鹅预警</button>
+      </div>
+      <div class="legend-block">
+        <span class="mini-label">图例</span>
+        <div id="map-legend" class="map-legend"></div>
+      </div>
+    </div>
+
+    <div id="toast-root" class="toast-root" role="status" aria-live="polite"></div>
+    <div id="modal-root" class="modal-root" hidden></div>
+  </div>
+
+  <script src="vendor/leaflet.js"></script>
+  <script src="vendor/echarts.min.js"></script>
+  <script type="module" src="js/hud.js"></script>
+</body>
+</html>
