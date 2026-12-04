@@ -250,7 +250,8 @@ def test_start_era_contract(client: TestClient):
         key in data["map_states"]["GBR"]
         for key in ("war_risk", "cluster_id", "cluster_label", "gmm_score", "is_anomaly", "svm_win_rate", "relation", "status")
     )
-    assert data["model_status"]["fallback_mode"] is True
+    assert data["model_status"]["fallback_mode"] is False
+    assert data["model_status"]["model_status"] == "trained"
     assert data["history_series"][0]["year"] == 1905
 
 
@@ -469,7 +470,8 @@ def test_models_guide_endpoint(client: TestClient):
         assert chapter["era_bindings"]
         assert any(binding["era_id"] == ERA_ID for binding in chapter["era_bindings"])
         assert "ccp_alpha_curve" in chapter
-    assert body["model_status"][ERA_ID]["fallback_mode"] is True
+    assert body["model_status"][ERA_ID]["fallback_mode"] is False
+    assert body["model_status"][ERA_ID]["model_status"] == "trained"
 
 
 # --------------------------------------------------------------------------
