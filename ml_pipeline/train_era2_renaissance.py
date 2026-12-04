@@ -18,10 +18,10 @@ economy            ``economy_idx``（人均 GDP 增长与水平扩展 z 分数 �
 military           ``military_idx``（总产出 gdppc×pop 对数扩展 z 分数 → 0–100）
 society            ``society_idx``（人口增长与人均 GDP 扩展 z 分数 → 0–100）
 diplomacy          ``diplomacy_idx``（增长波动率反向 z 分数 → 0–100）
-overseas_trade     Seshat 商路代理的同国扩展百分位（0–100）
-public_health      Seshat 公共卫生代理的同国扩展百分位（0–100）
-guild_tax          Seshat 行会/盐税代理的同国扩展百分位（0–100）
-fleet_academy      Seshat 海军/学术代理的同国扩展百分位（0–100）
+overseas_trade     Seshat 商路代理的同国扩展 z 分数（0–100）
+public_health      Seshat 公共卫生代理的同国扩展 z 分数（0–100）
+guild_tax          Seshat 行会/盐税代理的同国扩展 z 分数（0–100）
+fleet_academy      Seshat 海军/学术代理的同国扩展 z 分数（0–100）
 relation_avg       2·(diplomacy_idx − 50)，截断 −100–100
 relation_min       relation_avg − 15·(1 − diplomacy_idx/100) − 5
 cinc_ratio         本国总产出 / (本国总产出 + 当年他国平均总产出)
@@ -122,10 +122,10 @@ FEATURE_DESCRIPTIONS = {
     "military": "military_idx：总产出 gdppc×pop 对数扩展 z 分数映射 0–100",
     "society": "society_idx：人口增长与人均 GDP 扩展 z 分数映射 0–100",
     "diplomacy": "diplomacy_idx：增长波动率反向扩展 z 分数映射 0–100",
-    "overseas_trade": "Seshat 商路代理的同国扩展百分位（0–100）",
-    "public_health": "Seshat 公共卫生代理的同国扩展百分位（0–100）",
-    "guild_tax": "Seshat 行会/盐税代理的同国扩展百分位（0–100）",
-    "fleet_academy": "Seshat 海军/学术代理的同国扩展百分位（0–100）",
+    "overseas_trade": "Seshat 商路代理的同国扩展 z 分数（0–100）",
+    "public_health": "Seshat 公共卫生代理的同国扩展 z 分数（0–100）",
+    "guild_tax": "Seshat 行会/盐税代理的同国扩展 z 分数（0–100）",
+    "fleet_academy": "Seshat 海军/学术代理的同国扩展 z 分数（0–100）",
     "relation_avg": "2·(diplomacy_idx−50)，截断 −100–100",
     "relation_min": "relation_avg − 15·(1−diplomacy_idx/100) − 5（最恶劣邦交）",
     "cinc_ratio": "本国总产出 / (本国总产出 + 当年他国平均总产出)",
@@ -158,9 +158,13 @@ def load_panel() -> pd.DataFrame:
     return panel.sort_values(["country_code", "year"]).reset_index(drop=True)
 
 
-def _expanding_rank(series: pd.Series, min_periods: int = 4) -> pd.Series:
-    """同国扩展窗口百分位；t 年只使用 ≤t 的观测。"""
-    return series.expanding(min_periods=min_periods).rank(pct=True) * 100.0
+def _expanding_index(series: pd.Series, min_periods: int = 4) -> pd.Series:
+    """同国扩展窗口 z 分数 → 0–100（±3σ 截尾），t 年只使用 ≤t 的观测。"""
+    expanding = series.expanding(min_periods=min_periods)
+    mean = expanding.mean()
+    std = expanding.std(ddof=1).replace(0.0, np.nan)
+    z = ((series - mean) / std).clip(-3.0, 3.0)
+    return 50.0 + 50.0 * z / 3.0
 
 
 def _total_output(panel: pd.DataFrame) -> pd.Series:
@@ -188,9 +192,10 @@ def build_features(panel: pd.DataFrame) -> pd.DataFrame:
     frame["diplomacy"] = frame["diplomacy_idx"]
     # 政策滑块运行期为 0–100 的相对强度（默认值集中在 40–60）；Seshat 世纪代理
     # 的绝对水平聚在 72–100 且方差极小，直接用会让默认国策成为 10σ+ 异常。
-    # 以同国扩展窗口百分位重标定到 0–100，t 年只用 ≤t 观测，无未来泄漏。
+    # 以同国扩展窗口 z 分数重标定到 0–100（均值 50、跨世纪平稳），t 年只用
+    # ≤t 观测，无未来泄漏。
     for policy in ("overseas_trade", "public_health", "guild_tax", "fleet_academy"):
-        frame[policy] = grouped[policy].transform(_expanding_rank).fillna(50.0)
+        frame[policy] = grouped[policy].transform(_expanding_index).fillna(50.0)
     frame["relation_avg"] = (2.0 * (frame["diplomacy_idx"] - 50.0)).clip(-100.0, 100.0)
     frame["relation_min"] = (
         frame["relation_avg"] - 15.0 * (1.0 - frame["diplomacy_idx"] / 100.0) - 5.0
@@ -1000,6 +1005,7 @@ def train() -> tuple[dict[str, Any], dict[str, Any]]:
         "test_anomaly_rate": round(
             float((gmm_model.score_samples(X_test) < gmm_threshold).mean()), 4
         ),
+        "note": "阈值取训练期第 5 百分位；1633–1700 制度特征时间外推，测试期异常率偏高属预期漂移。",
     }
 
     # ---------------------------------------------------------------- knn
