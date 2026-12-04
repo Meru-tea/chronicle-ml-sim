@@ -1,0 +1,1194 @@
+{
+  "era_id": "era1_ancient",
+  "player_country": "ATH",
+  "player_country_name": "雅典",
+  "player_cinc": 0.12,
+  "budget_limit": 60.0,
+  "diplomacy_points_per_turn": 3,
+  "years_per_turn": 2,
+  "feature_names": [
+    "economy",
+    "military",
+    "society",
+    "diplomacy",
+    "navy_defense",
+    "agriculture_infra",
+    "civic_admin",
+    "league_tribute",
+    "relation_avg",
+    "relation_min",
+    "cinc_ratio"
+  ],
+  "feature_mapping": {
+    "economy": "state_metrics.economy",
+    "military": "state_metrics.military",
+    "society": "state_metrics.society",
+    "diplomacy": "state_metrics.diplomacy",
+    "navy_defense": "sliders.navy_defense",
+    "agriculture_infra": "sliders.agriculture_infra",
+    "civic_admin": "sliders.civic_admin",
+    "league_tribute": "sliders.league_tribute",
+    "relation_avg": "mean(neighbors.relation)",
+    "relation_min": "min(neighbors.relation)",
+    "cinc_ratio": "player_cinc / (player_cinc + mean(neighbors.cinc))"
+  },
+  "feature_labels": {
+    "economy": "经济景气",
+    "military": "军备强度",
+    "society": "社会稳定",
+    "diplomacy": "外交空间",
+    "navy_defense": "海军与城防军费",
+    "agriculture_infra": "农业粮储与基建",
+    "civic_admin": "城邦行政与法制",
+    "league_tribute": "同盟赋税征敛度",
+    "relation_avg": "平均邦交",
+    "relation_min": "最恶劣邦交",
+    "cinc_ratio": "相对国力比"
+  },
+  "ml_mapping": {
+    "standardization": "StandardScaler 统一按 bundle.feature_names 顺序标准化",
+    "war_risk": "LogisticRegression 输出 P(开战)，coef_ 映射为史官归因",
+    "war_outcome": "RBF SVC(probability=True) 输入双方国力差与军备强度输出胜率",
+    "macro": "macro_regressor 逐指标输出下回合变化量（delta）",
+    "anomaly": "GaussianMixture.score_samples 低于 gmm_threshold 判为异常",
+    "fallback": {
+      "note": "未训练时代仅用于启动保障，响应 model_status.fallback_mode=true 明确标记，bundle.joblib 存在时永不进入此分支",
+      "war_risk_intercept": -1.5,
+      "war_risk_weights": {
+        "military": 0.02,
+        "navy_defense": 0.012,
+        "league_tribute": 0.006,
+        "society": -0.008,
+        "cinc_ratio": 1.2,
+        "relation_target": -0.03
+      },
+      "macro_baseline": {
+        "economy": 0.25,
+        "military": 0.12,
+        "society": 0.1,
+        "diplomacy": -0.05
+      },
+      "feature_importances": {
+        "economy": 0.05,
+        "military": 0.17,
+        "society": 0.04,
+        "diplomacy": 0.11,
+        "navy_defense": 0.13,
+        "agriculture_infra": 0.07,
+        "civic_admin": 0.06,
+        "league_tribute": 0.08,
+        "relation_avg": 0.1,
+        "relation_min": 0.13,
+        "cinc_ratio": 0.06
+      }
+    }
+  },
+  "era_meta": {
+    "title": "雅典的黄昏",
+    "subtitle": "前431–前401 · 提洛同盟与伯罗奔尼撒的三十年",
+    "skin": "era1",
+    "start_year": -431,
+    "end_year": -401,
+    "total_turns": 15,
+    "map_center": [
+      38.0,
+      24.0
+    ],
+    "map_zoom": 6,
+    "map_geojson_url": "/data/maps/world_bc400.geojson"
+  },
+  "initial_state": {
+    "economy": 62.0,
+    "military": 66.0,
+    "society": 56.0,
+    "diplomacy": 50.0
+  },
+  "sliders": [
+    {
+      "key": "navy_defense",
+      "label": "海军与城防军费",
+      "hint": "三列桨战舰与长墙决定雅典的海上生命线；造舰越多，财政与青壮劳力越紧张。",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "default": 55,
+      "budget_cost": 0.35,
+      "feature_map": {
+        "military": 0.6,
+        "economy": -0.1,
+        "diplomacy": -0.05
+      },
+      "macro_effects": {
+        "military": 0.03,
+        "society": -0.01,
+        "economy": -0.015,
+        "diplomacy": -0.008
+      }
+    },
+    {
+      "key": "agriculture_infra",
+      "label": "农业粮储与基建",
+      "hint": "阿提卡耕地贫瘠，黑海粮道与乡村道路才是城邦的胃；投入过少会在围城时断粮。",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "default": 50,
+      "budget_cost": 0.25,
+      "feature_map": {
+        "economy": 0.5,
+        "society": 0.2
+      },
+      "macro_effects": {
+        "economy": 0.02,
+        "society": 0.015
+      }
+    },
+    {
+      "key": "civic_admin",
+      "label": "城邦行政与法制",
+      "hint": "公民大会、陪审法庭与十将军制的运转成本；行政越扎实，党争与寡头阴谋越难生根。",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "default": 50,
+      "budget_cost": 0.2,
+      "feature_map": {
+        "society": 0.5,
+        "diplomacy": 0.2
+      },
+      "macro_effects": {
+        "economy": -0.005,
+        "society": 0.02,
+        "diplomacy": 0.015
+      }
+    },
+    {
+      "key": "league_tribute",
+      "label": "同盟赋税征敛度",
+      "hint": "提洛同盟的贡金是雅典财政支柱；征敛越重国库越充盈，盟邦离心与叛乱风险也越高。",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "default": 45,
+      "budget_cost": -0.2,
+      "feature_map": {
+        "economy": 0.45,
+        "diplomacy": -0.3,
+        "society": -0.15
+      },
+      "macro_effects": {
+        "economy": 0.035,
+        "diplomacy": -0.025,
+        "society": -0.02
+      }
+    }
+  ],
+  "historical_baseline": [
+    {
+      "year": -431,
+      "economy": 62,
+      "military": 66,
+      "society": 56,
+      "diplomacy": 50,
+      "label": "战争爆发"
+    },
+    {
+      "year": -429,
+      "economy": 56,
+      "military": 62,
+      "society": 48,
+      "diplomacy": 48,
+      "label": "瘟疫危机"
+    },
+    {
+      "year": -427,
+      "economy": 53,
+      "military": 63,
+      "society": 46,
+      "diplomacy": 47,
+      "label": "瘟疫危机"
+    },
+    {
+      "year": -425,
+      "economy": 52,
+      "military": 62,
+      "society": 45,
+      "diplomacy": 46,
+      "label": "战争相持"
+    },
+    {
+      "year": -423,
+      "economy": 53,
+      "military": 61,
+      "society": 46,
+      "diplomacy": 45,
+      "label": "战争相持"
+    },
+    {
+      "year": -421,
+      "economy": 56,
+      "military": 60,
+      "society": 50,
+      "diplomacy": 48,
+      "label": "尼西阿斯和平"
+    },
+    {
+      "year": -419,
+      "economy": 58,
+      "military": 60,
+      "society": 52,
+      "diplomacy": 49,
+      "label": "和平演进"
+    },
+    {
+      "year": -417,
+      "economy": 59,
+      "military": 59,
+      "society": 53,
+      "diplomacy": 47,
+      "label": "和平演进"
+    },
+    {
+      "year": -415,
+      "economy": 57,
+      "military": 60,
+      "society": 54,
+      "diplomacy": 45,
+      "label": "西西里危机"
+    },
+    {
+      "year": -413,
+      "economy": 50,
+      "military": 54,
+      "society": 45,
+      "diplomacy": 40,
+      "label": "西西里危机"
+    },
+    {
+      "year": -411,
+      "economy": 46,
+      "military": 51,
+      "society": 38,
+      "diplomacy": 36,
+      "label": "寡头危机"
+    },
+    {
+      "year": -409,
+      "economy": 44,
+      "military": 49,
+      "society": 36,
+      "diplomacy": 34,
+      "label": "战争相持"
+    },
+    {
+      "year": -407,
+      "economy": 42,
+      "military": 47,
+      "society": 34,
+      "diplomacy": 32,
+      "label": "战争相持"
+    },
+    {
+      "year": -405,
+      "economy": 36,
+      "military": 39,
+      "society": 28,
+      "diplomacy": 27,
+      "label": "羊河危机"
+    },
+    {
+      "year": -403,
+      "economy": 33,
+      "military": 35,
+      "society": 24,
+      "diplomacy": 23,
+      "label": "羊河危机"
+    }
+  ],
+  "neighbors": [
+    {
+      "code": "SPA",
+      "name": "Sparta",
+      "display_name": "斯巴达",
+      "centroid": [
+        37.07,
+        22.43
+      ],
+      "initial_relation": -65,
+      "cinc": 0.1,
+      "historical_relations": [
+        {
+          "year": -431,
+          "relation": -65,
+          "cinc": 0.1
+        },
+        {
+          "year": -421,
+          "relation": -20,
+          "cinc": 0.1
+        },
+        {
+          "year": -415,
+          "relation": -75,
+          "cinc": 0.095
+        },
+        {
+          "year": -405,
+          "relation": -100,
+          "cinc": 0.09
+        }
+      ]
+    },
+    {
+      "code": "PER",
+      "name": "Achaemenid Empire",
+      "display_name": "波斯帝国",
+      "centroid": [
+        29.93,
+        52.89
+      ],
+      "initial_relation": 10,
+      "cinc": 0.22,
+      "historical_relations": [
+        {
+          "year": -431,
+          "relation": 10,
+          "cinc": 0.22
+        },
+        {
+          "year": -421,
+          "relation": 0,
+          "cinc": 0.22
+        },
+        {
+          "year": -415,
+          "relation": -15,
+          "cinc": 0.22
+        },
+        {
+          "year": -405,
+          "relation": -40,
+          "cinc": 0.22
+        }
+      ]
+    },
+    {
+      "code": "COR",
+      "name": "Corinth",
+      "display_name": "科林斯",
+      "centroid": [
+        37.94,
+        22.93
+      ],
+      "initial_relation": -30,
+      "cinc": 0.035,
+      "historical_relations": [
+        {
+          "year": -431,
+          "relation": -30,
+          "cinc": 0.035
+        },
+        {
+          "year": -421,
+          "relation": -15,
+          "cinc": 0.034
+        },
+        {
+          "year": -415,
+          "relation": -25,
+          "cinc": 0.033
+        },
+        {
+          "year": -405,
+          "relation": -55,
+          "cinc": 0.032
+        }
+      ]
+    },
+    {
+      "code": "THE",
+      "name": "Thebes",
+      "display_name": "底比斯",
+      "centroid": [
+        38.32,
+        23.32
+      ],
+      "initial_relation": -20,
+      "cinc": 0.04,
+      "historical_relations": [
+        {
+          "year": -431,
+          "relation": -20,
+          "cinc": 0.04
+        },
+        {
+          "year": -421,
+          "relation": -10,
+          "cinc": 0.039
+        },
+        {
+          "year": -415,
+          "relation": -20,
+          "cinc": 0.038
+        },
+        {
+          "year": -405,
+          "relation": -45,
+          "cinc": 0.037
+        }
+      ]
+    }
+  ],
+  "background_polities": [
+    {
+      "code": "SYR",
+      "name": "Syracuse",
+      "display_name": "叙拉古",
+      "centroid": [
+        37.07,
+        15.29
+      ],
+      "relation": -10,
+      "cinc": 0.05,
+      "status": "neutral"
+    },
+    {
+      "code": "MAC",
+      "name": "Kingdom of Macedon",
+      "display_name": "马其顿王国",
+      "centroid": [
+        40.75,
+        22.5
+      ],
+      "relation": 5,
+      "cinc": 0.03,
+      "status": "neutral"
+    },
+    {
+      "code": "CAR",
+      "name": "Carthage",
+      "display_name": "迦太基",
+      "centroid": [
+        36.85,
+        10.32
+      ],
+      "relation": -5,
+      "cinc": 0.06,
+      "status": "neutral"
+    }
+  ],
+  "diplomacy_actions": {
+    "alliance": {
+      "label": "缔结同盟",
+      "cost": 2,
+      "relation_delta": 25,
+      "war_risk_delta": -0.15
+    },
+    "trade_pact": {
+      "label": "签订商约",
+      "cost": 1,
+      "relation_delta": 12,
+      "war_risk_delta": -0.05
+    },
+    "non_aggression_pact": {
+      "label": "互不侵犯与调停",
+      "cost": 1,
+      "relation_delta": 8,
+      "war_risk_delta": -0.08
+    },
+    "deterrence": {
+      "label": "三列桨舰队示威",
+      "cost": 1,
+      "relation_delta": -10,
+      "war_risk_delta": 0.04
+    },
+    "declare_war": {
+      "label": "宣战",
+      "cost": 2,
+      "relation_delta": -100,
+      "war_risk_delta": 1.0,
+      "state_effects": {
+        "military": -5,
+        "society": -6,
+        "economy": -4
+      }
+    }
+  },
+  "historical_events": [
+    {
+      "id": "evt_plague_429",
+      "year": -429,
+      "title": "雅典大瘟疫",
+      "subtitle": "比雷埃夫斯传入热病，长墙内尸横遍野",
+      "description": "前430年夏，瘟疫经比雷埃夫斯港传入拥挤的长墙城区。三年内雅典损失约四分之一人口，伯里克利亦染疫身亡。公民大会必须决定如何在防疫、围城与盟邦信心之间取舍。",
+      "is_historical": true,
+      "options": [
+        {
+          "id": "plague_quarantine",
+          "text": "设立临时卫生官署并隔离疫船",
+          "description": "历史选项：由城邦出资延请医师、封锁疫区、集中埋葬死者，并维持长墙守军轮换。",
+          "is_historical": true,
+          "effects": {
+            "state": {
+              "economy": -8,
+              "military": -5,
+              "society": -6,
+              "diplomacy": 3
+            },
+            "relations": {
+              "SPA": 0,
+              "PER": 3
+            },
+            "flags": [
+              "plague_quarantine"
+            ]
+          },
+          "outcome_hint": "止损，但元气大伤"
+        },
+        {
+          "id": "plague_rural_evacuation",
+          "text": "疏散城区人口至乡村与矿区",
+          "description": "把城市人口分散到阿提卡乡间，减轻密集感染，却让斯巴达的劫掠直接威胁难民。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "economy": -5,
+              "military": -4,
+              "society": -9,
+              "diplomacy": -2
+            },
+            "relations": {
+              "SPA": -8,
+              "COR": -4
+            },
+            "flags": [
+              "plague_evacuation"
+            ]
+          },
+          "outcome_hint": "疫情缓和，乡村遭劫"
+        },
+        {
+          "id": "plague_negotiate_truce",
+          "text": "以医药与粮食为条件向斯巴达试探停战",
+          "description": "派使节赴斯巴达商谈临时休战，以换取伯罗奔尼撒军队撤离阿提卡；主战派将斥之为屈膝。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "diplomacy": 6,
+              "society": 2,
+              "military": -4,
+              "economy": -3
+            },
+            "relations": {
+              "SPA": 15,
+              "COR": -5,
+              "THE": -4
+            }
+          },
+          "outcome_hint": "喘息之机，士气受挫"
+        }
+      ]
+    },
+    {
+      "id": "evt_sicily_415",
+      "year": -415,
+      "title": "西西里远征动议",
+      "subtitle": "阿尔西比亚德力主远征叙拉古，尼西阿斯苦谏",
+      "description": "前415年，厄基斯泰人求援，公民大会就远征西西里展开激辩。阿尔西比亚德描绘吞并叙拉古、掌控西地中海的宏图；尼西阿斯警告这是把城邦押上赌桌。远征一旦启航，阿提卡将再无力两线作战。",
+      "is_historical": true,
+      "options": [
+        {
+          "id": "sicily_launch",
+          "text": "批准阿尔西比亚德远征叙拉古",
+          "description": "历史选项：集结百余艘三列桨战舰与重装步兵西征，试图一举剪除斯巴达的西部盟友。",
+          "is_historical": true,
+          "effects": {
+            "state": {
+              "economy": -8,
+              "military": -4,
+              "society": -4,
+              "diplomacy": -6
+            },
+            "relations": {
+              "SPA": -12,
+              "SYR": -40,
+              "COR": -8
+            },
+            "flags": [
+              "sicilian_expedition"
+            ]
+          },
+          "outcome_hint": "帝国豪赌，两线作战"
+        },
+        {
+          "id": "sicily_recon_only",
+          "text": "仅派侦察舰队，维持守势",
+          "description": "以小规模舰队巡弋西西里，避免主力深陷，把资源留给爱琴海与长墙。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "economy": -2,
+              "military": 1,
+              "diplomacy": 2,
+              "society": 1
+            },
+            "relations": {
+              "SPA": -2,
+              "SYR": 4
+            }
+          },
+          "outcome_hint": "稳健，但错失战机"
+        },
+        {
+          "id": "sicily_recall_alcibiades",
+          "text": "召回阿尔西比亚德，转略爱琴海",
+          "description": "以宗教亵渎案召回主帅，把舰队用于巩固提洛同盟与赫勒斯滂粮道。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "military": 3,
+              "diplomacy": -2,
+              "society": 2,
+              "economy": -1
+            },
+            "relations": {
+              "SPA": -3,
+              "THE": -4,
+              "SYR": 6
+            },
+            "flags": [
+              "alcibiades_recalled"
+            ]
+          },
+          "outcome_hint": "集中力量，盟邦观望"
+        }
+      ]
+    },
+    {
+      "id": "evt_aegospotami_405",
+      "year": -405,
+      "title": "羊河海战危机",
+      "subtitle": "莱山德截断赫勒斯滂粮道，雅典舰队危在旦夕",
+      "description": "前405年，斯巴达统帅莱山德率波斯资助的舰队封锁赫勒斯滂。雅典主力一百七十艘战舰在羊河停泊，水手离船筹粮。一旦遭突袭，城邦的粮食与舰队将同时断绝。",
+      "is_historical": true,
+      "options": [
+        {
+          "id": "aegospotami_disperse",
+          "text": "分兵筹粮，主力继续停泊羊河",
+          "description": "历史选项：因粮草不继而允许水手分散上岸，未料莱山德侦知后全军突袭。",
+          "is_historical": true,
+          "effects": {
+            "state": {
+              "economy": -6,
+              "military": -14,
+              "society": -5,
+              "diplomacy": -8
+            },
+            "relations": {
+              "SPA": -25,
+              "PER": -10,
+              "COR": -8
+            },
+            "flags": [
+              "aegospotami_lost"
+            ]
+          },
+          "outcome_hint": "舰队覆没，粮道断绝"
+        },
+        {
+          "id": "aegospotami_concentrate",
+          "text": "集中舰队固守赫勒斯滂海峡",
+          "description": "严令舰队不得分散，轮班警戒并护送运粮船，以海上决战保住黑海粮道。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "military": 5,
+              "economy": -4,
+              "society": -2,
+              "diplomacy": 2
+            },
+            "relations": {
+              "SPA": -10,
+              "PER": -4
+            },
+            "flags": [
+              "aegospotami_held"
+            ]
+          },
+          "outcome_hint": "舰队尚存，粮道可保"
+        },
+        {
+          "id": "aegospotami_negotiate",
+          "text": "求和并接受斯巴达霸权条款",
+          "description": "以解散提洛同盟、拆毁长墙为代价换取停战，保住城邦与公民政体。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "diplomacy": 8,
+              "military": -8,
+              "society": -3,
+              "economy": -2
+            },
+            "relations": {
+              "SPA": 20,
+              "COR": 8,
+              "THE": 5,
+              "PER": 4
+            },
+            "flags": [
+              "negotiated_peace"
+            ]
+          },
+          "outcome_hint": "屈辱求和，城邦幸存"
+        }
+      ]
+    }
+  ],
+  "dynamic_crisis_pool": [
+    {
+      "id": "dyn_league_revolt",
+      "year": 0,
+      "title": "同盟城邦叛乱",
+      "subtitle": "GMM 侦测到贡赋与邦交异常，盟邦拒绝续缴贡金",
+      "description": "模型发现征敛度与盟邦关系同时偏离训练分布：优卑亚与莱斯博斯拒缴贡金，部分城邦暗中向斯巴达求援。",
+      "is_historical": false,
+      "source": "gmm_anomaly",
+      "options": [
+        {
+          "id": "dyn_revolt_relief",
+          "text": "减免本年贡赋以安抚盟邦",
+          "description": "用财政换忠诚，暂缓征敛。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "economy": -4,
+              "society": 2,
+              "diplomacy": 4
+            },
+            "relations": {
+              "SPA": -2
+            }
+          },
+          "outcome_hint": "花钱买稳定"
+        },
+        {
+          "id": "dyn_revolt_fleet",
+          "text": "派舰队镇压并更换亲雅典政权",
+          "description": "以三列桨舰队封锁港口，扶植民主派。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "military": 3,
+              "economy": 2,
+              "society": -4,
+              "diplomacy": -5
+            },
+            "relations": {
+              "SPA": -8,
+              "COR": -5
+            }
+          },
+          "outcome_hint": "铁腕征税"
+        },
+        {
+          "id": "dyn_revolt_council",
+          "text": "交由提洛同盟议事会仲裁",
+          "description": "以程序换取合法性，但会削弱雅典单边权威。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "diplomacy": 4,
+              "society": 1,
+              "economy": -1
+            },
+            "relations": {
+              "SPA": 2,
+              "COR": 2
+            }
+          },
+          "outcome_hint": "体面妥协"
+        }
+      ]
+    },
+    {
+      "id": "dyn_grain_cut",
+      "year": 0,
+      "title": "粮食海运中断",
+      "subtitle": "GMM 异常叠加海军损耗，黑海粮船迟迟未至",
+      "description": "比雷埃夫斯粮价三日翻倍，黑海与埃及航线同时出现斯巴达私掠船。城邦的存续取决于下一批粮船能否靠岸。",
+      "is_historical": false,
+      "source": "gmm_anomaly",
+      "options": [
+        {
+          "id": "dyn_grain_buy",
+          "text": "从塞浦路斯与埃及紧急购粮",
+          "description": "动用国库高价买粮，解燃眉之急。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "economy": -6,
+              "society": 6,
+              "diplomacy": 1
+            },
+            "relations": {
+              "PER": 4
+            }
+          },
+          "outcome_hint": "国库换口粮"
+        },
+        {
+          "id": "dyn_grain_ration",
+          "text": "实行配给制并优先供给舰队",
+          "description": "公民每日定量，舰队与长墙守军优先。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "economy": 2,
+              "society": -6,
+              "military": 2
+            },
+            "relations": {}
+          },
+          "outcome_hint": "军心稳，民怨起"
+        },
+        {
+          "id": "dyn_grain_convoy",
+          "text": "派舰队为粮船武装护航",
+          "description": "以战护航，可能刺激斯巴达主力出击。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "military": -2,
+              "economy": 1,
+              "society": 3,
+              "diplomacy": -2
+            },
+            "relations": {
+              "SPA": -6,
+              "PER": -3
+            }
+          },
+          "outcome_hint": "海上对峙"
+        }
+      ]
+    },
+    {
+      "id": "dyn_oligarch_plot",
+      "year": 0,
+      "title": "寡头政变暗流",
+      "subtitle": "Stacking 风险超标，四百人议事会的阴影浮现",
+      "description": "战争失利与瘟疫让部分贵族串联，密谋以四百人寡头议事会取代公民大会，并同斯巴达媾和。",
+      "is_historical": false,
+      "source": "stacking_risk",
+      "options": [
+        {
+          "id": "dyn_oligarch_suppress",
+          "text": "由十将军下令逮捕密谋者",
+          "description": "以军权压制政变，可能激起贵族反弹。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "military": 2,
+              "society": -3,
+              "diplomacy": -2
+            },
+            "relations": {
+              "SPA": -4
+            }
+          },
+          "outcome_hint": "铁腕护宪"
+        },
+        {
+          "id": "dyn_oligarch_compromise",
+          "text": "扩大议事会名额，吸纳温和寡头",
+          "description": "以有限让步换取政体延续。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "society": 5,
+              "diplomacy": 2,
+              "economy": -1
+            },
+            "relations": {
+              "SPA": 6
+            }
+          },
+          "outcome_hint": "政体妥协"
+        },
+        {
+          "id": "dyn_oligarch_assembly",
+          "text": "召开公民大会公开弹劾",
+          "description": "把阴谋摊在阳光下，以陶片放逐制清算。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "society": 7,
+              "diplomacy": -1,
+              "military": -1
+            },
+            "relations": {
+              "SPA": -2
+            }
+          },
+          "outcome_hint": "民意裁决"
+        }
+      ]
+    },
+    {
+      "id": "dyn_sparta_raid",
+      "year": 0,
+      "title": "斯巴达阿提卡劫掠",
+      "subtitle": "Stacking 共识示警，伯罗奔尼撒重装步兵越过长墙",
+      "description": "斯巴达国王率军侵入阿提卡，焚烧橄榄园与村庄，试图逼雅典出城决战。长墙内挤满难民。",
+      "is_historical": false,
+      "source": "stacking_risk",
+      "options": [
+        {
+          "id": "dyn_raid_wall",
+          "text": "坚守长墙，拒不出战",
+          "description": "以城墙消耗敌军补给，承受乡村损失。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "economy": -5,
+              "military": 2,
+              "society": -2
+            },
+            "relations": {
+              "SPA": -4
+            }
+          },
+          "outcome_hint": "坚壁不出"
+        },
+        {
+          "id": "dyn_raid_sortie",
+          "text": "派骑兵与轻装步兵出城袭扰",
+          "description": "以机动兵力骚扰劫掠队，风险是主力被诱出。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "military": -3,
+              "economy": 1,
+              "society": 2,
+              "diplomacy": 1
+            },
+            "relations": {
+              "SPA": -8,
+              "COR": -3
+            }
+          },
+          "outcome_hint": "以战止掠"
+        },
+        {
+          "id": "dyn_raid_negotiate",
+          "text": "请科林斯出面调停撤军",
+          "description": "利用科林斯与斯巴达的分歧换取撤兵。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "diplomacy": 4,
+              "society": 3,
+              "economy": -2
+            },
+            "relations": {
+              "SPA": 8,
+              "COR": 6,
+              "THE": -4
+            }
+          },
+          "outcome_hint": "外交解围"
+        }
+      ]
+    }
+  ],
+  "event_trigger_policy": {
+    "stacking_risk_threshold": 0.58,
+    "gmm_anomaly_always_triggers": true,
+    "dynamic_cooldown_turns": 2,
+    "historical_precedence": true
+  },
+  "anomaly_penalty": {
+    "economy": -3.0,
+    "military": -2.0,
+    "society": -7.0,
+    "diplomacy": -2.0,
+    "macro_effect_multiplier": 0.5,
+    "message": "GMM 判定当前国策组合逸出历史流形：党争与瘟疫流言四起，政令不出长墙，本回合宏观推演效果减半。"
+  },
+  "victory_conditions": {
+    "min_state_metrics": {
+      "economy": 10,
+      "military": 10,
+      "society": 15,
+      "diplomacy": 5
+    },
+    "victory_min_state_metrics": {
+      "economy": 20,
+      "military": 20,
+      "society": 25,
+      "diplomacy": 12
+    },
+    "survive_to_year": -401,
+    "bonus_no_war": 12,
+    "description": "撑至前401年且经济、军备、社会稳定与外交均不低于存续下限，判定「雅典保持独立」胜利；社会稳定归零、粮道断绝或战败沦为傀儡则失败。",
+    "victory_reason": "提洛同盟顶住斯巴达与波斯的夹击，雅典保持独立至前401年，公民大会与城邦政体延续。",
+    "defeat_reason": "阿提卡粮道断绝、政体倾覆，雅典被迫接受斯巴达驻军，沦为霸权附庸。",
+    "target_miss_reason": "前401年雅典虽仍存续，但经济与军备已无力维持提洛同盟，沦为二流城邦。"
+  },
+  "scoring": {
+    "base": 40,
+    "grade_bands": {
+      "S": 90,
+      "A": 78,
+      "B": 65,
+      "C": 50
+    }
+  },
+  "ml_badges": [
+    {
+      "id": "badge_stacking",
+      "label": "十将军共识",
+      "model": "stacking_model",
+      "condition": "stacking_consensus.war_risk < 0.5",
+      "description": "四大臣分歧被 StackingClassifier 熔炼为低于 0.5 的开战共识。"
+    },
+    {
+      "id": "badge_gmm",
+      "label": "神谕守夜人",
+      "model": "gmm_model",
+      "condition": "is_anomaly == false",
+      "description": "GaussianMixture 对数似然位于安全阈值之上，国策没有脱离历史流形。"
+    },
+    {
+      "id": "badge_logistic",
+      "label": "归因先知",
+      "model": "war_risk_model",
+      "condition": "war_risk < 0.35",
+      "description": "LogisticRegression 系数归因显示邦交仍是压住战云的主要负向拉力。"
+    },
+    {
+      "id": "badge_svm",
+      "label": "重装决算者",
+      "model": "war_outcome_model",
+      "condition": "svm_win_rate > 0.6",
+      "description": "RBF SVM 评估雅典在爱琴海对决中的胜率超过六成。"
+    },
+    {
+      "id": "badge_lda",
+      "label": "安全侧投影",
+      "model": "lda_model",
+      "condition": "boundary_status == safe",
+      "description": "LDA 将当前国策投影到崩溃分界的和平一侧。"
+    },
+    {
+      "id": "badge_cart",
+      "label": "史官判词",
+      "model": "cart_model",
+      "condition": "cart_verdict != crisis",
+      "description": "CART 决策路径未落入危机叶节点，城邦尚在正轨。"
+    },
+    {
+      "id": "badge_knn",
+      "label": "历史回声",
+      "model": "knn_model",
+      "condition": "knn_matches 非空",
+      "description": "kNN 找到最相似的伯罗奔尼撒战争切片，为当下提供前车之鉴。"
+    },
+    {
+      "id": "badge_kmeans",
+      "label": "城邦流派",
+      "model": "kmeans_model",
+      "condition": "cluster_id >= 0",
+      "description": "KMeans 为雅典标定发展流派簇：海权贸易、重装陆权或民生守成。"
+    }
+  ],
+  "models_guide": [
+    {
+      "chapter": 3,
+      "model_type": "对数几率回归 / 岭回归",
+      "role": "开战概率预测与四维国策推演的线性基线",
+      "math_summary": "P(y=1|x)=σ(wᵀx+b)，以极大似然估计参数，coef_ 直接给出特征归因；Ridge 以 L2 正则最小化 ‖y−Xw‖²+α‖w‖²。",
+      "model_keys": [
+        "war_risk_model",
+        "macro_regressor"
+      ],
+      "dataset_source": "ml_pipeline/data/era1 伯罗奔尼撒战争城邦面板与回合推演标签"
+    },
+    {
+      "chapter": 4,
+      "model_type": "CART 决策树 / 随机森林",
+      "role": "X-Ray 史官白话判词与非线性国策推演",
+      "math_summary": "以基尼不纯度 Gini=1−Σpₖ² 选择切分特征与阈值，递归生成二叉树；随机森林以自助采样与特征子集对多棵树投票。",
+      "model_keys": [
+        "cart_model",
+        "macro_regressor"
+      ],
+      "dataset_source": "ml_pipeline/data/era1 政策-危机标注集"
+    },
+    {
+      "chapter": 5,
+      "model_type": "支持向量机（RBF）",
+      "role": "宣战决算胜率与 SVR 宏观回归",
+      "math_summary": "最大化间隔 min ½‖w‖² s.t. yᵢ(wᵀφ(xᵢ)+b)≥1，RBF 核 K(x,z)=exp(−γ‖x−z‖²) 映射到高维。",
+      "model_keys": [
+        "war_outcome_model"
+      ],
+      "dataset_source": "ml_pipeline/data/era1 海战与陆战结果样本"
+    },
+    {
+      "chapter": 6,
+      "model_type": "多层感知机 / 神经网络大臣",
+      "role": "宏观指标非线性推演与内阁神经派顾问",
+      "math_summary": "前向传播 a⁽ˡ⁾=φ(W⁽ˡ⁾a⁽ˡ⁻¹⁾+b⁽ˡ⁾)，以反向传播与 Adam 最小化交叉熵/均方误差。",
+      "model_keys": [
+        "neural_minister",
+        "macro_regressor"
+      ],
+      "dataset_source": "ml_pipeline/data/era1 高维政策组合样本"
+    },
+    {
+      "chapter": 7,
+      "model_type": "朴素贝叶斯（GaussianNB）",
+      "role": "瘟疫、叛乱与粮荒等动态危机后验概率",
+      "math_summary": "P(c|x) ∝ P(c)ΠP(xᵢ|c)，高斯似然假设下以类条件均值与方差估计参数。",
+      "model_keys": [
+        "event_bayes_model"
+      ],
+      "dataset_source": "ml_pipeline/data/era1 危机事件触发记录"
+    },
+    {
+      "chapter": 8,
+      "model_type": "集成学习（Stacking / 随机森林 / AdaBoost）",
+      "role": "十将军 meta 学习器熔炼开战共识",
+      "math_summary": "以基学习器 out-of-fold 预测作为元特征，训练 LogisticRegression 元分类器；AdaBoost 逐轮提升误分类样本权重。",
+      "model_keys": [
+        "stacking_model",
+        "cabinet_models",
+        "macro_regressor"
+      ],
+      "dataset_source": "ml_pipeline/data/era1 GroupKFold 折外预测"
+    },
+    {
+      "chapter": 9,
+      "model_type": "聚类（KMeans / 高斯混合）",
+      "role": "城邦发展流派分簇与国策异常检测",
+      "math_summary": "KMeans 最小化 Σ‖x−μ_c‖²；GMM 以 EM 估计 ΣπₖN(x|μₖ,Σₖ)，score_samples 给出对数似然。",
+      "model_keys": [
+        "kmeans_model",
+        "gmm_model"
+      ],
+      "dataset_source": "ml_pipeline/data/era1 城邦年度特征矩阵"
+    },
+    {
+      "chapter": 10,
+      "model_type": "降维与近邻（LDA / kNN）",
+      "role": "二维安全-崩溃投影与历史相似切片检索",
+      "math_summary": "LDA 最大化类间散度与类内散度比 S_w⁻¹S_b 的特征分解；kNN 以欧氏距离取最近 k 个历史样本投票。",
+      "model_keys": [
+        "lda_model",
+        "knn_model"
+      ],
+      "dataset_source": "ml_pipeline/data/era1 带危机标签的历史切片"
+    }
+  ]
+}

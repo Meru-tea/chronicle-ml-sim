@@ -32,6 +32,11 @@ class EngineError(Exception):
         self.status_code = status_code
 
 
+def _year_label(year: int) -> str:
+    """把历史年份格式化为中文标签，公元前用负数年份表示。"""
+    return f"公元前{abs(int(year))}年" if int(year) < 0 else f"{int(year)}年"
+
+
 def relation_status(relation: float) -> str:
     for threshold, label in RELATION_BANDS:
         if relation >= threshold:
@@ -200,8 +205,12 @@ class SimulationEngine:
             neighbor["war_risk"] = risk["probability"]
         state.map_states = self._build_map_states(state)
         state.history_series = [self._history_point(state)]
+        for event in config.get("historical_events", []):
+            if int(event.get("year", 0)) == state.year:
+                state.active_event = copy.deepcopy(event)
+                break
         state.action_log.append(
-            f"{state.year} 年，{config.get('player_country_name', state.era_id)} 进入《{meta['title']}》剧本。"
+            f"{_year_label(state.year)}，{config.get('player_country_name', state.era_id)} 进入《{meta['title']}》剧本。"
         )
         self.state = state
         return self._start_payload(state)
@@ -400,12 +409,12 @@ class SimulationEngine:
             state.game_over = True
             state.end_report = self._build_end_report(state, reason)
             state.action_log.append(
-                f"{state.year} 年对 {neighbor['display_name']} 宣战：{winner} 获胜。"
+                f"{_year_label(state.year)}对 {neighbor['display_name']} 宣战：{winner} 获胜。"
             )
             message = f"{action_def.get('label', action)}：{neighbor['display_name']}，{reason}。"
         else:
             state.action_log.append(
-                f"{state.year} 年对 {neighbor['display_name']} 执行「{action_def.get('label', action)}」。"
+                f"{_year_label(state.year)}对 {neighbor['display_name']} 执行「{action_def.get('label', action)}」。"
             )
             message = (
                 f"已对 {neighbor['display_name']} 执行「{action_def.get('label', action)}」，"
@@ -476,7 +485,7 @@ class SimulationEngine:
                     f"【{event['title']}】采取「{option['text']}」"
                     + ("（历史路径）" if option.get("is_historical") else "")
                 )
-                state.action_log.append(f"{state.year} 年事件 {event['title']}：{option['text']}")
+                state.action_log.append(f"{_year_label(state.year)}事件 {event['title']}：{option['text']}")
             state.active_event = None
 
         prediction = state.gateway.predict_cabinet_and_stacking(
@@ -503,10 +512,13 @@ class SimulationEngine:
         state.sliders = merged
 
         state.current_turn += 1
-        state.year = int(state.config["era_meta"]["start_year"]) + state.current_turn - 1
+        years_per_turn = int(state.config.get("years_per_turn", 1))
+        state.year = int(state.config["era_meta"]["start_year"]) + (
+            state.current_turn - 1
+        ) * years_per_turn
         state.diplomacy_points = int(state.config.get("diplomacy_points_per_turn", 3))
         summary.append(
-            f"回合推进至 {state.year} 年（第 {state.current_turn}/{state.config['era_meta']['total_turns']} 回合）"
+            f"回合推进至 {_year_label(state.year)}（第 {state.current_turn}/{state.config['era_meta']['total_turns']} 回合）"
         )
         summary.append(
             "内阁分歧："
@@ -631,14 +643,33 @@ class SimulationEngine:
             for key, value in minimums.items()
         )
         total_turns = int(state.config["era_meta"]["total_turns"])
-        if not collapsed and state.current_turn < total_turns:
+        final_turn = state.current_turn >= total_turns
+        if not collapsed and not final_turn:
             return
         if collapsed:
             state.victory_status = "defeat"
-            reason = "国力跌破存续下限，帝国秩序崩溃"
+            reason = str(
+                conditions.get("defeat_reason") or "国力跌破存续下限，政体秩序崩溃"
+            )
         else:
-            state.victory_status = "victory"
-            reason = "活到 1918 年且四项国策指标均高于存续下限"
+            targets = conditions.get("victory_min_state_metrics") or minimums
+            missed = {
+                key: float(value)
+                for key, value in targets.items()
+                if float(state.metrics.get(key, 0.0)) < float(value)
+            }
+            if missed:
+                state.victory_status = "defeat"
+                reason = str(
+                    conditions.get("target_miss_reason")
+                    or "终局指标未达时代目标，复兴功败垂成"
+                )
+            else:
+                state.victory_status = "victory"
+                reason = str(
+                    conditions.get("victory_reason")
+                    or f"坚守至{_year_label(state.year)}，四项国策指标均高于存续下限"
+                )
         state.game_over = True
         state.end_report = self._build_end_report(state, reason)
 
@@ -709,8 +740,8 @@ class SimulationEngine:
                 break
         badges = self._evaluate_badges(state)
         summary = (
-            f"史官谨记：公元 {int(state.config['era_meta']['start_year'])} 至 {state.year} 年，"
-            f"共 {state.current_turn} 回合。{reason}。"
+            f"史官谨记：{_year_label(int(state.config['era_meta']['start_year']))}至"
+            f"{_year_label(state.year)}，共 {state.current_turn} 回合。{reason}。"
             f"相对真实历史基线，四大指标平均偏差 {avg_deviation:+.1f}，"
             f"综合评分 {score}，评级 {grade}。"
         )
@@ -751,6 +782,12 @@ class SimulationEngine:
             "badge_cart": "危机" not in str(payload.get("cart_leaf_class", "")),
             "badge_knn": bool(payload["knn_matches"]),
             "badge_kmeans": int(cluster.get(str(state.config.get("player_country")), {}).get("cluster_id", -1)) >= 0,
+            "badge_mlp": float(
+                payload["cabinet_predictions"].get("neural_minister", {}).get("war_risk", 1.0)
+            )
+            < 0.5,
+            "badge_gbdt": not payload["is_anomaly"],
+            "badge_nb": float(payload.get("bayes_crisis_prob", 1.0)) < 0.5,
         }
         badges = []
         for badge in state.config.get("ml_badges", []):

@@ -1,0 +1,1184 @@
+{
+  "era_id": "era4_modern",
+  "player_country": "KOR",
+  "player_country_name": "韩国",
+  "player_cinc": 0.055,
+  "budget_limit": 80.0,
+  "diplomacy_points_per_turn": 3,
+  "years_per_turn": 1,
+  "feature_names": [
+    "economy",
+    "military",
+    "society",
+    "diplomacy",
+    "fiscal_stimulus",
+    "monetary_tightening",
+    "tech_rd",
+    "social_safety",
+    "capital_openness",
+    "relation_avg",
+    "relation_min",
+    "cinc_ratio"
+  ],
+  "feature_mapping": {
+    "economy": "state_metrics.economy",
+    "military": "state_metrics.military",
+    "society": "state_metrics.society",
+    "diplomacy": "state_metrics.diplomacy",
+    "fiscal_stimulus": "sliders.fiscal_stimulus",
+    "monetary_tightening": "sliders.monetary_tightening",
+    "tech_rd": "sliders.tech_rd",
+    "social_safety": "sliders.social_safety",
+    "capital_openness": "sliders.capital_openness",
+    "relation_avg": "mean(neighbors.relation)",
+    "relation_min": "min(neighbors.relation)",
+    "cinc_ratio": "player_cinc / (player_cinc + mean(neighbors.cinc))"
+  },
+  "feature_labels": {
+    "economy": "经济景气",
+    "military": "军备强度",
+    "society": "社会稳定",
+    "diplomacy": "外交空间",
+    "fiscal_stimulus": "财政扩张与基建",
+    "monetary_tightening": "基准利率与货币紧缩",
+    "tech_rd": "战略科技研发补贴",
+    "social_safety": "社保兜底与职业再训",
+    "capital_openness": "金融与资本账户开放",
+    "relation_avg": "平均邦交",
+    "relation_min": "最恶劣邦交",
+    "cinc_ratio": "相对国力比"
+  },
+  "ml_mapping": {
+    "standardization": "StandardScaler 统一按 bundle.feature_names 顺序标准化",
+    "war_risk": "LogisticRegression 输出 P(开战)，coef_ 映射为史官归因",
+    "war_outcome": "RBF SVC(probability=True) 输入双方国力差与军备强度输出胜率",
+    "macro": "macro_regressor 逐指标输出下回合变化量（delta），经济维度以 GBDT 与 MLP 交叉校验",
+    "anomaly": "GaussianMixture.score_samples 低于 gmm_threshold 判为异常",
+    "fallback": {
+      "note": "未训练时代仅用于启动保障，响应 model_status.fallback_mode=true 明确标记，bundle.joblib 存在时永不进入此分支",
+      "war_risk_intercept": -1.6,
+      "war_risk_weights": {
+        "military": 0.012,
+        "fiscal_stimulus": 0.003,
+        "capital_openness": 0.004,
+        "society": -0.006,
+        "cinc_ratio": 0.9,
+        "relation_target": -0.025
+      },
+      "macro_baseline": {
+        "economy": 0.7,
+        "military": 0.1,
+        "society": 0.1,
+        "diplomacy": 0.0
+      },
+      "feature_importances": {
+        "economy": 0.08,
+        "military": 0.11,
+        "society": 0.06,
+        "diplomacy": 0.09,
+        "fiscal_stimulus": 0.1,
+        "monetary_tightening": 0.12,
+        "tech_rd": 0.11,
+        "social_safety": 0.08,
+        "capital_openness": 0.09,
+        "relation_avg": 0.06,
+        "relation_min": 0.06,
+        "cinc_ratio": 0.04
+      }
+    }
+  },
+  "era_meta": {
+    "title": "汉江风暴",
+    "subtitle": "1997–2006 · 外汇危机、财阀重组与产业升级的十年",
+    "skin": "era4",
+    "start_year": 1997,
+    "end_year": 2006,
+    "total_turns": 10,
+    "map_center": [
+      35.5,
+      128.0
+    ],
+    "map_zoom": 4,
+    "map_geojson_url": "/data/maps/world_1994.geojson"
+  },
+  "initial_state": {
+    "economy": 48.0,
+    "military": 60.0,
+    "society": 50.0,
+    "diplomacy": 55.0
+  },
+  "sliders": [
+    {
+      "key": "fiscal_stimulus",
+      "label": "财政扩张与基建",
+      "hint": "赤字财政与公共工程能托住总需求，但会推高国债与输入性通胀。",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "default": 55,
+      "budget_cost": 0.3,
+      "feature_map": {
+        "economy": 0.45,
+        "society": 0.15,
+        "military": 0.1
+      },
+      "macro_effects": {
+        "economy": 0.02,
+        "military": 0.005,
+        "society": 0.008,
+        "diplomacy": -0.003
+      }
+    },
+    {
+      "key": "monetary_tightening",
+      "label": "基准利率与货币紧缩",
+      "hint": "高利率能稳住汇率与外资，却会压垮负债企业并加深衰退；宽松则相反。",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "default": 55,
+      "budget_cost": 0.25,
+      "feature_map": {
+        "economy": -0.2,
+        "society": -0.1,
+        "diplomacy": 0.05
+      },
+      "macro_effects": {
+        "economy": -0.012,
+        "society": -0.008,
+        "diplomacy": 0.005
+      }
+    },
+    {
+      "key": "tech_rd",
+      "label": "战略科技研发补贴",
+      "hint": "半导体、通信与生物医药的长期赌注；短期烧钱，后期决定产业升级成败。",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "default": 50,
+      "budget_cost": 0.25,
+      "feature_map": {
+        "economy": 0.4,
+        "military": 0.1
+      },
+      "macro_effects": {
+        "economy": 0.015,
+        "military": 0.005
+      }
+    },
+    {
+      "key": "social_safety",
+      "label": "社保兜底与职业再训",
+      "hint": "失业救济与再就业培训是社会稳定的安全网，但会扩大财政支出。",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "default": 50,
+      "budget_cost": 0.2,
+      "feature_map": {
+        "society": 0.45,
+        "economy": -0.1
+      },
+      "macro_effects": {
+        "economy": -0.005,
+        "society": 0.018
+      }
+    },
+    {
+      "key": "capital_openness",
+      "label": "金融与资本账户开放",
+      "hint": "开放吸引外资与技术，也把国家暴露在全球资本潮汐与热钱冲击之下。",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "default": 50,
+      "budget_cost": -0.15,
+      "feature_map": {
+        "economy": 0.35,
+        "diplomacy": 0.15,
+        "society": -0.1
+      },
+      "macro_effects": {
+        "economy": 0.02,
+        "diplomacy": 0.008,
+        "society": -0.005
+      }
+    }
+  ],
+  "historical_baseline": [
+    {
+      "year": 1997,
+      "economy": 48,
+      "military": 60,
+      "society": 50,
+      "diplomacy": 55,
+      "label": "金融危机"
+    },
+    {
+      "year": 1998,
+      "economy": 44,
+      "military": 58,
+      "society": 46,
+      "diplomacy": 52,
+      "label": "金融危机"
+    },
+    {
+      "year": 1999,
+      "economy": 50,
+      "military": 58,
+      "society": 50,
+      "diplomacy": 55,
+      "label": "重组复苏"
+    },
+    {
+      "year": 2000,
+      "economy": 56,
+      "military": 59,
+      "society": 54,
+      "diplomacy": 58,
+      "label": "泡沫危机"
+    },
+    {
+      "year": 2001,
+      "economy": 60,
+      "military": 60,
+      "society": 57,
+      "diplomacy": 60,
+      "label": "泡沫危机"
+    },
+    {
+      "year": 2002,
+      "economy": 64,
+      "military": 61,
+      "society": 60,
+      "diplomacy": 62,
+      "label": "产业升级"
+    },
+    {
+      "year": 2003,
+      "economy": 67,
+      "military": 62,
+      "society": 62,
+      "diplomacy": 64,
+      "label": "产业升级"
+    },
+    {
+      "year": 2004,
+      "economy": 70,
+      "military": 62,
+      "society": 64,
+      "diplomacy": 65,
+      "label": "产业升级"
+    },
+    {
+      "year": 2005,
+      "economy": 73,
+      "military": 63,
+      "society": 65,
+      "diplomacy": 66,
+      "label": "产业升级"
+    },
+    {
+      "year": 2006,
+      "economy": 76,
+      "military": 63,
+      "society": 66,
+      "diplomacy": 67,
+      "label": "产业升级"
+    }
+  ],
+  "neighbors": [
+    {
+      "code": "USA",
+      "name": "United States",
+      "display_name": "美国",
+      "centroid": [
+        38.9,
+        -77.04
+      ],
+      "initial_relation": 40,
+      "cinc": 0.3,
+      "historical_relations": [
+        {
+          "year": 1997,
+          "relation": 40,
+          "cinc": 0.3
+        },
+        {
+          "year": 1999,
+          "relation": 35,
+          "cinc": 0.3
+        },
+        {
+          "year": 2002,
+          "relation": 45,
+          "cinc": 0.29
+        },
+        {
+          "year": 2006,
+          "relation": 50,
+          "cinc": 0.28
+        }
+      ]
+    },
+    {
+      "code": "JPN",
+      "name": "Japan",
+      "display_name": "日本",
+      "centroid": [
+        35.68,
+        139.69
+      ],
+      "initial_relation": 15,
+      "cinc": 0.12,
+      "historical_relations": [
+        {
+          "year": 1997,
+          "relation": 15,
+          "cinc": 0.12
+        },
+        {
+          "year": 1999,
+          "relation": 10,
+          "cinc": 0.12
+        },
+        {
+          "year": 2002,
+          "relation": 20,
+          "cinc": 0.115
+        },
+        {
+          "year": 2006,
+          "relation": 25,
+          "cinc": 0.11
+        }
+      ]
+    },
+    {
+      "code": "CHN",
+      "name": "People's Republic of China",
+      "display_name": "中国",
+      "centroid": [
+        39.9,
+        116.4
+      ],
+      "initial_relation": 25,
+      "cinc": 0.1,
+      "historical_relations": [
+        {
+          "year": 1997,
+          "relation": 25,
+          "cinc": 0.08
+        },
+        {
+          "year": 1999,
+          "relation": 20,
+          "cinc": 0.09
+        },
+        {
+          "year": 2002,
+          "relation": 35,
+          "cinc": 0.1
+        },
+        {
+          "year": 2006,
+          "relation": 40,
+          "cinc": 0.12
+        }
+      ]
+    },
+    {
+      "code": "IMF",
+      "name": "International Monetary Fund",
+      "display_name": "国际货币基金组织",
+      "centroid": [
+        38.9,
+        -77.1
+      ],
+      "initial_relation": -10,
+      "cinc": 0.08,
+      "historical_relations": [
+        {
+          "year": 1997,
+          "relation": -10,
+          "cinc": 0.08
+        },
+        {
+          "year": 1999,
+          "relation": 15,
+          "cinc": 0.08
+        },
+        {
+          "year": 2002,
+          "relation": 25,
+          "cinc": 0.08
+        },
+        {
+          "year": 2006,
+          "relation": 30,
+          "cinc": 0.08
+        }
+      ]
+    }
+  ],
+  "background_polities": [
+    {
+      "code": "EUU",
+      "name": "European Union",
+      "display_name": "欧盟",
+      "centroid": [
+        50.85,
+        4.35
+      ],
+      "relation": 30,
+      "cinc": 0.18,
+      "status": "neutral"
+    },
+    {
+      "code": "RUS",
+      "name": "Russian Federation",
+      "display_name": "俄罗斯联邦",
+      "centroid": [
+        55.75,
+        37.62
+      ],
+      "relation": 10,
+      "cinc": 0.05,
+      "status": "neutral"
+    },
+    {
+      "code": "ASE",
+      "name": "ASEAN",
+      "display_name": "东南亚国家联盟",
+      "centroid": [
+        1.35,
+        103.82
+      ],
+      "relation": 15,
+      "cinc": 0.04,
+      "status": "neutral"
+    }
+  ],
+  "diplomacy_actions": {
+    "alliance": {
+      "label": "缔结同盟",
+      "cost": 2,
+      "relation_delta": 25,
+      "war_risk_delta": -0.15
+    },
+    "trade_pact": {
+      "label": "签订自贸与投资协定",
+      "cost": 1,
+      "relation_delta": 12,
+      "war_risk_delta": -0.05
+    },
+    "non_aggression_pact": {
+      "label": "互不侵犯与斡旋",
+      "cost": 1,
+      "relation_delta": 8,
+      "war_risk_delta": -0.08
+    },
+    "deterrence": {
+      "label": "联合军演与制裁威慑",
+      "cost": 1,
+      "relation_delta": -10,
+      "war_risk_delta": 0.04
+    },
+    "declare_war": {
+      "label": "宣战",
+      "cost": 2,
+      "relation_delta": -100,
+      "war_risk_delta": 1.0,
+      "state_effects": {
+        "military": -5,
+        "society": -6,
+        "economy": -4
+      }
+    }
+  },
+  "historical_events": [
+    {
+      "id": "evt_imf_1997",
+      "year": 1997,
+      "title": "IMF 苛刻救助协议",
+      "subtitle": "外汇储备见底，550 亿美元救助附带紧缩与结构改革",
+      "description": "1997年11月，韩国外汇储备濒临枯竭，韩元暴跌。IMF 开出的救助条件包括高利率、财政紧缩、资本账户开放与财阀重组。汉江边的谈判桌决定国家未来十年的路径。",
+      "is_historical": true,
+      "options": [
+        {
+          "id": "imf_accept",
+          "text": "接受 IMF 550 亿美元救助与紧缩条款",
+          "description": "历史选项：签署救助协议，以高利率稳定汇率、开放资本市场并推进结构改革。",
+          "is_historical": true,
+          "effects": {
+            "state": {
+              "economy": -4,
+              "military": -2,
+              "society": -5,
+              "diplomacy": -3
+            },
+            "relations": {
+              "IMF": 20,
+              "USA": 10,
+              "JPN": 8
+            },
+            "flags": [
+              "imf_bailout"
+            ]
+          },
+          "outcome_hint": "止血，但主权受限"
+        },
+        {
+          "id": "imf_reject_capital_controls",
+          "text": "拒绝救助，实施资本管制并动用外储",
+          "description": "以行政手段冻结资本外流，拒绝外部条件，短期保住政策自主却与国际市场决裂。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "economy": -8,
+              "society": 2,
+              "diplomacy": -8,
+              "military": -1
+            },
+            "relations": {
+              "IMF": -20,
+              "USA": -10,
+              "JPN": -5
+            },
+            "flags": [
+              "capital_controls"
+            ]
+          },
+          "outcome_hint": "自主但孤立"
+        },
+        {
+          "id": "imf_renegotiate",
+          "text": "接受救助但重谈劳工与财阀条款",
+          "description": "签署协议，同时以社会共识为筹码争取更温和的紧缩与重组节奏。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "economy": -2,
+              "society": -2,
+              "diplomacy": 2,
+              "military": -1
+            },
+            "relations": {
+              "IMF": 10,
+              "USA": 5,
+              "JPN": 3
+            },
+            "flags": [
+              "imf_renegotiated"
+            ]
+          },
+          "outcome_hint": "有限主权，较大回旋"
+        }
+      ]
+    },
+    {
+      "id": "evt_chaebol_1998",
+      "year": 1998,
+      "title": "财阀重组与献金运动",
+      "subtitle": "五大财阀债务压顶，全民献金与结构改革同时上演",
+      "description": "1998年，大宇、现代、三星等财阀负债率飙升，失业率突破 7%。政府一边推动财阀债务重组与出口导向改革，一边发起全民献金运动以补充外汇。",
+      "is_historical": true,
+      "options": [
+        {
+          "id": "chaebol_reform",
+          "text": "推进五大财阀债务重组与出口导向改革",
+          "description": "历史选项：以债权银行主导重组，剥离非核心资产，压低负债率并开放外资并购。",
+          "is_historical": true,
+          "effects": {
+            "state": {
+              "economy": 6,
+              "military": -1,
+              "society": -4,
+              "diplomacy": 3
+            },
+            "relations": {
+              "IMF": 8,
+              "USA": 6,
+              "JPN": 3
+            },
+            "flags": [
+              "chaebol_reform"
+            ]
+          },
+          "outcome_hint": "阵痛后重生"
+        },
+        {
+          "id": "chaebol_gold_campaign",
+          "text": "发起全民献金运动，暂缓结构改革",
+          "description": "以民众金饰换取外汇，短期稳定信心，却把财阀坏账留到以后。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "economy": 3,
+              "society": 5,
+              "diplomacy": -2
+            },
+            "relations": {
+              "IMF": -8,
+              "USA": -3
+            },
+            "flags": [
+              "gold_campaign"
+            ]
+          },
+          "outcome_hint": "民心可用，改革放缓"
+        },
+        {
+          "id": "chaebol_nationalize",
+          "text": "国有化破产财阀并保护就业",
+          "description": "由政府接管核心企业，避免大规模失业，但财政与外资信心承压。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "economy": -4,
+              "society": 6,
+              "diplomacy": -4
+            },
+            "relations": {
+              "IMF": -10,
+              "USA": -5
+            },
+            "flags": [
+              "chaebol_nationalized"
+            ]
+          },
+          "outcome_hint": "保就业，失效率"
+        }
+      ]
+    },
+    {
+      "id": "evt_dotcom_2000",
+      "year": 2000,
+      "title": "全球互联网泡沫破灭",
+      "subtitle": "纳斯达克崩盘，出口订单与风险投资同步收缩",
+      "description": "2000年3月，纳斯达克见顶后暴跌，全球科技投资退潮。韩国刚刚复苏的出口与创业生态遭受二次冲击，必须在继续押注信息产业与守住传统制造之间选择。",
+      "is_historical": true,
+      "options": [
+        {
+          "id": "dotcom_tech_pivot",
+          "text": "以信息产业与宽带基建转向内需",
+          "description": "历史选项：扩大宽带与数字基础设施投资，扶持游戏、通信与半导体内需市场。",
+          "is_historical": true,
+          "effects": {
+            "state": {
+              "economy": -4,
+              "society": 2,
+              "diplomacy": 1,
+              "military": 0
+            },
+            "relations": {
+              "USA": -3,
+              "JPN": 0
+            },
+            "flags": [
+              "tech_pivot"
+            ]
+          },
+          "outcome_hint": "短期阵痛，长期升级"
+        },
+        {
+          "id": "dotcom_export_austerity",
+          "text": "维持出口导向，压缩研发补贴",
+          "description": "把资源集中在传统制造与出口，推迟产业升级。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "economy": -6,
+              "society": -3,
+              "diplomacy": 0
+            },
+            "relations": {
+              "USA": -2
+            }
+          },
+          "outcome_hint": "守住基本盘"
+        },
+        {
+          "id": "dotcom_bubble_bailout",
+          "text": "扩大财政赤字托底股市与房地产",
+          "description": "以宽松政策维持资产价格，短期繁荣但积累泡沫。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "economy": 2,
+              "society": -4,
+              "diplomacy": -2
+            },
+            "relations": {
+              "IMF": -5,
+              "USA": -2
+            },
+            "flags": [
+              "bubble_bailout"
+            ]
+          },
+          "outcome_hint": "饮鸩止渴"
+        }
+      ]
+    }
+  ],
+  "dynamic_crisis_pool": [
+    {
+      "id": "dyn_fx_crash",
+      "year": 0,
+      "title": "韩元汇率闪崩与资本外逃",
+      "subtitle": "GMM 侦测到资本账户与汇率异常，热钱连夜撤离",
+      "description": "模型发现资本开放度与外汇储备的组合偏离安全流形：离岸韩元遭抛售，外资集中赎回债券，央行被迫在加息与干预之间抉择。",
+      "is_historical": false,
+      "source": "gmm_anomaly",
+      "options": [
+        {
+          "id": "dyn_fx_hike",
+          "text": "紧急加息并动用外储干预",
+          "description": "以高利率留住资本，代价是信贷收缩。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "economy": -4,
+              "society": -2,
+              "diplomacy": 3
+            },
+            "relations": {
+              "IMF": 5
+            }
+          },
+          "outcome_hint": "稳住汇率，压住增长"
+        },
+        {
+          "id": "dyn_fx_controls",
+          "text": "临时资本管制与外汇结算审查",
+          "description": "以行政手段堵住外流，短期有效但损害信誉。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "economy": -2,
+              "society": 1,
+              "diplomacy": -6
+            },
+            "relations": {
+              "IMF": -8,
+              "USA": -4
+            }
+          },
+          "outcome_hint": "关门自救"
+        },
+        {
+          "id": "dyn_fx_swap",
+          "text": "与美国、日本签订货币互换协议",
+          "description": "以盟友流动性支持稳定市场。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "economy": 2,
+              "diplomacy": 4,
+              "society": 1
+            },
+            "relations": {
+              "USA": 8,
+              "JPN": 6,
+              "IMF": 4
+            }
+          },
+          "outcome_hint": "借外力稳盘"
+        }
+      ]
+    },
+    {
+      "id": "dyn_chaebol_default",
+      "year": 0,
+      "title": "财阀连锁违约",
+      "subtitle": "Stacking 风险超标，主力财阀债务交叉担保断裂",
+      "description": "一家大型财阀的短期票据违约触发交叉担保链条，银行与企业同时告急。市场担心系统性风险。",
+      "is_historical": false,
+      "source": "stacking_risk",
+      "options": [
+        {
+          "id": "dyn_chaebol_workout",
+          "text": "推动庭外债务重组与资产出售",
+          "description": "以债权银行主导的 workout 换取企业存续。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "economy": 3,
+              "society": -3,
+              "diplomacy": 1
+            },
+            "relations": {
+              "IMF": 4
+            }
+          },
+          "outcome_hint": "有序出清"
+        },
+        {
+          "id": "dyn_chaebol_bailout",
+          "text": "财政注资兜底，保就业与供应链",
+          "description": "以纳税人的钱避免连锁失业。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "economy": -4,
+              "society": 5,
+              "diplomacy": -2
+            },
+            "relations": {
+              "IMF": -5
+            }
+          },
+          "outcome_hint": "大而不能倒"
+        },
+        {
+          "id": "dyn_chaebol_liquidation",
+          "text": "强制破产清算，让市场出清",
+          "description": "短期剧痛，长期提高效率。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "economy": 2,
+              "society": -7,
+              "diplomacy": 2
+            },
+            "relations": {
+              "IMF": 6,
+              "USA": 3
+            }
+          },
+          "outcome_hint": "创造性毁灭"
+        }
+      ]
+    },
+    {
+      "id": "dyn_labor_protest",
+      "year": 0,
+      "title": "大规模劳工抗议",
+      "subtitle": "Stacking 共识示警，裁员潮引发全国总罢工",
+      "description": "结构改革导致大规模裁员，工会与市民团体在首尔车站广场集结，要求撤回劳动市场弹性化法案。",
+      "is_historical": false,
+      "source": "stacking_risk",
+      "options": [
+        {
+          "id": "dyn_labor_concede",
+          "text": "扩大社保与再培训，暂缓裁员",
+          "description": "以财政换社会稳定。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "economy": -4,
+              "society": 7,
+              "diplomacy": 1
+            },
+            "relations": {}
+          },
+          "outcome_hint": "安抚劳工"
+        },
+        {
+          "id": "dyn_labor_crackdown",
+          "text": "出动警力清场并维持改革",
+          "description": "强推劳动市场改革，社会撕裂。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "economy": 3,
+              "society": -9,
+              "diplomacy": -2
+            },
+            "relations": {
+              "IMF": 4
+            }
+          },
+          "outcome_hint": "铁腕改革"
+        },
+        {
+          "id": "dyn_labor_tripartite",
+          "text": "召开劳资政三方协商",
+          "description": "以社会对话换取改革共识。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "economy": -1,
+              "society": 4,
+              "diplomacy": 3
+            },
+            "relations": {
+              "USA": 2
+            }
+          },
+          "outcome_hint": "协商妥协"
+        }
+      ]
+    },
+    {
+      "id": "dyn_stagflation",
+      "year": 0,
+      "title": "输入性通胀滞胀危机",
+      "subtitle": "GMM 异常叠加油价与汇率冲击，物价与失业同升",
+      "description": "国际油价与粮食价格飙升，韩元贬值推高进口成本，CPI 突破两位数而增长停滞。央行与财政部对政策方向公开分歧。",
+      "is_historical": false,
+      "source": "gmm_anomaly",
+      "options": [
+        {
+          "id": "dyn_stag_hawk",
+          "text": "坚持紧缩，优先压通胀",
+          "description": "加息与削减赤字，接受短期衰退。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "economy": -4,
+              "society": -3,
+              "diplomacy": 3
+            },
+            "relations": {
+              "IMF": 6
+            }
+          },
+          "outcome_hint": "压住物价"
+        },
+        {
+          "id": "dyn_stag_dove",
+          "text": "转向宽松，保增长与就业",
+          "description": "降息与扩大支出，容忍通胀。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "economy": 3,
+              "society": 2,
+              "diplomacy": -4
+            },
+            "relations": {
+              "IMF": -6
+            }
+          },
+          "outcome_hint": "保增长"
+        },
+        {
+          "id": "dyn_stag_supply",
+          "text": "补贴能源粮食并释放战略储备",
+          "description": "以供给侧措施缓解成本冲击。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "economy": -1,
+              "society": 4,
+              "diplomacy": 1
+            },
+            "relations": {
+              "USA": 3,
+              "JPN": 2
+            }
+          },
+          "outcome_hint": "供给侧缓冲"
+        }
+      ]
+    }
+  ],
+  "event_trigger_policy": {
+    "stacking_risk_threshold": 0.62,
+    "gmm_anomaly_always_triggers": true,
+    "dynamic_cooldown_turns": 2,
+    "historical_precedence": true
+  },
+  "anomaly_penalty": {
+    "economy": -4.0,
+    "military": -1.0,
+    "society": -7.0,
+    "diplomacy": -3.0,
+    "macro_effect_multiplier": 0.5,
+    "message": "GMM 判定当前政策组合逸出历史分布：汇率与物价失控、政策公信力受损，本回合宏观推演效果减半。"
+  },
+  "victory_conditions": {
+    "min_state_metrics": {
+      "economy": 35,
+      "military": 30,
+      "society": 25,
+      "diplomacy": 15
+    },
+    "victory_min_state_metrics": {
+      "economy": 50,
+      "military": 40,
+      "society": 40,
+      "diplomacy": 30
+    },
+    "survive_to_year": 2006,
+    "bonus_no_war": 8,
+    "description": "十年内化解外债违约风险、把经济推回 45 以上并完成产业升级，判定「汉江重生」胜利；外汇见底违约、社会崩溃或深陷滞胀则失败。",
+    "victory_reason": "韩国提前偿还 IMF 贷款，外汇储备重建，半导体与通信产业完成升级，汉江奇迹进入新阶段。",
+    "defeat_reason": "外汇储备再次见底、财阀连锁违约与社会动荡叠加，国家陷入长期滞胀与主权债务危机。",
+    "target_miss_reason": "外债危机虽未立即违约，但产业升级停滞、增长与就业未恢复，韩国陷入长期低增长。"
+  },
+  "scoring": {
+    "base": 40,
+    "grade_bands": {
+      "S": 90,
+      "A": 78,
+      "B": 65,
+      "C": 50
+    }
+  },
+  "ml_badges": [
+    {
+      "id": "badge_stacking",
+      "label": "元学习共识",
+      "model": "stacking_model",
+      "condition": "stacking_consensus.war_risk < 0.5",
+      "description": "四大臣分歧被 StackingClassifier 熔炼为低于 0.5 的风险共识。"
+    },
+    {
+      "id": "badge_gmm",
+      "label": "分布守夜人",
+      "model": "gmm_model",
+      "condition": "is_anomaly == false",
+      "description": "GaussianMixture 对数似然位于安全阈值之上，政策组合没有脱离历史流形。"
+    },
+    {
+      "id": "badge_mlp",
+      "label": "神经推演者",
+      "model": "neural_minister",
+      "condition": "neural_minister.war_risk < 0.5",
+      "description": "MLP 大臣的风险评估低于 0.5，非线性宏观推演保持稳健。"
+    },
+    {
+      "id": "badge_gbdt",
+      "label": "残差拟合者",
+      "model": "macro_regressor",
+      "condition": "is_anomaly == false",
+      "description": "GBDT 以加法模型拟合宏观残差，当前状态仍在训练分布内。"
+    },
+    {
+      "id": "badge_nb",
+      "label": "危机后验",
+      "model": "event_bayes_model",
+      "condition": "bayes_crisis_prob < 0.5",
+      "description": "GaussianNB 计算的动态危机后验概率低于 0.5。"
+    },
+    {
+      "id": "badge_knn",
+      "label": "历史回声",
+      "model": "knn_model",
+      "condition": "knn_matches 非空",
+      "description": "kNN 找到最相似的金融危机历史切片，为当下提供前车之鉴。"
+    },
+    {
+      "id": "badge_kmeans",
+      "label": "发展流派",
+      "model": "kmeans_model",
+      "condition": "cluster_id >= 0",
+      "description": "KMeans 为韩国标定发展流派簇：出口制造、科技升级或内需福利。"
+    },
+    {
+      "id": "badge_logistic",
+      "label": "归因先知",
+      "model": "war_risk_model",
+      "condition": "war_risk < 0.35",
+      "description": "LogisticRegression 系数归因显示同盟与贸易关系仍是主要负向拉力。"
+    },
+    {
+      "id": "badge_cart",
+      "label": "史官判词",
+      "model": "cart_model",
+      "condition": "cart_verdict != crisis",
+      "description": "CART 决策路径未落入危机叶节点。"
+    },
+    {
+      "id": "badge_lda",
+      "label": "安全侧投影",
+      "model": "lda_model",
+      "condition": "boundary_status == safe",
+      "description": "LDA 将当前政策投影到崩溃分界的稳定一侧。"
+    }
+  ],
+  "models_guide": [
+    {
+      "chapter": 3,
+      "model_type": "对数几率回归 / 岭回归",
+      "role": "外汇危机概率预测与宏观指标线性基线",
+      "math_summary": "P(y=1|x)=σ(wᵀx+b)，coef_ 给出特征归因；Ridge 以 L2 正则最小化 ‖y−Xw‖²+α‖w‖²。",
+      "model_keys": [
+        "war_risk_model",
+        "macro_regressor"
+      ],
+      "dataset_source": "ml_pipeline/data/era4 韩国金融危机面板与回合推演标签"
+    },
+    {
+      "chapter": 4,
+      "model_type": "CART 决策树 / GBDT",
+      "role": "X-Ray 史官白话判词与非线性宏观推演",
+      "math_summary": "CART 以基尼不纯度选择切分；GBDT 以加法模型 F_m=F_{m−1}+ν·h_m 逐轮拟合负梯度残差。",
+      "model_keys": [
+        "cart_model",
+        "macro_regressor"
+      ],
+      "dataset_source": "ml_pipeline/data/era4 政策-危机标注集"
+    },
+    {
+      "chapter": 5,
+      "model_type": "支持向量机（SVR / RBF SVC）",
+      "role": "宣战决算胜率与 SVR 宏观回归",
+      "math_summary": "SVR 在 ε-不敏感带内最小化 ½‖w‖²+CΣ(ξᵢ+ξᵢ*)；RBF 核 K(x,z)=exp(−γ‖x−z‖²)。",
+      "model_keys": [
+        "war_outcome_model",
+        "macro_regressor"
+      ],
+      "dataset_source": "ml_pipeline/data/era4 危机结果与国力差样本"
+    },
+    {
+      "chapter": 6,
+      "model_type": "多层感知机 / 神经网络大臣",
+      "role": "宏观指标非线性推演与内阁神经派顾问",
+      "math_summary": "前向传播 a⁽ˡ⁾=φ(W⁽ˡ⁾a⁽ˡ⁻¹⁾+b⁽ˡ⁾)，以反向传播与 Adam 最小化交叉熵/均方误差。",
+      "model_keys": [
+        "neural_minister",
+        "macro_regressor"
+      ],
+      "dataset_source": "ml_pipeline/data/era4 高维政策组合样本"
+    },
+    {
+      "chapter": 7,
+      "model_type": "朴素贝叶斯（GaussianNB）",
+      "role": "汇率、财阀与滞胀等动态危机后验概率",
+      "math_summary": "P(c|x) ∝ P(c)ΠP(xᵢ|c)，高斯似然假设下以类条件均值与方差估计参数。",
+      "model_keys": [
+        "event_bayes_model"
+      ],
+      "dataset_source": "ml_pipeline/data/era4 危机事件触发记录"
+    },
+    {
+      "chapter": 8,
+      "model_type": "集成学习（Stacking / GBDT / AdaBoost）",
+      "role": "四大臣 meta 学习器熔炼风险共识与宏观推演",
+      "math_summary": "以基学习器 out-of-fold 预测作为元特征，训练 LogisticRegression 元分类器；GBDT 以加法模型拟合残差。",
+      "model_keys": [
+        "stacking_model",
+        "cabinet_models",
+        "macro_regressor"
+      ],
+      "dataset_source": "ml_pipeline/data/era4 GroupKFold 折外预测"
+    },
+    {
+      "chapter": 9,
+      "model_type": "聚类（KMeans / 高斯混合）",
+      "role": "发展流派分簇与政策异常检测",
+      "math_summary": "KMeans 最小化 Σ‖x−μ_c‖²；GMM 以 EM 估计 ΣπₖN(x|μₖ,Σₖ)，score_samples 给出对数似然。",
+      "model_keys": [
+        "kmeans_model",
+        "gmm_model"
+      ],
+      "dataset_source": "ml_pipeline/data/era4 经济体年度特征矩阵"
+    },
+    {
+      "chapter": 10,
+      "model_type": "降维与近邻（LDA / kNN）",
+      "role": "二维安全-崩溃投影与历史相似切片检索",
+      "math_summary": "LDA 最大化类间散度与类内散度比 S_w⁻¹S_b 的特征分解；kNN 以欧氏距离取最近 k 个历史样本投票。",
+      "model_keys": [
+        "lda_model",
+        "knn_model"
+      ],
+      "dataset_source": "ml_pipeline/data/era4 带危机标签的历史切片"
+    }
+  ]
+}
