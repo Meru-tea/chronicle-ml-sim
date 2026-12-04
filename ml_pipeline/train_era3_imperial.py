@@ -372,7 +372,7 @@ def make_cabinet_models(preprocessor: Pipeline) -> dict[str, Pipeline]:
                 (
                     "clf",
                     DecisionTreeClassifier(
-                        max_depth=4,
+                        max_depth=3,
                         min_samples_leaf=8,
                         class_weight="balanced",
                         random_state=RANDOM_STATE,
@@ -388,7 +388,7 @@ def make_cabinet_models(preprocessor: Pipeline) -> dict[str, Pipeline]:
                     SVC(
                         kernel="rbf",
                         probability=True,
-                        C=1.5,
+                        C=0.1,
                         gamma="scale",
                         class_weight="balanced",
                         random_state=RANDOM_STATE,
@@ -402,8 +402,8 @@ def make_cabinet_models(preprocessor: Pipeline) -> dict[str, Pipeline]:
                 (
                     "clf",
                     MLPClassifier(
-                        hidden_layer_sizes=(32, 16),
-                        alpha=1e-3,
+                        hidden_layer_sizes=(16,),
+                        alpha=0.1,
                         learning_rate_init=1e-3,
                         max_iter=800,
                         early_stopping=True,
@@ -710,7 +710,7 @@ def train() -> tuple[dict[str, Any], dict[str, Any]]:
                         (
                             "tree",
                             DecisionTreeClassifier(
-                                max_depth=4,
+                                max_depth=3,
                                 min_samples_leaf=8,
                                 class_weight="balanced",
                                 random_state=RANDOM_STATE,
@@ -721,7 +721,7 @@ def train() -> tuple[dict[str, Any], dict[str, Any]]:
                             SVC(
                                 kernel="rbf",
                                 probability=True,
-                                C=1.5,
+                                C=0.1,
                                 class_weight="balanced",
                                 random_state=RANDOM_STATE,
                             ),
@@ -729,8 +729,8 @@ def train() -> tuple[dict[str, Any], dict[str, Any]]:
                         (
                             "neural",
                             MLPClassifier(
-                                hidden_layer_sizes=(24,),
-                                alpha=1e-3,
+                                hidden_layer_sizes=(16,),
+                                alpha=0.1,
                                 max_iter=500,
                                 early_stopping=True,
                                 n_iter_no_change=20,

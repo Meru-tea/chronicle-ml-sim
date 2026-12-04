@@ -1,6 +1,6 @@
 {
   "era_id": "era3_imperial",
-  "generated_at": "2026-12-04T10:14:05.360857+00:00",
+  "generated_at": "2026-12-04T10:15:40.577461+00:00",
   "dataset_summary": {
     "source": "data/processed/era3.csv",
     "rows": 1640,
@@ -214,42 +214,42 @@
           "train": {
             "n": 1136,
             "positive_rate": 0.0616,
-            "accuracy": 0.6241,
-            "f1": 0.2389,
-            "precision": 0.1365,
-            "recall": 0.9571,
-            "roc_auc": 0.8456,
-            "pr_auc": 0.2282
+            "accuracy": 0.7702,
+            "f1": 0.2689,
+            "precision": 0.1672,
+            "recall": 0.6857,
+            "roc_auc": 0.7899,
+            "pr_auc": 0.1673
           },
           "val": {
             "n": 240,
             "positive_rate": 0.0083,
-            "accuracy": 0.4833,
-            "f1": 0.0312,
-            "precision": 0.0159,
+            "accuracy": 0.65,
+            "f1": 0.0455,
+            "precision": 0.0233,
             "recall": 1.0,
-            "roc_auc": 0.9034,
-            "pr_auc": 0.0611
+            "roc_auc": 0.8036,
+            "pr_auc": 0.0233
           },
           "test": {
             "n": 240,
             "positive_rate": 0.1167,
-            "accuracy": 0.5333,
-            "f1": 0.2329,
-            "precision": 0.1441,
-            "recall": 0.6071,
-            "roc_auc": 0.5245,
-            "pr_auc": 0.1339
+            "accuracy": 0.6167,
+            "f1": 0.1636,
+            "precision": 0.1098,
+            "recall": 0.3214,
+            "roc_auc": 0.5483,
+            "pr_auc": 0.1501
           },
           "groupkfold": {
             "n": 1136,
             "positive_rate": 0.0616,
-            "accuracy": 0.7377,
-            "f1": 0.1582,
-            "precision": 0.0986,
-            "recall": 0.4,
-            "roc_auc": 0.5891,
-            "pr_auc": 0.1042
+            "accuracy": 0.7165,
+            "f1": 0.1701,
+            "precision": 0.1038,
+            "recall": 0.4714,
+            "roc_auc": 0.6295,
+            "pr_auc": 0.1113
           }
         },
         "svm_minister": {
@@ -260,8 +260,8 @@
             "f1": 0.0,
             "precision": 0.0,
             "recall": 0.0,
-            "roc_auc": 0.9525,
-            "pr_auc": 0.5063
+            "roc_auc": 0.8464,
+            "pr_auc": 0.4057
           },
           "val": {
             "n": 240,
@@ -270,8 +270,8 @@
             "f1": 0.0,
             "precision": 0.0,
             "recall": 0.0,
-            "roc_auc": 0.5546,
-            "pr_auc": 0.0136
+            "roc_auc": 0.7248,
+            "pr_auc": 0.022
           },
           "test": {
             "n": 240,
@@ -280,8 +280,8 @@
             "f1": 0.0,
             "precision": 0.0,
             "recall": 0.0,
-            "roc_auc": 0.611,
-            "pr_auc": 0.2287
+            "roc_auc": 0.6824,
+            "pr_auc": 0.288
           },
           "groupkfold": {
             "n": 1136,
@@ -290,50 +290,50 @@
             "f1": 0.0,
             "precision": 0.0,
             "recall": 0.0,
-            "roc_auc": 0.5962,
-            "pr_auc": 0.0866
+            "roc_auc": 0.6588,
+            "pr_auc": 0.1024
           }
         },
         "neural_minister": {
           "train": {
             "n": 1136,
             "positive_rate": 0.0616,
-            "accuracy": 0.9384,
-            "f1": 0.0,
-            "precision": 0.0,
-            "recall": 0.0,
-            "roc_auc": 0.4143,
-            "pr_auc": 0.0606
+            "accuracy": 0.9349,
+            "f1": 0.0976,
+            "precision": 0.3333,
+            "recall": 0.0571,
+            "roc_auc": 0.5179,
+            "pr_auc": 0.1247
           },
           "val": {
             "n": 240,
             "positive_rate": 0.0083,
-            "accuracy": 0.9917,
+            "accuracy": 0.975,
             "f1": 0.0,
             "precision": 0.0,
             "recall": 0.0,
-            "roc_auc": 0.3571,
-            "pr_auc": 0.0097
+            "roc_auc": 0.3529,
+            "pr_auc": 0.0094
           },
           "test": {
             "n": 240,
             "positive_rate": 0.1167,
-            "accuracy": 0.8833,
-            "f1": 0.0,
-            "precision": 0.0,
-            "recall": 0.0,
-            "roc_auc": 0.3961,
-            "pr_auc": 0.1075
+            "accuracy": 0.8875,
+            "f1": 0.129,
+            "precision": 0.6667,
+            "recall": 0.0714,
+            "roc_auc": 0.5591,
+            "pr_auc": 0.236
           },
           "groupkfold": {
             "n": 1136,
             "positive_rate": 0.0616,
-            "accuracy": 0.9366,
-            "f1": 0.0,
-            "precision": 0.0,
-            "recall": 0.0,
-            "roc_auc": 0.4284,
-            "pr_auc": 0.0651
+            "accuracy": 0.9357,
+            "f1": 0.0759,
+            "precision": 0.3333,
+            "recall": 0.0429,
+            "roc_auc": 0.5016,
+            "pr_auc": 0.0982
           }
         }
       },
@@ -344,32 +344,32 @@
         "train": {
           "n": 1136,
           "positive_rate": 0.0616,
-          "accuracy": 0.632,
-          "f1": 0.2172,
-          "precision": 0.125,
-          "recall": 0.8286,
-          "roc_auc": 0.7999,
-          "pr_auc": 0.1861
+          "accuracy": 0.6532,
+          "f1": 0.2244,
+          "precision": 0.1301,
+          "recall": 0.8143,
+          "roc_auc": 0.7902,
+          "pr_auc": 0.1762
         },
         "val": {
           "n": 240,
           "positive_rate": 0.0083,
-          "accuracy": 0.4958,
-          "f1": 0.0163,
-          "precision": 0.0083,
-          "recall": 0.5,
-          "roc_auc": 0.6828,
-          "pr_auc": 0.0569
+          "accuracy": 0.5333,
+          "f1": 0.0345,
+          "precision": 0.0175,
+          "recall": 1.0,
+          "roc_auc": 0.7458,
+          "pr_auc": 0.0425
         },
         "test": {
           "n": 240,
           "positive_rate": 0.1167,
-          "accuracy": 0.6625,
-          "f1": 0.3077,
-          "precision": 0.2022,
-          "recall": 0.6429,
-          "roc_auc": 0.7054,
-          "pr_auc": 0.2285
+          "accuracy": 0.6583,
+          "f1": 0.2931,
+          "precision": 0.1932,
+          "recall": 0.6071,
+          "roc_auc": 0.6787,
+          "pr_auc": 0.2335
         },
         "cv": "GroupKFold(5) 折外索引作为 Stacking 内部 CV"
       },
