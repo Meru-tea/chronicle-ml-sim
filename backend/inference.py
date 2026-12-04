@@ -1,0 +1,839 @@
+"""模型推理网关：真实 sklearn bundle 优先，未训练时代提供可标记的降级模式。
+
+真实路径（``models/<era_id>/bundle.joblib`` 存在且通过契约校验）下所有公开方法
+一律调用对应 sklearn 模型，禁止用启发式结果替代。降级路径仅在 bundle 缺失或损坏时
+启用，并在 :meth:`metadata` / 每个响应中明确标记 ``fallback_mode`` 与 ``model_status``。
+"""
+
+from __future__ import annotations
+
+import json
+import math
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+
+from .paths import get_resource_path
+
+CABINET_KEYS = ("linear_minister", "tree_minister", "svm_minister", "neural_minister")
+METRIC_KEYS = ("economy", "military", "society", "diplomacy")
+CRISIS_TOKENS = ("危机", "崩溃", "大战", "war", "crisis", "崩")
+
+REQUIRED_BUNDLE_KEYS = (
+    "era_id",
+    "feature_names",
+    "scaler",
+    "cabinet_models",
+    "stacking_model",
+    "macro_regressor",
+    "war_risk_model",
+    "war_outcome_model",
+    "event_bayes_model",
+    "cart_model",
+    "lda_model",
+    "kmeans_model",
+    "cluster_labels",
+    "gmm_model",
+    "gmm_threshold",
+    "knn_model",
+    "knn_reference",
+    "feature_importances",
+)
+
+
+def _sigmoid(z: float) -> float:
+    if z >= 0:
+        return 1.0 / (1.0 + math.exp(-z))
+    ez = math.exp(z)
+    return ez / (1.0 + ez)
+
+
+def _clamp(value: float, low: float = 0.0, high: float = 1.0) -> float:
+    return max(low, min(high, value))
+
+
+def risk_label(risk: float) -> str:
+    if risk < 0.25:
+        return "稳健"
+    if risk < 0.45:
+        return "警惕"
+    if risk < 0.65:
+        return "危机"
+    return "战云密布"
+
+
+def _is_pipeline(model: Any) -> bool:
+    return hasattr(model, "named_steps")
+
+
+def _tree_of(model: Any) -> Any:
+    if hasattr(model, "tree_"):
+        return model
+    if _is_pipeline(model):
+        for step in model.named_steps.values():
+            if hasattr(step, "tree_"):
+                return step
+    return None
+
+
+class ModelGateway:
+    """按 ``era_config`` 生成特征，并把调用分发到真实 bundle 或降级实现。"""
+
+    def __init__(
+        self,
+        era_id: str,
+        era_config: dict[str, Any] | None = None,
+        models_root: str | Path | None = None,
+    ) -> None:
+        self.era_id = era_id
+        self.config: dict[str, Any] = era_config or {}
+        self.models_root = (
+            Path(models_root) if models_root is not None else get_resource_path("models")
+        )
+        self.feature_labels: dict[str, str] = {
+            str(k): str(v) for k, v in (self.config.get("feature_labels") or {}).items()
+        }
+        self.slider_defs: dict[str, dict[str, Any]] = {
+            str(sd["key"]): sd for sd in self.config.get("sliders", [])
+        }
+        self.feature_names: list[str] = [
+            str(name) for name in self.config.get("feature_names", [])
+        ]
+        self.bundle: dict[str, Any] | None = None
+        self.metrics: dict[str, Any] | None = None
+        self.fallback_mode = True
+        self.model_status = "untrained"
+        self.load_error: str | None = None
+        self.bundle_path = self.models_root / era_id / "bundle.joblib"
+        self.metrics_path = self.models_root / era_id / "metrics.json"
+        self._fallback_reference_cache: list[dict[str, Any]] | None = None
+        self._load()
+
+    # ------------------------------------------------------------------ loading
+    def _load(self) -> None:
+        if not self.bundle_path.exists():
+            self.fallback_mode = True
+            self.model_status = "untrained"
+            return
+        try:
+            import joblib
+
+            bundle = joblib.load(self.bundle_path)
+            if not isinstance(bundle, dict):
+                raise TypeError("bundle.joblib 根对象必须是 dict")
+            missing = [key for key in REQUIRED_BUNDLE_KEYS if key not in bundle]
+            if missing:
+                raise KeyError(f"bundle.joblib 缺少契约键：{', '.join(missing)}")
+            self.bundle = bundle
+            loaded_names = [str(name) for name in bundle.get("feature_names") or []]
+            if loaded_names:
+                self.feature_names = loaded_names
+            if self.metrics_path.exists():
+                self.metrics = json.loads(self.metrics_path.read_text(encoding="utf-8"))
+            self.fallback_mode = False
+            self.model_status = "trained"
+            self.load_error = None
+        except Exception as exc:  # 损坏 bundle：保留应用可启动，但状态必须诚实
+            self.bundle = None
+            self.metrics = None
+            self.fallback_mode = True
+            self.model_status = "invalid_bundle"
+            self.load_error = f"{type(exc).__name__}: {exc}"
+
+    def metadata(self) -> dict[str, Any]:
+        return {
+            "era_id": self.era_id,
+            "fallback_mode": self.fallback_mode,
+            "model_status": self.model_status,
+            "source": "sklearn_bundle" if not self.fallback_mode else "heuristic_fallback",
+            "bundle_path": str(self.bundle_path),
+            "bundle_exists": self.bundle_path.exists(),
+            "metrics_available": self.metrics is not None,
+            "feature_names": list(self.feature_names),
+            "load_error": self.load_error,
+        }
+
+    # --------------------------------------------------------------- features
+    def _feature_dict(
+        self,
+        state: dict[str, Any],
+        sliders: dict[str, Any],
+        neighbors: list[dict[str, Any]] | None = None,
+        target: dict[str, Any] | None = None,
+    ) -> dict[str, float]:
+        neighbors = neighbors or []
+        features: dict[str, float] = {
+            key: float(state.get(key, 0.0)) for key in METRIC_KEYS
+        }
+        for key, slider_def in self.slider_defs.items():
+            features[key] = float(sliders.get(key, slider_def.get("default", 0.0)))
+
+        relations = [float(n.get("relation", 0.0)) for n in neighbors] or [0.0]
+        features["relation_avg"] = sum(relations) / len(relations)
+        features["relation_min"] = min(relations)
+        features["relation_target"] = (
+            float(target.get("relation", 0.0)) if target else features["relation_avg"]
+        )
+
+        config = self.config
+        player_cinc = float(config.get("player_cinc", 0.1))
+        cincs = [float(n.get("cinc", 0.0)) for n in neighbors] or [0.1]
+        mean_cinc = sum(cincs) / len(cincs)
+        features["cinc_ratio"] = player_cinc / max(1e-6, player_cinc + mean_cinc)
+        target_cinc = float(target.get("cinc", mean_cinc)) if target else mean_cinc
+        features["cinc_diff"] = player_cinc - target_cinc
+        features["military_ratio"] = float(state.get("military", 0.0)) / max(
+            1.0, target_cinc * 1000
+        )
+        return features
+
+    def _vector(self, features: dict[str, float]) -> np.ndarray:
+        return np.array(
+            [[float(features.get(name, 0.0)) for name in self.feature_names]],
+            dtype=float,
+        )
+
+    def _scaled(self, X: np.ndarray) -> np.ndarray:
+        scaler = (self.bundle or {}).get("scaler")
+        if scaler is None:
+            return X
+        return scaler.transform(X)
+
+    def _model_input(self, model: Any, X: np.ndarray) -> np.ndarray:
+        # Pipeline 自带预处理时喂原始特征，避免二次标准化。
+        return X if _is_pipeline(model) else self._scaled(X)
+
+    def _predict_proba(self, model: Any, X: np.ndarray) -> float:
+        inp = self._model_input(model, X)
+        proba = model.predict_proba(inp)
+        classes = list(getattr(model, "classes_", [0, 1]))
+        index = classes.index(1) if 1 in classes else len(classes) - 1
+        return float(proba[0][index])
+
+    # ----------------------------------------------------------- cabinet & gmm
+    def predict_cabinet_and_stacking(
+        self,
+        state: dict[str, Any],
+        sliders: dict[str, Any],
+        neighbors: list[dict[str, Any]] | None = None,
+    ) -> dict[str, Any]:
+        neighbors = neighbors or []
+        features = self._feature_dict(state, sliders, neighbors)
+        X = self._vector(features)
+        if self.fallback_mode:
+            return self._fallback_cabinet(features, neighbors)
+
+        cabinet: dict[str, dict[str, Any]] = {}
+        for key in CABINET_KEYS:
+            model = self.bundle["cabinet_models"][key]
+            risk = self._predict_proba(model, X)
+            cabinet[key] = {
+                "war_risk": round(risk, 4),
+                "label": risk_label(risk),
+                "model": key,
+            }
+        stacking_risk = self._predict_proba(self.bundle["stacking_model"], X)
+        gmm_score, gmm_threshold, is_anomaly, bayes_prob = self._gmm_and_bayes(X)
+        return {
+            "cabinet_predictions": cabinet,
+            "stacking_consensus": {
+                "war_risk": round(stacking_risk, 4),
+                "label": risk_label(stacking_risk),
+                "weight_note": "StackingClassifier：四位内阁大臣的折外预测经 LogisticRegression 元学习器熔炼",
+            },
+            "gmm_anomaly_score": round(gmm_score, 4),
+            "gmm_threshold": round(gmm_threshold, 4),
+            "is_anomaly": is_anomaly,
+            "bayes_crisis_prob": round(bayes_prob, 4),
+        }
+
+    def _gmm_and_bayes(self, X: np.ndarray) -> tuple[float, float, bool, float]:
+        gmm = self.bundle["gmm_model"]
+        score = float(gmm.score_samples(self._scaled(X))[0])
+        threshold = float(self.bundle["gmm_threshold"])
+        bayes = self._predict_proba(self.bundle["event_bayes_model"], X)
+        return score, threshold, score < threshold, bayes
+
+    # ------------------------------------------------------------------ macro
+    def predict_macro_step(
+        self,
+        state: dict[str, Any],
+        sliders: dict[str, Any],
+        neighbors: list[dict[str, Any]] | None = None,
+    ) -> dict[str, float]:
+        neighbors = neighbors or []
+        features = self._feature_dict(state, sliders, neighbors)
+        X = self._vector(features)
+        if self.fallback_mode:
+            return self._fallback_macro(features)
+
+        deltas: dict[str, float] = {}
+        for metric in METRIC_KEYS:
+            model = self.bundle["macro_regressor"][metric]
+            pred = float(np.ravel(model.predict(self._model_input(model, X)))[0])
+            deltas[metric] = round(pred, 4)
+        return deltas
+
+    # --------------------------------------------------------------- war risk
+    def predict_war_risk(
+        self,
+        state: dict[str, Any],
+        sliders: dict[str, Any],
+        neighbors: list[dict[str, Any]] | None = None,
+        target: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        neighbors = neighbors or []
+        features = self._feature_dict(state, sliders, neighbors, target)
+        X = self._vector(features)
+        if self.fallback_mode:
+            return self._fallback_war_risk(features)
+
+        model = self.bundle["war_risk_model"]
+        probability = self._predict_proba(model, X)
+        attributions, coefs, intercept = self._linear_attributions(model, X)
+        return {
+            "probability": round(probability, 4),
+            "label": risk_label(probability),
+            "logit": round(
+                float(np.sum(list(attributions.values()))) + intercept, 4
+            ),
+            "attributions": attributions,
+            "coefficients": coefs,
+            "intercept": round(intercept, 4),
+            "method": "logistic_regression",
+        }
+
+    def _linear_attributions(
+        self, model: Any, X: np.ndarray
+    ) -> tuple[dict[str, float], dict[str, float], float]:
+        if _is_pipeline(model):
+            steps = list(model.named_steps.values())
+            transformed = X
+            for step in steps[:-1]:
+                if hasattr(step, "transform"):
+                    transformed = step.transform(transformed)
+            final = steps[-1]
+        else:
+            transformed = self._scaled(X)
+            final = model
+        coef = getattr(final, "coef_", None)
+        if coef is None:
+            return {}, {}, 0.0
+        coef = np.ravel(coef)
+        intercept_arr = np.ravel(getattr(final, "intercept_", [0.0]))
+        intercept = float(intercept_arr[0]) if intercept_arr.size else 0.0
+        row = np.ravel(transformed)[: len(coef)]
+        attributions: dict[str, float] = {}
+        coefficients: dict[str, float] = {}
+        for index in range(min(len(coef), len(self.feature_names), row.shape[0])):
+            name = self.feature_names[index]
+            coefficients[name] = round(float(coef[index]), 4)
+            attributions[name] = round(float(coef[index] * row[index]), 4)
+        return attributions, coefficients, intercept
+
+    # ------------------------------------------------------------ war outcome
+    def predict_war_outcome(
+        self, player_strength: float, enemy_strength: float
+    ) -> dict[str, Any]:
+        player_strength = float(player_strength)
+        enemy_strength = float(enemy_strength)
+        diff = player_strength - enemy_strength
+        ratio = player_strength / max(1e-6, player_strength + enemy_strength)
+        pair = np.array([[diff, ratio]], dtype=float)
+        if self.fallback_mode:
+            win = _sigmoid(6.0 * diff)
+            return {
+                "attacker_win_rate": round(win, 4),
+                "defender_win_rate": round(1.0 - win, 4),
+                "method": "heuristic_fallback",
+                "features": {"strength_diff": diff, "strength_ratio": ratio},
+            }
+        model = self.bundle["war_outcome_model"]
+        proba = model.predict_proba(pair)
+        classes = list(getattr(model, "classes_", [0, 1]))
+        win = float(proba[0][classes.index(1)]) if 1 in classes else float(proba[0][-1])
+        return {
+            "attacker_win_rate": round(win, 4),
+            "defender_win_rate": round(1.0 - win, 4),
+            "method": "rbf_svm",
+            "features": {"strength_diff": diff, "strength_ratio": ratio},
+        }
+
+    # ------------------------------------------------------------------ xray
+    def get_xray_payload(
+        self,
+        state: dict[str, Any],
+        sliders: dict[str, Any],
+        neighbors: list[dict[str, Any]] | None = None,
+    ) -> dict[str, Any]:
+        neighbors = neighbors or []
+        features = self._feature_dict(state, sliders, neighbors)
+        X = self._vector(features)
+        cabinet = self.predict_cabinet_and_stacking(state, sliders, neighbors)
+        risk = self.predict_war_risk(state, sliders, neighbors)
+        if self.fallback_mode:
+            xray = self._fallback_xray(features)
+        else:
+            xray = self._real_xray(X, features)
+        return {
+            **xray,
+            "cabinet_predictions": cabinet["cabinet_predictions"],
+            "stacking_consensus": cabinet["stacking_consensus"],
+            "gmm_anomaly_score": cabinet["gmm_anomaly_score"],
+            "gmm_threshold": cabinet["gmm_threshold"],
+            "is_anomaly": cabinet["is_anomaly"],
+            "bayes_crisis_prob": cabinet["bayes_crisis_prob"],
+            "logistic_attributions": risk["attributions"],
+            "war_risk": risk["probability"],
+        }
+
+    def _real_xray(self, X: np.ndarray, features: dict[str, float]) -> dict[str, Any]:
+        scaled = self._scaled(X)
+        lda = self.bundle["lda_model"]
+        projection = np.ravel(lda.transform(scaled))
+        px = float(projection[0]) if projection.size else 0.0
+        py = float(projection[1]) if projection.size > 1 else 0.0
+        threshold = float(self.bundle.get("lda_threshold", 0.0))
+        boundary_status = "crisis" if px >= threshold else "safe"
+
+        references = list(self.bundle.get("knn_reference") or [])
+        safe_points: list[list[float]] = []
+        crisis_points: list[list[float]] = []
+        if references:
+            ref_matrix = np.array(
+                [
+                    [float(ref.get("features", {}).get(name, 0.0)) for name in self.feature_names]
+                    for ref in references
+                ],
+                dtype=float,
+            )
+            ref_proj = lda.transform(self._scaled(ref_matrix))
+            for ref, point in zip(references, ref_proj):
+                coords = [round(float(point[0]), 4), round(float(point[1]) if point.size > 1 else 0.0, 4)]
+                label = str(ref.get("label", ""))
+                if any(token in label for token in CRISIS_TOKENS):
+                    crisis_points.append(coords)
+                elif any(token in label for token in ("安全", "和平", "稳")):
+                    safe_points.append(coords)
+                else:
+                    (crisis_points if coords[0] >= threshold else safe_points).append(coords)
+
+        cart_verdict, cart_path, leaf_class = self._cart_verdict(scaled)
+        knn_matches = self._real_knn(scaled, references)
+        return {
+            "lda_projection": {
+                "x": round(px, 4),
+                "y": round(py, 4),
+                "boundary_status": boundary_status,
+                "boundary_x": round(threshold, 4),
+                "safe_points": safe_points,
+                "crisis_points": crisis_points,
+            },
+            "cart_verdict": cart_verdict,
+            "cart_path": cart_path,
+            "cart_leaf_class": leaf_class,
+            "knn_matches": knn_matches,
+            "feature_importances": {
+                str(k): round(float(v), 4)
+                for k, v in (self.bundle.get("feature_importances") or {}).items()
+            },
+        }
+
+    def _cart_verdict(
+        self, X: np.ndarray
+    ) -> tuple[str, list[dict[str, Any]], str]:
+        model = _tree_of(self.bundle["cart_model"])
+        if model is None:
+            return "", [], ""
+        tree = model.tree_
+        node = 0
+        path: list[dict[str, Any]] = []
+        while tree.children_left[node] != tree.children_right[node]:
+            feature_index = int(tree.feature[node])
+            name = (
+                self.feature_names[feature_index]
+                if 0 <= feature_index < len(self.feature_names)
+                else f"feature_{feature_index}"
+            )
+            threshold = float(tree.threshold[node])
+            value = float(X[0][feature_index])
+            go_left = value <= threshold
+            path.append(
+                {
+                    "feature": name,
+                    "feature_cn": self.feature_labels.get(name, name),
+                    "value": round(value, 3),
+                    "threshold": round(threshold, 3),
+                    "direction": "未及" if go_left else "超出",
+                    "relation": "<=" if go_left else ">",
+                }
+            )
+            node = int(tree.children_left[node] if go_left else tree.children_right[node])
+
+        values = np.ravel(tree.value[node])
+        class_index = int(np.argmax(values))
+        classes = list(getattr(model, "classes_", [0, 1]))
+        raw_class = classes[class_index] if class_index < len(classes) else class_index
+        leaf_class = str(raw_class)
+        crisis = any(token in leaf_class for token in CRISIS_TOKENS) or leaf_class in ("1", "True")
+        verdict_parts = [
+            f"史官循 CART 之枝：{step['feature_cn']}为 {step['value']}，"
+            f"{step['direction']} {abs(step['threshold'])} 之界"
+            for step in path
+        ]
+        conclusion = (
+            "终至危机叶节点，社稷已临深渊。"
+            if crisis
+            else "终至安稳叶节点，帝国尚在正轨。"
+        )
+        verdict = "；".join(verdict_parts) + "。" + conclusion if verdict_parts else conclusion
+        return verdict, path, leaf_class
+
+    def _real_knn(self, scaled: np.ndarray, references: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        if not references:
+            return []
+        knn = self.bundle["knn_model"]
+        k = min(3, len(references))
+        distances, indices = knn.kneighbors(scaled, n_neighbors=k)
+        matches: list[dict[str, Any]] = []
+        for distance, index in zip(np.ravel(distances), np.ravel(indices)):
+            ref = references[int(index) % len(references)]
+            matches.append(
+                {
+                    "country": str(ref.get("country", "")),
+                    "year": int(ref.get("year", 0)),
+                    "label": str(ref.get("label", "")),
+                    "distance": round(float(distance), 4),
+                    "features": dict(ref.get("features") or {}),
+                }
+            )
+        return matches
+
+    # ------------------------------------------------------------- clustering
+    def get_cluster_assignments(
+        self,
+        state: dict[str, Any],
+        sliders: dict[str, Any],
+        neighbors: list[dict[str, Any]] | None = None,
+    ) -> dict[str, dict[str, Any]]:
+        neighbors = neighbors or []
+        player_code = str(self.config.get("player_country", "PLAYER"))
+        result: dict[str, dict[str, Any]] = {}
+        targets: list[dict[str, Any] | None] = [None] + [dict(n) for n in neighbors]
+        for target in targets:
+            code = player_code if target is None else str(target.get("code"))
+            features = self._feature_dict(state, sliders, neighbors, target)
+            X = self._vector(features)
+            if self.fallback_mode:
+                cluster_id, cluster_label = self._fallback_cluster(features)
+                gmm_score = self._fallback_gmm_score(features)
+                is_anomaly = gmm_score < -2.0
+                nearest = self._fallback_knn(features, k=1)
+                knn_tag = (
+                    f"{nearest[0]['year']}·{nearest[0]['label']}" if nearest else ""
+                )
+            else:
+                scaled = self._scaled(X)
+                cluster_id = int(self.bundle["kmeans_model"].predict(scaled)[0])
+                labels = self.bundle.get("cluster_labels") or {}
+                cluster_label = str(
+                    labels.get(cluster_id, labels.get(str(cluster_id), f"流派 {cluster_id}"))
+                )
+                gmm_score = float(self.bundle["gmm_model"].score_samples(scaled)[0])
+                is_anomaly = gmm_score < float(self.bundle["gmm_threshold"])
+                nearest = self._real_knn(scaled, list(self.bundle.get("knn_reference") or []))[:1]
+                knn_tag = (
+                    f"{nearest[0]['year']}·{nearest[0]['label']}" if nearest else ""
+                )
+            player_strength = self._strength(state, self.config.get("player_cinc", 0.1))
+            enemy_cinc = (
+                float(target.get("cinc", 0.05))
+                if target is not None
+                else float(self.config.get("player_cinc", 0.1))
+            )
+            enemy_strength = self._strength(state, enemy_cinc)
+            outcome = self.predict_war_outcome(player_strength, enemy_strength)
+            result[code] = {
+                "cluster_id": cluster_id,
+                "cluster_label": cluster_label,
+                "gmm_score": round(gmm_score, 4),
+                "is_anomaly": bool(is_anomaly),
+                "knn_tag": knn_tag,
+                "svm_win_rate": outcome["attacker_win_rate"],
+            }
+        return result
+
+    @staticmethod
+    def _strength(state: dict[str, Any], cinc: float) -> float:
+        return float(cinc) * (0.5 + float(state.get("military", 50.0)) / 100.0)
+
+    # --------------------------------------------------------------- fallback
+    def _fallback_cabinet(
+        self, features: dict[str, float], neighbors: list[dict[str, Any]]
+    ) -> dict[str, Any]:
+        risk = self._fallback_war_risk(features)["probability"]
+        biases = {
+            "linear_minister": -0.18,
+            "tree_minister": 0.06,
+            "svm_minister": 0.2,
+            "neural_minister": -0.05,
+        }
+        cabinet: dict[str, dict[str, Any]] = {}
+        for key, bias in biases.items():
+            probability = _clamp(_sigmoid(math.log(risk / max(1e-6, 1 - risk)) + bias))
+            cabinet[key] = {
+                "war_risk": round(probability, 4),
+                "label": risk_label(probability),
+                "model": f"{key}__heuristic_fallback",
+            }
+        consensus = float(np.mean([item["war_risk"] for item in cabinet.values()]))
+        score = self._fallback_gmm_score(features)
+        threshold = -2.0
+        return {
+            "cabinet_predictions": cabinet,
+            "stacking_consensus": {
+                "war_risk": round(consensus, 4),
+                "label": risk_label(consensus),
+                "weight_note": "fallback：四顾问风险均值（尚未训练 StackingClassifier）",
+            },
+            "gmm_anomaly_score": round(score, 4),
+            "gmm_threshold": threshold,
+            "is_anomaly": score < threshold,
+            "bayes_crisis_prob": round(_clamp(0.55 * risk + 0.35 * max(0.0, -score / 4)), 4),
+        }
+
+    def _fallback_macro(self, features: dict[str, float]) -> dict[str, float]:
+        fallback = (self.config.get("ml_mapping") or {}).get("fallback") or {}
+        baseline = fallback.get("macro_baseline") or {}
+        deltas = {metric: float(baseline.get(metric, 0.0)) for metric in METRIC_KEYS}
+        for key, slider_def in self.slider_defs.items():
+            value = features.get(key, slider_def.get("default", 0.0))
+            effects = slider_def.get("macro_effects") or {}
+            for metric in METRIC_KEYS:
+                deltas[metric] += float(effects.get(metric, 0.0)) * (value - 50.0)
+        return {metric: round(value, 3) for metric, value in deltas.items()}
+
+    def _fallback_war_risk(self, features: dict[str, float]) -> dict[str, Any]:
+        fallback = (self.config.get("ml_mapping") or {}).get("fallback") or {}
+        weights = fallback.get("war_risk_weights") or {}
+        intercept = float(fallback.get("war_risk_intercept", -1.6))
+        centers = {
+            "military": 60.0,
+            "mobilization": 45.0,
+            "navy_budget": 55.0,
+            "cinc_ratio": 0.5,
+            "relation_target": 0.0,
+        }
+        z = intercept
+        attributions: dict[str, float] = {}
+        coefficients: dict[str, float] = {}
+        for name, weight in weights.items():
+            weight = float(weight)
+            value = float(features.get(name, 0.0)) - centers.get(name, 0.0)
+            contrib = weight * value
+            z += contrib
+            display = "relation_min" if name == "relation_target" and "relation_target" not in features else name
+            attributions[display] = round(contrib, 4)
+            coefficients[display] = weight
+        probability = _sigmoid(z)
+        return {
+            "probability": round(probability, 4),
+            "label": risk_label(probability),
+            "logit": round(z, 4),
+            "attributions": attributions,
+            "coefficients": coefficients,
+            "intercept": intercept,
+            "method": "heuristic_fallback",
+        }
+
+    def _fallback_gmm_score(self, features: dict[str, float]) -> float:
+        centers = {
+            "mobilization": 45.0,
+            "navy_budget": 55.0,
+            "industry": 60.0,
+            "rd_arms": 40.0,
+            "tax": 50.0,
+            "society": 60.0,
+        }
+        spread = {
+            "mobilization": 30.0,
+            "navy_budget": 30.0,
+            "industry": 30.0,
+            "rd_arms": 30.0,
+            "tax": 30.0,
+            "society": 25.0,
+        }
+        dev = sum(
+            ((float(features.get(key, center)) - center) / spread[key]) ** 2
+            for key, center in centers.items()
+        )
+        return round(-0.5 * dev, 4)
+
+    def _fallback_cluster(self, features: dict[str, float]) -> tuple[int, str]:
+        if features.get("military", 0) > 75 and features.get("mobilization", 0) > 60:
+            return 2, "军国扩张型"
+        if features.get("industry", 0) > 65 and features.get("rd_arms", 0) > 50:
+            return 0, "工业科技型"
+        if features.get("tax", 0) > 60:
+            return 3, "民生福利型"
+        return 1, "均势守成型"
+
+    def _fallback_xray(self, features: dict[str, float]) -> dict[str, Any]:
+        threshold = 0.25
+        px = (
+            0.6 * (features.get("military", 50) - 50) / 50
+            + 0.4 * (features.get("relation_min", 0) + 50) / 100
+            + 0.2 * (features.get("society", 50) - 50) / 50
+        )
+        py = (features.get("economy", 50) - 50) / 50 + (features.get("industry", 50) - 50) / 100
+        boundary_status = "crisis" if px >= threshold else "safe"
+
+        safe_points: list[list[float]] = []
+        crisis_points: list[list[float]] = []
+        for ref in self._fallback_reference():
+            rx = (
+                0.6 * (ref["features"].get("military", 50) - 50) / 50
+                + 0.4 * (ref["features"].get("relation_min", 0) + 50) / 100
+                + 0.2 * (ref["features"].get("society", 50) - 50) / 50
+            )
+            ry = (ref["features"].get("economy", 50) - 50) / 50 + (
+                ref["features"].get("industry", 50) - 50
+            ) / 100
+            point = [round(rx, 4), round(ry, 4)]
+            if any(token in ref["label"] for token in CRISIS_TOKENS):
+                crisis_points.append(point)
+            else:
+                safe_points.append(point)
+
+        verdict, path, leaf_class = self._fallback_cart(features)
+        return {
+            "lda_projection": {
+                "x": round(px, 4),
+                "y": round(py, 4),
+                "boundary_status": boundary_status,
+                "boundary_x": threshold,
+                "safe_points": safe_points,
+                "crisis_points": crisis_points,
+            },
+            "cart_verdict": verdict,
+            "cart_path": path,
+            "cart_leaf_class": leaf_class,
+            "knn_matches": self._fallback_knn(features, k=3),
+            "feature_importances": {
+                str(k): round(float(v), 4)
+                for k, v in (
+                    ((self.config.get("ml_mapping") or {}).get("fallback") or {}).get(
+                        "feature_importances"
+                    )
+                    or {}
+                ).items()
+            },
+        }
+
+    def _fallback_cart(
+        self, features: dict[str, float]
+    ) -> tuple[str, list[dict[str, Any]], str]:
+        rules = [
+            ("society", 30.0, "<=", "危机"),
+            ("relation_min", -60.0, "<=", "危机"),
+            ("economy", 30.0, "<=", "危机"),
+        ]
+        path: list[dict[str, Any]] = []
+        leaf = "安全"
+        for name, threshold, direction, result in rules:
+            value = float(features.get(name, 0.0))
+            if direction == "<=":
+                hit = value <= threshold
+                path.append(
+                    {
+                        "feature": name,
+                        "feature_cn": self.feature_labels.get(name, name),
+                        "value": round(value, 3),
+                        "threshold": threshold,
+                        "direction": "未及" if hit else "超出",
+                        "relation": "<=",
+                    }
+                )
+            if hit:
+                leaf = result
+                break
+        verdict_parts = [
+            f"{step['feature_cn']}为 {step['value']}，{step['direction']} {abs(step['threshold'])} 之界"
+            for step in path
+        ]
+        conclusion = "史官判曰：社稷危殆，宜止兵息民。" if leaf == "危机" else "史官判曰：根基尚稳，可徐图之。"
+        verdict = "；".join(verdict_parts) + "。" + conclusion if verdict_parts else conclusion
+        return verdict, path, leaf
+
+    def _fallback_knn(
+        self, features: dict[str, float], k: int = 3
+    ) -> list[dict[str, Any]]:
+        refs = self._fallback_reference()
+        scored: list[tuple[float, dict[str, Any]]] = []
+        for ref in refs:
+            squared = 0.0
+            for name, value in features.items():
+                other = float(ref["features"].get(name, 0.0))
+                squared += ((float(value) - other) / 100.0) ** 2
+            scored.append((math.sqrt(squared / max(1, len(features))), ref))
+        scored.sort(key=lambda item: item[0])
+        return [
+            {
+                "country": ref["country"],
+                "year": ref["year"],
+                "label": ref["label"],
+                "distance": round(distance, 4),
+                "features": dict(ref["features"]),
+            }
+            for distance, ref in scored[:k]
+        ]
+
+    def _fallback_reference(self) -> list[dict[str, Any]]:
+        if self._fallback_reference_cache is not None:
+            return self._fallback_reference_cache
+        baseline = list(self.config.get("historical_baseline") or [])
+        neighbors_cfg = list(self.config.get("neighbors") or [])
+        player_name = str(self.config.get("player_country_name", self.era_id))
+        defaults = {
+            key: float(sd.get("default", 0.0)) for key, sd in self.slider_defs.items()
+        }
+        refs: list[dict[str, Any]] = []
+        for point in baseline:
+            year = int(point.get("year", 0))
+            neighbor_views: list[dict[str, Any]] = []
+            for neighbor in neighbors_cfg:
+                relation = self._interpolate(
+                    neighbor.get("historical_relations") or [], year, "relation",
+                    float(neighbor.get("initial_relation", 0.0)),
+                )
+                neighbor_views.append(
+                    {"code": neighbor.get("code"), "relation": relation, "cinc": neighbor.get("cinc", 0.0)}
+                )
+            metrics = {key: float(point.get(key, 0.0)) for key in METRIC_KEYS}
+            features = self._feature_dict(metrics, defaults, neighbor_views)
+            label = "大战危机" if year >= 1914 else "和平演进"
+            refs.append(
+                {"country": player_name, "year": year, "label": label, "features": features}
+            )
+        self._fallback_reference_cache = refs
+        return refs
+
+    @staticmethod
+    def _interpolate(
+        series: list[dict[str, Any]], year: int, key: str, default: float
+    ) -> float:
+        if not series:
+            return default
+        ordered = sorted(series, key=lambda item: int(item.get("year", 0)))
+        if year <= int(ordered[0].get("year", 0)):
+            return float(ordered[0].get(key, default))
+        if year >= int(ordered[-1].get("year", 0)):
+            return float(ordered[-1].get(key, default))
+        for left, right in zip(ordered, ordered[1:]):
+            y0, y1 = int(left.get("year", 0)), int(right.get("year", 0))
+            if y0 <= year <= y1 and y1 > y0:
+                ratio = (year - y0) / (y1 - y0)
+                v0, v1 = float(left.get(key, default)), float(right.get(key, default))
+                return v0 + (v1 - v0) * ratio
+        return float(ordered[-1].get(key, default))

@@ -1,0 +1,1169 @@
+{
+  "era_id": "era3_imperial",
+  "player_country": "DEU",
+  "player_country_name": "德意志帝国",
+  "player_cinc": 0.145,
+  "budget_limit": 60.0,
+  "diplomacy_points_per_turn": 3,
+  "years_per_turn": 1,
+  "feature_names": [
+    "economy",
+    "military",
+    "society",
+    "diplomacy",
+    "mobilization",
+    "navy_budget",
+    "industry",
+    "rd_arms",
+    "tax",
+    "relation_avg",
+    "relation_min",
+    "cinc_ratio"
+  ],
+  "feature_mapping": {
+    "economy": "state_metrics.economy",
+    "military": "state_metrics.military",
+    "society": "state_metrics.society",
+    "diplomacy": "state_metrics.diplomacy",
+    "mobilization": "sliders.mobilization",
+    "navy_budget": "sliders.navy_budget",
+    "industry": "sliders.industry",
+    "rd_arms": "sliders.rd_arms",
+    "tax": "sliders.tax",
+    "relation_avg": "mean(neighbors.relation)",
+    "relation_min": "min(neighbors.relation)",
+    "cinc_ratio": "player_cinc / (player_cinc + mean(neighbors.cinc))"
+  },
+  "feature_labels": {
+    "economy": "经济景气",
+    "military": "军备强度",
+    "society": "社会稳定",
+    "diplomacy": "外交空间",
+    "mobilization": "常备军兵力动员",
+    "navy_budget": "海军造舰预算",
+    "industry": "重工与能源配置",
+    "rd_arms": "前沿武器研发",
+    "tax": "民生兜底税率",
+    "relation_avg": "平均邦交",
+    "relation_min": "最恶劣邦交",
+    "cinc_ratio": "相对国力比"
+  },
+  "ml_mapping": {
+    "standardization": "StandardScaler 统一按 bundle.feature_names 顺序标准化",
+    "war_risk": "LogisticRegression 输出 P(开战)，coef_ 映射为史官归因",
+    "war_outcome": "RBF SVC(probability=True) 输入双方国力差与军备强度输出胜率",
+    "macro": "macro_regressor 逐指标输出下回合变化量（delta）",
+    "anomaly": "GaussianMixture.score_samples 低于 gmm_threshold 判为异常",
+    "fallback": {
+      "note": "未训练时代仅用于启动保障，响应 model_status.fallback_mode=true 明确标记，bundle.joblib 存在时永不进入此分支",
+      "war_risk_intercept": -1.6,
+      "war_risk_weights": {
+        "military": 0.016,
+        "mobilization": 0.01,
+        "navy_budget": 0.004,
+        "cinc_ratio": 1.2,
+        "relation_target": -0.028
+      },
+      "macro_baseline": {
+        "economy": 0.6,
+        "military": 0.4,
+        "society": 0.2,
+        "diplomacy": -0.4
+      },
+      "feature_importances": {
+        "economy": 0.04,
+        "military": 0.16,
+        "society": 0.03,
+        "diplomacy": 0.12,
+        "mobilization": 0.14,
+        "navy_budget": 0.09,
+        "industry": 0.06,
+        "rd_arms": 0.06,
+        "tax": 0.03,
+        "relation_avg": 0.11,
+        "relation_min": 0.12,
+        "cinc_ratio": 0.04
+      }
+    }
+  },
+  "era_meta": {
+    "title": "欧洲火药桶",
+    "subtitle": "1905–1918 · 德意志帝国的十四年",
+    "skin": "era3",
+    "start_year": 1905,
+    "end_year": 1918,
+    "total_turns": 14,
+    "map_center": [
+      51.0,
+      13.0
+    ],
+    "map_zoom": 4,
+    "map_geojson_url": "/data/maps/world_1914.geojson"
+  },
+  "initial_state": {
+    "economy": 65.0,
+    "military": 66.0,
+    "society": 60.0,
+    "diplomacy": 50.0
+  },
+  "sliders": [
+    {
+      "key": "mobilization",
+      "label": "常备军兵力动员",
+      "hint": "施里芬计划要求速决，动员越高陆军越强，但青壮劳力离厂、社会怨气上升。",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "default": 45,
+      "budget_cost": 0.35,
+      "feature_map": {
+        "military": 0.6,
+        "society": -0.25,
+        "economy": -0.1
+      },
+      "macro_effects": {
+        "military": 0.12,
+        "society": -0.05,
+        "economy": -0.03,
+        "diplomacy": -0.04
+      }
+    },
+    {
+      "key": "navy_budget",
+      "label": "海军造舰预算",
+      "hint": "提尔皮茨风险舰队：每艘无畏舰都在透支财政并刺激英国神经。",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "default": 55,
+      "budget_cost": 0.3,
+      "feature_map": {
+        "military": 0.3,
+        "economy": -0.1,
+        "diplomacy": -0.2
+      },
+      "macro_effects": {
+        "military": 0.02,
+        "society": -0.02,
+        "economy": -0.01,
+        "diplomacy": -0.06
+      }
+    },
+    {
+      "key": "industry",
+      "label": "重工与能源配置",
+      "hint": "鲁尔煤钢与电气化决定战争潜力，过度倾斜会挤压民生消费品。",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "default": 60,
+      "budget_cost": 0.2,
+      "feature_map": {
+        "economy": 0.5,
+        "military": 0.2,
+        "society": -0.1
+      },
+      "macro_effects": {
+        "economy": 0.08,
+        "military": 0.03,
+        "society": -0.02,
+        "diplomacy": 0.0
+      }
+    },
+    {
+      "key": "rd_arms",
+      "label": "前沿武器研发",
+      "hint": "毒气、潜艇与远程火炮的投入决定战场代差，回报慢且昂贵。",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "default": 40,
+      "budget_cost": 0.25,
+      "feature_map": {
+        "military": 0.35,
+        "economy": -0.05
+      },
+      "macro_effects": {
+        "economy": -0.01,
+        "military": 0.05,
+        "society": 0.0,
+        "diplomacy": 0.01
+      }
+    },
+    {
+      "key": "tax",
+      "label": "民生兜底税率",
+      "hint": "累进税与福利支出换社会稳定；税率过低则财政赤字冲击预算。",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "default": 50,
+      "budget_cost": -0.15,
+      "feature_map": {
+        "society": 0.4,
+        "economy": -0.15
+      },
+      "macro_effects": {
+        "economy": -0.05,
+        "military": 0.0,
+        "society": 0.1,
+        "diplomacy": 0.01
+      }
+    }
+  ],
+  "historical_baseline": [
+    {
+      "year": 1905,
+      "economy": 68,
+      "military": 66,
+      "society": 60,
+      "diplomacy": 52
+    },
+    {
+      "year": 1906,
+      "economy": 70,
+      "military": 67,
+      "society": 61,
+      "diplomacy": 50
+    },
+    {
+      "year": 1907,
+      "economy": 71,
+      "military": 68,
+      "society": 60,
+      "diplomacy": 47
+    },
+    {
+      "year": 1908,
+      "economy": 69,
+      "military": 69,
+      "society": 57,
+      "diplomacy": 42
+    },
+    {
+      "year": 1909,
+      "economy": 72,
+      "military": 70,
+      "society": 58,
+      "diplomacy": 40
+    },
+    {
+      "year": 1910,
+      "economy": 74,
+      "military": 71,
+      "society": 60,
+      "diplomacy": 35
+    },
+    {
+      "year": 1911,
+      "economy": 75,
+      "military": 72,
+      "society": 58,
+      "diplomacy": 28
+    },
+    {
+      "year": 1912,
+      "economy": 76,
+      "military": 74,
+      "society": 59,
+      "diplomacy": 26
+    },
+    {
+      "year": 1913,
+      "economy": 77,
+      "military": 76,
+      "society": 57,
+      "diplomacy": 24
+    },
+    {
+      "year": 1914,
+      "economy": 74,
+      "military": 82,
+      "society": 52,
+      "diplomacy": 18
+    },
+    {
+      "year": 1915,
+      "economy": 70,
+      "military": 78,
+      "society": 44,
+      "diplomacy": 14
+    },
+    {
+      "year": 1916,
+      "economy": 64,
+      "military": 72,
+      "society": 37,
+      "diplomacy": 12
+    },
+    {
+      "year": 1917,
+      "economy": 58,
+      "military": 66,
+      "society": 30,
+      "diplomacy": 10
+    },
+    {
+      "year": 1918,
+      "economy": 52,
+      "military": 55,
+      "society": 22,
+      "diplomacy": 8
+    }
+  ],
+  "neighbors": [
+    {
+      "code": "GBR",
+      "name": "United Kingdom",
+      "display_name": "大不列颠",
+      "centroid": [
+        52.5,
+        -1.5
+      ],
+      "initial_relation": -30,
+      "cinc": 0.135,
+      "historical_relations": [
+        {
+          "year": 1905,
+          "relation": -30,
+          "cinc": 0.135
+        },
+        {
+          "year": 1910,
+          "relation": -45,
+          "cinc": 0.133
+        },
+        {
+          "year": 1914,
+          "relation": -75,
+          "cinc": 0.132
+        },
+        {
+          "year": 1918,
+          "relation": -80,
+          "cinc": 0.128
+        }
+      ]
+    },
+    {
+      "code": "FRA",
+      "name": "France",
+      "display_name": "法兰西第三共和国",
+      "centroid": [
+        48.9,
+        2.4
+      ],
+      "initial_relation": -22,
+      "cinc": 0.085,
+      "historical_relations": [
+        {
+          "year": 1905,
+          "relation": -22,
+          "cinc": 0.085
+        },
+        {
+          "year": 1910,
+          "relation": -38,
+          "cinc": 0.083
+        },
+        {
+          "year": 1914,
+          "relation": -70,
+          "cinc": 0.081
+        },
+        {
+          "year": 1918,
+          "relation": -72,
+          "cinc": 0.078
+        }
+      ]
+    },
+    {
+      "code": "RUS",
+      "name": "Russian Empire",
+      "display_name": "俄罗斯帝国",
+      "centroid": [
+        55.8,
+        37.6
+      ],
+      "initial_relation": -12,
+      "cinc": 0.135,
+      "historical_relations": [
+        {
+          "year": 1905,
+          "relation": -12,
+          "cinc": 0.135
+        },
+        {
+          "year": 1910,
+          "relation": -28,
+          "cinc": 0.14
+        },
+        {
+          "year": 1914,
+          "relation": -65,
+          "cinc": 0.142
+        },
+        {
+          "year": 1918,
+          "relation": -70,
+          "cinc": 0.12
+        }
+      ]
+    },
+    {
+      "code": "AUT",
+      "name": "Austria-Hungary",
+      "display_name": "奥匈帝国",
+      "centroid": [
+        48.2,
+        16.4
+      ],
+      "initial_relation": 58,
+      "cinc": 0.055,
+      "historical_relations": [
+        {
+          "year": 1905,
+          "relation": 58,
+          "cinc": 0.055
+        },
+        {
+          "year": 1910,
+          "relation": 52,
+          "cinc": 0.054
+        },
+        {
+          "year": 1914,
+          "relation": 40,
+          "cinc": 0.053
+        },
+        {
+          "year": 1918,
+          "relation": 28,
+          "cinc": 0.048
+        }
+      ]
+    }
+  ],
+  "background_polities": [
+    {
+      "code": "USA",
+      "name": "United States",
+      "display_name": "美利坚合众国",
+      "centroid": [
+        38.0,
+        -97.0
+      ],
+      "relation": 5,
+      "cinc": 0.11,
+      "status": "neutral"
+    },
+    {
+      "code": "OTT",
+      "name": "Ottoman Empire",
+      "display_name": "奥斯曼帝国",
+      "centroid": [
+        39.9,
+        32.9
+      ],
+      "relation": 20,
+      "cinc": 0.04,
+      "status": "neutral"
+    },
+    {
+      "code": "JPN",
+      "name": "Empire of Japan",
+      "display_name": "大日本帝国",
+      "centroid": [
+        35.7,
+        139.7
+      ],
+      "relation": 0,
+      "cinc": 0.045,
+      "status": "neutral"
+    },
+    {
+      "code": "ITA",
+      "name": "Kingdom of Italy",
+      "display_name": "意大利王国",
+      "centroid": [
+        41.9,
+        12.5
+      ],
+      "relation": 15,
+      "cinc": 0.035,
+      "status": "neutral"
+    }
+  ],
+  "diplomacy_actions": {
+    "alliance": {
+      "label": "缔结同盟",
+      "cost": 2,
+      "relation_delta": 25,
+      "war_risk_delta": -0.15
+    },
+    "trade_pact": {
+      "label": "签订贸易协定",
+      "cost": 1,
+      "relation_delta": 12,
+      "war_risk_delta": -0.05
+    },
+    "non_aggression_pact": {
+      "label": "互不侵犯与调解",
+      "cost": 1,
+      "relation_delta": 8,
+      "war_risk_delta": -0.08
+    },
+    "deterrence": {
+      "label": "军事威慑",
+      "cost": 1,
+      "relation_delta": -10,
+      "war_risk_delta": 0.04
+    },
+    "declare_war": {
+      "label": "宣战",
+      "cost": 2,
+      "relation_delta": -100,
+      "war_risk_delta": 1.0,
+      "state_effects": {
+        "military": -4,
+        "society": -6,
+        "economy": -3
+      }
+    }
+  },
+  "historical_events": [
+    {
+      "id": "evt_bosnia_1908",
+      "year": 1908,
+      "title": "波斯尼亚危机",
+      "subtitle": "奥匈吞并波斯尼亚，斯拉夫世界震怒",
+      "description": "1908 年，奥匈帝国宣布吞并波斯尼亚和黑塞哥维那。俄国以泛斯拉夫保护者自居，塞尔维亚进行战争动员，巴尔干引信第一次被点燃。",
+      "is_historical": true,
+      "options": [
+        {
+          "id": "bosnia_back_austria",
+          "text": "无条件支持奥匈的最后通牒",
+          "description": "历史选项：柏林给予维也纳全权背书，迫使俄国吞下屈辱，同盟更紧，却加深了协约国的敌意。",
+          "is_historical": true,
+          "effects": {
+            "state": {
+              "diplomacy": -6,
+              "military": 2
+            },
+            "relations": {
+              "AUT": 15,
+              "RUS": -20,
+              "GBR": -6
+            }
+          },
+          "outcome_hint": "奥匈感激，俄国记恨"
+        },
+        {
+          "id": "bosnia_international_conference",
+          "text": "倡议召开国际会议调停",
+          "description": "柏林摆出欧洲仲裁者姿态，要求奥匈以赔偿换取承认，短期保住和平。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "diplomacy": 5,
+              "society": 1
+            },
+            "relations": {
+              "AUT": -8,
+              "RUS": 10,
+              "GBR": 6,
+              "FRA": 4
+            }
+          },
+          "outcome_hint": "和平但同盟生隙"
+        },
+        {
+          "id": "bosnia_press_russia",
+          "text": "联合俄国向维也纳施压",
+          "description": "以牺牲奥匈利益换取俄德缓和，巴尔干局势可能反转，但同盟体系动摇。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "diplomacy": 2
+            },
+            "relations": {
+              "AUT": -25,
+              "RUS": 18,
+              "FRA": 8,
+              "GBR": 4
+            }
+          },
+          "outcome_hint": "俄德接近，奥匈离心"
+        }
+      ]
+    },
+    {
+      "id": "evt_agadir_1911",
+      "year": 1911,
+      "title": "阿加迪尔危机",
+      "subtitle": "豹号炮舰驶入摩洛哥，英德摊牌",
+      "description": "1911 年，德国派遣豹号炮舰前往摩洛哥阿加迪尔，要求法国在殖民地问题上让步。伦敦公开站在巴黎一边，战争恐慌席卷欧洲。",
+      "is_historical": true,
+      "options": [
+        {
+          "id": "agadir_gunboat",
+          "text": "派遣豹号炮舰强硬索赔",
+          "description": "历史选项：以炮舰外交索取法属刚果补偿，虽得土地，却让英国彻底倒向法国。",
+          "is_historical": true,
+          "effects": {
+            "state": {
+              "diplomacy": -8,
+              "economy": 2
+            },
+            "relations": {
+              "GBR": -18,
+              "FRA": -20,
+              "RUS": -8
+            }
+          },
+          "outcome_hint": "得地失友"
+        },
+        {
+          "id": "agadir_negotiate",
+          "text": "接受法属摩洛哥换取刚果领地",
+          "description": "以外交照会完成交易，避免舰队对峙，保住殖民收益。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "diplomacy": 4,
+              "economy": 3
+            },
+            "relations": {
+              "GBR": 6,
+              "FRA": 10,
+              "RUS": 4
+            }
+          },
+          "outcome_hint": "体面妥协"
+        },
+        {
+          "id": "agadir_silent",
+          "text": "静默处理，专注海军法案",
+          "description": "不介入殖民争夺，把资源留给造舰与工业，英德敌意仍在累积。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "economy": 4,
+              "diplomacy": -2
+            },
+            "relations": {
+              "GBR": -4,
+              "FRA": -6
+            }
+          },
+          "outcome_hint": "务实但被动"
+        }
+      ]
+    },
+    {
+      "id": "evt_sarajevo_1914",
+      "year": 1914,
+      "title": "萨拉热窝枪声",
+      "subtitle": "斐迪南大公遇刺，欧洲站在悬崖边",
+      "description": "1914 年 6 月 28 日，奥匈皇储斐迪南大公在萨拉热窝遇刺。维也纳要塞尔维亚付出代价，俄国不会再次退让，柏林必须决定是否开出那张空白支票。",
+      "is_historical": true,
+      "options": [
+        {
+          "id": "sarajevo_blank_cheque",
+          "text": "向奥匈开出空白支票",
+          "description": "历史选项：全力支持维也纳对塞作战，总动员启动，施里芬计划进入倒计时。",
+          "is_historical": true,
+          "effects": {
+            "state": {
+              "diplomacy": -10,
+              "military": 4,
+              "society": -4
+            },
+            "relations": {
+              "AUT": 20,
+              "RUS": -25,
+              "FRA": -20,
+              "GBR": -15
+            },
+            "flags": [
+              "blank_cheque"
+            ]
+          },
+          "outcome_hint": "同盟义务与世界大战"
+        },
+        {
+          "id": "sarajevo_restrain_austria",
+          "text": "压制奥匈并提议国际仲裁",
+          "description": "柏林按住维也纳，把危机送进海牙会议，可能避免两线战争，但被视为背弃盟友。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "diplomacy": 8,
+              "society": 3
+            },
+            "relations": {
+              "AUT": -20,
+              "RUS": 15,
+              "FRA": 10,
+              "GBR": 12
+            }
+          },
+          "outcome_hint": "和平但同盟受损"
+        },
+        {
+          "id": "sarajevo_mobilize_only",
+          "text": "总动员但不宣战",
+          "description": "以威慑姿态压服俄国，把抉择留给对方，误判风险极高。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "military": 6,
+              "society": -3,
+              "diplomacy": -4
+            },
+            "relations": {
+              "AUT": 6,
+              "RUS": -12,
+              "FRA": -8,
+              "GBR": -4
+            },
+            "flags": [
+              "partial_mobilization"
+            ]
+          },
+          "outcome_hint": "威慑与误判"
+        }
+      ]
+    }
+  ],
+  "dynamic_crisis_pool": [
+    {
+      "id": "dyn_border_skirmish",
+      "year": 0,
+      "title": "边境擦枪走火",
+      "subtitle": "GMM 侦测到状态异常，前沿哨所交火",
+      "description": "模型侦测到当前国力与政策组合偏离训练分布：某段边境的巡逻队在雾中交火，双方各有伤亡，报纸开始叫嚣。",
+      "is_historical": false,
+      "source": "gmm_anomaly",
+      "options": [
+        {
+          "id": "dyn_border_apologize",
+          "text": "低调道歉并互相撤军",
+          "description": "压住舆论，避免升级。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "society": 2,
+              "diplomacy": -2
+            },
+            "relations": {
+              "RUS": 6,
+              "FRA": 3
+            }
+          },
+          "outcome_hint": "降温"
+        },
+        {
+          "id": "dyn_border_reinforce",
+          "text": "增兵边境以示强硬",
+          "description": "以武力回应挑衅，军心可用，外交受损。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "military": 4,
+              "society": -3,
+              "diplomacy": -5
+            },
+            "relations": {
+              "RUS": -10,
+              "FRA": -6,
+              "GBR": -5
+            }
+          },
+          "outcome_hint": "强硬"
+        },
+        {
+          "id": "dyn_border_arbitrate",
+          "text": "请第三方中立国仲裁",
+          "description": "把冲突交给海牙仲裁庭。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "diplomacy": 3,
+              "society": 1
+            },
+            "relations": {
+              "RUS": 3,
+              "GBR": 4
+            }
+          },
+          "outcome_hint": "体面收场"
+        }
+      ]
+    },
+    {
+      "id": "dyn_arms_overheat",
+      "year": 0,
+      "title": "军工产能过热与罢工",
+      "subtitle": "Stacking 风险超标，克虏伯车间停摆",
+      "description": "四大顾问的元学习共识显示战争风险已越过安全线：克虏伯与鲁尔矿区因超时加班爆发大罢工，军工交付延迟。",
+      "is_historical": false,
+      "source": "stacking_risk",
+      "options": [
+        {
+          "id": "dyn_arms_concede",
+          "text": "让步加薪并缩短工时",
+          "description": "用财政换稳定。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "society": 6,
+              "economy": -4
+            },
+            "relations": {}
+          },
+          "outcome_hint": "安抚劳工"
+        },
+        {
+          "id": "dyn_arms_crackdown",
+          "text": "出动宪兵镇压罢工",
+          "description": "恢复生产，社会撕裂。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "economy": 3,
+              "society": -9
+            },
+            "relations": {
+              "GBR": -4
+            }
+          },
+          "outcome_hint": "铁腕"
+        },
+        {
+          "id": "dyn_arms_mediate",
+          "text": "教会与工会联合调停",
+          "description": "折中方案，效果温和。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "society": 3,
+              "economy": -1,
+              "diplomacy": 1
+            },
+            "relations": {}
+          },
+          "outcome_hint": "妥协"
+        }
+      ]
+    },
+    {
+      "id": "dyn_diplomatic_isolation",
+      "year": 0,
+      "title": "外交孤立与同盟震荡",
+      "subtitle": "Logistic 归因显示关系恶化，盟友开始动摇",
+      "description": "开战概率模型把「最恶劣邦交」列为头号正相关特征：多国召回大使，奥匈内部出现单独媾和的声音。",
+      "is_historical": false,
+      "source": "stacking_risk",
+      "options": [
+        {
+          "id": "dyn_isolation_summit",
+          "text": "召开欧洲和平峰会",
+          "description": "以主场外交重塑形象。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "diplomacy": 8,
+              "economy": -3
+            },
+            "relations": {
+              "GBR": 8,
+              "FRA": 8,
+              "RUS": 8
+            }
+          },
+          "outcome_hint": "缓和"
+        },
+        {
+          "id": "dyn_isolation_bribe",
+          "text": "重金安抚奥匈",
+          "description": "用贷款与军援换取忠诚。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "economy": -5,
+              "diplomacy": 2
+            },
+            "relations": {
+              "AUT": 15,
+              "GBR": -3
+            }
+          },
+          "outcome_hint": "买来同盟"
+        },
+        {
+          "id": "dyn_isolation_autarky",
+          "text": "转向自给自足与扩军",
+          "description": "放弃外交，准备独战。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "military": 5,
+              "diplomacy": -6,
+              "economy": 2
+            },
+            "relations": {
+              "GBR": -8,
+              "FRA": -8,
+              "RUS": -8,
+              "AUT": -4
+            }
+          },
+          "outcome_hint": "孤注一掷"
+        }
+      ]
+    },
+    {
+      "id": "dyn_fiscal_riot",
+      "year": 0,
+      "title": "财政挤兑与抗税骚乱",
+      "subtitle": "GMM 异常叠加税率过高，城市暴动",
+      "description": "异常检测再次触发：战争公债滞销，城市出现抗税骚乱，地方财政与帝国银行同时告急。",
+      "is_historical": false,
+      "source": "gmm_anomaly",
+      "options": [
+        {
+          "id": "dyn_fiscal_austerity",
+          "text": "削减福利、紧缩财政",
+          "description": "保预算，失民心。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "economy": 4,
+              "society": -8,
+              "diplomacy": -2
+            },
+            "relations": {}
+          },
+          "outcome_hint": "紧缩"
+        },
+        {
+          "id": "dyn_fiscal_relief",
+          "text": "开仓赈济并暂缓征税",
+          "description": "用国库买稳定。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "economy": -5,
+              "society": 7
+            },
+            "relations": {
+              "GBR": 3,
+              "FRA": 3
+            }
+          },
+          "outcome_hint": "安抚"
+        },
+        {
+          "id": "dyn_fiscal_war_bonds",
+          "text": "发行爱国战争公债",
+          "description": "把矛盾推向未来。",
+          "is_historical": false,
+          "effects": {
+            "state": {
+              "economy": 2,
+              "military": 2,
+              "society": -3
+            },
+            "relations": {
+              "AUT": 4
+            }
+          },
+          "outcome_hint": "寅吃卯粮"
+        }
+      ]
+    }
+  ],
+  "event_trigger_policy": {
+    "stacking_risk_threshold": 0.62,
+    "gmm_anomaly_always_triggers": true,
+    "dynamic_cooldown_turns": 2,
+    "historical_precedence": true
+  },
+  "anomaly_penalty": {
+    "economy": -3.0,
+    "military": -2.0,
+    "society": -8.0,
+    "diplomacy": -2.0,
+    "macro_effect_multiplier": 0.5,
+    "message": "GMM 判定当前国策组合处于历史分布之外：后方民怨沸腾、政令执行失灵，本回合宏观推演效果减半。"
+  },
+  "victory_conditions": {
+    "min_state_metrics": {
+      "economy": 20,
+      "military": 20,
+      "society": 20,
+      "diplomacy": 10
+    },
+    "survive_to_year": 1918,
+    "bonus_no_war": 10,
+    "description": "活到 1918 年且四项指标不低于下限即判定「帝国存续」胜利；任何指标跌破下限或战败则失败。"
+  },
+  "scoring": {
+    "base": 40,
+    "grade_bands": {
+      "S": 90,
+      "A": 78,
+      "B": 65,
+      "C": 50
+    }
+  },
+  "ml_badges": [
+    {
+      "id": "badge_stacking",
+      "label": "元学习共识",
+      "model": "stacking_model",
+      "condition": "stacking_consensus.war_risk < 0.5",
+      "description": "四大臣分歧被 StackingClassifier 熔炼为低于 0.5 的开战共识。"
+    },
+    {
+      "id": "badge_gmm",
+      "label": "分布守夜人",
+      "model": "gmm_model",
+      "condition": "is_anomaly == false",
+      "description": "GaussianMixture 对数似然始终位于安全阈值之上，国策没有脱离历史流形。"
+    },
+    {
+      "id": "badge_logistic",
+      "label": "归因先知",
+      "model": "war_risk_model",
+      "condition": "war_risk < 0.35",
+      "description": "LogisticRegression 系数归因显示外交关系仍是负向拉力。"
+    },
+    {
+      "id": "badge_svm",
+      "label": "铁血决算者",
+      "model": "war_outcome_model",
+      "condition": "svm_win_rate > 0.6",
+      "description": "RBF SVM 评估德意志帝国在两线战争中的胜率超过六成。"
+    },
+    {
+      "id": "badge_lda",
+      "label": "安全侧投影",
+      "model": "lda_model",
+      "condition": "boundary_status == safe",
+      "description": "LDA 将当前国策投影到崩溃分界的和平一侧。"
+    },
+    {
+      "id": "badge_cart",
+      "label": "史官判词",
+      "model": "cart_model",
+      "condition": "cart_verdict != crisis",
+      "description": "CART 决策路径命中的全部阈值未被判定为危机叶节点。"
+    },
+    {
+      "id": "badge_knn",
+      "label": "历史回声",
+      "model": "knn_model",
+      "condition": "knn_matches 非空",
+      "description": "kNN 找到最相似的历史切片，为当下提供前车之鉴。"
+    },
+    {
+      "id": "badge_kmeans",
+      "label": "流派坐标",
+      "model": "kmeans_model",
+      "condition": "cluster_id >= 0",
+      "description": "KMeans 为本政体标定发展流派簇。"
+    }
+  ],
+  "models_guide": [
+    {
+      "chapter": 3,
+      "model_type": "对数几率回归 / 岭回归",
+      "role": "开战概率预测与宏观指标推演的线性基线",
+      "math_summary": "P(y=1|x)=σ(wᵀx+b)，以极大似然估计参数，coef_ 直接给出特征归因；Ridge 以 L2 正则最小化 ‖y−Xw‖²+α‖w‖²。",
+      "model_keys": [
+        "war_risk_model",
+        "macro_regressor"
+      ],
+      "dataset_source": "ml_pipeline/data/era3 历史面板与回合推演标签"
+    },
+    {
+      "chapter": 4,
+      "model_type": "CART 决策树 / GBDT",
+      "role": "X-Ray 史官白话判词与宏观非线性推演",
+      "math_summary": "以基尼不纯度 Gini=1−Σpₖ² 选择切分特征与阈值，递归生成二叉树；GBDT 以加法模型拟合残差。",
+      "model_keys": [
+        "cart_model",
+        "macro_regressor"
+      ],
+      "dataset_source": "ml_pipeline/data/era3 政策-危机标注集"
+    },
+    {
+      "chapter": 5,
+      "model_type": "支持向量机（RBF）",
+      "role": "宣战决算胜率与宏观 SVR 回归",
+      "math_summary": "最大化间隔 min ½‖w‖² s.t. yᵢ(wᵀφ(xᵢ)+b)≥1，RBF 核 K(x,z)=exp(−γ‖x−z‖²) 映射到高维。",
+      "model_keys": [
+        "war_outcome_model"
+      ],
+      "dataset_source": "ml_pipeline/data/era3 战争结果与国力差样本"
+    },
+    {
+      "chapter": 6,
+      "model_type": "多层感知机 / 神经网络大臣",
+      "role": "宏观指标非线性推演与内阁神经派顾问",
+      "math_summary": "前向传播 a⁽ˡ⁾=φ(W⁽ˡ⁾a⁽ˡ⁻¹⁾+b⁽ˡ⁾)，以反向传播与 Adam 最小化交叉熵/均方误差。",
+      "model_keys": [
+        "neural_minister",
+        "macro_regressor"
+      ],
+      "dataset_source": "ml_pipeline/data/era3 高维政策组合样本"
+    },
+    {
+      "chapter": 7,
+      "model_type": "朴素贝叶斯（GaussianNB）",
+      "role": "动态危机事件后验概率",
+      "math_summary": "P(c|x) ∝ P(c)ΠP(xᵢ|c)，高斯似然假设下以类条件均值与方差估计参数。",
+      "model_keys": [
+        "event_bayes_model"
+      ],
+      "dataset_source": "ml_pipeline/data/era3 危机事件触发记录"
+    },
+    {
+      "chapter": 8,
+      "model_type": "集成学习（Stacking / AdaBoost / GBDT）",
+      "role": "四大臣 meta 学习器熔炼开战共识",
+      "math_summary": "以基学习器 out-of-fold 预测作为元特征，训练 LogisticRegression 元分类器；AdaBoost 逐轮提升误分类样本权重。",
+      "model_keys": [
+        "stacking_model",
+        "cabinet_models",
+        "macro_regressor"
+      ],
+      "dataset_source": "ml_pipeline/data/era3 GroupKFold 折外预测"
+    },
+    {
+      "chapter": 9,
+      "model_type": "聚类（KMeans / 高斯混合）",
+      "role": "政体发展流派分簇与国策异常检测",
+      "math_summary": "KMeans 最小化 Σ‖x−μ_c‖²；GMM 以 EM 估计 ΣπₖN(x|μₖ,Σₖ)，score_samples 给出对数似然。",
+      "model_keys": [
+        "kmeans_model",
+        "gmm_model"
+      ],
+      "dataset_source": "ml_pipeline/data/era3 政体年度特征矩阵"
+    },
+    {
+      "chapter": 10,
+      "model_type": "降维与近邻（LDA / kNN）",
+      "role": "二维安全-崩溃投影与历史相似切片检索",
+      "math_summary": "LDA 最大化类间散度与类内散度比 S_w⁻¹S_b 的特征分解；kNN 以欧氏距离取最近 k 个历史样本投票。",
+      "model_keys": [
+        "lda_model",
+        "knn_model"
+      ],
+      "dataset_source": "ml_pipeline/data/era3 带危机标签的历史切片"
+    }
+  ]
+}
