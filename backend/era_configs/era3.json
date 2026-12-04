@@ -100,6 +100,97 @@
     "map_zoom": 4,
     "map_geojson_url": "/data/maps/world_1914.geojson"
   },
+  "metric_specs": {
+    "economy": {
+      "title": "工业产值",
+      "physical_min": 40,
+      "physical_max": 160,
+      "unit": "指数",
+      "precision": 0,
+      "signed": false,
+      "tiers": [
+        {"max": 25, "label": "危急", "tone": "danger"},
+        {"max": 50, "label": "吃紧", "tone": "warning"},
+        {"max": 75, "label": "稳固", "tone": "ok"},
+        {"max": 100, "label": "鼎盛", "tone": "accent"}
+      ],
+      "defeat_threshold": 20,
+      "victory_threshold": null,
+      "meaning": "鲁尔煤钢、电气化与化工构成的工业底盘，是帝国维持战争潜力与社会供给的物质基础。",
+      "drivers": "受重工与能源配置、民生兜底税率影响，由 Ridge 回归与 GBDT 回归模型推演产值变化。"
+    },
+    "military": {
+      "title": "CINC军力",
+      "physical_min": 5.0,
+      "physical_max": 22.0,
+      "unit": "%",
+      "precision": 1,
+      "signed": false,
+      "tiers": [
+        {"max": 25, "label": "危急", "tone": "danger"},
+        {"max": 50, "label": "吃紧", "tone": "warning"},
+        {"max": 75, "label": "稳固", "tone": "ok"},
+        {"max": 100, "label": "鼎盛", "tone": "accent"}
+      ],
+      "defeat_threshold": 20,
+      "victory_threshold": null,
+      "meaning": "常备军、无畏舰队与动员体系合成的全球国力占比，决定德意志能否在两线战争中不被压垮。",
+      "drivers": "受常备军兵力动员、海军造舰预算与前沿武器研发影响，由 SVR、RBF SVC 决算与 macro_regressor 推演。"
+    },
+    "society": {
+      "title": "国内稳定",
+      "physical_min": 0,
+      "physical_max": 100,
+      "unit": "%",
+      "precision": 0,
+      "signed": false,
+      "tiers": [
+        {"max": 25, "label": "危急", "tone": "danger"},
+        {"max": 50, "label": "吃紧", "tone": "warning"},
+        {"max": 75, "label": "稳固", "tone": "ok"},
+        {"max": 100, "label": "鼎盛", "tone": "accent"}
+      ],
+      "defeat_threshold": 20,
+      "victory_threshold": null,
+      "meaning": "工人、天主教徒与社民党在战时经济下的服从与凝聚，是社会不崩盘、罢工不瘫痪军工的底线。",
+      "drivers": "受民生兜底税率、常备军兵力动员影响，由 GBDT、神经网络大臣与 macro_regressor 推演稳定度。"
+    },
+    "diplomacy": {
+      "title": "欧陆外交",
+      "physical_min": 0,
+      "physical_max": 100,
+      "unit": "点",
+      "precision": 0,
+      "signed": false,
+      "tiers": [
+        {"max": 25, "label": "危急", "tone": "danger"},
+        {"max": 50, "label": "吃紧", "tone": "warning"},
+        {"max": 75, "label": "稳固", "tone": "ok"},
+        {"max": 100, "label": "鼎盛", "tone": "accent"}
+      ],
+      "defeat_threshold": 10,
+      "victory_threshold": null,
+      "meaning": "在三国协约包围网中的回旋空间，以及奥匈等盟友的可靠性，决定帝国是否会陷入两线孤立。",
+      "drivers": "受海军造舰预算、前沿武器研发影响，由 war_risk_model 归因与 stacking_model 元学习共识推演。"
+    }
+  },
+  "intro_briefing": {
+    "flag_id": "DEU",
+    "difficulty": "极难",
+    "short_pitch": "两线强敌环伺，以鲁尔的钢铁与舰队在十四年里让德意志帝国存续。",
+    "full_story": "1905年，德意志帝国已是欧洲工业的巨人，却被英法俄的协约网越收越紧。提尔皮茨的风险舰队刺激伦敦，施里芬计划把速决的希望押在西线，而巴尔干火药桶正等着萨拉热窝的那一声枪响。\n\n鲁尔的煤钢、电气化与化工支撑战争潜力，但动员会抽走工厂劳力，造舰会激怒英国，福利支出又挤压军费。社会民主党、工会与天主教中间派在帝国议会里掣肘，任何一项内政失衡都可能让后方先于前线崩溃。\n\n你只有十四个回合：活到1918年且经济、军力、稳定、外交均不低于存续下限，帝国即告存续。任一指标跌破下限或战败，帝国将在总崩溃中终结。",
+    "objectives": {
+      "victory": "活到1918年，四项指标均不低于 20/20/20/10 的存续下限，让帝国延续。",
+      "defeat": "任一指标跌破存续下限，或在战争中战败，帝国崩溃。"
+    },
+    "ml_overview": [
+      {"model": "war_risk_model", "chapter": 3, "role": "对数几率回归估计英法俄的宣战风险并提供系数归因", "where_to_see": "外交风险条、开战预警与 X-Ray 归因列表"},
+      {"model": "macro_regressor", "chapter": 3, "role": "岭回归与 GBDT 推演工业产值及四维指标走势", "where_to_see": "回合预览的指标投影与内阁推演卡"},
+      {"model": "war_outcome_model", "chapter": 5, "role": "RBF SVC 依据双方国力差决算战争胜负概率", "where_to_see": "宣战确认弹窗的胜率圆环与战报"},
+      {"model": "stacking_model", "chapter": 8, "role": "熔炼参谋本部四位顾问意见形成开战共识", "where_to_see": "内阁预测卡的元学习共识徽章"},
+      {"model": "lda_model", "chapter": 10, "role": "把当前国策投影到安全/危机判别轴", "where_to_see": "X-Ray 二维投影散点与决策分界"}
+    ]
+  },
   "initial_state": {
     "economy": 65.0,
     "military": 66.0,

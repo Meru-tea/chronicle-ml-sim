@@ -97,6 +97,97 @@
     "map_zoom": 5,
     "map_geojson_url": "/data/maps/world_1400.geojson"
   },
+  "metric_specs": {
+    "economy": {
+      "title": "商贸产出",
+      "physical_min": 900,
+      "physical_max": 2200,
+      "unit": "美元",
+      "precision": 0,
+      "signed": false,
+      "tiers": [
+        {"max": 25, "label": "危急", "tone": "danger"},
+        {"max": 50, "label": "紧绷", "tone": "warning"},
+        {"max": 75, "label": "复苏", "tone": "ok"},
+        {"max": 100, "label": "繁盛", "tone": "accent"}
+      ],
+      "defeat_threshold": 35,
+      "victory_threshold": 65,
+      "meaning": "黎凡特、黑海与佛兰德斯商路带来的关税与商船队收益，是共和国熬过黑死病的血液。",
+      "drivers": "受海外商队投资、行会税率调控影响，由 Ridge 回归与 macro_regressor 推演人均产出变化。"
+    },
+    "military": {
+      "title": "海权舰队",
+      "physical_min": 30,
+      "physical_max": 220,
+      "unit": "艘",
+      "precision": 0,
+      "signed": false,
+      "tiers": [
+        {"max": 25, "label": "危急", "tone": "danger"},
+        {"max": 50, "label": "紧绷", "tone": "warning"},
+        {"max": 75, "label": "复苏", "tone": "ok"},
+        {"max": 100, "label": "繁盛", "tone": "accent"}
+      ],
+      "defeat_threshold": 20,
+      "victory_threshold": 20,
+      "meaning": "兵工厂与桨帆船队支撑的海上投射力，决定威尼斯能否打破热那亚封锁并保护商路。",
+      "drivers": "受舰队武装与学术、海外商队投资影响，由 SVR 回归、RBF SVC 决算与 macro_regressor 推演。"
+    },
+    "society": {
+      "title": "瘟后民心",
+      "physical_min": 0,
+      "physical_max": 100,
+      "unit": "%",
+      "precision": 0,
+      "signed": false,
+      "tiers": [
+        {"max": 25, "label": "危急", "tone": "danger"},
+        {"max": 50, "label": "紧绷", "tone": "warning"},
+        {"max": 75, "label": "复苏", "tone": "ok"},
+        {"max": 100, "label": "繁盛", "tone": "accent"}
+      ],
+      "defeat_threshold": 25,
+      "victory_threshold": 40,
+      "meaning": "黑死病后的人口恢复、行会秩序与赈济信任，是社会不崩溃、工匠不离城的底线。",
+      "drivers": "受公共卫生与赈济、行会税率调控影响，由 GBDT、神经网络大臣与 macro_regressor 推演民心。"
+    },
+    "diplomacy": {
+      "title": "商业霸权",
+      "physical_min": 0,
+      "physical_max": 100,
+      "unit": "点",
+      "precision": 0,
+      "signed": false,
+      "tiers": [
+        {"max": 25, "label": "危急", "tone": "danger"},
+        {"max": 50, "label": "紧绷", "tone": "warning"},
+        {"max": 75, "label": "复苏", "tone": "ok"},
+        {"max": 100, "label": "繁盛", "tone": "accent"}
+      ],
+      "defeat_threshold": 12,
+      "victory_threshold": 25,
+      "meaning": "对奥斯曼、热那亚与教皇国的条约信用和商路支配力，决定泻湖能否在强邻间左右逢源。",
+      "drivers": "受海外商队投资、舰队武装与学术影响，由 war_risk_model 归因与 stacking_model 十人议会共识推演。"
+    }
+  },
+  "intro_briefing": {
+    "flag_id": "VEN",
+    "difficulty": "困难",
+    "short_pitch": "黑死病掏空泻湖，率领威尼斯在热那亚封锁中重建商路与海上霸权。",
+    "full_story": "1348年，黑死病沿着商船航线抵达威尼斯，泻湖人口骤减，行会停摆、粮价飞涨。共和国尚未喘口气，热那亚舰队又封锁了东地中海的商路，奥斯曼势力则在黎凡特步步紧逼。\n\n威尼斯的本钱从来不是领土，而是圣马可广场上的账簿、兵工厂里的桨帆船，以及十人议会与各行会之间的脆弱契约。公共卫生、商队投资、行会税率与舰队武装，每一项都在财政与民心之间做交换。\n\n十五个回合内，你必须把经济推回瘟疫前的基准并守住社会稳定。财政破产、霸权瓦解或社会崩溃，都会让共和国失去海上主导权。",
+    "objectives": {
+      "victory": "在1378年前把经济推回 65 以上，并维持社会稳定不低于 40，重现泻湖复兴。",
+      "defeat": "经济跌破 35、财政破产、霸权瓦解或社会崩溃，共和国丧失海上主导权。"
+    },
+    "ml_overview": [
+      {"model": "war_risk_model", "chapter": 3, "role": "岭回归与对数几率回归估计热那亚、奥斯曼的开战风险", "where_to_see": "外交面板风险条与 X-Ray 特征归因"},
+      {"model": "macro_regressor", "chapter": 3, "role": "推演下一回合商贸产出与四维指标变化", "where_to_see": "回合预览的经济投影与折线图"},
+      {"model": "stacking_model", "chapter": 8, "role": "汇总十人议会四位顾问意见形成风险共识", "where_to_see": "内阁预测卡的十人议会共识徽章"},
+      {"model": "gmm_model", "chapter": 9, "role": "识别脱离历史流形的激进商路或税制组合", "where_to_see": "X-Ray 泻湖守夜人徽章与异常告警"},
+      {"model": "knn_model", "chapter": 10, "role": "检索历史上最相似的商业危机回合", "where_to_see": "X-Ray 历史回声卡与参考年份"}
+    ]
+  },
   "initial_state": {
     "economy": 68.0,
     "military": 44.0,
