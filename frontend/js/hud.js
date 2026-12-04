@@ -170,6 +170,7 @@ const state = {
   guide: null,
   activeEvent: null,
   selectedEventOptionId: null,
+  selectedEventOption: null,
   eventOptions: [],
   endReport: null,
   victoryStatus: 'ongoing',
@@ -193,6 +194,11 @@ let tutorial = null;
 let erasCatalog = null;
 let pendingEventAfterTutorial = false;
 let introCloseTimer = null;
+let eventArtManifest = null;
+let eventArtManifestPromise = null;
+let eventEffectTip = null;
+
+const EVENT_ART_MANIFEST_URL = 'assets/events/manifest.json';
 
 /* --------------------------------------------------------------------------
    工具
@@ -472,6 +478,7 @@ function openModal({ html, className = '', onMount = null, dismissible = true })
 function closeModal() {
   const root = $('#modal-root');
   if (!root || root.hidden) return;
+  hideEventEffectTip(true);
   modalLocked = false;
   root.hidden = true;
   root.innerHTML = '';
@@ -789,7 +796,7 @@ function renderSummary() {
     },
   ];
 
-  summary.innerHTML = cells.map((cell) => `
+  summary.innerHTML = eventDecisionCardHtml() + cells.map((cell) => `
     <div class="summary-cell">
       <span class="k">${cell.label}</span>
       <span class="v ${cell.cls}">${escapeHtml(cell.value)}</span>
@@ -1091,7 +1098,7 @@ function selectLayer(mode) {
 /* --------------------------------------------------------------------------
    回合推进
    -------------------------------------------------------------------------- */
-async function nextTurn({ optionId = null, fromEvent = false } = {}) {
+async function nextTurn() {
   if (state.nextLocked || state.mapLoading || state.gameOver) return;
   if (!state.eraId) {
     toast('请先选择时代剧本。', 'warn');
@@ -1105,19 +1112,21 @@ async function nextTurn({ optionId = null, fromEvent = false } = {}) {
     toast('预算超限：请先下调政策投入再推进回合。', 'warn');
     return;
   }
-  if (state.activeEvent && !fromEvent) {
+  if (state.activeEvent && state.selectedEventOptionId === null) {
     openEventModal();
     toast('存在待决事件，请先做出抉择。', 'warn');
     return;
   }
+  const selectedOptionId = state.activeEvent ? state.selectedEventOptionId : null;
 
   state.nextLocked = true;
   renderTopbar();
 
   let outcome = { event: null, end: null };
   try {
-    const data = await api.nextTurn(state.sliders, optionId);
+    const data = await api.nextTurn(state.sliders, selectedOptionId);
     state.selectedEventOptionId = null;
+    state.selectedEventOption = null;
     state.activeEvent = null;
     applyTurn(data);
     outcome.event = state.activeEvent;
@@ -1173,6 +1182,7 @@ function applyTurn(data) {
     : null;
   if (state.activeEvent) {
     state.selectedEventOptionId = null;
+    state.selectedEventOption = null;
   }
 
   const summary = turnSummaryText(data.turn_summary);
@@ -1357,6 +1367,7 @@ function applyEraPayload(data, card) {
   state.historySeries = Array.isArray(data?.history_series) ? data.history_series : [];
   state.activeEvent = data?.active_event && typeof data.active_event === 'object' ? data.active_event : null;
   state.selectedEventOptionId = null;
+  state.selectedEventOption = null;
   state.preview = null;
   state.xray = null;
   state.guide = null;
@@ -1636,30 +1647,280 @@ function eventBadge(event) {
   return { text: '架空', cls: 'badge-alt' };
 }
 
+function eventOptionId(option, index) {
+  const id = option?.id ?? option?.option_id ?? option?.value;
+  if (id !== null && id !== undefined) return id;
+  return String(index);
+}
+
+function eventOptionTitle(option, index = 0) {
+  return option?.label || option?.title || option?.text || `选项 ${index + 1}`;
+}
+
+function eventOptionDescription(option) {
+  return option?.description || option?.desc || option?.effect || '';
+}
+
+function effectSigned(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return '—';
+  return `${n > 0 ? '+' : ''}${n.toFixed(Number.isInteger(n) ? 0 : 1)}`;
+}
+
+function effectClass(value) {
+  const n = Number(value);
+  return n > 0 ? 'up' : n < 0 ? 'down' : 'flat';
+}
+
+function relationDisplay(code) {
+  const key = String(code || '').toUpperCase();
+  const mapInfo = state.mapStates?.[key] || {};
+  const neighbor = Array.isArray(state.neighbors)
+    ? state.neighbors.find((item) => String(item.code || '').toUpperCase() === key)
+    : null;
+  const name = localizedName(
+    key,
+    mapInfo.display_name,
+    mapInfo.name,
+    neighbor?.display_name,
+    neighbor?.name,
+  );
+  return { code: key, name: String(name || key) };
+}
+
+function effectRow(labelHtml, value, extraClass = '') {
+  return `<div class="fx-row${extraClass ? ` ${extraClass}` : ''}">
+    <span class="fx-k">${labelHtml}</span>
+    <b class="fx-v ${effectClass(value)}">${effectSigned(value)}</b>
+  </div>`;
+}
+
+/** 解析 option.effects / outcome_hint，输出 P 社风「预计影响」详卡 HTML。 */
+function formatOptionEffects(option) {
+  const effects = option?.effects && typeof option.effects === 'object' ? option.effects : {};
+  const rows = [];
+
+  const stateEffects = effects.state && typeof effects.state === 'object' ? effects.state : {};
+  for (const [key, raw] of Object.entries(stateEffects)) {
+    const value = num(raw, 0);
+    if (!value) continue;
+    const label = escapeHtml(metricSpecFor(key).title || DELTA_LABELS[key] || key);
+    rows.push(effectRow(label, value));
+  }
+
+  const relations = effects.relations && typeof effects.relations === 'object' ? effects.relations : {};
+  for (const [code, raw] of Object.entries(relations)) {
+    const value = num(raw, 0);
+    if (!value) continue;
+    const { code: countryCode, name } = relationDisplay(code);
+    const label = `<span class="fx-flag">${renderFlagSvg(countryCode, { size: 18, name })}</span>${escapeHtml(name)}`;
+    rows.push(effectRow(label, value, 'is-relation'));
+  }
+
+  if (typeof effects.diplomacy_points === 'number' && effects.diplomacy_points !== 0) {
+    rows.push(effectRow('外交点数', effects.diplomacy_points));
+  }
+  if (typeof effects.budget_delta === 'number' && effects.budget_delta !== 0) {
+    rows.push(effectRow('预算变动', effects.budget_delta));
+  }
+
+  const flags = [];
+  if (Array.isArray(effects.flags)) flags.push(...effects.flags.filter(Boolean));
+  if (effects.flag) flags.push(effects.flag);
+  const flagHtml = flags.length
+    ? `<div class="fx-flag-list"><span class="fx-label">特殊标记</span>${flags.map((flag) => `<b>${escapeHtml(flag)}</b>`).join('')}</div>`
+    : '';
+
+  const hint = option?.outcome_hint || option?.outcomeHint || '';
+  const historical = option?.is_historical === true;
+  const tags = [
+    historical ? '<span class="fx-tag is-history">史实抉择</span>' : '',
+    hint ? `<span class="fx-tag is-outcome">结局倾向：${escapeHtml(hint)}</span>` : '',
+  ].filter(Boolean).join('');
+
+  return `
+    <div class="fx-head">
+      <span class="fx-kicker">预计影响</span>
+      <strong class="fx-title">${escapeHtml(eventOptionTitle(option))}</strong>
+    </div>
+    <div class="fx-rows">${rows.join('') || '<p class="fx-empty">无直接数值影响</p>'}</div>
+    ${flagHtml}
+    ${tags ? `<div class="fx-tags">${tags}</div>` : ''}`;
+}
+
+/** 确认栏旁的一行核心影响摘要。 */
+function formatOptionEffectsSummary(option) {
+  const effects = option?.effects && typeof option.effects === 'object' ? option.effects : {};
+  const chips = [];
+  const stateEffects = effects.state && typeof effects.state === 'object' ? effects.state : {};
+  for (const [key, raw] of Object.entries(stateEffects)) {
+    const value = num(raw, 0);
+    if (!value) continue;
+    chips.push(`${metricSpecFor(key).title || DELTA_LABELS[key] || key} ${effectSigned(value)}`);
+  }
+  const relations = effects.relations && typeof effects.relations === 'object' ? effects.relations : {};
+  for (const [code, raw] of Object.entries(relations)) {
+    const value = num(raw, 0);
+    if (!value) continue;
+    chips.push(`${relationDisplay(code).name} ${effectSigned(value)}`);
+  }
+  if (typeof effects.diplomacy_points === 'number' && effects.diplomacy_points !== 0) {
+    chips.push(`外交点 ${effectSigned(effects.diplomacy_points)}`);
+  }
+  if (typeof effects.budget_delta === 'number' && effects.budget_delta !== 0) {
+    chips.push(`预算 ${effectSigned(effects.budget_delta)}`);
+  }
+  if (!chips.length) {
+    return option?.outcome_hint ? String(option.outcome_hint) : '无数值影响';
+  }
+  return chips.join(' · ');
+}
+
+function eventDecisionCardHtml() {
+  const event = state.activeEvent;
+  const optionId = state.selectedEventOptionId;
+  if (!event || optionId === null || optionId === undefined) return '';
+  const options = Array.isArray(event.options)
+    ? event.options
+    : Array.isArray(event.choices) ? event.choices : [];
+  const option = state.selectedEventOption
+    || options.find((item, index) => String(eventOptionId(item, index)) === String(optionId));
+  const optionLabel = eventOptionTitle(option || {}, Math.max(0, options.indexOf(option)));
+  return `
+    <button type="button" class="summary-decision" data-event-decision>
+      <span class="sd-kicker">本回合已定抉择</span>
+      <span class="sd-line">《${escapeHtml(event.title || event.name || '历史事件')}》→《${escapeHtml(optionLabel)}》</span>
+      <span class="sd-note">推进回合时生效 · 点击可重选</span>
+    </button>`;
+}
+
+function ensureEventEffectTip() {
+  if (eventEffectTip && eventEffectTip.isConnected) return eventEffectTip;
+  eventEffectTip = document.createElement('div');
+  eventEffectTip.className = 'event-effect-tip';
+  eventEffectTip.setAttribute('role', 'tooltip');
+  eventEffectTip.hidden = true;
+  document.body.append(eventEffectTip);
+  return eventEffectTip;
+}
+
+function positionEventEffectTip(anchor) {
+  const tip = eventEffectTip;
+  if (!tip || tip.hidden || !anchor) return;
+  const rect = anchor.getBoundingClientRect();
+  const width = tip.offsetWidth;
+  const height = tip.offsetHeight;
+  const gap = 14;
+  const margin = 8;
+  let left = rect.right + gap;
+  if (left + width > window.innerWidth - margin) left = rect.left - width - gap;
+  if (left < margin) {
+    left = clamp(rect.left + rect.width / 2 - width / 2, margin, Math.max(margin, window.innerWidth - width - margin));
+  }
+  let top = rect.top + rect.height / 2 - height / 2;
+  top = clamp(top, margin, Math.max(margin, window.innerHeight - height - margin));
+  tip.style.left = `${Math.round(left)}px`;
+  tip.style.top = `${Math.round(top)}px`;
+}
+
+function showEventEffectTip(option, anchor) {
+  if (!option || !anchor) return;
+  const tip = ensureEventEffectTip();
+  tip.innerHTML = formatOptionEffects(option);
+  tip.hidden = false;
+  positionEventEffectTip(anchor);
+}
+
+function hideEventEffectTip(remove = false) {
+  if (!eventEffectTip) return;
+  eventEffectTip.hidden = true;
+  if (remove) {
+    eventEffectTip.remove();
+    eventEffectTip = null;
+  }
+}
+
+function eventArtFor(option, event) {
+  if (!eventArtManifest) return null;
+  const optionKey = String(option?.id ?? option?.option_id ?? '');
+  const byOption = optionKey ? eventArtManifest.by_option?.[optionKey] : null;
+  const byEvent = eventArtManifest.by_event?.[String(event?.id ?? '')];
+  const file = typeof byOption === 'string' && byOption.trim()
+    ? byOption.trim()
+    : typeof byEvent === 'string' && byEvent.trim() ? byEvent.trim() : null;
+  return file ? `assets/events/${encodeURIComponent(file)}` : null;
+}
+
+async function loadEventArtManifest() {
+  if (eventArtManifestPromise) return eventArtManifestPromise;
+  eventArtManifestPromise = (async () => {
+    try {
+      const response = await fetch(EVENT_ART_MANIFEST_URL, {
+        cache: 'no-cache',
+        credentials: 'same-origin',
+      });
+      if (!response.ok) return null;
+      const data = await response.json();
+      if (!data || typeof data !== 'object') return null;
+      eventArtManifest = {
+        by_option: data.by_option && typeof data.by_option === 'object' ? data.by_option : {},
+        by_event: data.by_event && typeof data.by_event === 'object' ? data.by_event : {},
+      };
+      return eventArtManifest;
+    } catch {
+      eventArtManifest = null;
+      return null;
+    }
+  })();
+  return eventArtManifestPromise;
+}
+
 function openEventModal() {
   const event = state.activeEvent;
   if (!event) return;
-  state.selectedEventOptionId = null;
+  hideEventEffectTip(true);
 
   const options = Array.isArray(event.options)
     ? event.options
     : Array.isArray(event.choices) ? event.choices : [];
   state.eventOptions = options;
 
+  let selectedId = state.selectedEventOptionId;
+  if (selectedId !== null && selectedId !== undefined) {
+    const found = options.some((option, index) => String(eventOptionId(option, index)) === String(selectedId));
+    if (!found && !state.selectedEventOption) {
+      selectedId = null;
+      state.selectedEventOptionId = null;
+    }
+  }
+  const selectedOption = state.selectedEventOption
+    || options.find((option, index) => String(eventOptionId(option, index)) === String(selectedId));
+
   const badge = eventBadge(event);
   const optionsHtml = options.map((option, index) => {
     const optionBadge = eventBadge(option);
+    const id = eventOptionId(option, index);
+    const isSelected = id !== null && id !== undefined && String(id) === String(selectedId);
+    const art = eventArtFor(option, event);
+    const title = eventOptionTitle(option, index);
     return `
-      <button type="button" class="event-option" data-option-index="${index}">
+      <button type="button" class="event-option${art ? ' has-art' : ''}${isSelected ? ' is-selected' : ''}"
+              data-option-index="${index}"
+              aria-pressed="${isSelected ? 'true' : 'false'}">
         <span class="opt-index">${index + 1}</span>
-        <span>
-          <span class="opt-title">${escapeHtml(option.label || option.title || option.text || `选项 ${index + 1}`)}
+        <span class="opt-main">
+          <span class="opt-title">${escapeHtml(title)}
             <span class="badge ${optionBadge.cls}">${optionBadge.text}</span>
           </span>
-          <span class="opt-desc">${escapeHtml(option.description || option.desc || option.effect || '')}</span>
+          <span class="opt-desc">${escapeHtml(eventOptionDescription(option))}</span>
         </span>
+        ${art ? `<span class="opt-art"><img src="${escapeHtml(art)}" alt="${escapeHtml(title)} 配图" loading="lazy" decoding="async"></span>` : ''}
       </button>`;
   }).join('');
+
+  const initialSummary = selectedOption
+    ? formatOptionEffectsSummary(selectedOption)
+    : '悬停选项查看预计影响';
 
   openModal({
     html: `
@@ -1679,31 +1940,55 @@ function openEventModal() {
         <div class="event-options">${optionsHtml || '<p class="empty-note">该事件没有可选选项。</p>'}</div>
       </div>
       <div class="modal-actions">
-        <span class="panel-hint">必须从三个选项中做出抉择，结算将写入下一回合状态机。</span>
-        <button type="button" class="btn btn-primary" id="event-confirm" disabled style="height:30px">确认抉择</button>
+        <span class="panel-hint event-choice-summary" id="event-choice-summary">${escapeHtml(initialSummary)}</span>
+        <button type="button" class="btn btn-primary" id="event-confirm" ${selectedOption ? '' : 'disabled'} style="height:30px">确认抉择</button>
       </div>`,
     className: 'wide',
     // 历史 / 动态危机事件为强制抉择：无遮罩关闭、无 Esc、无右上角 ×。
     dismissible: false,
     onMount: (card) => {
       const confirm = card.querySelector('#event-confirm');
+      const choiceSummary = card.querySelector('#event-choice-summary');
+      const degradeArt = (img) => {
+        const holder = img.closest('.opt-art');
+        const option = img.closest('.event-option');
+        holder?.remove();
+        option?.classList.remove('has-art');
+      };
+      for (const img of card.querySelectorAll('.opt-art img')) {
+        if (img.complete && img.naturalWidth === 0) degradeArt(img);
+        else img.addEventListener('error', () => degradeArt(img), { once: true });
+      }
+      const choose = (option, index, button) => {
+        state.selectedEventOptionId = eventOptionId(option, index);
+        state.selectedEventOption = option;
+        for (const item of card.querySelectorAll('.event-option')) {
+          const active = item === button;
+          item.classList.toggle('is-selected', active);
+          item.setAttribute('aria-pressed', active ? 'true' : 'false');
+        }
+        if (confirm) confirm.disabled = false;
+        if (choiceSummary) choiceSummary.textContent = formatOptionEffectsSummary(option);
+      };
       for (const button of card.querySelectorAll('[data-option-index]')) {
-        button.addEventListener('click', () => {
-          const index = Number(button.dataset.optionIndex);
-          const option = options[index];
-          if (!option) return;
-          state.selectedEventOptionId = option.id ?? option.option_id ?? option.value ?? String(index);
-          for (const item of card.querySelectorAll('.event-option')) {
-            item.classList.toggle('is-selected', item === button);
-          }
-          if (confirm) confirm.disabled = false;
-        });
+        const index = Number(button.dataset.optionIndex);
+        const option = options[index];
+        if (!option) continue;
+        button.addEventListener('mouseenter', () => showEventEffectTip(option, button));
+        button.addEventListener('mousemove', () => positionEventEffectTip(button));
+        button.addEventListener('mouseleave', () => hideEventEffectTip());
+        button.addEventListener('focus', () => showEventEffectTip(option, button));
+        button.addEventListener('blur', () => hideEventEffectTip());
+        button.addEventListener('click', () => choose(option, index, button));
       }
       confirm?.addEventListener('click', () => {
         const optionId = state.selectedEventOptionId;
         if (optionId === null || optionId === undefined) return;
+        const index = options.findIndex((option, i) => String(eventOptionId(option, i)) === String(optionId));
+        if (index >= 0) state.selectedEventOption = options[index];
         closeModal();
-        nextTurn({ optionId, fromEvent: true });
+        renderSummary();
+        toast('抉择已锁定：调整内政与外交后，点击「推进回合」结算。', 'ok');
       });
     },
   });
@@ -2030,6 +2315,12 @@ function bindStaticEvents() {
     openDiplomacyModal(row.dataset.countryCode);
   });
 
+  $('#politics-summary')?.addEventListener('click', (event) => {
+    if (!event.target.closest('[data-event-decision]')) return;
+    if (!state.activeEvent) return;
+    openEventModal();
+  });
+
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
     const root = $('#modal-root');
@@ -2050,7 +2341,7 @@ async function boot() {
   onApiError((error, context) => {
     toast(`${context || '请求'}失败：${error.message}`, 'error', 5600);
   });
-  await loadFlagManifest();
+  await Promise.all([loadFlagManifest(), loadEventArtManifest()]);
   renderTopbar();
   renderProjected();
   renderSummary();
