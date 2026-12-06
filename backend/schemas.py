@@ -11,12 +11,18 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 EraId = Literal["era1_ancient", "era2_renaissance", "era3_imperial", "era4_modern"]
+Difficulty = Literal["standard", "hardcore"]
 DiplomacyAction = Literal[
+    "improve_relations",
     "alliance",
     "trade_pact",
     "non_aggression_pact",
     "deterrence",
     "declare_war",
+    "war_offensive",
+    "war_defensive",
+    "war_blockade",
+    "sue_peace",
 ]
 VictoryStatus = Literal["ongoing", "victory", "defeat"]
 SliderValue = Annotated[float, Field(ge=0.0, le=100.0)]
@@ -75,6 +81,51 @@ class HistoryPoint(ResponseModel):
     diplomacy: float
 
 
+class ActionAvailabilityFactor(ResponseModel):
+    label: str
+    delta: int
+    source: str
+
+
+class ActionAvailability(ResponseModel):
+    allowed: bool = True
+    gate_reason: str | None = None
+    acceptance_score: int | None = None
+    will_accept: bool | None = None
+    breakdown: list[ActionAvailabilityFactor] = Field(default_factory=list)
+
+
+class ActiveWar(ResponseModel):
+    enemy_code: str
+    enemy_name: str
+    warscore: float = 0.0
+    turns_at_war: int = 0
+    war_exhaustion: float = 0.0
+    stance: str = "balanced"
+    svm_win_rate: float = 0.5
+    initiated_by: str = "player"
+    contested_territories: list[str] = Field(default_factory=list)
+
+
+class WorldDispatch(ResponseModel):
+    id: str
+    turn: int
+    year: int
+    actor_code: str
+    actor_name: str
+    kind: str
+    title: str
+    detail: str
+    model_driver: str = "Logistic"
+
+
+class CrisisCountdown(ResponseModel):
+    active: bool = False
+    turns_below: int = 0
+    max_turns: int = 2
+    breached_metrics: list[str] = Field(default_factory=list)
+
+
 class NeighborState(ResponseModel):
     code: str
     name: str
@@ -85,6 +136,7 @@ class NeighborState(ResponseModel):
     diplomacy_status: str
     historical_relations: list[dict[str, Any]] = Field(default_factory=list)
     status: str = "active"
+    action_availability: dict[str, ActionAvailability] = Field(default_factory=dict)
 
 
 class MapState(ResponseModel):
@@ -104,6 +156,9 @@ class MapState(ResponseModel):
     relation: float = 0.0
     diplomacy_status: str = "中立"
     status: str = "neutral"
+    owner_code: str | None = None
+    occupied_by: str | None = None
+    display_name_suffix: str = ""
 
 
 class EventOption(ResponseModel):
@@ -136,6 +191,7 @@ class NodeBadge(ResponseModel):
 
 class EraStartRequest(RequestModel):
     era_id: EraId
+    difficulty: Difficulty = "standard"
 
 
 class EraStartResponse(ResponseModel):
@@ -150,6 +206,7 @@ class EraStartResponse(ResponseModel):
     map_geojson_url: str
     # —— 扩展字段 ——
     era_id: str
+    difficulty: Difficulty = "standard"
     era_meta: EraMeta
     map_states: dict[str, MapState]
     history_series: list[HistoryPoint]
@@ -157,6 +214,11 @@ class EraStartResponse(ResponseModel):
     model_status: dict[str, Any] = Field(default_factory=dict)
     victory_status: VictoryStatus = "ongoing"
     current_sliders: dict[str, float] = Field(default_factory=dict)
+    diplomacy_availability: dict[str, dict[str, ActionAvailability]] = Field(default_factory=dict)
+    active_wars: list[ActiveWar] = Field(default_factory=list)
+    world_dispatches: list[WorldDispatch] = Field(default_factory=list)
+    territory_overrides: dict[str, dict[str, Any]] = Field(default_factory=dict)
+    crisis_countdown: CrisisCountdown = Field(default_factory=CrisisCountdown)
 
 
 class CabinetPrediction(ResponseModel):
@@ -220,11 +282,18 @@ class DiplomacyActResponse(ResponseModel):
     message: str = ""
     diplomacy_status: str = "neutral"
     war_result: WarResult | None = None
+    neighbors: list[NeighborState] = Field(default_factory=list)
     map_states: dict[str, MapState] = Field(default_factory=dict)
     state_metrics: dict[str, float] = Field(default_factory=dict)
     victory_status: VictoryStatus = "ongoing"
     is_game_over: bool = False
     end_report: dict[str, Any] | None = None
+    difficulty: Difficulty = "standard"
+    diplomacy_availability: dict[str, dict[str, ActionAvailability]] = Field(default_factory=dict)
+    active_wars: list[ActiveWar] = Field(default_factory=list)
+    world_dispatches: list[WorldDispatch] = Field(default_factory=list)
+    territory_overrides: dict[str, dict[str, Any]] = Field(default_factory=dict)
+    crisis_countdown: CrisisCountdown = Field(default_factory=CrisisCountdown)
 
 
 class TurnNextRequest(RequestModel):
@@ -244,6 +313,7 @@ class TurnNextResponse(ResponseModel):
     current_turn: int
     budget_limit: float
     diplomacy_points: int
+    difficulty: Difficulty = "standard"
     neighbors: list[NeighborState]
     map_states: dict[str, MapState]
     history_series: list[HistoryPoint]
@@ -252,6 +322,11 @@ class TurnNextResponse(ResponseModel):
     applied_event_effects: dict[str, Any] = Field(default_factory=dict)
     end_report: dict[str, Any] | None = None
     model_status: dict[str, Any] = Field(default_factory=dict)
+    diplomacy_availability: dict[str, dict[str, ActionAvailability]] = Field(default_factory=dict)
+    active_wars: list[ActiveWar] = Field(default_factory=list)
+    world_dispatches: list[WorldDispatch] = Field(default_factory=list)
+    territory_overrides: dict[str, dict[str, Any]] = Field(default_factory=dict)
+    crisis_countdown: CrisisCountdown = Field(default_factory=CrisisCountdown)
 
 
 class LdaProjection(ResponseModel):
