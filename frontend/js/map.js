@@ -301,6 +301,7 @@ export class EraMap {
     this.geoLayer = L.geoJSON({ type: 'FeatureCollection', features }, {
       pane: 'overlayPane',
       renderer: this.renderer,
+      smoothFactor: 0.45,
       style: (feature) => this._styleFor(feature),
       onEachFeature: (feature, layer) => this._bindFeature(feature, layer),
     }).addTo(this.map);

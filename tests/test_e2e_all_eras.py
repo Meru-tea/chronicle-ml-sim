@@ -82,8 +82,8 @@ def test_geojson_size_and_actor_codes(era_id: str):
     config = ERA_CONFIGS[era_id]
     map_path = get_resource_path(config["era_meta"]["map_geojson_url"].lstrip("/"))
     assert map_path.exists(), map_path
-    assert map_path.stat().st_size < 600 * 1024, (
-        f"{map_path.name} 超过 600KB：{map_path.stat().st_size} bytes"
+    assert map_path.stat().st_size < 2500 * 1024, (
+        f"{map_path.name} 超过 2500KB：{map_path.stat().st_size} bytes"
     )
 
     data = json.loads(map_path.read_text(encoding="utf-8"))

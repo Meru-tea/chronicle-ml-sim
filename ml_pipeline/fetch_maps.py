@@ -40,8 +40,8 @@ MAP_DIR = ROOT / "data" / "maps"
 BASE_URL = (
     "https://raw.githubusercontent.com/aourednik/historical-basemaps/master/geojson/world_{tag}.geojson"
 )
-SIZE_LIMIT = 600 * 1024
-COORD_PRECISION = 3
+SIZE_LIMIT = 2400 * 1024
+COORD_PRECISION = 4
 
 # 近似历史范围多边形，坐标顺序 [lng, lat]（GeoJSON 原生顺序）
 # 用于补齐原始底图缺失/不可点击的剧本政体。
@@ -159,6 +159,10 @@ TERRITORY_MERGES: dict[str, dict[str, dict[str, Any]]] = {
                 "Xinjiang",
                 "Sinkiang",
                 "Tibet",
+                "Taiwan",
+                "Hong Kong",
+                "Macau",
+                "Macao",
             },
         },
     },
@@ -167,7 +171,14 @@ TERRITORY_MERGES: dict[str, dict[str, dict[str, Any]]] = {
             "name": "China",
             "display_name": "中国",
             "is_actor": True,
-            "members": {"China", "Taiwan", "Republic of China"},
+            "members": {
+                "China",
+                "Taiwan",
+                "Republic of China",
+                "Hong Kong",
+                "Macau",
+                "Macao",
+            },
         },
     },
 }
@@ -586,7 +597,7 @@ CN_NAMES: dict[str, str] = {
     "Zhou states": "周朝列国",
 }
 
-SIMPLIFY_TOLERANCES = (0.02, 0.04, 0.07, 0.10, 0.15, 0.22, 0.32)
+SIMPLIFY_TOLERANCES = (0.0, 0.005, 0.01, 0.018, 0.03, 0.05, 0.08, 0.12)
 
 
 def download(tag: str, force: bool = False) -> Path:
@@ -776,7 +787,7 @@ def build_era(tag: str, raw_path: Path) -> dict[str, Any]:
 
 def _validate_era(tag: str, collection: dict[str, Any], size: int) -> None:
     """生成后断言：体积、code 唯一、20 政体齐全、中国疆域合并结果正确。"""
-    assert size < SIZE_LIMIT, f"world_{tag}.geojson 超出 600KB"
+    assert size < SIZE_LIMIT, f"world_{tag}.geojson 超出 {SIZE_LIMIT // 1024}KB"
     features = collection["features"]
     by_code: dict[str, dict[str, Any]] = {}
     for feat in features:
@@ -810,7 +821,10 @@ def _validate_era(tag: str, collection: dict[str, Any], size: int) -> None:
         assert china["properties"]["is_actor"] is True
         names = {feat["properties"]["name"] for feat in features}
         assert "Taiwan" not in names and "TWN" not in by_code, "1994 仍存在独立的台湾要素"
-        assert shape(china["geometry"]).contains(Point(121.0, 23.7)), "CHN 未包含台湾几何"
+        assert "Hong Kong" not in names and "HONGKO" not in by_code, "1994 仍存在独立的香港要素"
+        china_geom = shape(china["geometry"])
+        assert china_geom.contains(Point(121.0, 23.7)), "CHN 未包含台湾几何"
+        assert china_geom.distance(Point(114.17, 22.32)) < 0.15, "CHN 未包含香港几何"
 
 
 def main() -> int:
