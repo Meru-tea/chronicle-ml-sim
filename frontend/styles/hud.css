@@ -1098,3 +1098,771 @@ body.dock-collapsed .dock-collapse { transform: rotate(180deg); }
   .intel-log { display: none; }
   .xray-state-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* ==========================================================================
+   新增 ML-Gameplay UI：崩溃倒计时 / 战时指挥条 / 世界外交速报 / EU4 外交拆解 / 战线动效
+   ========================================================================== */
+
+body.hud-hidden .wartime-bar,
+body.hud-hidden .dispatch-feed,
+body.hud-hidden .crisis-pill,
+body.hud-hidden .crisis-tip,
+body.hud-hidden .diplo-breakdown-tip {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ---- 1. 2-Turn 崩溃危机倒计时药丸（位于顶栏内，紧贴顶栏左下角） ---- */
+@keyframes crisis-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--danger) 55%, transparent), var(--shadow-soft);
+  }
+  50% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--danger) 0%, transparent), var(--shadow-soft);
+  }
+}
+
+.crisis-pill {
+  position: absolute;
+  left: var(--edge);
+  top: calc(100% + 8px);
+  z-index: calc(var(--z-hud) + 12);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: min(320px, calc(100vw - 32px));
+  padding: 5px 11px;
+  background: color-mix(in srgb, var(--danger) 88%, #1a0606);
+  border: 1px solid #ff9494;
+  border-radius: var(--radius);
+  color: #fff6f6;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  letter-spacing: .04em;
+  cursor: help;
+  animation: crisis-pulse 1.8s ease-in-out infinite;
+}
+
+.crisis-pill[hidden] { display: none; }
+
+.crisis-pill .cp-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ffe08a;
+}
+
+.crisis-pill .cp-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.crisis-tip {
+  position: absolute;
+  z-index: var(--z-float);
+  width: 310px;
+  padding: 10px 12px;
+  background: var(--tooltip-bg);
+  color: var(--tooltip-ink);
+  border: 1px solid var(--danger);
+  box-shadow: var(--shadow-soft);
+  font-size: var(--fs-small);
+  line-height: 1.6;
+  pointer-events: none;
+}
+
+.crisis-tip[hidden] { display: none; }
+
+.crisis-tip .ct-head {
+  font-family: var(--font-display);
+  font-size: var(--fs-body);
+  font-weight: 700;
+  color: var(--danger);
+  margin-bottom: 4px;
+}
+
+.crisis-tip .ct-body { color: var(--ink-dim); margin-bottom: 5px; }
+.crisis-tip .ct-body b,
+.crisis-tip .ct-action b { color: var(--ink); }
+.crisis-tip .ct-action { color: var(--ink); font-size: var(--fs-micro); }
+
+.metric.is-breached {
+  border-color: var(--danger);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--danger) 50%, transparent);
+}
+
+/* ---- 2. 战时指挥条（Wartime Command Bar） ---- */
+.wartime-bar {
+  position: absolute;
+  top: calc(var(--topbar-h) + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: calc(var(--z-hud) + 10);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: min(760px, calc(100vw - 320px));
+  min-width: 620px;
+  padding: 6px 12px 7px;
+  background: var(--panel-bg);
+  border: 1px solid color-mix(in srgb, var(--danger) 68%, var(--panel-border-strong));
+  border-top: 2px solid var(--danger);
+  box-shadow: var(--shadow-soft);
+  transition: opacity var(--slow);
+}
+
+.wartime-bar[hidden] { display: none; }
+
+.wb-tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--panel-border);
+  padding-bottom: 4px;
+}
+
+.wb-tab {
+  padding: 1px 8px;
+  background: none;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius);
+  color: var(--ink-dim);
+  font-size: var(--fs-micro);
+  white-space: nowrap;
+}
+
+.wb-tab.is-active {
+  color: var(--danger);
+  border-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+}
+
+.wb-main {
+  display: grid;
+  grid-template-columns: auto minmax(236px, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.wb-enemy {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 2px 6px 2px 2px;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  text-align: left;
+  color: var(--ink);
+  min-width: 0;
+}
+
+.wb-enemy:hover {
+  border-color: var(--panel-border-strong);
+  background: var(--accent-soft);
+}
+
+.wb-flag { flex: none; line-height: 0; }
+
+.wb-id {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.wb-name {
+  font-family: var(--font-display);
+  font-size: var(--fs-body);
+  font-weight: 700;
+  color: var(--danger);
+  white-space: nowrap;
+}
+
+.wb-sub {
+  font-size: 10.5px;
+  color: var(--ink-dim);
+  white-space: nowrap;
+}
+
+.wb-stance {
+  font-style: normal;
+  color: var(--accent-strong);
+}
+
+.wb-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 236px;
+}
+
+.wb-meter-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: var(--fs-micro);
+  white-space: nowrap;
+}
+
+.wb-score {
+  font-family: var(--font-num);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.wb-stat { color: var(--ink-dim); }
+.wb-stat b { font-family: var(--font-num); color: var(--ink); font-variant-numeric: tabular-nums; }
+.wb-stat.is-warn b { color: var(--warning); }
+.wb-stat.is-bad b { color: var(--danger); }
+
+/* 共享战分条（用于战时指挥条与外交卡） */
+.warscore-bar {
+  position: relative;
+  height: 7px;
+  background: var(--track);
+  border: 1px solid var(--panel-border);
+  overflow: visible;
+}
+
+.warscore-bar .ws-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  transition: width var(--slow);
+}
+
+.warscore-bar .ws-fill.is-pos { background: var(--ok); }
+.warscore-bar .ws-fill.is-neg { background: var(--danger); }
+
+.warscore-bar .ws-zero {
+  position: absolute;
+  left: 50%;
+  top: -2px;
+  bottom: -2px;
+  width: 1px;
+  background: var(--ink);
+  opacity: .75;
+}
+
+.warscore-bar .ws-win {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  background: var(--accent-strong);
+  transform: translateX(-1px);
+}
+
+.warscore-bar .ws-concede {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 1px;
+  background: var(--danger);
+  opacity: .7;
+}
+
+.wb-actions {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 4px;
+}
+
+.wb-act {
+  height: 26px;
+  padding: 0 8px;
+  background: var(--btn-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius);
+  color: var(--ink);
+  font-size: var(--fs-micro);
+  letter-spacing: .04em;
+  white-space: nowrap;
+  transition: border-color var(--fast), background-color var(--fast), color var(--fast);
+}
+
+.wb-act:hover:not(:disabled) {
+  border-color: var(--panel-border-strong);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.wb-act:disabled { opacity: .42; cursor: not-allowed; }
+
+.wb-act.is-active-stance {
+  border-color: var(--accent-strong);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-weight: 600;
+}
+
+.wb-act.is-peace {
+  border-color: color-mix(in srgb, var(--ok) 55%, var(--panel-border));
+}
+
+.wb-act.is-peace-ready {
+  background: color-mix(in srgb, var(--ok) 22%, var(--btn-bg));
+  border-color: var(--ok);
+  color: var(--ok);
+  font-weight: 700;
+}
+
+/* ---- 3. 世界外交速报（右上浮条） ---- */
+@keyframes dispatch-slide-in {
+  from { opacity: 0; transform: translateX(14px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.dispatch-feed {
+  position: absolute;
+  top: calc(var(--topbar-h) + 8px);
+  right: var(--edge);
+  z-index: calc(var(--z-hud) + 11);
+  width: 294px;
+  max-width: calc(100vw - 32px);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  transition: opacity var(--slow);
+}
+
+.dispatch-feed[hidden] { display: none; }
+
+.dispatch-bar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 3px 8px;
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  font-size: var(--fs-micro);
+}
+
+.dbh-label {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: .08em;
+  color: var(--accent-strong);
+}
+
+.dbh-btns { display: flex; gap: 6px; }
+
+.dbh-btn {
+  background: none;
+  border: 0;
+  padding: 0;
+  font-size: var(--fs-micro);
+  color: var(--ink-dim);
+}
+
+.dbh-btn:hover { color: var(--ink); }
+
+.dispatch-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.dispatch-card {
+  padding: 7px 9px 8px;
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-left: 3px solid var(--accent-strong);
+  box-shadow: var(--shadow-soft);
+  animation: dispatch-slide-in 220ms ease-out both;
+}
+
+.dispatch-card.is-danger { border-left-color: var(--danger); }
+.dispatch-card.is-warn { border-left-color: var(--warning); }
+.dispatch-card.is-ok { border-left-color: var(--ok); }
+
+.dc-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 3px;
+  font-size: var(--fs-micro);
+}
+
+.dc-flag { flex: none; line-height: 0; }
+.dc-actor { font-weight: 600; color: var(--ink); white-space: nowrap; }
+.dc-year { margin-left: auto; font-family: var(--font-num); color: var(--ink-faint); white-space: nowrap; }
+
+.dc-close {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--ink-faint);
+  font-size: 14px;
+  line-height: 1;
+}
+
+.dc-close:hover { color: var(--ink); }
+
+.dc-title {
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.4;
+}
+
+.dc-detail {
+  margin-top: 2px;
+  font-size: var(--fs-micro);
+  color: var(--ink-dim);
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.dispatch-collapsed-pill {
+  align-self: flex-end;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border-strong);
+  color: var(--ink);
+  font-size: var(--fs-micro);
+  box-shadow: var(--shadow-soft);
+}
+
+.dispatch-collapsed-pill .dcp-hint { color: var(--accent-strong); }
+
+.dispatch-kind-tag {
+  display: inline-block;
+  padding: 0 4px;
+  font-size: 10px;
+  border: 1px solid currentColor;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.dispatch-kind-tag.is-danger { color: var(--danger); }
+.dispatch-kind-tag.is-warn { color: var(--warning); }
+.dispatch-kind-tag.is-ok { color: var(--ok); }
+.dispatch-kind-tag.is-info { color: var(--accent-strong); }
+
+.dispatch-driver-tag {
+  font-family: var(--font-num);
+  font-size: 10px;
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+  padding: 0 4px;
+  white-space: nowrap;
+}
+
+/* ---- 4. 情报坞中的世界速报与交战徽标 ---- */
+.neighbor-row.is-at-war {
+  border-color: color-mix(in srgb, var(--danger) 70%, var(--panel-border));
+}
+
+.risk-chip.is-war-chip {
+  background: color-mix(in srgb, var(--danger) 16%, transparent);
+  font-weight: 700;
+}
+
+.event-log li.intel-dispatch-item {
+  border-left: 2px solid var(--accent-strong);
+  padding-left: 6px;
+}
+
+.event-log li.intel-dispatch-item.is-danger { border-left-color: var(--danger); }
+.event-log li.intel-dispatch-item.is-warn { border-left-color: var(--warning); }
+.event-log li.intel-dispatch-item.is-ok { border-left-color: var(--ok); }
+
+.intel-dispatch-item .id-main {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.intel-dispatch-item .id-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.intel-dispatch-item .id-actor {
+  font-weight: 600;
+  color: var(--accent-strong);
+  font-size: var(--fs-micro);
+}
+
+.intel-dispatch-item .id-detail {
+  font-size: var(--fs-micro);
+  color: var(--ink-dim);
+  line-height: 1.4;
+}
+
+/* ---- 5. EU4 外交卡扩展样式 + ML 接受度拆解悬浮卡 ---- */
+.diplo-card .diplo-action-wrap { position: relative; }
+
+.diplo-card .diplo-action .a-main {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  min-width: 0;
+}
+
+.diplo-card .diplo-action.is-gated {
+  opacity: .68;
+  border-style: dashed;
+}
+
+.diplo-card .diplo-action.is-active-stance {
+  border-color: var(--accent-strong);
+  background: var(--accent-soft);
+}
+
+.diplo-card .diplo-action.is-peace {
+  border-color: color-mix(in srgb, var(--ok) 58%, var(--panel-border));
+}
+
+.diplo-gate-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 5px;
+  font-size: 10px;
+  color: var(--warning);
+  border: 1px solid color-mix(in srgb, var(--warning) 60%, transparent);
+  background: color-mix(in srgb, var(--warning) 10%, transparent);
+  white-space: nowrap;
+}
+
+.diplo-acc-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 5px;
+  font-family: var(--font-num);
+  font-size: 10px;
+  font-weight: 600;
+  border: 1px solid currentColor;
+  white-space: nowrap;
+}
+
+.diplo-acc-badge.is-yes {
+  color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 12%, transparent);
+}
+
+.diplo-acc-badge.is-no {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+}
+
+.diplo-acc-badge.is-improve {
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+}
+
+.diplo-acc-badge.is-warn {
+  color: var(--warning);
+  background: color-mix(in srgb, var(--warning) 12%, transparent);
+}
+
+.diplo-war-panel {
+  margin-bottom: 8px;
+  padding: 7px 9px 8px;
+  background: color-mix(in srgb, var(--danger) 10%, var(--panel-inset));
+  border: 1px solid color-mix(in srgb, var(--danger) 55%, var(--panel-border));
+}
+
+.diplo-war-panel .dwp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 4px;
+  font-size: var(--fs-micro);
+  color: var(--ink-dim);
+}
+
+.diplo-war-panel .dwp-tag { color: var(--danger); font-weight: 700; }
+.diplo-war-panel .dwp-head b { color: var(--ink); font-family: var(--font-num); }
+
+.diplo-war-panel .dwp-score-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 4px;
+  font-size: var(--fs-small);
+}
+
+.diplo-war-panel .dwp-val {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ML 接受度拆解悬浮卡 */
+.diplo-breakdown-tip {
+  position: absolute;
+  z-index: calc(var(--z-overlay) + 40);
+  width: 268px;
+  padding: 9px 11px 10px;
+  background: var(--tooltip-bg);
+  color: var(--tooltip-ink);
+  border: 1px solid var(--panel-border-strong);
+  box-shadow: var(--shadow-soft);
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  pointer-events: none;
+}
+
+.diplo-breakdown-tip[hidden] { display: none; }
+
+.diplo-breakdown-tip .db-head {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 6px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--panel-border);
+}
+
+.diplo-breakdown-tip .db-eyebrow {
+  font-size: 10px;
+  letter-spacing: .1em;
+  color: var(--accent-strong);
+}
+
+.diplo-breakdown-tip .db-title {
+  font-family: var(--font-display);
+  font-size: var(--fs-body);
+}
+
+.diplo-breakdown-tip .db-gate {
+  margin-bottom: 6px;
+  padding: 3px 6px;
+  font-size: var(--fs-micro);
+  color: var(--warning);
+  border-left: 2px solid var(--warning);
+  background: var(--panel-inset);
+}
+
+.diplo-breakdown-tip .db-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-bottom: 6px;
+}
+
+.diplo-breakdown-tip .db-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--fs-micro);
+}
+
+.diplo-breakdown-tip .db-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink-dim);
+  min-width: 0;
+}
+
+.diplo-breakdown-tip .db-src {
+  font-family: var(--font-num);
+  font-size: 9.5px;
+  padding: 0 3px;
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+  white-space: nowrap;
+}
+
+.diplo-breakdown-tip .db-delta {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.diplo-breakdown-tip .is-pos { color: var(--ok); }
+.diplo-breakdown-tip .is-neg { color: var(--danger); }
+.diplo-breakdown-tip .is-zero { color: var(--ink-faint); }
+
+.diplo-breakdown-tip .db-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-top: 5px;
+  border-top: 1px dashed var(--panel-border);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+.diplo-breakdown-tip .db-total b { font-family: var(--font-num); }
+
+.diplo-breakdown-tip .db-foot {
+  margin-top: 4px;
+  font-size: 10px;
+  color: var(--ink-faint);
+  line-height: 1.4;
+}
+
+/* ---- 6. 地图战线脉动与悬停战时标 ---- */
+@keyframes war-dash-flow {
+  from { stroke-dashoffset: 28; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes war-glow-pulse {
+  0%, 100% { stroke-opacity: .16; }
+  50% { stroke-opacity: .38; }
+}
+
+.map-war-line {
+  animation: war-dash-flow 1.4s linear infinite;
+}
+
+.map-war-glow {
+  animation: war-glow-pulse 1.8s ease-in-out infinite;
+}
+
+.map-hover-tip .tip-war {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.country-label.is-at-war .cl-chip {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+/* Toast 移至右下角（底部坞上方），与右上角世界外交速报彻底分离避免重叠 */
+#toast-root {
+  top: auto;
+  bottom: calc(var(--dock-h) + var(--space-3));
+  right: var(--edge);
+}
+
+body.dock-collapsed #toast-root {
+  bottom: calc(var(--dock-collapsed-h) + var(--space-3));
+}
+
+body.hud-hidden #toast-root {
+  bottom: var(--space-4);
+}
+
+@media (max-width: 1360px) {
+  .wartime-bar {
+    width: min(696px, calc(100vw - 290px));
+    min-width: 580px;
+  }
+  .wb-main { grid-template-columns: auto minmax(216px, 1fr) auto; gap: var(--space-2); }
+  .wb-meter { min-width: 216px; }
+  .dispatch-feed { width: 252px; }
+  .crisis-pill { max-width: 252px; }
+}

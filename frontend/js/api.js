@@ -100,10 +100,11 @@ async function guard(name, run) {
 
 export const api = {
   /** POST /api/era/start */
-  startEra(eraId) {
+  startEra(eraId, difficulty = 'standard') {
+    const mode = difficulty === 'hardcore' ? 'hardcore' : 'standard';
     return guard('startEra', () => request('/api/era/start', {
       method: 'POST',
-      body: { era_id: eraId },
+      body: { era_id: eraId, difficulty: mode },
     }));
   },
 

@@ -31,6 +31,17 @@ import {
 
 const $ = (selector) => document.querySelector(selector);
 
+const METRIC_FALLBACK_LABEL = {
+  economy: '经济',
+  military: '军事',
+  society: '社会',
+  diplomacy: '外交',
+};
+
+function metricLabel(key) {
+  return metricSpec(key)?.title || METRIC_FALLBACK_LABEL[key] || String(key || '');
+}
+
 /* -------------------------------------------------------------- 指标详卡 */
 
 let tipEl = null;
@@ -104,6 +115,63 @@ export function hideMetricTip() {
   tipEl.hidden = true;
 }
 
+/* ---------------------------------------------------------- 崩溃预警悬浮解释 */
+
+function showCrisisTip() {
+  const pill = $('#crisis-pill');
+  const tip = $('#crisis-tip');
+  const crisis = store.game.crisisCountdown;
+  if (!pill || !tip || !crisis?.active) return;
+
+  const turnsBelow = num(crisis.turns_below, 1);
+  const maxTurns = Math.max(1, num(crisis.max_turns, 2));
+  const remain = Math.max(1, maxTurns - turnsBelow);
+  const breached = Array.isArray(crisis.breached_metrics) ? crisis.breached_metrics : [];
+  const names = breached.map(metricLabel).filter(Boolean);
+
+  tip.innerHTML = `
+    <div class="ct-head">⚠ 崩溃宽限期倒计时（${turnsBelow} / ${maxTurns} 回合）</div>
+    <p class="ct-body">当前有核心指标跌破失败红线${names.length ? `（<b>${escapeHtml(names.join('、'))}</b>）` : ''}。连续 <b>${maxTurns}</b> 个回合低于红线将触发政权崩溃终局。</p>
+    <p class="ct-action">您还剩 <b>${remain}</b> 个回合将危急指标拉回红线之上：可调整内政政策条、执行外交或借助事件抉择止损。</p>`;
+  tip.hidden = false;
+
+  const host = $('#app').getBoundingClientRect();
+  const rect = pill.getBoundingClientRect();
+  const width = tip.offsetWidth;
+  const height = tip.offsetHeight;
+  const left = clamp(rect.left - host.left, 8, Math.max(8, host.width - width - 8));
+  const top = clamp(rect.bottom - host.top + 6, 8, Math.max(8, host.height - height - 8));
+  tip.style.left = `${Math.round(left)}px`;
+  tip.style.top = `${Math.round(top)}px`;
+}
+
+export function hideCrisisTip() {
+  const tip = $('#crisis-tip');
+  if (tip) tip.hidden = true;
+}
+
+function renderCrisisPill() {
+  const pill = $('#crisis-pill');
+  if (!pill) return;
+  const crisis = store.game.crisisCountdown;
+  if (!store.game.eraId || store.game.gameOver || !crisis?.active) {
+    pill.hidden = true;
+    pill.innerHTML = '';
+    hideCrisisTip();
+    return;
+  }
+
+  const turnsBelow = num(crisis.turns_below, 1);
+  const maxTurns = Math.max(1, num(crisis.max_turns, 2));
+  const breached = Array.isArray(crisis.breached_metrics) ? crisis.breached_metrics : [];
+  const names = breached.map(metricLabel).filter(Boolean);
+  const labelText = names.length ? ` · 危急项：${names.join(' / ')}` : '';
+  pill.hidden = false;
+  pill.innerHTML = `
+    <span class="cp-dot" aria-hidden="true"></span>
+    <span class="cp-text">⚠ 崩溃预警 ${turnsBelow}/${maxTurns} 回合${escapeHtml(labelText)}</span>`;
+}
+
 /* ------------------------------------------------------------------ 渲染 */
 
 function metricCardHtml(key) {
@@ -126,8 +194,15 @@ function metricCardHtml(key) {
       : '<b class="metric-threshold is-absent" style="left:0" title="本剧本未设通关金线"></b>',
   ].join('');
 
+  const breachedSet = new Set(
+    store.game.crisisCountdown?.active && Array.isArray(store.game.crisisCountdown.breached_metrics)
+      ? store.game.crisisCountdown.breached_metrics
+      : [],
+  );
+  const isBreached = breachedSet.has(key) || (Number.isFinite(defeat) && score < defeat);
+
   return `
-    <article class="metric metric-${escapeHtml(key)}" data-metric="${escapeHtml(key)}" tabindex="0"
+    <article class="metric metric-${escapeHtml(key)}${isBreached ? ' is-breached' : ''}" data-metric="${escapeHtml(key)}" tabindex="0"
              aria-label="${escapeHtml(spec.title || key)} ${escapeHtml(physical)}，${escapeHtml(tier.label)}">
       <div class="metric-head">
         <span class="metric-label">${escapeHtml(spec.title || key)}</span>
@@ -155,8 +230,9 @@ export function renderTopbar() {
     flagBox.dataset.code = game.playerCode;
   }
   $('#player-name').textContent = game.playerName || '等待剧本';
+  const diffLabel = game.difficulty === 'hardcore' ? '铁人硬核' : '历史标准';
   $('#player-sub').textContent = game.eraMeta?.title
-    ? `${game.eraMeta.title} · ${game.eraMeta.subtitle || ''}`
+    ? `${game.eraMeta.title} · ${diffLabel}`
     : '跨时代治国模拟';
 
   $('#year-label').textContent = game.eraId ? yearFull(game.year) : '—';
@@ -178,6 +254,7 @@ export function renderTopbar() {
     : game.gameOver ? '推演结束'
       : ui.startingEra ? '载入中…' : '推进回合';
 
+  renderCrisisPill();
   if (tipKey && !document.querySelector(`.metric[data-metric="${tipKey}"]`)) hideMetricTip();
 }
 
@@ -199,6 +276,12 @@ export function bindTopbar({ onAdvance, onOpenGuide, onOpenTutorial, onOpenMenu 
   });
   metricsBox?.addEventListener('focusout', hideMetricTip);
 
+  const crisisPill = $('#crisis-pill');
+  crisisPill?.addEventListener('mouseenter', showCrisisTip);
+  crisisPill?.addEventListener('mouseleave', hideCrisisTip);
+  crisisPill?.addEventListener('focusin', showCrisisTip);
+  crisisPill?.addEventListener('focusout', hideCrisisTip);
+
   $('#btn-next')?.addEventListener('click', () => onAdvance?.());
   $('#btn-guide')?.addEventListener('click', () => onOpenGuide?.());
   $('#btn-tutorial')?.addEventListener('click', () => onOpenTutorial?.());
@@ -206,9 +289,9 @@ export function bindTopbar({ onAdvance, onOpenGuide, onOpenTutorial, onOpenMenu 
 
   subscribe(
     [
-      'eraId', 'eraMeta', 'playerCode', 'playerName', 'year', 'currentTurn', 'totalTurns',
+      'eraId', 'eraMeta', 'difficulty', 'playerCode', 'playerName', 'year', 'currentTurn', 'totalTurns',
       'stateMetrics', 'metricDeltas', 'metricSpecs', 'diplomacyPoints', 'budgetValid',
-      'nextLocked', 'previewPending', 'gameOver', 'ui.mapLoading', 'ui.startingEra',
+      'crisisCountdown', 'nextLocked', 'previewPending', 'gameOver', 'ui.mapLoading', 'ui.startingEra',
     ],
     renderTopbar,
   );

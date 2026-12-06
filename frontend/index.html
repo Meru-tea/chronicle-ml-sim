@@ -53,9 +53,17 @@
           <button id="btn-menu" class="icon-btn" type="button" title="主菜单" aria-label="主菜单">册</button>
         </div>
       </div>
+      <div id="crisis-pill" class="crisis-pill" role="alert" tabindex="0" hidden></div>
     </header>
 
     <div id="metric-tip" class="metric-tip" role="tooltip" hidden></div>
+    <div id="crisis-tip" class="crisis-tip" role="tooltip" hidden></div>
+
+    <!-- 战时指挥条：存在活跃战局时居中悬浮于顶栏下方 -->
+    <section id="wartime-bar" class="wartime-bar" aria-label="战时指挥条" hidden></section>
+
+    <!-- 世界外交速报：右上角悬浮展示 AI 国家动向与 ML 驱动标签 -->
+    <aside id="dispatch-feed" class="dispatch-feed" aria-label="世界外交速报" hidden></aside>
 
     <!-- 地图图层条：居中悬浮于底部坞之上 -->
     <nav id="layer-bar" class="layer-bar" aria-label="地图图层">
@@ -146,8 +154,11 @@
           </div>
           <div class="intel-col intel-log">
             <div class="panel-head">
-              <h2>编年史</h2>
-              <span class="panel-hint">最新在上</span>
+              <h2>编年史与速报</h2>
+              <div id="intel-log-tabs" class="mini-tabs" role="group" aria-label="编年史筛选">
+                <button type="button" class="mini-tab is-active" data-log-filter="all">全部</button>
+                <button type="button" class="mini-tab" data-log-filter="dispatches" id="intel-dispatch-tab">速报</button>
+              </div>
             </div>
             <ol id="event-log" class="event-log"><li class="empty-note">尚无记载</li></ol>
           </div>
