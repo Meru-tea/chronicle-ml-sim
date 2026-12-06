@@ -9,7 +9,16 @@
  *  - 全离线、零外部 URL、简体中文界面。
  */
 
-import { escapeHtml, yearRange, yearFull } from '../format.js';
+import {
+  escapeHtml,
+  yearRange,
+  yearFull,
+  METRIC_KEYS,
+  METRIC_FALLBACK_TITLES,
+  physicalValue,
+  formatPhysical,
+  metricTier,
+} from '../format.js';
 import { renderFlagSvg } from '../flags.js';
 import { whereToSee } from '../i18n.js';
 import { openOverlay, closeOverlay, isOverlayOpen } from '../overlay.js';
@@ -81,10 +90,18 @@ const CHAPTER_TITLES = {
   10: '降维与度量学习',
 };
 
+const ERA_RANK_META = {
+  era1_ancient: { rank: '海上霸主', tag: '推荐入门', badge: '提洛同盟盟主' },
+  era2_renaissance: { rank: '商业共和国', tag: '贸易博弈', badge: '地中海枢纽' },
+  era3_imperial: { rank: '欧陆列强', tag: '铁血决战', badge: '中欧钢铁帝国' },
+  era4_modern: { rank: '新兴工业国', tag: '金融突围', badge: '汉江奇迹转型' },
+};
+
 let currentView = 'main';
 let selectedEraId = '';
 let hoveredEraId = '';
 let selectedDifficulty = 'standard';
+let dossierTab = 'briefing';
 let menuRootEl = null;
 let stopMotesFn = null;
 
@@ -355,16 +372,61 @@ function renderTitleView(catalog, canResume, error) {
     </div>`;
 }
 
+function formatEraMetric(era, key) {
+  const spec = (era?.metric_specs || {})[key] || {};
+  const raw = Number((era?.initial_state || {})[key]);
+  const score = Number.isFinite(raw) ? raw : 50;
+  const val = physicalValue(spec, score);
+  const text = formatPhysical(spec, val);
+  const tier = metricTier(spec, score);
+  return {
+    key,
+    label: spec.title || METRIC_FALLBACK_TITLES[key] || key,
+    text,
+    tierLabel: tier.label,
+    tone: tier.tone,
+  };
+}
+
+function relationBadge(rel) {
+  const n = Number(rel) || 0;
+  if (n >= 25) return { text: `友好 +${Math.round(n)}`, cls: 'is-pos' };
+  if (n <= -25) return { text: `敌对 ${Math.round(n)}`, cls: 'is-neg' };
+  return { text: `中立 ${n > 0 ? `+${Math.round(n)}` : Math.round(n)}`, cls: 'is-neu' };
+}
+
 function scenarioDetailHtml(era) {
   if (!era) {
     return `
       <div class="menu-sc-detail-empty">
-        <p>请从上方四段历史时代中选择一个剧本。</p>
+        <p>请点击左侧任意推荐国家展开国家全貌。</p>
       </div>`;
   }
   const flagCode = era.flag_id || era.player_country;
+  const bannerSrc = ERA_BANNER_SRC[era.era_id] || 'assets/menu/bg_main.jpg';
   const models = resolveModelBadges(era);
-  const isLocked = era.era_id === selectedEraId;
+  const rankMeta = ERA_RANK_META[era.era_id] || { rank: '历史政体', tag: '经典推演', badge: '' };
+  const metrics = METRIC_KEYS.map((key) => formatEraMetric(era, key));
+  const neighbors = Array.isArray(era.neighbors_preview) ? era.neighbors_preview.slice(0, 4) : [];
+
+  const metricTilesHtml = metrics.map((m) => `
+    <div class="v3d-metric is-${escapeHtml(m.tone)}">
+      <span class="v3dm-k">${escapeHtml(m.label)}</span>
+      <strong class="v3dm-v">${escapeHtml(m.text)}</strong>
+      <span class="v3dm-t">${escapeHtml(m.tierLabel)}</span>
+    </div>`).join('');
+
+  const neighborsHtml = neighbors.length
+    ? neighbors.map((nb) => {
+        const badge = relationBadge(nb.relation);
+        return `
+          <div class="v3d-nb">
+            <span class="v3d-nb-flag">${renderFlagSvg(nb.code, { size: 22, name: nb.display_name })}</span>
+            <span class="v3d-nb-name">${escapeHtml(nb.display_name || nb.code)}</span>
+            <span class="v3d-nb-rel ${badge.cls}">${escapeHtml(badge.text)}</span>
+          </div>`;
+      }).join('')
+    : '<span class="v3d-nb-empty">周边列强态势将在开局时载入。</span>';
 
   const modelRows = models.length
     ? models.slice(0, 6).map((item) => `
@@ -378,37 +440,50 @@ function scenarioDetailHtml(era) {
     : '<p class="msd-empty">全部核心机器学习模型将在开局时于本地载入。</p>';
 
   return `
-    <div class="msd-story-col overlay-scroll">
-      <div class="msd-head">
-        <div class="msd-flag">${renderFlagSvg(flagCode, { size: 42, name: era.player_country_name })}</div>
-        <div class="msd-titles">
-          <div class="msd-kicker">
-            <span>${isLocked ? '已锁定剧本' : '悬停预览'}</span>
-            <span>·</span>
-            <span>${escapeHtml(yearRange(era.start_year, era.end_year))}</span>
-            <span>·</span>
-            <span>${Number(era.total_turns) || '—'} 回合</span>
+    <div class="v3s-hero">
+      <img class="v3s-hero-img" src="${escapeHtml(bannerSrc)}" alt="" decoding="async">
+      <div class="v3s-hero-scrim" aria-hidden="true"></div>
+      <div class="v3s-hero-content">
+        <div class="v3d-flag-wrap">${renderFlagSvg(flagCode, { size: 58, name: era.player_country_name })}</div>
+        <div class="v3d-titles">
+          <div class="v3d-kicker">
+            <span class="v3d-rank-pill">${escapeHtml(rankMeta.rank)} · ${escapeHtml(rankMeta.tag)}</span>
+            <span>${escapeHtml(yearRange(era.start_year, era.end_year))} · ${Number(era.total_turns) || '—'} 回合</span>
           </div>
-          <h3>${escapeHtml(era.title || '')}<em>${escapeHtml(era.player_country_name || era.player_country || '')}</em></h3>
+          <h3>${escapeHtml(era.player_country_name || era.player_country || '')}<em>${escapeHtml(era.title || '')}</em></h3>
+          ${era.subtitle ? `<p class="v3s-subtitle">${escapeHtml(era.subtitle)}</p>` : ''}
         </div>
         <span class="msc-diff ${difficultyClass(era.difficulty)}">${escapeHtml(era.difficulty || '标准')}</span>
       </div>
-      <div class="msd-story">${paragraphs(era.full_story || era.short_pitch)}</div>
-      <div class="msd-objectives">
-        <div class="msd-obj is-victory">
-          <span class="msd-obj-tag">胜</span>
-          <span>${escapeHtml(objectivesText(era, 'victory'))}</span>
+    </div>
+
+    <div class="v3d-metrics v3s-metrics" aria-label="开局四维物理国力快照">${metricTilesHtml}</div>
+
+    <div class="v3s-columns">
+      <div class="v3s-story-col overlay-scroll">
+        <div class="v3s-sec-title">时代局势与治国背景</div>
+        <div class="msd-story">${paragraphs(era.full_story || era.short_pitch)}</div>
+        <div class="msd-objectives">
+          <div class="msd-obj is-victory">
+            <span class="msd-obj-tag">胜</span>
+            <span>${escapeHtml(objectivesText(era, 'victory'))}</span>
+          </div>
+          <div class="msd-obj is-defeat">
+            <span class="msd-obj-tag">败</span>
+            <span>${escapeHtml(objectivesText(era, 'defeat'))}</span>
+          </div>
         </div>
-        <div class="msd-obj is-defeat">
-          <span class="msd-obj-tag">败</span>
-          <span>${escapeHtml(objectivesText(era, 'defeat'))}</span>
+        <div class="v3d-neighbors-block">
+          <span class="v3d-sec-k">周边列强初始态度</span>
+          <div class="v3d-neighbors">${neighborsHtml}</div>
         </div>
       </div>
-    </div>
-    <aside class="msd-models-col overlay-scroll" aria-label="本剧本标志性机器学习模型">
-      <div class="msd-col-title">标志性机器学习模型</div>
-      <div class="msd-model-list">${modelRows}</div>
-    </aside>`;
+
+      <aside class="v3s-models-col overlay-scroll" aria-label="本剧本标志性机器学习模型">
+        <div class="v3s-sec-title">标志性机器学习模型（${models.length}）</div>
+        <div class="msd-model-list">${modelRows}</div>
+      </aside>
+    </div>`;
 }
 
 function objectivesText(era, kind) {
@@ -417,54 +492,78 @@ function objectivesText(era, kind) {
   return objectives.defeat || '任一核心指标跌破失败红线并耗尽危机宽限回合';
 }
 
-function scenarioCardsHtml(catalog) {
+function renderOverviewGridHtml(catalog) {
   if (!catalog.length) {
     return '<div class="menu-sc-empty">剧本目录尚未就绪，请稍候或确认本地服务已启动。</div>';
   }
   return catalog.map((era, index) => {
-    const active = era.era_id === selectedEraId;
     const flagCode = era.flag_id || era.player_country;
-    const models = resolveModelBadges(era).slice(0, 3);
-    const pills = models.map((item) => `<span class="msc-model-pill">${escapeHtml(item.algo || item.label)}</span>`).join('');
     const bannerSrc = ERA_BANNER_SRC[era.era_id] || 'assets/menu/bg_main.jpg';
+    const rankMeta = ERA_RANK_META[era.era_id] || { rank: '历史政体', tag: '经典推演', badge: '' };
     return `
       <button type="button"
-              class="menu-sc-card${active ? ' is-selected' : ''}"
+              class="menu-sc-card v3-pillar"
               data-era="${escapeHtml(era.era_id)}"
-              aria-pressed="${String(active)}"
-              aria-label="${escapeHtml(era.title)}，执掌${escapeHtml(era.player_country_name || '')}">
-        <span class="msc-art">
+              aria-pressed="false"
+              aria-label="展开 ${escapeHtml(era.player_country_name || '')}（${escapeHtml(era.title || '')}）国家全貌">
+        <span class="v3c-corner tl" aria-hidden="true"></span>
+        <span class="v3c-corner tr" aria-hidden="true"></span>
+        <span class="v3c-corner bl" aria-hidden="true"></span>
+        <span class="v3c-corner br" aria-hidden="true"></span>
+        <span class="v3p-art">
           <img class="msc-art-img" src="${escapeHtml(bannerSrc)}" alt="" loading="eager" decoding="async">
           <span class="msc-art-scrim" aria-hidden="true"></span>
           <span class="msc-top">
-            <span class="msc-index">剧本 ${String(index + 1).padStart(2, '0')}</span>
-            <span class="msc-badges">
-              ${active ? '<span class="msc-selected-tag">已选</span>' : ''}
-              <span class="msc-diff ${difficultyClass(era.difficulty)}">${escapeHtml(era.difficulty || '未评级')}</span>
-            </span>
+            <span class="v3p-index">推荐 ${String(index + 1).padStart(2, '0')}</span>
+            <span class="msc-diff ${difficultyClass(era.difficulty)}">${escapeHtml(era.difficulty || '标准')}</span>
           </span>
         </span>
-        <span class="msc-body">
-          <span class="msc-protag">
-            <span class="msc-flag">${renderFlagSvg(flagCode, { size: 36, name: era.player_country_name })}</span>
-            <span class="msc-protag-text">
-              <strong class="msc-country">${escapeHtml(era.player_country_name || era.player_country || '')}</strong>
-              <span class="msc-years">${escapeHtml(yearRange(era.start_year, era.end_year))} · ${Number(era.total_turns) || '—'} 回合</span>
+        <span class="v3p-crest">${renderFlagSvg(flagCode, { size: 54, name: era.player_country_name })}</span>
+        <span class="v3p-body">
+          <span class="v3p-rank">◆ ${escapeHtml(rankMeta.rank)} · ${escapeHtml(rankMeta.tag)} ◆</span>
+          <strong class="v3p-country">${escapeHtml(era.player_country_name || era.player_country || '')}</strong>
+          <span class="v3p-era">${escapeHtml(era.title || '')}</span>
+          <span class="v3p-years">${escapeHtml(yearRange(era.start_year, era.end_year))} · ${Number(era.total_turns) || '—'} 回合</span>
+          <span class="v3p-orn" aria-hidden="true"><i></i></span>
+          <span class="v3p-pitch">${escapeHtml(era.short_pitch || '')}</span>
+          <span class="v3p-cta">点击展开国家全貌 ▸</span>
+        </span>
+      </button>`;
+  }).join('');
+}
+
+function renderSwitcherCardsHtml(catalog) {
+  return catalog.map((era) => {
+    const active = era.era_id === selectedEraId;
+    const flagCode = era.flag_id || era.player_country;
+    const bannerSrc = ERA_BANNER_SRC[era.era_id] || 'assets/menu/bg_main.jpg';
+    const rankMeta = ERA_RANK_META[era.era_id] || { rank: '历史政体', tag: '' };
+    return `
+      <button type="button"
+              class="menu-sc-card v3-mini-card${active ? ' is-selected' : ''}"
+              data-era="${escapeHtml(era.era_id)}"
+              aria-pressed="${String(active)}"
+              aria-label="切换至 ${escapeHtml(era.player_country_name || '')}">
+        <img class="v3m-bg" src="${escapeHtml(bannerSrc)}" alt="" decoding="async">
+        <span class="v3m-scrim" aria-hidden="true"></span>
+        <span class="v3m-inner">
+          <span class="v3m-flag">${renderFlagSvg(flagCode, { size: 32, name: era.player_country_name })}</span>
+          <span class="v3m-copy">
+            <span class="v3m-top">
+              <strong class="v3m-country">${escapeHtml(era.player_country_name || era.player_country || '')}</strong>
+              ${active ? '<span class="msc-selected-tag">展开</span>' : `<span class="v3m-diff ${difficultyClass(era.difficulty)}">${escapeHtml(era.difficulty || '')}</span>`}
             </span>
+            <span class="v3m-era">${escapeHtml(era.title || '')} · ${escapeHtml(yearRange(era.start_year, era.end_year))}</span>
+            <span class="v3m-rank">${escapeHtml(rankMeta.rank)}</span>
           </span>
-          <span class="msc-title">${escapeHtml(era.title || '')}</span>
-          ${era.subtitle ? `<span class="msc-subtitle">${escapeHtml(era.subtitle)}</span>` : ''}
-          <span class="msc-pitch">${escapeHtml(era.short_pitch || '')}</span>
-          ${pills ? `<span class="msc-models">${pills}</span>` : ''}
         </span>
       </button>`;
   }).join('');
 }
 
 function renderScenariosView(catalog, error) {
-  ensureSelectedEra(catalog);
-  const activeEra = catalog.find((era) => era.era_id === (hoveredEraId || selectedEraId)) || catalog[0] || null;
-  const lockedEra = catalog.find((era) => era.era_id === selectedEraId) || catalog[0] || null;
+  const lockedEra = (selectedEraId && catalog.find((era) => era.era_id === selectedEraId)) || null;
+  const isExpanded = Boolean(lockedEra);
   const diff = difficultyMeta(selectedDifficulty);
 
   const diffPills = DIFFICULTY_OPTIONS.map((opt) => {
@@ -481,43 +580,52 @@ function renderScenariosView(catalog, error) {
   }).join('');
 
   return `
-    <div class="menu-scenarios-view menu-view-enter">
-      <header class="menu-sc-bar">
-        <button type="button" class="menu-back-btn" data-menu-act="back">← 返回主菜单</button>
+    <div class="menu-scenarios-view vic-scenarios-view${isExpanded ? ' is-expanded' : ' is-overview'} menu-view-enter">
+      <header class="menu-sc-bar vic-bar">
+        <div class="vic-bar-left">
+          ${isExpanded
+            ? `<button type="button" class="menu-back-btn" data-menu-act="overview">← 返回四国总览</button>
+               <button type="button" class="menu-back-btn menu-back-subtle" data-menu-act="back">主菜单</button>`
+            : '<button type="button" class="menu-back-btn" data-menu-act="back">← 返回主菜单</button>'}
+        </div>
         <div class="menu-sc-heading">
-          <h2>选择历史时代剧本</h2>
-          <p>悬停卡片即切换时代画卷与详情 · 点击锁定后启程推演</p>
+          <h2>${isExpanded ? `${escapeHtml(lockedEra.player_country_name)} · 国家全貌档案` : '选择推荐国家'}</h2>
+          <p>${isExpanded ? '左侧可随时切换其他推荐国家 · 确认挑战难度后即可启程治国' : '维多利亚大战略剧本台 · 悬停预览时代画卷，点击任意竖卡展开国家全貌'}</p>
         </div>
         <div class="menu-diff-group" role="radiogroup" aria-label="对局难度">
-          <span class="menu-diff-label">对局难度</span>
+          <span class="menu-diff-label">难度</span>
           <div class="menu-diff-pills">${diffPills}</div>
         </div>
       </header>
 
       ${error ? `<div class="menu-error" role="alert">${escapeHtml(error)}</div>` : ''}
 
-      <div class="menu-sc-grid" role="list" aria-label="四个历史时代剧本">
-        ${scenarioCardsHtml(catalog)}
-      </div>
-
-      <section class="menu-sc-detail" id="menu-sc-detail" aria-live="polite">
-        ${scenarioDetailHtml(activeEra)}
-      </section>
-
-      <footer class="menu-sc-foot">
-        <div class="menu-sc-selection">
-          <div class="mss-line">
-            <span class="mss-k">当前锁定</span>
-            <strong class="mss-era" id="menu-locked-era">${escapeHtml(lockedEra ? `${lockedEra.title} · ${lockedEra.player_country_name}` : '未选择剧本')}</strong>
-            <span class="mss-diff-chip${selectedDifficulty === 'hardcore' ? ' is-hardcore' : ''}" id="menu-locked-diff">${escapeHtml(diff.shortLabel)}</span>
-          </div>
-          <p class="mss-note" id="menu-diff-note">${escapeHtml(diff.note)}</p>
-        </div>
-        <button type="button" class="menu-btn menu-btn-primary menu-launch-btn" data-menu-act="launch" ${lockedEra ? '' : 'disabled'}>
-          <span class="mb-label">开始游戏</span>
-          <span class="mb-sub">${lockedEra ? `执掌 ${escapeHtml(lockedEra.player_country_name)}` : '请先选择剧本'}</span>
-        </button>
-      </footer>
+      ${isExpanded
+        ? `<div class="vic-expanded-stage">
+             <div class="vic-switcher" role="list" aria-label="切换推荐国家">${renderSwitcherCardsHtml(catalog)}</div>
+             <aside class="vic-showcase" aria-label="国家全貌与开局档案">
+               <section class="menu-sc-detail v3s-main" id="menu-sc-detail" aria-live="polite">
+                 ${scenarioDetailHtml(lockedEra)}
+               </section>
+               <footer class="v3d-foot">
+                 <div class="menu-sc-selection">
+                   <div class="mss-line">
+                     <span class="mss-k">当前执政</span>
+                     <strong class="mss-era" id="menu-locked-era">${escapeHtml(lockedEra.player_country_name)} · ${escapeHtml(lockedEra.title)}</strong>
+                     <span class="mss-diff-chip${selectedDifficulty === 'hardcore' ? ' is-hardcore' : ''}" id="menu-locked-diff">${escapeHtml(diff.shortLabel)}</span>
+                   </div>
+                   <p class="mss-note" id="menu-diff-note">${escapeHtml(diff.note)}</p>
+                 </div>
+                 <button type="button" class="menu-btn menu-btn-primary menu-launch-btn v3d-launch-btn" data-menu-act="launch">
+                   <span class="mb-label">执掌 ${escapeHtml(lockedEra.player_country_name)} · 开始游戏</span>
+                   <span class="mb-sub">时代剧本：${escapeHtml(lockedEra.title)} · ${Number(lockedEra.total_turns) || '—'} 回合</span>
+                 </button>
+               </footer>
+             </aside>
+           </div>`
+        : `<div class="menu-sc-grid vic-overview-grid" role="list" aria-label="四个推荐历史国家剧本">
+             ${renderOverviewGridHtml(catalog)}
+           </div>`}
     </div>`;
 }
 
@@ -531,38 +639,10 @@ function renderLoadingView(note) {
     </div>`;
 }
 
-function updateScenarioPreview(rootEl, eraId) {
-  const catalog = eraCatalog();
-  const target = catalog.find((era) => era.era_id === eraId)
-    || catalog.find((era) => era.era_id === selectedEraId)
-    || catalog[0]
-    || null;
-  const detailBox = rootEl.querySelector('#menu-sc-detail');
-  if (detailBox) detailBox.innerHTML = scenarioDetailHtml(target);
-  if (currentView === 'scenarios' && target?.era_id) {
-    setActiveBackdrop(rootEl, target.era_id);
-  }
-}
-
 function syncSelectionUI(rootEl) {
   const catalog = eraCatalog();
-  const lockedEra = catalog.find((era) => era.era_id === selectedEraId) || null;
+  const lockedEra = (selectedEraId && catalog.find((era) => era.era_id === selectedEraId)) || null;
   const diff = difficultyMeta(selectedDifficulty);
-
-  rootEl.querySelectorAll('.menu-sc-card').forEach((card) => {
-    const isSelected = card.dataset.era === selectedEraId;
-    card.classList.toggle('is-selected', isSelected);
-    card.setAttribute('aria-pressed', String(isSelected));
-    const badges = card.querySelector('.msc-badges');
-    if (badges) {
-      const existingTag = badges.querySelector('.msc-selected-tag');
-      if (isSelected && !existingTag) {
-        badges.insertAdjacentHTML('afterbegin', '<span class="msc-selected-tag">已选</span>');
-      } else if (!isSelected && existingTag) {
-        existingTag.remove();
-      }
-    }
-  });
 
   rootEl.querySelectorAll('[data-difficulty]').forEach((btn) => {
     const isActive = btn.dataset.difficulty === selectedDifficulty;
@@ -573,8 +653,8 @@ function syncSelectionUI(rootEl) {
   const lockedEraEl = rootEl.querySelector('#menu-locked-era');
   if (lockedEraEl) {
     lockedEraEl.textContent = lockedEra
-      ? `${lockedEra.title} · ${lockedEra.player_country_name}`
-      : '未选择剧本';
+      ? `${lockedEra.player_country_name} · ${lockedEra.title}`
+      : '未选择国家';
   }
   const lockedDiffEl = rootEl.querySelector('#menu-locked-diff');
   if (lockedDiffEl) {
@@ -587,8 +667,10 @@ function syncSelectionUI(rootEl) {
   const launchBtn = rootEl.querySelector('[data-menu-act="launch"]');
   if (launchBtn) {
     launchBtn.disabled = !lockedEra;
+    const label = launchBtn.querySelector('.mb-label');
     const sub = launchBtn.querySelector('.mb-sub');
-    if (sub) sub.textContent = lockedEra ? `执掌 ${lockedEra.player_country_name}` : '请先选择剧本';
+    if (label) label.textContent = lockedEra ? `执掌 ${lockedEra.player_country_name} · 开始游戏` : '开始游戏';
+    if (sub) sub.textContent = lockedEra ? `时代剧本：${lockedEra.title} · ${Number(lockedEra.total_turns) || '—'} 回合` : '请先选择国家';
   }
 }
 
@@ -618,8 +700,9 @@ function renderStage(rootEl, view, { loading = '', error = '' } = {}) {
   }
 
   if (view === 'scenarios') {
-    const targetBg = ensureSelectedEra(catalog) || 'main';
-    setActiveBackdrop(rootEl, targetBg);
+    const validSelected = selectedEraId && catalog.some((era) => era.era_id === selectedEraId);
+    if (!validSelected) selectedEraId = '';
+    setActiveBackdrop(rootEl, selectedEraId || 'main');
     stage.innerHTML = renderScenariosView(catalog, error);
   } else {
     setActiveBackdrop(rootEl, 'main');
@@ -653,10 +736,11 @@ function bindMenuEvents(rootEl) {
 
     const eraButton = target.closest(ERA_CARD_SEL);
     if (eraButton && rootEl.contains(eraButton)) {
-      selectedEraId = eraButton.dataset.era || '';
+      const nextEra = eraButton.dataset.era || '';
+      if (!nextEra) return;
+      selectedEraId = nextEra;
       hoveredEraId = '';
-      syncSelectionUI(rootEl);
-      updateScenarioPreview(rootEl, selectedEraId);
+      renderStage(rootEl, 'scenarios');
       return;
     }
 
@@ -665,6 +749,10 @@ function bindMenuEvents(rootEl) {
     if (!act) return;
 
     if (act === 'start') {
+      selectedEraId = '';
+      renderStage(rootEl, 'scenarios');
+    } else if (act === 'overview') {
+      selectedEraId = '';
       renderStage(rootEl, 'scenarios');
     } else if (act === 'back') {
       renderStage(rootEl, 'main');
@@ -702,11 +790,11 @@ function bindMenuEvents(rootEl) {
     }
 
     const eraButton = target.closest(ERA_CARD_SEL);
-    if (!eraButton || !rootEl.contains(eraButton)) return;
+    if (!eraButton || !rootEl.contains(eraButton) || currentView !== 'scenarios') return;
     const eraId = eraButton.dataset.era || '';
     if (!eraId || eraId === hoveredEraId) return;
     hoveredEraId = eraId;
-    updateScenarioPreview(rootEl, hoveredEraId);
+    setActiveBackdrop(rootEl, hoveredEraId);
   });
 
   rootEl.addEventListener('pointerout', (event) => {
@@ -725,14 +813,14 @@ function bindMenuEvents(rootEl) {
     }
 
     const eraButton = target?.closest(ERA_CARD_SEL);
-    if (!eraButton || !rootEl.contains(eraButton)) return;
+    if (!eraButton || !rootEl.contains(eraButton) || currentView !== 'scenarios') return;
     const nextCard = event.relatedTarget instanceof Element
       ? event.relatedTarget.closest(ERA_CARD_SEL)
       : null;
     if (nextCard && rootEl.contains(nextCard)) return;
     if (hoveredEraId) {
       hoveredEraId = '';
-      updateScenarioPreview(rootEl, selectedEraId);
+      setActiveBackdrop(rootEl, selectedEraId || 'main');
     }
   });
 
@@ -745,9 +833,9 @@ function bindMenuEvents(rootEl) {
       return;
     }
     const eraButton = target.closest(ERA_CARD_SEL);
-    if (!eraButton || !rootEl.contains(eraButton)) return;
+    if (!eraButton || !rootEl.contains(eraButton) || currentView !== 'scenarios') return;
     const eraId = eraButton.dataset.era || '';
-    if (eraId) updateScenarioPreview(rootEl, eraId);
+    if (eraId) setActiveBackdrop(rootEl, eraId);
   });
 }
 
@@ -796,6 +884,7 @@ function mountMenu(view, { loading = '', error = '' } = {}) {
 }
 
 export function openMainMenu(view = 'main') {
+  if (view === 'scenarios') selectedEraId = '';
   mountMenu(view);
 }
 

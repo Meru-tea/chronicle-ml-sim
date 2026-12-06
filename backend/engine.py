@@ -3453,6 +3453,20 @@ class SimulationEngine:
             "ml_overview": list(briefing.get("ml_overview") or []),
             "signature_models": signature_models,
             "metric_specs": specs,
+            "initial_state": {
+                str(k): float(v)
+                for k, v in (config.get("initial_state") or {}).items()
+            },
+            "player_cinc": float(config.get("player_cinc", 0.1)),
+            "neighbors_preview": [
+                {
+                    "code": str(n.get("code", "")),
+                    "display_name": str(n.get("display_name", n.get("code", ""))),
+                    "relation": float(n.get("relation", 0.0)),
+                    "cinc": float(n.get("cinc", 0.05)),
+                }
+                for n in (config.get("neighbors") or [])
+            ],
         }
 
     # ------------------------------------------------------------- payloads
