@@ -16,13 +16,13 @@ const STEPS = [
   {
     id: 'realm',
     eyebrow: '第 1 步 · 疆域与国力',
-    title: '操控国、四项国力与崩溃预警',
-    targets: ['.brand-block', '#metrics'],
+    title: '操控国旗、四项国力与崩溃预警',
+    targets: ['#brand-toggle', '#metrics'],
     placement: 'bottom',
     pad: 6,
     body: `
-      <p>左上角是您操控的国家：<b>国旗与国名</b>。右侧四个指标块把国力拆成四项物理量——经济、军事、社会、外交。</p>
-      <p>指标条上的<span class="t-red">红色刻度是失败红线</span>，<span class="t-gold">金色刻度是通关线</span>。若任一指标跌破红线，顶栏会亮起 <b>2 回合崩溃预警倒计时</b>，您必须趁宽限回合拉回指标，否则政权倾覆。</p>`,
+      <p>左上角是您操控的国家：<b>点击国旗与国名</b>（或按 <b>B</b> 键）可随时丝滑唤出 / 收起左侧欧陆风云风格国家政务面板。</p>
+      <p>右侧四个指标块把国力拆成四项物理量——经济、军事、社会、外交。<span class="t-red">红色刻度是失败红线</span>，<span class="t-gold">金色刻度是通关线</span>；跌破红线会触发 <b>2 回合崩溃预警倒计时</b>，须趁宽限期拉回。</p>`,
   },
   {
     id: 'time',
@@ -33,19 +33,18 @@ const STEPS = [
     pad: 6,
     body: `
       <p>顶栏显示<b>当前年份</b>与回合进度条。时间只会向前，<b>每一次推进都不可撤销</b>。</p>
-      <p>每回合结算后，AI 邻国会在右上角推送<b>世界外交速报</b>（含 <b>Logistic / RBF SVM / KMeans</b> 驱动标签），通报各国态度异动、贸易禁运、领土吞并与宣战动向，并永久归档在「情报」页签。</p>`,
+      <p>每回合结算后，AI 邻国会在右上角推送<b>世界外交速报</b>（含 <b>Logistic / RBF SVM / KMeans</b> 驱动标签），通报各国态度异动、贸易禁运、领土吞并与宣战动向，并永久归档在左侧「政局情报」子菜单。</p>`,
   },
   {
     id: 'domestic',
-    eyebrow: '第 3 步 · 内政',
-    title: '政策条、预算与下回合预测',
-    targets: ['#panel-domestic'],
-    placement: 'top',
-    pad: 6,
+    eyebrow: '第 3 步 · 左侧政务侧栏 · 内政',
+    title: '欧陆子菜单、政策条与双轨曲线',
+    targets: ['#dock'],
+    placement: 'right',
+    pad: 4,
     body: `
-      <p>拖动政策条调整投入，<b>300 毫秒后自动推演</b>下回合的四维变化，显示在「下回合预计变化」。</p>
-      <p>预算用<b>分段条</b>呈现：每条政策一个色段，<b>超限段标红并锁定推进</b>。切忌把资源一次拉满——GMM 会把极端组合判为黑天鹅异常并施加惩罚。</p>
-      <p>右侧折线对比<b>玩家轨迹（实线）与史实基线（虚线）</b>，可切换四项指标。</p>`,
+      <p>左侧采用<b>欧陆风云式国家政务面板</b>：顶部纹章栏与三枚子菜单页签（内政政策 / 政局情报 / 算法透视）随时切换，点击左上角国旗或右上「收起」即可平滑收回，露出完整大地图。</p>
+      <p>拖动政策条 <b>300 毫秒后自动推演</b>下回合四维变化；下方为分段预算条（超限标红锁定推进）以及宽幅<b>玩家（实线）vs 史实（虚线）</b>双轨折线。</p>`,
   },
   {
     id: 'diplomacy',
@@ -61,12 +60,12 @@ const STEPS = [
   {
     id: 'layers',
     eyebrow: '第 5 步 · 地图图层',
-    title: '五种机器学习地图图层',
+    title: '右下角五种机器学习地图图层',
     targets: ['#layer-bar'],
     placement: 'top',
     pad: 6,
     body: `
-      <p>底部图层条提供五种视图（快捷键 <b>1–5</b>）：</p>
+      <p>右下角图层条提供五种视图（快捷键 <b>1–5</b>）：</p>
       <ul>
         <li><b>政治疆域</b> · 动态吞并归属、战火占领斜纹与活跃战线</li>
         <li><b>危机热力</b> · Logistic 预测的开战风险分布</li>
@@ -78,13 +77,13 @@ const STEPS = [
   {
     id: 'xray',
     eyebrow: '第 6 步 · 算法透视',
-    title: '政策推演 vs 当前局势',
-    targets: ['#tab-xray'],
-    placement: 'top',
-    pad: 6,
+    title: '宽幅柱状图 · 政策推演与当前局势',
+    targets: ['#dock'],
+    placement: 'right',
+    pad: 4,
     body: `
-      <p>切到「算法透视」页签，左栏是<b>随政策条实时变化</b>的推演：Stacking 四大臣开战风险分歧、GMM 黑天鹅刻度与 GaussianNB 危机后验。</p>
-      <p>右栏是<b>回合结算后更新</b>的当前局势：LDA 判别投影、CART 史官判词、kNN 历史回声与特征归因。顶栏「鉴」按钮可随时打开《机器学习》第 3–10 章模型图鉴。</p>`,
+      <p>切到左侧「算法透视」子菜单，上半部分为<b>随政策条实时变化</b>的推演：全宽 <b>Stacking 四大臣柱状图</b>、GMM 黑天鹅刻度与 GaussianNB 危机后验。</p>
+      <p>向下滚动查看<b>回合结算后更新</b>的当前局势：全宽<b>特征归因条形图</b>、LDA 判别投影、CART 史官判词与 kNN 历史回声。顶栏「鉴」按钮可随时打开《机器学习》第 3–10 章模型图鉴。</p>`,
   },
   {
     id: 'turn',
@@ -144,14 +143,14 @@ function measureMapPlayfield() {
 
   const topRect = isVisible(topbar) ? topbar.getBoundingClientRect() : null;
   const layerRect = isVisible(layerBar) ? layerBar.getBoundingClientRect() : null;
-  const dockRect = isVisible(dock) ? dock.getBoundingClientRect() : null;
+  const dockOpen = !store.ui.dockCollapsed && isVisible(dock);
+  const dockRect = dockOpen ? dock.getBoundingClientRect() : null;
 
   const top = clamp((topRect ? topRect.bottom : 64) + 8, 8, vh - 160);
   const bottomCandidates = [vh - 16];
   if (layerRect) bottomCandidates.push(layerRect.top - 8);
-  if (dockRect) bottomCandidates.push(dockRect.top - 8);
   const bottom = clamp(Math.min(...bottomCandidates), top + 120, vh - 8);
-  const left = 16;
+  const left = dockRect ? clamp(dockRect.right + 12, 16, Math.max(16, vw - 260)) : 16;
   const right = Math.max(left + 200, vw - 16);
   return { left, top, right, bottom, width: right - left, height: bottom - top };
 }
@@ -214,6 +213,20 @@ function place(rect, step) {
     return;
   }
 
+  if (step.placement === 'right') {
+    const spaceRight = vw - rect.right - gap - margin;
+    if (spaceRight >= Math.min(bw, 340)) {
+      const x = clamp(rect.right + gap, margin, Math.max(margin, vw - bw - margin));
+      const preferredY = Math.max(rect.top + 36, Math.min(rect.top + rect.height * 0.24, vh - bh - margin));
+      const y = clamp(preferredY, margin + 64, Math.max(margin, vh - bh - margin));
+      bubble.style.left = `${Math.round(x)}px`;
+      bubble.style.top = `${Math.round(y)}px`;
+      bubble.dataset.placement = 'right';
+      bubble.style.setProperty('--tour-arrow-y', `${Math.round(clamp(rect.top + 88 - y, 28, bh - 28))}px`);
+      return;
+    }
+  }
+
   const spaceBelow = vh - rect.bottom - gap - margin;
   const spaceAbove = rect.top - gap - margin;
   let placement = step.placement === 'top' && spaceAbove >= bh ? 'top' : 'bottom';
@@ -260,7 +273,7 @@ async function prepareTargets(step) {
   if (step.id === 'domestic' || step.id === 'xray') {
     const { selectDockTab } = await import('./shell.js');
     selectDockTab(step.id === 'domestic' ? 'domestic' : 'xray');
-    await new Promise((resolve) => window.setTimeout(resolve, 260));
+    await new Promise((resolve) => window.setTimeout(resolve, 400));
   } else if (step.id === 'diplomacy' || step.id === 'layers') {
     const { selectDockTab } = await import('./shell.js');
     selectDockTab('intel');

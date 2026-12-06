@@ -21,15 +21,18 @@
     <div id="map" aria-label="历史政体疆域地图"></div>
     <div class="map-vignette" aria-hidden="true"></div>
 
-    <!-- 顶栏：国旗国名 / 年份回合 / 四维指标 / 外交点数 / 推进回合 -->
+    <!-- 顶栏：国旗国名（点击唤出/收起左侧国家面板） / 年份回合 / 四维指标 / 外交点数 / 推进回合 -->
     <header id="topbar" class="hud-top" aria-label="国力与时间">
-      <div class="brand-block">
+      <button id="brand-toggle" class="brand-block brand-toggle is-dock-open" type="button"
+              aria-expanded="true" aria-controls="dock"
+              title="点击国旗展开 / 收起国家政务面板（B）">
         <div class="player-emblem"><div id="player-flag" class="player-flag" aria-hidden="true"></div></div>
         <div class="player-id">
           <h1 class="player-name" id="player-name">等待剧本</h1>
           <span class="player-sub" id="player-sub">跨时代治国模拟</span>
         </div>
-      </div>
+        <span class="brand-chevron" aria-hidden="true"></span>
+      </button>
 
       <div class="time-readout" id="time-readout" aria-label="时间与回合">
         <div class="clock-year" id="year-label">—</div>
@@ -65,7 +68,7 @@
     <!-- 世界外交速报：右上角悬浮展示 AI 国家动向与 ML 驱动标签 -->
     <aside id="dispatch-feed" class="dispatch-feed" aria-label="世界外交速报" hidden></aside>
 
-    <!-- 地图图层条：居中悬浮于底部坞之上 -->
+    <!-- 地图图层条：固定在右下角（EU4 经典布局），与左侧政务面板零冲突 -->
     <nav id="layer-bar" class="layer-bar" aria-label="地图图层">
       <div id="layer-buttons" class="layer-buttons" role="group"></div>
       <button id="legend-toggle" class="legend-toggle" type="button" aria-expanded="false" aria-controls="map-legend">
@@ -74,26 +77,63 @@
       <div id="map-legend" class="map-legend" hidden></div>
     </nav>
 
-    <!-- 底部坞：三页签（内政 / 情报 / 算法透视），可折叠为图标条 -->
+    <!-- 左侧收起态微浮拉手（也可直接点击左上角国旗唤出） -->
+    <button id="dock-edge-pull" class="dock-edge-pull" type="button"
+            aria-controls="dock" title="展开国家政务面板（点击国旗或按 B）">
+      <span class="dep-icon" aria-hidden="true">›</span>
+      <span class="dep-text">国家政务</span>
+    </button>
+
+    <!-- 欧陆风云风格左侧国家政务侧栏：点击左上角国旗丝滑唤出/收起 -->
     <section id="dock" class="dock" aria-label="治国面板">
-      <div class="dock-tabs" role="tablist" aria-label="面板页签">
+      <header class="dock-header">
+        <div class="dock-crest">
+          <div id="dock-flag" class="dock-flag" aria-hidden="true"></div>
+          <div class="dock-title-group">
+            <strong id="dock-country-name" class="dock-country-name">等待剧本</strong>
+            <span id="dock-era-tag" class="dock-era-tag">国家政务总览 · 欧陆政体面板</span>
+          </div>
+        </div>
+        <button id="dock-collapse" class="dock-collapse" type="button" aria-expanded="true"
+                title="收起国家政务面板（点击国旗或按 B）" aria-label="收起国家政务面板">
+          <span class="dc-arrow" aria-hidden="true">‹</span>
+          <span class="dc-label">收起</span>
+        </button>
+      </header>
+
+      <div class="dock-tabs" role="tablist" aria-label="国家政务子菜单">
         <button class="dock-tab is-active" type="button" role="tab" id="tab-domestic"
                 aria-selected="true" aria-controls="panel-domestic" data-tab="domestic">
-          <span class="dock-tab-name">内政</span>
-          <span class="dock-tab-hint">政策与预算</span>
+          <svg class="dock-tab-icon" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+            <path d="M10 3v14M4 7h12M6 7l-2.5 5h5L6 7zm8 0l-2.5 5h5L14 7zM7 17h6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+          </svg>
+          <span class="dock-tab-copy">
+            <span class="dock-tab-name">内政政策</span>
+            <span class="dock-tab-hint">预算与轨迹</span>
+          </span>
         </button>
         <button class="dock-tab" type="button" role="tab" id="tab-intel"
                 aria-selected="false" aria-controls="panel-intel" data-tab="intel">
-          <span class="dock-tab-name">情报</span>
-          <span class="dock-tab-hint">邻国与编年</span>
+          <svg class="dock-tab-icon" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+            <path d="M2.5 10s3-5 7.5-5 7.5 5 7.5 5-3 5-7.5 5-7.5-5-7.5-5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+            <circle cx="10" cy="10" r="2.2" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          </svg>
+          <span class="dock-tab-copy">
+            <span class="dock-tab-name">政局情报</span>
+            <span class="dock-tab-hint">邻国与编年</span>
+          </span>
         </button>
         <button class="dock-tab" type="button" role="tab" id="tab-xray"
                 aria-selected="false" aria-controls="panel-xray" data-tab="xray">
-          <span class="dock-tab-name">算法透视</span>
-          <span class="dock-tab-hint">模型内窥</span>
+          <svg class="dock-tab-icon" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+            <path d="M4 15.5h12M6.5 15.5V10M10 15.5V5.5M13.5 15.5V8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+            <circle cx="10" cy="4" r="1.1" fill="currentColor"/>
+          </svg>
+          <span class="dock-tab-copy">
+            <span class="dock-tab-name">算法透视</span>
+            <span class="dock-tab-hint">模型与归因</span>
+          </span>
         </button>
-        <button id="dock-collapse" class="dock-collapse" type="button" aria-expanded="true"
-                title="折叠 / 展开面板（B）" aria-label="折叠或展开面板">▾</button>
       </div>
 
       <div class="dock-body">
@@ -198,6 +238,10 @@
             </div>
             <div class="xray-scroll">
               <article class="chart-card">
+                <header><h3>特征归因</h3><em>随机森林重要性 / Logistic 系数</em></header>
+                <div class="chart-box chart-box-bars" id="chart-feature-importance"></div>
+              </article>
+              <article class="chart-card">
                 <header><h3>LDA 判别投影</h3><em>存续 / 崩溃分界</em></header>
                 <div class="chart-box chart-box-wide" id="chart-lda"></div>
               </article>
@@ -209,10 +253,6 @@
                 <article class="chart-card">
                   <header><h3>kNN 历史回声</h3><em>最相似的三个历史切片</em></header>
                   <div id="knn-matches" class="knn-list"></div>
-                </article>
-                <article class="chart-card">
-                  <header><h3>特征归因</h3><em>随机森林重要性 / Logistic 系数</em></header>
-                  <div class="chart-box chart-box-bars" id="chart-feature-importance"></div>
                 </article>
               </div>
             </div>

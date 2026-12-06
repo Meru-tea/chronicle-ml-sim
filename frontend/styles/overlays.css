@@ -1967,6 +1967,18 @@ body[data-era] .overlay-scrim.is-transparent,
   bottom: -6px;
   transform: translateX(-50%) rotate(225deg);
 }
+.tour-bubble[data-placement="right"]::before {
+  content: "";
+  position: absolute;
+  left: -6px;
+  top: var(--tour-arrow-y, 72px);
+  width: 10px;
+  height: 10px;
+  background: var(--panel-solid);
+  border-left: 1px solid var(--panel-border-strong);
+  border-top: 1px solid var(--panel-border-strong);
+  transform: translateY(-50%) rotate(-45deg);
+}
 
 .tour-head {
   display: flex;

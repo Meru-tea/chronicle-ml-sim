@@ -110,14 +110,21 @@ function applyDock() {
     }
   }
 
+  const isOpen = !dockCollapsed;
   const collapse = $('#dock-collapse');
-  if (collapse) collapse.setAttribute('aria-expanded', String(!dockCollapsed));
+  if (collapse) collapse.setAttribute('aria-expanded', String(isOpen));
+
+  const brandToggle = $('#brand-toggle');
+  if (brandToggle) {
+    brandToggle.setAttribute('aria-expanded', String(isOpen));
+    brandToggle.classList.toggle('is-dock-open', isOpen);
+  }
 
   const restore = $('#hud-restore');
   if (restore) restore.hidden = !hudHidden;
 
-  // 隐藏态下面板无尺寸，图表无法初始化；可见后必须重绘一次。
-  if (!dockCollapsed && !hudHidden) {
+  // 面板展开或切换页签后触发重绘，保证 ECharts 在左侧宽幅侧栏中按最新尺寸渲染。
+  if (isOpen && !hudHidden) {
     window.requestAnimationFrame(() => {
       document.dispatchEvent(new CustomEvent('dock:visible', { detail: { tab: dockTab } }));
     });
@@ -318,11 +325,21 @@ export function bindShell() {
 
   document.querySelector('.dock-tabs')?.addEventListener('click', (event) => {
     const tab = event.target.closest('.dock-tab');
-    if (tab) {
-      selectDockTab(tab.dataset.tab);
-      return;
+    if (tab) selectDockTab(tab.dataset.tab);
+  });
+
+  $('#brand-toggle')?.addEventListener('click', () => toggleDock());
+  $('#dock-collapse')?.addEventListener('click', () => toggleDock());
+  $('#dock-edge-pull')?.addEventListener('click', () => {
+    if (store.ui.dockCollapsed) toggleDock();
+  });
+
+  $('#dock')?.addEventListener('transitionend', (event) => {
+    if (event.target !== event.currentTarget || event.propertyName !== 'transform') return;
+    if (!store.ui.dockCollapsed && !store.ui.hudHidden) {
+      document.dispatchEvent(new CustomEvent('dock:visible', { detail: { tab: store.ui.dockTab } }));
     }
-    if (event.target.closest('#dock-collapse')) toggleDock();
+    window.dispatchEvent(new CustomEvent('dock:settled', { detail: { collapsed: store.ui.dockCollapsed } }));
   });
 
   document.querySelector('.dock-tabs')?.addEventListener('keydown', (event) => {

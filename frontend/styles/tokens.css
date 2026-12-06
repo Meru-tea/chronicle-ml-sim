@@ -55,6 +55,7 @@
   --dock-h: 188px;
   --dock-collapsed-h: 44px;
   --dock-w: min(1320px, 100vw - 32px);
+  --dock-side-w: min(504px, calc(100vw - 24px));
   --edge: 16px;
   --radius: 2px;
 
@@ -73,6 +74,7 @@
 
   --fast: 140ms ease;
   --slow: 280ms ease;
+  --ease-drawer: cubic-bezier(0.22, 1, 0.36, 1);
 
   --z-map: 1;
   --z-hud: 100;

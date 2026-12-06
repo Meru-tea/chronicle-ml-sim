@@ -1,6 +1,6 @@
 /* ==========================================================================
-   hud.css — 常驻 HUD：顶栏 / 图层条 / 底部坞
-   顶栏 64px、图层条 40px、坞 188px（可折叠 44px）；
+   hud.css — 常驻 HUD：顶栏 / 右下角图层条 / 欧陆风云风格左侧国家政务侧栏
+   顶栏 64px、图层条 40px（右下角）、左侧政务侧栏 504px（点击左上角国旗丝滑唤出/收起）；
    地图始终 100vw × 100vh 铺底，HUD 以半透明面板浮于其上。
    ========================================================================== */
 
@@ -15,7 +15,7 @@
   z-index: var(--z-hud);
   height: var(--topbar-h);
   display: grid;
-  grid-template-columns: 220px 180px minmax(0, 1fr) auto;
+  grid-template-columns: 244px 176px minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-4);
   padding: 0 var(--edge);
@@ -32,11 +32,69 @@
   min-width: 0;
 }
 
+.brand-toggle {
+  position: relative;
+  height: 48px;
+  padding: 4px 10px 4px 5px;
+  background: var(--panel-inset);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color var(--fast),
+    background-color var(--fast),
+    box-shadow var(--fast),
+    transform 120ms ease;
+}
+
+.brand-toggle:hover {
+  border-color: var(--accent-strong);
+  background: var(--accent-soft);
+  box-shadow: 0 0 14px -4px var(--accent-glow), inset 0 0 0 1px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+.brand-toggle:active {
+  transform: translateY(1px);
+}
+
+.brand-toggle.is-dock-open {
+  border-color: var(--panel-border-strong);
+  background: color-mix(in srgb, var(--accent) 14%, var(--panel-inset));
+  box-shadow: inset 2px 0 0 var(--accent-strong);
+}
+
+.brand-toggle::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: -1px;
+  height: 2px;
+  background: var(--accent-strong);
+  opacity: 0;
+  transform: scaleX(0.35);
+  transition: opacity 240ms ease, transform 300ms var(--ease-drawer);
+}
+
+.brand-toggle.is-dock-open::after {
+  opacity: 1;
+  transform: scaleX(1);
+}
+
 .player-emblem {
   flex: none;
   padding: 2px;
   border: 1px solid var(--panel-border-strong);
-  background: var(--panel-inset);
+  background: var(--panel-solid);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .35);
+  transition: border-color var(--fast), box-shadow var(--fast);
+}
+
+.brand-toggle:hover .player-emblem {
+  border-color: var(--accent-strong);
+  box-shadow: 0 0 10px var(--accent-glow);
 }
 
 .player-flag { display: block; line-height: 0; }
@@ -44,7 +102,40 @@
 .player-id {
   display: flex;
   flex-direction: column;
+  flex: 1;
   min-width: 0;
+}
+
+.brand-chevron {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--panel-solid) 72%, transparent);
+  color: var(--accent-strong);
+  transition: transform 320ms var(--ease-drawer), border-color var(--fast), background-color var(--fast);
+}
+
+.brand-chevron::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-right: 1.6px solid currentColor;
+  border-bottom: 1.6px solid currentColor;
+  transform: translateX(1px) rotate(135deg);
+}
+
+.brand-toggle:not(.is-dock-open) .brand-chevron {
+  transform: rotate(180deg);
+}
+
+.brand-toggle:hover .brand-chevron {
+  border-color: var(--accent-strong);
+  background: var(--accent-soft);
 }
 
 .player-name {
@@ -321,14 +412,14 @@
 }
 
 /* --------------------------------------------------------------------------
-   图层条
+   图层条（EU4 经典右下角布局）
    -------------------------------------------------------------------------- */
 .layer-bar {
   position: absolute;
-  left: 50%;
-  bottom: calc(var(--dock-h) + var(--space-2));
+  right: var(--edge);
+  bottom: 14px;
+  left: auto;
   z-index: var(--z-hud);
-  transform: translateX(-50%);
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -337,10 +428,8 @@
   background: var(--panel-bg);
   border: 1px solid var(--panel-border);
   box-shadow: var(--shadow-soft);
-  transition: opacity var(--slow), bottom var(--slow);
+  transition: opacity var(--slow);
 }
-
-body.dock-collapsed .layer-bar { bottom: calc(var(--dock-collapsed-h) + var(--space-2)); }
 
 .layer-buttons { display: flex; gap: 2px; }
 
@@ -442,126 +531,305 @@ body.dock-collapsed .layer-bar { bottom: calc(var(--dock-collapsed-h) + var(--sp
 .legend-swatch.line-dashed { border-top-style: dashed; }
 
 /* --------------------------------------------------------------------------
-   底部坞
+   欧陆风云风格左侧国家政务侧栏（国旗丝滑唤出 / 收起）
    -------------------------------------------------------------------------- */
+.dock-edge-pull {
+  position: absolute;
+  top: calc(var(--topbar-h) + 12px);
+  left: 0;
+  z-index: var(--z-hud);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px 8px 10px;
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border-strong);
+  border-left: 0;
+  border-radius: 0 var(--radius) var(--radius) 0;
+  box-shadow: var(--shadow-soft);
+  color: var(--accent-strong);
+  font-family: var(--font-display);
+  font-size: var(--fs-small);
+  font-weight: 700;
+  letter-spacing: .08em;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate3d(-100%, 0, 0);
+  transition:
+    transform 300ms var(--ease-drawer),
+    opacity 200ms ease,
+    background-color var(--fast),
+    border-color var(--fast);
+}
+
+.dock-edge-pull .dep-icon {
+  font-size: 16px;
+  line-height: 1;
+}
+
+.dock-edge-pull:hover {
+  background: color-mix(in srgb, var(--accent) 18%, var(--panel-bg));
+  border-color: var(--accent-strong);
+}
+
+body.dock-collapsed:not(.hud-hidden) .dock-edge-pull {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate3d(0, 0, 0);
+}
+
 .dock {
   position: absolute;
-  left: 50%;
-  bottom: var(--space-2);
-  z-index: var(--z-hud);
-  width: var(--dock-w);
-  height: var(--dock-h);
-  transform: translateX(-50%);
+  top: calc(var(--topbar-h) + 8px);
+  left: 10px;
+  bottom: 10px;
+  z-index: calc(var(--z-hud) + 5);
+  width: var(--dock-side-w);
   display: flex;
   flex-direction: column;
   background: var(--panel-bg);
-  border: 1px solid var(--panel-border);
-  box-shadow: var(--shadow-soft);
-  transition: height var(--slow), opacity var(--slow);
+  border: 1px solid var(--panel-border-strong);
+  border-top: 2px solid var(--accent);
+  box-shadow:
+    var(--shadow-soft),
+    inset 0 0 0 1px color-mix(in srgb, var(--accent) 16%, transparent);
+  transform: translate3d(0, 0, 0);
+  opacity: 1;
+  will-change: transform, opacity;
+  transition:
+    transform 360ms var(--ease-drawer),
+    opacity 240ms ease;
 }
 
-body.dock-collapsed .dock { height: var(--dock-collapsed-h); }
-body.dock-collapsed .dock-body { display: none; }
+body.dock-collapsed .dock {
+  transform: translate3d(calc(-100% - 28px), 0, 0);
+  opacity: 0;
+  pointer-events: none;
+}
 
-.dock-tabs {
+/* EU4 顶部国家纹章栏 */
+.dock-header {
   flex: none;
   display: flex;
-  align-items: stretch;
-  gap: 2px;
-  height: 34px;
-  padding: 0 6px;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 9px 12px 8px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent) 14%, var(--panel-solid)) 0%,
+    var(--panel-inset) 100%
+  );
   border-bottom: 1px solid var(--panel-border);
-  background: var(--panel-inset);
+}
+
+.dock-crest {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.dock-flag {
+  flex: none;
+  padding: 2px;
+  border: 1px solid var(--panel-border-strong);
+  background: var(--panel-solid);
+  line-height: 0;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .35);
+}
+
+.dock-title-group {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.dock-country-name {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: .07em;
+  line-height: 1.2;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dock-era-tag {
+  font-size: var(--fs-micro);
+  letter-spacing: .08em;
+  color: var(--ink-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dock-collapse {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 9px;
+  background: var(--btn-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius);
+  color: var(--ink-dim);
+  font-size: var(--fs-micro);
+  letter-spacing: .08em;
+  transition: color var(--fast), border-color var(--fast), background-color var(--fast);
+}
+
+.dock-collapse .dc-arrow {
+  font-size: 15px;
+  line-height: 1;
+}
+
+.dock-collapse:hover {
+  color: var(--accent-strong);
+  border-color: var(--accent-strong);
+  background: var(--accent-soft);
+}
+
+/* EU4 子菜单纹章图标页签带 */
+.dock-tabs {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 6px 8px 0;
+  border-bottom: 1px solid var(--panel-border-strong);
+  background: color-mix(in srgb, var(--panel-solid) 65%, transparent);
 }
 
 .dock-tab {
+  position: relative;
   display: flex;
-  align-items: baseline;
-  gap: 7px;
-  padding: 0 14px;
-  background: none;
-  border: 0;
-  border-bottom: 2px solid transparent;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 7px 8px 8px;
+  background: color-mix(in srgb, var(--panel-inset) 70%, transparent);
+  border: 1px solid var(--panel-border);
+  border-bottom: 0;
+  border-radius: var(--radius) var(--radius) 0 0;
   color: var(--ink-dim);
-  transition: color var(--fast), border-color var(--fast), background-color var(--fast);
+  transition:
+    color var(--fast),
+    border-color var(--fast),
+    background-color var(--fast),
+    box-shadow var(--fast);
+}
+
+.dock-tab-icon {
+  flex: none;
+  opacity: .78;
+  transition: opacity var(--fast), transform var(--fast);
+}
+
+.dock-tab-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  text-align: left;
 }
 
 .dock-tab-name {
   font-family: var(--font-display);
-  font-size: var(--fs-lead);
+  font-size: 14px;
   font-weight: 700;
-  letter-spacing: .08em;
+  letter-spacing: .06em;
+  line-height: 1.15;
+  white-space: nowrap;
 }
 
 .dock-tab-hint {
-  font-size: var(--fs-micro);
+  font-size: 10px;
   color: var(--ink-faint);
   white-space: nowrap;
 }
 
-.dock-tab:hover { color: var(--ink); }
-
-.dock-tab.is-active {
-  color: var(--accent-strong);
-  border-bottom-color: var(--accent-strong);
+.dock-tab:hover {
+  color: var(--ink);
+  border-color: var(--panel-border-strong);
   background: var(--accent-soft);
 }
 
-.dock-collapse {
-  margin-left: auto;
-  width: 30px;
-  background: none;
-  border: 0;
-  color: var(--ink-dim);
-  font-size: var(--fs-lead);
-  line-height: 1;
+.dock-tab:hover .dock-tab-icon {
+  opacity: 1;
 }
 
-.dock-collapse:hover { color: var(--accent-strong); }
-body.dock-collapsed .dock-collapse { transform: rotate(180deg); }
+.dock-tab.is-active {
+  color: var(--accent-strong);
+  border-color: var(--panel-border-strong);
+  background: var(--panel-bg);
+  box-shadow: inset 0 2px 0 var(--accent-strong);
+  margin-bottom: -1px;
+  padding-bottom: 9px;
+  z-index: 1;
+}
+
+.dock-tab.is-active .dock-tab-icon {
+  opacity: 1;
+  color: var(--accent-strong);
+}
+
+.dock-tab.is-active .dock-tab-hint {
+  color: var(--ink-dim);
+}
 
 .dock-body {
   flex: 1;
   min-height: 0;
-  padding: 10px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  padding: 12px 12px 14px;
+  overflow: hidden;
 }
 
 .dock-panel {
-  display: grid;
-  gap: var(--space-4);
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
   height: 100%;
   min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 4px;
 }
 
-.dock-panel[hidden] { display: none; }
+.dock-panel[hidden] { display: none !important; }
 
-/* ---- 内政 ---- */
+/* ---- 内政（左侧纵列排布：滑块 → 预算与预计变化 → 宽敞双轨曲线） ---- */
 #panel-domestic {
-  grid-template-columns: minmax(0, 1.5fr) minmax(220px, 1fr) minmax(240px, 1fr);
+  gap: 12px;
 }
 
 .domestic-col {
+  flex: none;
   display: flex;
   flex-direction: column;
   min-width: 0;
-  min-height: 0;
+  padding: 9px 10px 10px;
+  background: var(--panel-inset);
+  border: 1px solid var(--panel-border);
 }
 
 .slider-list {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 7px;
-  padding-right: 2px;
+  gap: 9px;
 }
 
 .slider-row {
   display: grid;
-  grid-template-columns: minmax(120px, 1.1fr) minmax(0, 2fr) auto;
+  grid-template-columns: minmax(112px, 1.05fr) minmax(0, 1.9fr) auto;
   align-items: center;
-  gap: var(--space-3);
+  gap: 10px;
 }
 
 .slider-name {
@@ -724,13 +992,17 @@ body.dock-collapsed .dock-collapse { transform: rotate(180deg); }
   color: var(--ink);
 }
 
-.projected-block { margin-top: auto; }
+.projected-block {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--panel-border);
+}
 
 .projected-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 2px 10px;
-  margin-top: 3px;
+  gap: 4px 12px;
+  margin-top: 4px;
 }
 
 .projected-item {
@@ -744,11 +1016,11 @@ body.dock-collapsed .dock-collapse { transform: rotate(180deg); }
 .projected-item span { color: var(--ink-dim); }
 .projected-item b { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
 
-.mini-tabs { display: flex; gap: 2px; }
+.mini-tabs { display: flex; gap: 3px; flex-wrap: wrap; }
 
 .mini-tab {
-  height: 20px;
-  padding: 0 6px;
+  height: 22px;
+  padding: 0 7px;
   background: none;
   border: 1px solid transparent;
   color: var(--ink-faint);
@@ -759,24 +1031,40 @@ body.dock-collapsed .dock-collapse { transform: rotate(180deg); }
 .mini-tab.is-active {
   color: var(--accent-strong);
   border-color: var(--panel-border-strong);
+  background: var(--accent-soft);
 }
 
 .chart-box { position: relative; width: 100%; }
-.chart-box-mini { flex: 1; min-height: 96px; }
-.chart-box-wide { height: 150px; }
-.chart-box-gauge { height: 132px; }
-.chart-box-bars { height: 168px; }
+.chart-box-mini { height: 196px; min-height: 196px; }
+.chart-box-wide { height: 228px; min-height: 228px; }
+.chart-box-gauge { height: 176px; min-height: 176px; }
+.chart-box-bars { height: 248px; min-height: 248px; }
 
-/* ---- 情报 ---- */
+/* ---- 情报（左侧纵列排布：政局研判 → 邻国列表 → 编年史与速报） ---- */
 #panel-intel {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1.25fr);
+  gap: 12px;
 }
 
 .intel-col {
+  flex: none;
   display: flex;
   flex-direction: column;
   min-width: 0;
-  min-height: 0;
+  padding: 9px 10px 10px;
+  background: var(--panel-inset);
+  border: 1px solid var(--panel-border);
+}
+
+.intel-neighbors .neighbor-list {
+  max-height: 250px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.intel-log .event-log {
+  max-height: 280px;
+  overflow-y: auto;
+  padding-right: 2px;
 }
 
 .summary-grid {
@@ -906,44 +1194,43 @@ body.dock-collapsed .dock-collapse { transform: rotate(180deg); }
 
 .event-log strong { font-weight: 400; color: var(--ink); }
 
-/* ---- 算法透视 ---- */
+/* ---- 算法透视（全宽单列纵排：让柱状图与散点图充分舒展） ---- */
 #panel-xray {
-  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: 14px;
 }
 
 .xray-col {
+  flex: none;
   display: flex;
   flex-direction: column;
   min-width: 0;
-  min-height: 0;
 }
 
 .xray-col + .xray-col {
-  padding-left: var(--space-4);
-  border-left: 1px solid var(--panel-border);
+  padding-top: 12px;
+  border-top: 1px solid var(--panel-border-strong);
 }
 
 .xray-scroll {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-  padding-right: 2px;
+  gap: 10px;
 }
 
-.xray-live-row,
-.xray-state-row {
+.xray-live-row {
   display: grid;
-  gap: var(--space-3);
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 10px;
 }
 
-.xray-live-row { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
-.xray-state-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.xray-state-row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
 
 .chart-card {
-  padding: 7px 9px 8px;
+  padding: 9px 11px 10px;
   background: var(--panel-inset);
   border: 1px solid var(--panel-border);
   min-width: 0;
@@ -1079,24 +1366,31 @@ body.dock-collapsed .dock-collapse { transform: rotate(180deg); }
 }
 
 /* --------------------------------------------------------------------------
-   视口适配：1280×720 为最小设计尺寸，更小则压缩次要信息
+   视口适配：1280×720 为最小设计尺寸，左侧侧栏按视口平滑收缩
    -------------------------------------------------------------------------- */
 @media (max-width: 1360px) {
-  .hud-top { grid-template-columns: 190px 158px minmax(0, 1fr) auto; gap: var(--space-3); }
+  :root { --dock-side-w: min(444px, calc(100vw - 24px)); }
+  .hud-top { grid-template-columns: 206px 156px minmax(0, 1fr) auto; gap: var(--space-3); }
   .dock-tab-hint { display: none; }
   .layer-btn .lb-key { display: none; }
 }
 
 @media (max-width: 1180px), (max-height: 700px) {
-  :root { --dock-h: 168px; }
-  .hud-top { grid-template-columns: 168px 140px minmax(0, 1fr) auto; }
+  :root { --dock-side-w: min(410px, calc(100vw - 24px)); }
+  .hud-top { grid-template-columns: 184px 140px minmax(0, 1fr) auto; }
   .player-sub { display: none; }
   .resource-label { display: none; }
-  #panel-domestic { grid-template-columns: minmax(0, 1.4fr) minmax(200px, 1fr); }
-  .domestic-chart { display: none; }
-  #panel-intel { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); }
-  .intel-log { display: none; }
-  .xray-state-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dock,
+  .dock-edge-pull,
+  .brand-chevron,
+  .brand-toggle::after,
+  .wartime-bar,
+  .crisis-pill {
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* ==========================================================================
@@ -1107,12 +1401,13 @@ body.hud-hidden .wartime-bar,
 body.hud-hidden .dispatch-feed,
 body.hud-hidden .crisis-pill,
 body.hud-hidden .crisis-tip,
-body.hud-hidden .diplo-breakdown-tip {
+body.hud-hidden .diplo-breakdown-tip,
+body.hud-hidden .dock-edge-pull {
   opacity: 0;
   pointer-events: none;
 }
 
-/* ---- 1. 2-Turn 崩溃危机倒计时药丸（位于顶栏内，紧贴顶栏左下角） ---- */
+/* ---- 1. 2-Turn 崩溃危机倒计时药丸（避开左侧政务面板，展开时平滑右移） ---- */
 @keyframes crisis-pulse {
   0%, 100% {
     box-shadow: 0 0 0 0 color-mix(in srgb, var(--danger) 55%, transparent), var(--shadow-soft);
@@ -1124,7 +1419,7 @@ body.hud-hidden .diplo-breakdown-tip {
 
 .crisis-pill {
   position: absolute;
-  left: var(--edge);
+  left: calc(var(--dock-side-w) + 22px);
   top: calc(100% + 8px);
   z-index: calc(var(--z-hud) + 12);
   display: inline-flex;
@@ -1141,6 +1436,11 @@ body.hud-hidden .diplo-breakdown-tip {
   letter-spacing: .04em;
   cursor: help;
   animation: crisis-pulse 1.8s ease-in-out infinite;
+  transition: left 360ms var(--ease-drawer), opacity var(--slow);
+}
+
+body.dock-collapsed .crisis-pill {
+  left: var(--edge);
 }
 
 .crisis-pill[hidden] { display: none; }
@@ -1193,24 +1493,30 @@ body.hud-hidden .diplo-breakdown-tip {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--danger) 50%, transparent);
 }
 
-/* ---- 2. 战时指挥条（Wartime Command Bar） ---- */
+/* ---- 2. 战时指挥条（Wartime Command Bar：随左侧政务面板展开平滑让位） ---- */
 .wartime-bar {
   position: absolute;
   top: calc(var(--topbar-h) + 8px);
-  left: 50%;
-  transform: translateX(-50%);
+  left: calc(var(--dock-side-w) + 22px);
+  transform: none;
   z-index: calc(var(--z-hud) + 10);
   display: flex;
   flex-direction: column;
   gap: 4px;
-  width: min(760px, calc(100vw - 320px));
-  min-width: 620px;
+  width: min(680px, calc(100vw - var(--dock-side-w) - 316px));
+  min-width: 520px;
   padding: 6px 12px 7px;
   background: var(--panel-bg);
   border: 1px solid color-mix(in srgb, var(--danger) 68%, var(--panel-border-strong));
   border-top: 2px solid var(--danger);
   box-shadow: var(--shadow-soft);
-  transition: opacity var(--slow);
+  transition: left 360ms var(--ease-drawer), width 360ms var(--ease-drawer), transform 360ms var(--ease-drawer), opacity var(--slow);
+}
+
+body.dock-collapsed .wartime-bar {
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(760px, calc(100vw - 320px));
 }
 
 .wartime-bar[hidden] { display: none; }
@@ -1841,15 +2147,11 @@ body.hud-hidden .diplo-breakdown-tip {
   border-color: var(--danger);
 }
 
-/* Toast 移至右下角（底部坞上方），与右上角世界外交速报彻底分离避免重叠 */
+/* Toast 置于右下角图层条上方，与右上角速报和左侧国家面板均无重叠 */
 #toast-root {
   top: auto;
-  bottom: calc(var(--dock-h) + var(--space-3));
+  bottom: calc(var(--layerbar-h) + 24px);
   right: var(--edge);
-}
-
-body.dock-collapsed #toast-root {
-  bottom: calc(var(--dock-collapsed-h) + var(--space-3));
 }
 
 body.hud-hidden #toast-root {
@@ -1858,11 +2160,15 @@ body.hud-hidden #toast-root {
 
 @media (max-width: 1360px) {
   .wartime-bar {
-    width: min(696px, calc(100vw - 290px));
-    min-width: 580px;
+    width: min(600px, calc(100vw - var(--dock-side-w) - 278px));
+    min-width: 440px;
   }
-  .wb-main { grid-template-columns: auto minmax(216px, 1fr) auto; gap: var(--space-2); }
-  .wb-meter { min-width: 216px; }
+  body.dock-collapsed .wartime-bar {
+    width: min(696px, calc(100vw - 290px));
+    min-width: 560px;
+  }
+  .wb-main { grid-template-columns: auto minmax(180px, 1fr) auto; gap: var(--space-2); }
+  .wb-meter { min-width: 180px; }
   .dispatch-feed { width: 252px; }
   .crisis-pill { max-width: 252px; }
 }

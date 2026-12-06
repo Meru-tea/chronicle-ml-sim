@@ -140,6 +140,10 @@ function bindLifecycle(map) {
   });
 
   map?.map.on('move', reanchorDiplomacyCard);
+  window.addEventListener('dock:settled', () => {
+    resizeAllCharts();
+    reanchorDiplomacyCard();
+  });
 }
 
 function bindSubscriptions() {
