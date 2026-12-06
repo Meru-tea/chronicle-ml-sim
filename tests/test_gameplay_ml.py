@@ -605,3 +605,87 @@ def test_smart_strategy_wins_on_all_four_eras(era_id: str):
     assert res["victory_status"] == "victory", (
         f"{era_id} 聪明策略未能获胜！turn={res['current_turn']}, metrics={res['state_metrics']}"
     )
+
+
+# ---------------------------------------------------------------------------
+# 6. 四大历史政体 × ML 深度分化、3 回合大决议冷却、御批/总参谋部/危机折减回归测试
+# ---------------------------------------------------------------------------
+def test_four_distinct_regimes_and_three_turn_decree_cooldown(client: TestClient):
+    """验证 4 个时代在剧本目录与开局状态中拥有迥异政体、ML 驱动与 0 消耗 3 回合共享冷却决议。"""
+    catalog = {e["era_id"]: e for e in client.get("/api/models/guide").json()["eras_catalog"]}
+    seen_regimes: set[str] = set()
+    first_actions: dict[str, str] = {}
+
+    for era_id in ERA_IDS:
+        summary = catalog[era_id]["regime_summary"]
+        assert summary["regime_id"] not in seen_regimes
+        seen_regimes.add(summary["regime_id"])
+        assert len(summary["ml_drivers"]) >= 2
+        assert len(summary["action_titles"]) == 3
+
+        start = client.post("/api/era/start", json={"era_id": era_id, "difficulty": "standard"}).json()
+        rs = start["regime_state"]
+        assert rs["regime_id"] == summary["regime_id"]
+        assert rs["cooldown_remaining"] == 0
+        assert rs["cooldown_total"] == 3
+        assert len(rs["actions"]) == 3
+        assert len(rs["ml_readings"]) >= 2
+        first_actions[era_id] = rs["actions"][0]["id"]
+
+    # 在 era1_ancient 验证颁布一次大决议：0 外交点消耗、全 3 项决议共享 3 回合冷却且逐回合递减
+    client.post("/api/era/start", json={"era_id": "era1_ancient", "difficulty": "standard"})
+    pts_before = api_engine.state.diplomacy_points
+    act1 = client.post("/api/regime/act", json={"action": first_actions["era1_ancient"]}).json()
+    assert act1["success"] is True
+    assert api_engine.state.diplomacy_points == pts_before
+    assert act1["regime_state"]["cooldown_remaining"] == 3
+    assert all(not a["available"] for a in act1["regime_state"]["actions"])
+
+    # 冷却期重复颁布被拦截
+    blocked = client.post("/api/regime/act", json={"action": first_actions["era1_ancient"]}).json()
+    assert blocked["success"] is False
+
+    # 推进 3 个回合后解锁
+    for expected_cd in (2, 1, 0):
+        t = client.post("/api/turn/next", json={"sliders": {}, "selected_event_option_id": None}).json()
+        assert t["regime_state"]["cooldown_remaining"] == expected_cd
+    assert all(a["available"] for a in t["regime_state"]["actions"])
+
+
+def test_regime_budget_override_general_staff_and_crisis_dampening(client: TestClient):
+    """验证德皇御批突破预算、总参谋部加成 RBF SVM/战线、以及政体危机(<25)正面收益×0.82 折减。"""
+    start = client.post("/api/era/start", json={"era_id": "era3_imperial", "difficulty": "standard"}).json()
+    base_budget = float(start["budget_limit"])
+    assert base_budget == pytest.approx(60.0)
+
+    # 1. 御批特别预算：+18 预算持续 3 回合，使原本 104 负荷的激进配置合法通过 preview_turn
+    decree = client.post("/api/regime/act", json={"action": "germany_imperial_decree"}).json()
+    assert decree["success"] is True
+    assert decree["budget_limit"] == pytest.approx(base_budget + 18.0)
+    pv = client.post(
+        "/api/turn/preview",
+        json={"era_id": "era3_imperial", "sliders": {k: 70 for k in SMART_SLIDERS["era3_imperial"]}},
+    ).json()
+    assert pv["budget_limit"] == pytest.approx(base_budget + 18.0)
+
+    # 2. 启用总参谋部时战时 RBF SVM 胜率相比无总参谋部显著抬升（+6% 左右）
+    client.post("/api/era/start", json={"era_id": "era3_imperial", "difficulty": "standard"})
+    api_engine.state.diplomacy_points = 5
+    war_base = client.post("/api/diplomacy/act", json={"target_country": "FRA", "action": "declare_war"}).json()
+    svm_without_staff = war_base["active_wars"][0]["svm_win_rate"]
+
+    api_engine.state.regime_state["cooldown_remaining"] = 0
+    staff_res = client.post("/api/regime/act", json={"action": "germany_general_staff"}).json()
+    assert staff_res["success"] is True
+    assert staff_res["regime_state"]["general_staff_turns"] == 3
+    svm_with_staff = staff_res["active_wars"][0]["svm_win_rate"]
+    assert svm_with_staff > svm_without_staff
+
+    # 3. 政体合法性跌破 25 进入危机时，regime_macro_multiplier 返回 0.82；高于 75 返回 1.08
+    from backend.regime import regime_macro_multiplier
+
+    api_engine.state.regime_state["meter_value"] = 18.0
+    api_engine.state.regime_state["crisis_shield_turns"] = 0
+    assert regime_macro_multiplier(api_engine.state.regime_state) == pytest.approx(0.82)
+    api_engine.state.regime_state["meter_value"] = 82.0
+    assert regime_macro_multiplier(api_engine.state.regime_state) == pytest.approx(1.08)

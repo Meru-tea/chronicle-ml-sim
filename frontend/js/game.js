@@ -165,6 +165,9 @@ export async function startEra(eraId, options = {}) {
         ? data.minor_states : {},
       crisisCountdown: data?.crisis_countdown && typeof data.crisis_countdown === 'object'
         ? data.crisis_countdown : null,
+      regimeState: data?.regime_state && typeof data.regime_state === 'object'
+        ? data.regime_state : null,
+      regimeBusy: false,
       historySeries: Array.isArray(data?.history_series) ? data.history_series : [],
       sliderDefs,
       sliders,
@@ -306,6 +309,7 @@ export async function nextTurn() {
       minorStates: data.minor_states && typeof data.minor_states === 'object'
         ? data.minor_states : game.minorStates,
       crisisCountdown: data.crisis_countdown !== undefined ? data.crisis_countdown : game.crisisCountdown,
+      regimeState: data.regime_state !== undefined ? data.regime_state : game.regimeState,
       historySeries: Array.isArray(data.history_series) ? data.history_series : game.historySeries,
       activeEvent: triggered,
       selectedEventOptionId: null,
@@ -347,6 +351,54 @@ export async function nextTurn() {
     window.setTimeout(openEventCard, 220);
   } else {
     schedulePreview({ immediate: true });
+  }
+}
+
+/* -------------------------------------------------------------- 政体决议 */
+
+export async function performRegimeAction(actionId) {
+  const { game } = store;
+  if (!actionId || !game.eraId || game.gameOver || game.regimeBusy) return null;
+  store.setGame({ regimeBusy: true });
+  try {
+    const data = await api.regimeAct(actionId);
+    if (!data?.success) {
+      toast(data?.message || '政体决议尚在冷却中。', 'warn', 4200);
+      if (data?.regime_state) store.setGame({ regimeState: data.regime_state });
+      return data;
+    }
+
+    store.setGame({
+      regimeState: data.regime_state || game.regimeState,
+      budgetLimit: num(data.budget_limit, game.budgetLimit),
+      stateMetrics: data.state_metrics || game.stateMetrics,
+      neighbors: normalizeNeighbors(data.neighbors ?? game.neighbors),
+      mapStates: data.map_states || game.mapStates,
+      activeWars: Array.isArray(data.active_wars) ? data.active_wars : game.activeWars,
+      diplomacyAvailability: data.diplomacy_availability && typeof data.diplomacy_availability === 'object'
+        ? data.diplomacy_availability : game.diplomacyAvailability,
+    });
+
+    if (Array.isArray(data.world_dispatches) && data.world_dispatches.length) {
+      store.pushDispatches(data.world_dispatches);
+    }
+    if (data.message) {
+      store.pushLog({ text: data.message, kind: 'turn' });
+      toast(data.message, 'ok', 4800);
+    }
+
+    mapInstance?.setStates(store.game.mapStates, store.game.playerCode, store.game.neighbors, {
+      territoryOverrides: store.game.territoryOverrides,
+      activeWars: store.game.activeWars,
+    });
+    mapInstance?.setMode(store.ui.mapMode);
+    schedulePreview({ immediate: true });
+    return data;
+  } catch {
+    /* api.js 已统一提示 */
+    return null;
+  } finally {
+    store.setGame({ regimeBusy: false });
   }
 }
 

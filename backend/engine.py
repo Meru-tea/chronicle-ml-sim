@@ -11,6 +11,15 @@ from typing import Any, Callable
 
 from .inference import METRIC_KEYS, ModelGateway
 from .paths import get_resource_path
+from .regime import (
+    REGIME_COOLDOWN_TURNS,
+    find_regime_action,
+    get_regime_summary,
+    init_regime_state,
+    refresh_regime_view,
+    regime_macro_multiplier,
+    tick_regime_turn,
+)
 
 ERA_ORDER = ("era1_ancient", "era2_renaissance", "era3_imperial", "era4_modern")
 VALID_DIFFICULTIES = ("standard", "hardcore")
@@ -276,6 +285,8 @@ class GameState:
     crisis_turns: int = 0
     breached_metrics: list[str] = field(default_factory=list)
     diplomacy_availability: dict[str, dict[str, Any]] = field(default_factory=dict)
+    base_budget_limit: float = 60.0
+    regime_state: dict[str, Any] = field(default_factory=dict)
 
 
 class SimulationEngine:
@@ -386,12 +397,27 @@ class SimulationEngine:
             metrics={key: float(config["initial_state"].get(key, 0.0)) for key in METRIC_KEYS},
             sliders=sliders,
             budget_limit=float(config.get("budget_limit", 100.0)),
+            base_budget_limit=float(config.get("budget_limit", 100.0)),
             diplomacy_points=int(config.get("diplomacy_points_per_turn", 3)),
             neighbors=neighbors,
             difficulty=difficulty,
         )
         state.minor_states = self._init_minor_states(state)
         state.map_states = self._build_map_states(state)
+        init_pred = state.gateway.predict_cabinet_and_stacking(
+            state.metrics, state.sliders, state.neighbors
+        )
+        init_lda = state.gateway.predict_lda_scalar(
+            state.metrics, state.sliders, state.neighbors
+        )
+        cluster_matches = self._count_same_cluster_neighbors(state)
+        state.regime_state = init_regime_state(
+            era_id,
+            prediction=init_pred,
+            metrics=state.metrics,
+            lda_scalar=init_lda,
+            cluster_match_count=cluster_matches,
+        )
         state.history_series = [self._history_point(state)]
         for event in config.get("historical_events", []):
             if int(event.get("year", 0)) == state.year:
@@ -1364,7 +1390,155 @@ class SimulationEngine:
         enemy_cinc = float(neighbor.get("cinc", 0.05))
         # 敌军军力按其客观国力基数计算（不受玩家自身低军备拖累），并叠加补给与敌国总动员
         enemy_str = max(0.01, enemy_cinc * 1.05 * supply_penalty * enemy_mob_bonus)
-        return state.gateway.predict_war_outcome(player_str, enemy_str)
+        outcome = state.gateway.predict_war_outcome(player_str, enemy_str)
+        if int(state.regime_state.get("general_staff_turns", 0)) > 0:
+            boosted = round(_clamp(float(outcome["attacker_win_rate"]) + 0.06, 0.02, 0.98), 4)
+            outcome = dict(outcome)
+            outcome["attacker_win_rate"] = boosted
+            outcome["defender_win_rate"] = round(1.0 - boosted, 4)
+        return outcome
+
+    def _count_same_cluster_neighbors(self, state: GameState) -> int:
+        p_code = str(state.config.get("player_country", ""))
+        p_cid = (state.map_states.get(p_code) or {}).get("cluster_id", -1)
+        if p_cid < 0:
+            return 0
+        return sum(
+            1
+            for n in state.neighbors
+            if (state.map_states.get(str(n["code"])) or {}).get("cluster_id", -2) == p_cid
+        )
+
+    def _sync_regime_budget_limit(self, state: GameState) -> None:
+        bonus = (
+            float(state.regime_state.get("budget_bonus", 0.0))
+            if int(state.regime_state.get("budget_turns", 0)) > 0
+            else 0.0
+        )
+        state.budget_limit = round(max(10.0, float(state.base_budget_limit) + bonus), 2)
+
+    def act_regime(self, action_id: str) -> dict[str, Any]:
+        """执行当前政体专属大决议（3 回合冷却，不占外交点数，含清晰收益与 ML 代价）。"""
+        state = self._require_state()
+        if state.game_over:
+            raise EngineError("对局已结束，无法颁布政体决议", 409)
+        action_def = find_regime_action(state.era_id, str(action_id))
+        if action_def is None:
+            raise EngineError(f"当前政体不支持决议：{action_id}", 400)
+
+        regime = state.regime_state
+        refresh_regime_view(regime)
+        cd = int(regime.get("cooldown_remaining", 0))
+        if cd > 0:
+            return {
+                "success": False,
+                "message": f"政体大决议冷却中，还需等待 {cd} 个回合后方可再次颁布。",
+                "regime_state": copy.deepcopy(regime),
+                "budget_limit": state.budget_limit,
+                "state_metrics": dict(state.metrics),
+                "neighbors": self._neighbors_payload(state),
+                "map_states": state.map_states,
+                "active_wars": self._active_wars_payload(state),
+                "world_dispatches": list(state.world_dispatches),
+                "diplomacy_availability": state.diplomacy_availability,
+            }
+
+        regime["cooldown_remaining"] = REGIME_COOLDOWN_TURNS
+        for key, delta in (action_def.get("effects") or {}).items():
+            if key in METRIC_KEYS:
+                state.metrics[key] = round(_clamp(float(state.metrics[key]) + float(delta)), 2)
+
+        # 和平/战时条件奖励（如德意志总参谋部）
+        if action_def.get("war_boost") and state.active_wars:
+            fl_add = float(action_def["war_boost"].get("frontline", 0.0))
+            mo_add = float(action_def["war_boost"].get("morale", 0.0))
+            for war in state.active_wars.values():
+                war["frontline"] = round(_clamp(float(war.get("frontline", 0.0)) + fl_add, -100.0, 100.0), 1)
+                war["player_morale"] = round(_clamp(float(war.get("player_morale", 78.0)) + mo_add, 10.0, 100.0), 1)
+                self._recalc_warscore(war)
+                self._sync_war_occupation(state, war)
+        elif action_def.get("peace_bonus"):
+            for key, delta in action_def["peace_bonus"].items():
+                if key in METRIC_KEYS:
+                    state.metrics[key] = round(_clamp(float(state.metrics[key]) + float(delta)), 2)
+
+        meter_delta = float(action_def.get("meter_delta", 0.0))
+        regime["meter_value"] = round(_clamp(float(regime.get("meter_value", 60.0)) + meter_delta), 1)
+
+        buff = action_def.get("buff") or {}
+        if buff.get("budget_turns"):
+            regime["budget_bonus"] = float(buff.get("budget_bonus", 0.0))
+            regime["budget_turns"] = int(buff["budget_turns"])
+        if buff.get("general_staff_turns"):
+            regime["general_staff_turns"] = int(buff["general_staff_turns"])
+            for w_code, war in state.active_wars.items():
+                nb = next((n for n in state.neighbors if str(n["code"]) == w_code), None)
+                if nb:
+                    out = self._war_outcome_for(state, nb, war)
+                    war["svm_win_rate"] = round(float(out["attacker_win_rate"]), 4)
+        if buff.get("gmm_shield_turns"):
+            regime["gmm_shield_turns"] = int(buff["gmm_shield_turns"])
+        if buff.get("crisis_shield_turns"):
+            regime["crisis_shield_turns"] = int(buff["crisis_shield_turns"])
+
+        rel_delta = float(action_def.get("neighbor_rel_delta", 0.0))
+        same_bonus = float(action_def.get("same_cluster_bonus", 0.0))
+        if rel_delta or same_bonus:
+            p_code = str(state.config.get("player_country", ""))
+            p_cid = (state.map_states.get(p_code) or {}).get("cluster_id", -1)
+            for nb in state.neighbors:
+                if nb.get("status") == "at_war":
+                    continue
+                extra = same_bonus if (p_cid >= 0 and (state.map_states.get(str(nb["code"])) or {}).get("cluster_id", -2) == p_cid) else 0.0
+                nb["relation"] = round(_clamp(float(nb["relation"]) + rel_delta + extra, -100.0, 100.0), 2)
+
+        self._sync_regime_budget_limit(state)
+        pred = state.gateway.predict_cabinet_and_stacking(state.metrics, state.sliders, state.neighbors)
+        lda_val = state.gateway.predict_lda_scalar(state.metrics, state.sliders, state.neighbors)
+        from .regime import _ml_diagnostics
+        diag, readings = _ml_diagnostics(
+            state.era_id,
+            float(regime["meter_value"]),
+            pred,
+            state.metrics,
+            lda_val,
+            self._count_same_cluster_neighbors(state),
+        )
+        regime["ml_diagnosis"] = diag
+        regime["ml_readings"] = readings
+        msg = f"颁布政体决议「{action_def['title']}」：{action_def['benefit']}（代价：{action_def['cost']}；冷却 {REGIME_COOLDOWN_TURNS} 回合）。"
+        regime["last_decree_note"] = msg
+        refresh_regime_view(regime)
+
+        player_code = str(state.config.get("player_country", "PLAYER"))
+        player_name = str(state.config.get("player_country_name", player_code))
+        dispatches = list(state.world_dispatches)
+        self._emit_dispatch(
+            state,
+            dispatches,
+            actor_code=player_code,
+            actor_name=player_name,
+            kind="alliance" if meter_delta >= 0 else "ultimatum",
+            title=str(action_def.get("dispatch_title") or action_def["title"]),
+            detail=msg,
+            model_driver=str(action_def.get("ml_tag") or "政体中枢"),
+        )
+        state.world_dispatches = dispatches
+        state.action_log.append(f"{_year_label(state.year)}{msg}")
+        state.map_states = self._build_map_states(state)
+
+        return {
+            "success": True,
+            "message": msg,
+            "regime_state": copy.deepcopy(regime),
+            "budget_limit": state.budget_limit,
+            "state_metrics": dict(state.metrics),
+            "neighbors": self._neighbors_payload(state),
+            "map_states": state.map_states,
+            "active_wars": self._active_wars_payload(state),
+            "world_dispatches": dispatches,
+            "diplomacy_availability": state.diplomacy_availability,
+        }
 
     @staticmethod
     def _is_superpower_enemy(state: GameState, neighbor: dict[str, Any]) -> bool:
@@ -1724,6 +1898,7 @@ class SimulationEngine:
             "territory_overrides": copy.deepcopy(state.territory_overrides),
             "minor_states": self._minor_states_payload(state),
             "crisis_countdown": self._crisis_countdown_payload(state),
+            "regime_state": copy.deepcopy(state.regime_state),
         }
 
     def act_diplomacy(
@@ -2132,6 +2307,7 @@ class SimulationEngine:
             "territory_overrides": copy.deepcopy(state.territory_overrides),
             "minor_states": self._minor_states_payload(state),
             "crisis_countdown": self._crisis_countdown_payload(state),
+            "regime_state": copy.deepcopy(state.regime_state),
         }
 
     def _execute_peace_treaty(
@@ -2441,18 +2617,27 @@ class SimulationEngine:
         )
         penalty = state.config.get("anomaly_penalty") or {}
         anomaly = bool(prediction["is_anomaly"])
+        gmm_shield = int(state.regime_state.get("gmm_shield_turns", 0)) > 0
         if anomaly:
+            pen_scale = 0.5 if gmm_shield else 1.0
             for key in METRIC_KEYS:
                 state.metrics[key] = _clamp(
-                    float(state.metrics.get(key, 0.0)) + float(penalty.get(key, 0.0))
+                    float(state.metrics.get(key, 0.0)) + float(penalty.get(key, 0.0)) * pen_scale
                 )
-            summary.append(str(penalty.get("message", "GMM 判定异常，施加惩罚")))
+            summary.append(
+                str(penalty.get("message", "GMM 判定异常，施加惩罚"))
+                + ("（政体稳汇护盾生效，惩罚减半）" if gmm_shield else "")
+            )
 
         deltas = self._compute_effective_deltas(state, merged, prediction)
         multiplier = float(penalty.get("macro_effect_multiplier", 1.0)) if anomaly else 1.0
-        applied_deltas = {
-            key: round(float(deltas.get(key, 0.0)) * multiplier, 3) for key in METRIC_KEYS
-        }
+        regime_mult = regime_macro_multiplier(state.regime_state)
+        applied_deltas: dict[str, float] = {}
+        for key in METRIC_KEYS:
+            raw_d = float(deltas.get(key, 0.0)) * multiplier
+            if raw_d > 0:
+                raw_d *= regime_mult
+            applied_deltas[key] = round(raw_d, 3)
         for key in METRIC_KEYS:
             state.metrics[key] = round(
                 _clamp(float(state.metrics.get(key, 0.0)) + applied_deltas[key]), 2
@@ -2481,6 +2666,16 @@ class SimulationEngine:
         self._resolve_active_wars(state, prediction, summary, turn_dispatches)
         if not state.game_over:
             self._run_ai_neighbors(state, prediction, summary, turn_dispatches)
+        turn_lda = state.gateway.predict_lda_scalar(state.metrics, state.sliders, state.neighbors)
+        tick_regime_turn(
+            state.regime_state,
+            prediction=prediction,
+            metrics=state.metrics,
+            lda_scalar=turn_lda,
+            cluster_match_count=self._count_same_cluster_neighbors(state),
+            summary=summary,
+        )
+        self._sync_regime_budget_limit(state)
         # 先落历史点再判终局：end_report 的双轨折线必须包含最后一个回合。
         state.history_series.append(self._history_point(state))
         triggered = self._maybe_trigger_event(state, prediction)
@@ -2515,6 +2710,7 @@ class SimulationEngine:
             "territory_overrides": copy.deepcopy(state.territory_overrides),
             "minor_states": self._minor_states_payload(state),
             "crisis_countdown": self._crisis_countdown_payload(state),
+            "regime_state": copy.deepcopy(state.regime_state),
         }
 
     @staticmethod
@@ -2663,6 +2859,8 @@ class SimulationEngine:
                 morale_delta -= 3.0
             if state.difficulty == "hardcore":
                 swing -= 4.5
+            if int(state.regime_state.get("general_staff_turns", 0)) > 0:
+                swing += 5.0
 
             prev_ws = float(war.get("warscore", 0.0))
             base_fl = float(war.get("frontline", prev_ws))
@@ -3467,6 +3665,7 @@ class SimulationEngine:
                 }
                 for n in (config.get("neighbors") or [])
             ],
+            "regime_summary": get_regime_summary(str(config.get("era_id", "era1_ancient"))),
         }
 
     # ------------------------------------------------------------- payloads
@@ -3580,4 +3779,5 @@ class SimulationEngine:
             "territory_overrides": copy.deepcopy(state.territory_overrides),
             "minor_states": self._minor_states_payload(state),
             "crisis_countdown": self._crisis_countdown_payload(state),
+            "regime_state": copy.deepcopy(state.regime_state),
         }

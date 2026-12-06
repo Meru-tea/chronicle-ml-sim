@@ -41,6 +41,7 @@ const CONTEXT_LABEL = {
   previewTurn: '推演政策影响',
   diplomacyAct: '外交行动结算',
   nextTurn: '推进回合',
+  regimeAct: '颁布政体决议',
   xray: '读取算法透视',
   modelGuide: '读取模型图鉴',
 };
@@ -133,6 +134,14 @@ export const api = {
     return guard('nextTurn', () => request('/api/turn/next', {
       method: 'POST',
       body: { sliders: { ...sliders }, selected_event_option_id: selectedEventOptionId },
+    }));
+  },
+
+  /** POST /api/regime/act */
+  regimeAct(action) {
+    return guard('regimeAct', () => request('/api/regime/act', {
+      method: 'POST',
+      body: { action },
     }));
   },
 

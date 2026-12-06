@@ -1678,8 +1678,8 @@ body[data-era] .overlay-scrim.is-transparent,
 
 .v3p-art {
   position: relative;
-  flex: 0 0 46%;
-  min-height: 170px;
+  flex: 0 0 42%;
+  min-height: 132px;
   overflow: hidden;
   border-bottom: 1px solid rgba(212, 166, 90, 0.38);
 }
@@ -1780,11 +1780,12 @@ body[data-era] .overlay-scrim.is-transparent,
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: clamp(8px, 1.3vh, 14px) clamp(14px, 1.5vw, 20px) clamp(12px, 1.8vh, 18px);
-  gap: 4px;
+  padding: clamp(6px, 1.05vh, 12px) clamp(12px, 1.4vw, 18px) clamp(10px, 1.5vh, 16px);
+  gap: 3px;
 }
 
 .v3p-rank {
+  flex: none;
   font-size: 11px;
   letter-spacing: .12em;
   color: var(--menu-gold);
@@ -1792,6 +1793,7 @@ body[data-era] .overlay-scrim.is-transparent,
 }
 
 .v3p-country {
+  flex: none;
   font-family: var(--font-display);
   font-size: clamp(22px, 2vw, 28px);
   font-weight: 700;
@@ -1801,6 +1803,7 @@ body[data-era] .overlay-scrim.is-transparent,
 }
 
 .v3p-era {
+  flex: none;
   font-family: var(--font-display);
   font-size: clamp(14px, 1.15vw, 16px);
   font-weight: 600;
@@ -1809,21 +1812,23 @@ body[data-era] .overlay-scrim.is-transparent,
 }
 
 .v3p-years {
+  flex: none;
   font-family: var(--font-num);
   font-size: 11.5px;
   color: var(--menu-ink-dim);
 }
 
 .v3p-orn {
+  flex: none;
   width: 64%;
   height: 1px;
-  margin: 4px 0;
+  margin: 3px 0;
   background: linear-gradient(90deg, transparent, rgba(212, 166, 90, 0.55), transparent);
 }
 
 .v3p-pitch {
   font-size: var(--fs-small);
-  line-height: 1.62;
+  line-height: 1.56;
   color: var(--menu-ink-dim);
   display: -webkit-box;
   -webkit-line-clamp: 3;
@@ -1833,8 +1838,9 @@ body[data-era] .overlay-scrim.is-transparent,
 }
 
 .v3p-cta {
+  flex: none;
   margin-top: auto;
-  padding-top: 8px;
+  padding-top: 6px;
   font-size: var(--fs-small);
   font-weight: 600;
   letter-spacing: .1em;
@@ -2456,9 +2462,19 @@ body[data-era] .overlay-scrim.is-transparent,
   .menu-rail { width: clamp(320px, 38vw, 390px); }
   .menu-sc-bar { flex-wrap: wrap; }
   .menu-sc-heading { order: -1; flex-basis: 100%; }
-  .vic-overview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vic-overview-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow-y: auto;
+  }
+  .v3p-art { flex: 0 0 34%; min-height: 98px; }
+  .v3p-pitch { -webkit-line-clamp: 2; }
   .vic-expanded-stage { grid-template-columns: minmax(0, 1fr); }
   .vic-switcher { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: none; }
+}
+
+@media (max-height: 760px) {
+  .v3p-art { flex: 0 0 36%; min-height: 104px; }
+  .v3p-pitch { -webkit-line-clamp: 2; line-height: 1.5; }
 }
 
 @media (max-width: 820px) {
@@ -3052,4 +3068,88 @@ body[data-era] .overlay-scrim.is-transparent,
 .whq-peace-foot .btn {
   width: 100%;
   height: 34px;
+}
+
+/* 维多利亚三选国卡片与卷宗中的政体制度摘要 */
+.v3p-regime {
+  flex: none;
+  display: inline-block;
+  margin-top: 2px;
+  padding: 2px 8px;
+  font-size: 11px;
+  line-height: 1.35;
+  font-weight: 600;
+  letter-spacing: .04em;
+  color: var(--menu-gold-hi);
+  background: rgba(212, 166, 90, 0.14);
+  border: 1px solid rgba(212, 166, 90, 0.36);
+  border-radius: var(--radius);
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.v3s-regime-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 9px 11px;
+  background: rgba(10, 17, 26, 0.72);
+  border: 1px solid rgba(212, 166, 90, 0.32);
+  border-left: 3px solid var(--menu-gold);
+}
+
+.v3s-reg-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.v3s-reg-k {
+  font-size: 10.5px;
+  letter-spacing: .08em;
+  color: var(--menu-ink-dim);
+}
+
+.v3s-reg-name {
+  font-family: var(--font-display);
+  font-size: 14px;
+  color: var(--menu-gold-hi);
+}
+
+.v3s-reg-drivers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.v3s-reg-pill {
+  padding: 1px 7px;
+  font-size: 10.5px;
+  color: var(--menu-gold-hi);
+  background: rgba(212, 166, 90, 0.13);
+  border: 1px solid rgba(212, 166, 90, 0.32);
+  border-radius: var(--radius);
+}
+
+.v3s-reg-rule {
+  margin: 0;
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  color: var(--menu-ink-dim);
+}
+
+.v3s-reg-actions {
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--menu-ink-dim);
+}
+
+.v3s-reg-actions em {
+  font-style: normal;
+  color: var(--menu-ink);
 }

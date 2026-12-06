@@ -477,6 +477,19 @@ function scenarioDetailHtml(era) {
           <span class="v3d-sec-k">周边列强初始态度</span>
           <div class="v3d-neighbors">${neighborsHtml}</div>
         </div>
+        ${era.regime_summary ? `
+        <div class="v3s-regime-box">
+          <div class="v3s-reg-head">
+            <span class="v3s-reg-k">${escapeHtml(era.regime_summary.institution_name || '专属政体')}</span>
+            <strong class="v3s-reg-name">${escapeHtml(era.regime_summary.regime_name || '')}</strong>
+          </div>
+          <div class="v3s-reg-drivers">
+            ${(era.regime_summary.ml_drivers || []).map((d) => `<span class="v3s-reg-pill">${escapeHtml(d)}</span>`).join('')}
+          </div>
+          <p class="v3s-reg-rule">${escapeHtml(era.regime_summary.rule_summary || '')}</p>
+          ${Array.isArray(era.regime_summary.action_titles) && era.regime_summary.action_titles.length ? `
+          <div class="v3s-reg-actions">专属大决议：${era.regime_summary.action_titles.map((t) => `<em>${escapeHtml(t)}</em>`).join(' · ')}</div>` : ''}
+        </div>` : ''}
       </div>
 
       <aside class="v3s-models-col overlay-scroll" aria-label="本剧本标志性机器学习模型">
@@ -524,6 +537,7 @@ function renderOverviewGridHtml(catalog) {
           <strong class="v3p-country">${escapeHtml(era.player_country_name || era.player_country || '')}</strong>
           <span class="v3p-era">${escapeHtml(era.title || '')}</span>
           <span class="v3p-years">${escapeHtml(yearRange(era.start_year, era.end_year))} · ${Number(era.total_turns) || '—'} 回合</span>
+          ${era.regime_summary?.regime_name ? `<span class="v3p-regime">${escapeHtml(era.regime_summary.regime_name)}</span>` : ''}
           <span class="v3p-orn" aria-hidden="true"><i></i></span>
           <span class="v3p-pitch">${escapeHtml(era.short_pitch || '')}</span>
           <span class="v3p-cta">点击展开国家全貌 ▸</span>

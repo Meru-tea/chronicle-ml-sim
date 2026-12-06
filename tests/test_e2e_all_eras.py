@@ -149,6 +149,7 @@ def test_frontend_assets_are_offline(client: TestClient):
         "/js/hud/guide.js",
         "/js/hud/endreport.js",
         "/js/hud/menu.js",
+        "/js/hud/regime.js",
         "/js/hud/tutorial.js",
         "/assets/flags/manifest.json",
         "/assets/events/manifest.json",
