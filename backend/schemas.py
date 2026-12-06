@@ -20,9 +20,18 @@ DiplomacyAction = Literal[
     "deterrence",
     "declare_war",
     "war_offensive",
+    "war_flank",
     "war_defensive",
     "war_blockade",
+    "war_guerrilla",
+    "war_call_ally",
+    "war_mobilize",
     "sue_peace",
+    "guarantee_independence",
+    "court_minor",
+    "aid_resistance",
+    "minor_trade",
+    "demand_vassalage",
 ]
 VictoryStatus = Literal["ongoing", "victory", "defeat"]
 SliderValue = Annotated[float, Field(ge=0.0, le=100.0)]
@@ -95,16 +104,56 @@ class ActionAvailability(ResponseModel):
     breakdown: list[ActionAvailabilityFactor] = Field(default_factory=list)
 
 
+class PeaceTermOption(ResponseModel):
+    id: str
+    label: str
+    cost: int
+    description: str = ""
+    available: bool = True
+    reason: str | None = None
+
+
 class ActiveWar(ResponseModel):
     enemy_code: str
     enemy_name: str
     warscore: float = 0.0
+    frontline: float = 0.0
+    enemy_supply: float = 80.0
+    player_morale: float = 78.0
     turns_at_war: int = 0
     war_exhaustion: float = 0.0
     stance: str = "balanced"
     svm_win_rate: float = 0.5
     initiated_by: str = "player"
     contested_territories: list[str] = Field(default_factory=list)
+    allies_called: list[str] = Field(default_factory=list)
+    mobilized: bool = False
+    guerrilla_active: bool = False
+    peace_options: list[PeaceTermOption] = Field(default_factory=list)
+
+
+class MinorPolityState(ResponseModel):
+    code: str
+    name: str
+    display_name: str
+    centroid: list[float] = Field(default_factory=lambda: [0.0, 0.0])
+    military_strength: float = 0.03
+    resistance_will: float = 65.0
+    inclination: float = 0.0
+    stance: str = "independent"
+    guaranteed_by_player: bool = False
+    trade_charter: bool = False
+    sphere_owner: str | None = None
+    sphere_owner_name: str | None = None
+    aggressor_code: str | None = None
+    aggressor_name: str | None = None
+    defense_progress: float = 0.0
+    pressure_turns: int = 0
+    defense_turns: int = 0
+    cluster_id: int = -1
+    cluster_label: str = ""
+    war_risk: float = 0.0
+    action_availability: dict[str, ActionAvailability] = Field(default_factory=dict)
 
 
 class WorldDispatch(ResponseModel):
@@ -159,6 +208,14 @@ class MapState(ResponseModel):
     owner_code: str | None = None
     occupied_by: str | None = None
     display_name_suffix: str = ""
+    is_minor: bool = False
+    minor_stance: str | None = None
+    resistance_will: float | None = None
+    inclination: float | None = None
+    guaranteed_by_player: bool = False
+    aggressor_code: str | None = None
+    aggressor_name: str | None = None
+    defense_progress: float | None = None
 
 
 class EventOption(ResponseModel):
@@ -218,6 +275,7 @@ class EraStartResponse(ResponseModel):
     active_wars: list[ActiveWar] = Field(default_factory=list)
     world_dispatches: list[WorldDispatch] = Field(default_factory=list)
     territory_overrides: dict[str, dict[str, Any]] = Field(default_factory=dict)
+    minor_states: dict[str, MinorPolityState] = Field(default_factory=dict)
     crisis_countdown: CrisisCountdown = Field(default_factory=CrisisCountdown)
 
 
@@ -259,6 +317,7 @@ class TurnPreviewResponse(ResponseModel):
 class DiplomacyActRequest(RequestModel):
     target_country: str
     action: DiplomacyAction
+    peace_terms: list[str] | None = None
 
 
 class WarResult(ResponseModel):
@@ -293,6 +352,7 @@ class DiplomacyActResponse(ResponseModel):
     active_wars: list[ActiveWar] = Field(default_factory=list)
     world_dispatches: list[WorldDispatch] = Field(default_factory=list)
     territory_overrides: dict[str, dict[str, Any]] = Field(default_factory=dict)
+    minor_states: dict[str, MinorPolityState] = Field(default_factory=dict)
     crisis_countdown: CrisisCountdown = Field(default_factory=CrisisCountdown)
 
 
@@ -326,6 +386,7 @@ class TurnNextResponse(ResponseModel):
     active_wars: list[ActiveWar] = Field(default_factory=list)
     world_dispatches: list[WorldDispatch] = Field(default_factory=list)
     territory_overrides: dict[str, dict[str, Any]] = Field(default_factory=dict)
+    minor_states: dict[str, MinorPolityState] = Field(default_factory=dict)
     crisis_countdown: CrisisCountdown = Field(default_factory=CrisisCountdown)
 
 

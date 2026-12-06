@@ -46,7 +46,11 @@ def preview_turn(request: schemas.TurnPreviewRequest) -> Any:
 @app.post("/api/diplomacy/act", response_model=schemas.DiplomacyActResponse)
 def diplomacy_act(request: schemas.DiplomacyActRequest) -> Any:
     return _run(
-        lambda: engine.act_diplomacy(request.target_country, request.action)
+        lambda: engine.act_diplomacy(
+            request.target_country,
+            request.action,
+            peace_terms=request.peace_terms,
+        )
     )
 
 

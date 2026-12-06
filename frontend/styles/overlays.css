@@ -2062,3 +2062,309 @@ body[data-era] .overlay-scrim.is-transparent,
   color: var(--ink);
   border-color: var(--panel-border);
 }
+
+/* ==========================================================================
+   自主背景小国外交卡 & EU4 战时司令部 / 勾选式和约弹窗
+   ========================================================================== */
+.minor-crisis-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 8px;
+  padding: 7px 9px;
+  background: var(--panel-inset);
+  border: 1px solid var(--panel-border);
+  border-left: 3px solid var(--warning);
+  font-size: var(--fs-micro);
+  line-height: 1.5;
+}
+
+.minor-crisis-banner.is-war {
+  border-left-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 10%, var(--panel-inset));
+}
+
+.minor-crisis-banner.is-sphere {
+  border-left-color: var(--accent-strong);
+}
+
+.minor-crisis-banner strong {
+  font-size: var(--fs-small);
+  color: var(--ink);
+}
+
+.diplo-open-hq-btn {
+  width: 100%;
+  margin-top: 8px;
+  height: 34px;
+  font-size: var(--fs-small);
+}
+
+.war-hq-card {
+  width: min(920px, calc(100vw - 40px));
+  max-height: min(86vh, 760px);
+  display: flex;
+  flex-direction: column;
+}
+
+.whq-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+  padding: 12px 16px;
+}
+
+.whq-telemetry {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--panel-inset);
+  border: 1px solid var(--panel-border);
+}
+
+.whq-score-bar-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.whq-score-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: var(--fs-small);
+}
+
+.whq-score-head strong {
+  font-family: var(--font-num);
+  font-size: 17px;
+}
+
+.whq-axes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.whq-axis {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 8px;
+  background: var(--panel-solid);
+  border: 1px solid var(--panel-border);
+}
+
+.whq-axis-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: var(--fs-micro);
+  color: var(--ink-dim);
+}
+
+.whq-axis-head b {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+
+.whq-axis-track {
+  height: 5px;
+  background: var(--track);
+  overflow: hidden;
+}
+
+.whq-axis-track i {
+  display: block;
+  height: 100%;
+  background: var(--accent-strong);
+  transition: width var(--slow);
+}
+
+.whq-axis-track.is-enemy i { background: var(--warning); }
+.whq-axis-track.is-morale i { background: var(--ok); }
+
+.whq-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.whq-tag {
+  padding: 2px 8px;
+  border: 1px solid var(--panel-border-strong);
+  background: var(--panel-solid);
+  font-size: var(--fs-micro);
+}
+
+.whq-tag.is-ok { color: var(--ok); border-color: var(--ok); }
+.whq-tag.is-warn { color: var(--warning); border-color: var(--warning); }
+
+.whq-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 14px;
+  min-height: 0;
+}
+
+.whq-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.whq-sec-title {
+  font-family: var(--font-display);
+  font-size: var(--fs-body);
+  font-weight: 700;
+  letter-spacing: .06em;
+  color: var(--accent-strong);
+  margin: 0;
+}
+
+.whq-act-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.whq-act-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 9px;
+  background: var(--panel-inset);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius);
+  text-align: left;
+  color: var(--ink);
+  transition: border-color var(--fast), background-color var(--fast);
+}
+
+.whq-act-btn:hover:not(:disabled) {
+  border-color: var(--accent-strong);
+  background: var(--accent-soft);
+}
+
+.whq-act-btn.is-active-stance {
+  border-color: var(--accent-strong);
+  box-shadow: inset 2px 0 0 var(--accent-strong);
+  background: var(--accent-soft);
+}
+
+.whq-act-btn:disabled {
+  opacity: .56;
+  cursor: not-allowed;
+}
+
+.whq-act-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.whq-act-top strong {
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+
+.whq-act-top span {
+  font-family: var(--font-num);
+  font-size: 10.5px;
+  color: var(--accent-strong);
+  white-space: nowrap;
+}
+
+.whq-act-btn.is-gated .whq-act-top span { color: var(--warning); }
+
+.whq-act-btn p {
+  margin: 0;
+  font-size: var(--fs-micro);
+  line-height: 1.45;
+  color: var(--ink-dim);
+}
+
+.whq-peace-col {
+  padding: 10px 11px;
+  background: var(--panel-inset);
+  border: 1px solid var(--panel-border-strong);
+}
+
+.whq-peace-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.whq-peace-budget {
+  font-family: var(--font-num);
+  font-size: var(--fs-micro);
+  color: var(--accent-strong);
+}
+
+.whq-peace-budget.is-bad { color: var(--danger); }
+
+.whq-peace-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.whq-peace-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+  padding: 6px 8px;
+  background: var(--panel-solid);
+  border: 1px solid var(--panel-border);
+  cursor: pointer;
+}
+
+.whq-peace-row.is-disabled {
+  opacity: .54;
+  cursor: not-allowed;
+}
+
+.whq-peace-row input[type="checkbox"] {
+  margin-top: 3px;
+  accent-color: var(--accent-strong);
+}
+
+.whq-peace-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.whq-peace-head strong { font-size: var(--fs-small); color: var(--ink); }
+
+.whq-peace-cost {
+  font-family: var(--font-num);
+  font-size: var(--fs-micro);
+  color: var(--accent-strong);
+  white-space: nowrap;
+}
+
+.whq-peace-copy p {
+  margin: 2px 0 0;
+  font-size: var(--fs-micro);
+  line-height: 1.45;
+  color: var(--ink-dim);
+}
+
+.whq-peace-foot {
+  margin-top: auto;
+  padding-top: 6px;
+}
+
+.whq-peace-foot .btn {
+  width: 100%;
+  height: 34px;
+}

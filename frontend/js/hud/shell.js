@@ -19,11 +19,14 @@ let dispatchCollapsed = false;
 let dispatchAutoTimer = null;
 
 const STANCE_LABEL = {
-  offensive: '全面总攻',
-  defensive: '纵深防御',
+  offensive: '正面强攻',
+  flank: '侧翼穿插',
+  defensive: '纵深固守',
   blockade: '破交封锁',
   balanced: '均衡布阵',
 };
+
+const QUICK_BAR_ACTIONS = new Set(['war_offensive', 'war_defensive', 'war_blockade']);
 
 const DISPATCH_KIND = {
   war: { label: '宣战', tone: 'is-danger' },
@@ -173,6 +176,9 @@ export function renderWartimeBar() {
   const code = String(war.enemy_code || '');
   const enemyName = war.enemy_name || code;
   const ws = clamp(num(war.warscore, 0), -100, 100);
+  const frontline = clamp(num(war.frontline ?? war.warscore, 0), -100, 100);
+  const enemySupply = clamp(num(war.enemy_supply, 80), 0, 100);
+  const playerMorale = clamp(num(war.player_morale, 78), 0, 100);
   const turns = Math.max(1, Math.round(num(war.turns_at_war, 0)));
   const exhaustion = clamp(num(war.war_exhaustion, 0), 0, 100);
   const svmRate = war.svm_win_rate;
@@ -195,14 +201,13 @@ export function renderWartimeBar() {
     }).join('')}</div>`
     : '';
 
-  const buttonsHtml = WARTIME_ACTIONS.map((action) => {
+  const quickButtonsHtml = WARTIME_ACTIONS.filter((a) => QUICK_BAR_ACTIONS.has(a.id)).map((action) => {
     const isCurrent = Boolean(action.stance && action.stance === stance);
-    const isPeaceReady = action.id === 'sue_peace' && ws >= 55;
     const gated = Boolean(avail?.[action.id]?.allowed === false);
     const disabled = busy || gated || points < action.cost;
     return `
       <button type="button"
-              class="wb-act${isCurrent ? ' is-active-stance' : ''}${action.id === 'sue_peace' ? ' is-peace' : ''}${isPeaceReady ? ' is-peace-ready' : ''}"
+              class="wb-act${isCurrent ? ' is-active-stance' : ''}"
               data-war-action="${escapeHtml(action.id)}"
               data-war-code="${escapeHtml(code)}"
               title="${escapeHtml(action.hint)}（消耗 ${action.cost} 外交点）"
@@ -211,11 +216,20 @@ export function renderWartimeBar() {
       </button>`;
   }).join('');
 
+  const hqReady = ws >= 45 || ws <= -30;
+  const buttonsHtml = `${quickButtonsHtml}
+    <button type="button"
+            class="wb-act is-peace${hqReady ? ' is-peace-ready' : ''}"
+            data-war-open-hq="${escapeHtml(code)}"
+            title="展开 EU4 战时司令部：7 项战术战略行动 + 勾选式和约条款谈判">
+      司令部 / 和谈
+    </button>`;
+
   bar.hidden = false;
   bar.innerHTML = `
     ${tabsHtml}
     <div class="wb-main">
-      <button type="button" class="wb-enemy" data-war-open="${escapeHtml(code)}" title="打开与${escapeHtml(enemyName)}的战时外交卡">
+      <button type="button" class="wb-enemy" data-war-open-hq="${escapeHtml(code)}" title="展开与${escapeHtml(enemyName)}的战时司令部与和约谈判">
         <span class="wb-flag">${renderFlagSvg(code, { size: 22, name: enemyName })}</span>
         <span class="wb-id">
           <strong class="wb-name">⚔ ${escapeHtml(enemyName)}</strong>
@@ -226,18 +240,21 @@ export function renderWartimeBar() {
       <div class="wb-meter">
         <div class="wb-meter-head">
           <span class="wb-score ${ws >= 0 ? 'is-good' : 'is-bad'}">战分 ${ws >= 0 ? '+' : ''}${Math.round(ws)}%</span>
-          <span class="wb-stat">SVM 胜率 <b>${escapeHtml(riskText(svmRate))}</b></span>
+          <span class="wb-stat">前线 <b>${frontline >= 0 ? '+' : ''}${Math.round(frontline)}%</b></span>
+          <span class="wb-stat">敌补给 <b>${Math.round(enemySupply)}%</b></span>
+          <span class="wb-stat">士气 <b>${Math.round(playerMorale)}%</b></span>
+          <span class="wb-stat">SVM <b>${escapeHtml(riskText(svmRate))}</b></span>
           <span class="wb-stat ${exhTone}">厌战 <b>${Math.round(exhaustion)}%</b></span>
         </div>
-        <div class="warscore-bar" aria-label="战争分数 ${Math.round(ws)}%，+55% 为胜战割地阈值">
+        <div class="warscore-bar" aria-label="战争分数 ${Math.round(ws)}%，+45% 可勾选割地条款">
           <span class="ws-fill ${ws >= 0 ? 'is-pos' : 'is-neg'}" style="${fillStyle}"></span>
-          <i class="ws-concede" style="left:27.5%" title="-45% 割地求和线"></i>
+          <i class="ws-concede" style="left:35%" title="-30% 割地求和线"></i>
           <i class="ws-zero" title="0% 均势线"></i>
-          <i class="ws-win" style="left:77.5%" title="+55% 胜战割地线"></i>
+          <i class="ws-win" style="left:72.5%" title="+45% 割地和约线"></i>
         </div>
       </div>
 
-      <div class="wb-actions" role="group" aria-label="战时战术指令">
+      <div class="wb-actions" role="group" aria-label="战时快捷指令">
         ${buttonsHtml}
       </div>
     </div>`;
@@ -360,6 +377,12 @@ export function bindShell() {
     if (tab) {
       selectedWarCode = tab.dataset.warSelect || '';
       renderWartimeBar();
+      return;
+    }
+    const hqBtn = event.target.closest('[data-war-open-hq]');
+    if (hqBtn) {
+      const { openWarHqModal } = await import('./diplomacy.js');
+      openWarHqModal(hqBtn.dataset.warOpenHq);
       return;
     }
     const openBtn = event.target.closest('[data-war-open]');

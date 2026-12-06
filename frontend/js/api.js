@@ -117,10 +117,14 @@ export const api = {
   },
 
   /** POST /api/diplomacy/act */
-  diplomacyAct(targetCountry, action) {
+  diplomacyAct(targetCountry, action, peaceTerms = null) {
+    const body = { target_country: targetCountry, action };
+    if (Array.isArray(peaceTerms) && peaceTerms.length) {
+      body.peace_terms = peaceTerms;
+    }
     return guard('diplomacyAct', () => request('/api/diplomacy/act', {
       method: 'POST',
-      body: { target_country: targetCountry, action },
+      body,
     }));
   },
 

@@ -50,10 +50,30 @@ PEACE_ACTIONS = (
     "declare_war",
 )
 WARTIME_ACTIONS: dict[str, dict[str, Any]] = {
-    "war_offensive": {"label": "全面总攻", "cost": 1},
-    "war_defensive": {"label": "纵深防御", "cost": 1},
+    "war_offensive": {"label": "正面强攻", "cost": 1},
+    "war_flank": {"label": "侧翼穿插", "cost": 1},
+    "war_defensive": {"label": "纵深固守", "cost": 1},
     "war_blockade": {"label": "破交封锁", "cost": 1},
+    "war_guerrilla": {"label": "资助敌后游击", "cost": 1},
+    "war_call_ally": {"label": "号召盟友参战", "cost": 1},
+    "war_mobilize": {"label": "战时总动员", "cost": 1},
     "sue_peace": {"label": "停战和谈", "cost": 1},
+}
+
+MINOR_ACTIONS: dict[str, dict[str, Any]] = {
+    "guarantee_independence": {"label": "担保独立", "cost": 1},
+    "court_minor": {"label": "拉拢建交", "cost": 1},
+    "aid_resistance": {"label": "军援抵抗", "cost": 1},
+    "minor_trade": {"label": "贸易特许", "cost": 1},
+    "demand_vassalage": {"label": "要求朝贡 / 纳入势力范围", "cost": 2},
+}
+
+MINOR_STANCE_CN = {
+    "independent": "独立自主",
+    "pressured": "遭受施压",
+    "defending": "保卫战中",
+    "vassal": "势力附庸",
+    "annexed": "已被吞并",
 }
 
 METRIC_CN_FALLBACK = {
@@ -231,6 +251,7 @@ class GameState:
     active_wars: dict[str, dict[str, Any]] = field(default_factory=dict)
     territory_overrides: dict[str, dict[str, Any]] = field(default_factory=dict)
     occupied_territories: dict[str, str] = field(default_factory=dict)
+    minor_states: dict[str, dict[str, Any]] = field(default_factory=dict)
     world_dispatches: list[dict[str, Any]] = field(default_factory=list)
     dispatch_seq: int = 0
     crisis_turns: int = 0
@@ -350,6 +371,7 @@ class SimulationEngine:
             neighbors=neighbors,
             difficulty=difficulty,
         )
+        state.minor_states = self._init_minor_states(state)
         state.map_states = self._build_map_states(state)
         state.history_series = [self._history_point(state)]
         for event in config.get("historical_events", []):
@@ -362,6 +384,65 @@ class SimulationEngine:
         )
         self.state = state
         return self._start_payload(state)
+
+    def _init_minor_states(self, state: GameState) -> dict[str, dict[str, Any]]:
+        """初始化所有自主背景小国：赋予独立军力、抵抗意志与对玩家倾向，拒绝“无主荒地”。"""
+        geo_index = self._map_feature_index(state)
+        player_code = str(state.config.get("player_country", ""))
+        major_codes = {player_code} | {str(n["code"]) for n in state.neighbors}
+        expand_map = state.config.get("expandable_territories") or {}
+        player_cinc = max(0.02, float(state.config.get("player_cinc", 0.1)))
+
+        ordered_codes: list[str] = []
+        for targets in expand_map.values():
+            for c in targets or []:
+                sc = str(c)
+                if sc and sc not in major_codes and sc not in ordered_codes:
+                    ordered_codes.append(sc)
+        for bg in state.config.get("background_polities") or []:
+            sc = str(bg.get("code", ""))
+            if sc and sc not in major_codes and sc not in ordered_codes and sc in geo_index:
+                ordered_codes.append(sc)
+
+        minors: dict[str, dict[str, Any]] = {}
+        bg_lookup = {str(bg.get("code", "")): bg for bg in state.config.get("background_polities") or []}
+        for idx, code in enumerate(ordered_codes):
+            feat = geo_index.get(code) or {}
+            bg = bg_lookup.get(code) or {}
+            seed = sum(ord(ch) * (i + 1) for i, ch in enumerate(code)) + idx * 13
+            mil_ratio = 0.24 + (seed % 26) * 0.014  # 约玩家军力的 24%~60%
+            mil = round(max(0.018, min(0.095, player_cinc * mil_ratio)), 4)
+            will = round(58.0 + (seed % 26), 1)  # 58~83 抵抗意志，小国默认顽强自保
+            incl = round(float(bg.get("relation", (seed % 31) - 10)), 1)  # -10 ~ +20
+            display_name = str(feat.get("display_name") or bg.get("display_name") or code)
+            name = str(feat.get("name") or bg.get("name") or display_name)
+            centroid = list(feat.get("centroid") or bg.get("centroid") or [0.0, 0.0])
+            minors[code] = {
+                "code": code,
+                "name": name,
+                "display_name": display_name,
+                "centroid": centroid,
+                "military_strength": mil,
+                "resistance_will": will,
+                "inclination": incl,
+                "stance": "independent",
+                "guaranteed_by_player": False,
+                "trade_charter": False,
+                "sphere_owner": None,
+                "sphere_owner_name": None,
+                "aggressor_code": None,
+                "aggressor_name": None,
+                "defense_progress": 0.0,
+                "pressure_turns": 0,
+                "defense_turns": 0,
+                "aided_this_turn": False,
+                "cooldown_until_turn": 0,
+                "cluster_id": -1,
+                "cluster_label": "",
+                "war_risk": 0.15,
+                "action_availability": {},
+            }
+        return minors
 
     def _map_feature_index(self, state: GameState) -> dict[str, dict[str, Any]]:
         if state.era_id in self._map_features_cache:
@@ -616,8 +697,15 @@ class SimulationEngine:
                         "breakdown": [],
                     }
 
-            # 4 项战时指挥动作
+            # 7 项战时指挥动作 + 停战和谈
             war = state.active_wars.get(code)
+            allies_available = [
+                str(n["code"])
+                for n in state.neighbors
+                if str(n["code"]) != code
+                and str(n.get("status")) == "allied"
+                and str(n["code"]) not in (war.get("allies_called") or [] if war else [])
+            ]
             for w_action in WARTIME_ACTIONS:
                 if not at_war or war is None:
                     avail[w_action] = {
@@ -627,11 +715,62 @@ class SimulationEngine:
                         "will_accept": None,
                         "breakdown": [],
                     }
+                elif w_action == "war_call_ally":
+                    if allies_available:
+                        avail[w_action] = {
+                            "allowed": True,
+                            "gate_reason": None,
+                            "acceptance_score": None,
+                            "will_accept": True,
+                            "breakdown": [],
+                        }
+                    else:
+                        avail[w_action] = {
+                            "allowed": False,
+                            "gate_reason": "需先缔结未参战的同盟国",
+                            "acceptance_score": None,
+                            "will_accept": False,
+                            "breakdown": [],
+                        }
+                elif w_action == "war_mobilize":
+                    if war.get("mobilized"):
+                        avail[w_action] = {
+                            "allowed": False,
+                            "gate_reason": "本场战争已启动总动员",
+                            "acceptance_score": None,
+                            "will_accept": False,
+                            "breakdown": [],
+                        }
+                    else:
+                        avail[w_action] = {
+                            "allowed": True,
+                            "gate_reason": None,
+                            "acceptance_score": None,
+                            "will_accept": True,
+                            "breakdown": [],
+                        }
+                elif w_action == "war_guerrilla":
+                    if war.get("guerrilla_active"):
+                        avail[w_action] = {
+                            "allowed": False,
+                            "gate_reason": "敌后游击网已全面激活",
+                            "acceptance_score": None,
+                            "will_accept": False,
+                            "breakdown": [],
+                        }
+                    else:
+                        avail[w_action] = {
+                            "allowed": True,
+                            "gate_reason": None,
+                            "acceptance_score": None,
+                            "will_accept": True,
+                            "breakdown": [],
+                        }
                 elif w_action == "sue_peace":
                     ws = float(war["warscore"])
                     turns_w = int(war["turns_at_war"])
                     exh = float(war["war_exhaustion"])
-                    can_peace = ws >= 55.0 or ws <= -45.0 or turns_w >= 2 or ws >= 15.0
+                    can_peace = ws >= 55.0 or ws <= -30.0 or turns_w >= 2 or ws >= 15.0
                     ws_delta = int(round(ws * 0.6))
                     turn_delta = turns_w * 8 - 10
                     svm_delta = int(round((svm_win - 0.5) * 20.0))
@@ -664,8 +803,157 @@ class SimulationEngine:
             neighbor["action_availability"] = avail
             all_avail[code] = avail
 
+        # 自主背景小国 5 项外交可用性写入 minor_states[code].action_availability，保持顶层 diplomacy_availability 专属于主要邻国
+        self._compute_minor_availability(state, player_cluster_id)
         state.diplomacy_availability = all_avail
         return all_avail
+
+    def _compute_minor_availability(
+        self,
+        state: GameState,
+        player_cluster_id: int,
+    ) -> None:
+        player_code = str(state.config.get("player_country"))
+        player_strength = self._strength(state, float(state.config.get("player_cinc", 0.1)))
+        for code, minor in state.minor_states.items():
+            stance = str(minor.get("stance", "independent"))
+            incl = float(minor.get("inclination", 0.0))
+            will = float(minor.get("resistance_will", 65.0))
+            mil = float(minor.get("military_strength", 0.03))
+            outcome = state.gateway.predict_war_outcome(player_strength, max(0.012, mil * 0.9))
+            svm_win = float(outcome["attacker_win_rate"])
+            same_cluster = player_cluster_id >= 0 and int(minor.get("cluster_id", -1)) == player_cluster_id
+            annexed = stance == "annexed"
+            own_vassal = stance == "vassal" and minor.get("sphere_owner") == player_code
+            other_vassal = stance == "vassal" and minor.get("sphere_owner") not in (None, player_code)
+
+            avail: dict[str, Any] = {}
+            # 1. 担保独立
+            if annexed or own_vassal or other_vassal:
+                avail["guarantee_independence"] = {
+                    "allowed": False,
+                    "gate_reason": "该政体已失去完全独立状态",
+                    "acceptance_score": None,
+                    "will_accept": False,
+                    "breakdown": [],
+                }
+            elif minor.get("guaranteed_by_player"):
+                avail["guarantee_independence"] = {
+                    "allowed": False,
+                    "gate_reason": "我国已担保其独立",
+                    "acceptance_score": None,
+                    "will_accept": False,
+                    "breakdown": [],
+                }
+            else:
+                avail["guarantee_independence"] = {
+                    "allowed": True,
+                    "gate_reason": None,
+                    "acceptance_score": None,
+                    "will_accept": True,
+                    "breakdown": [],
+                }
+
+            # 2. 拉拢建交
+            avail["court_minor"] = {
+                "allowed": not annexed,
+                "gate_reason": "已被吞并，需通过战争解放" if annexed else None,
+                "acceptance_score": None,
+                "will_accept": not annexed,
+                "breakdown": [],
+            }
+
+            # 3. 军援抵抗
+            if annexed:
+                avail["aid_resistance"] = {
+                    "allowed": False,
+                    "gate_reason": "已被吞并，无法军援",
+                    "acceptance_score": None,
+                    "will_accept": False,
+                    "breakdown": [],
+                }
+            elif minor.get("aided_this_turn"):
+                avail["aid_resistance"] = {
+                    "allowed": False,
+                    "gate_reason": "本回合已送达一批军援",
+                    "acceptance_score": None,
+                    "will_accept": False,
+                    "breakdown": [],
+                }
+            else:
+                avail["aid_resistance"] = {
+                    "allowed": True,
+                    "gate_reason": None,
+                    "acceptance_score": None,
+                    "will_accept": True,
+                    "breakdown": [],
+                }
+
+            # 4. 贸易特许
+            if annexed or other_vassal:
+                avail["minor_trade"] = {
+                    "allowed": False,
+                    "gate_reason": "受制于他国势力范围，无法签商约",
+                    "acceptance_score": None,
+                    "will_accept": False,
+                    "breakdown": [],
+                }
+            elif minor.get("trade_charter"):
+                avail["minor_trade"] = {
+                    "allowed": False,
+                    "gate_reason": "已签署贸易特许",
+                    "acceptance_score": None,
+                    "will_accept": False,
+                    "breakdown": [],
+                }
+            elif incl < 10.0:
+                avail["minor_trade"] = {
+                    "allowed": False,
+                    "gate_reason": "需对我国倾向 ≥ +10",
+                    "acceptance_score": None,
+                    "will_accept": False,
+                    "breakdown": [],
+                }
+            else:
+                avail["minor_trade"] = {
+                    "allowed": True,
+                    "gate_reason": None,
+                    "acceptance_score": None,
+                    "will_accept": True,
+                    "breakdown": [],
+                }
+
+            # 5. 要求朝贡 / 纳入势力范围（ML 接受度拆解）
+            incl_delta = int(round((incl - 15.0) * 0.7))
+            svm_delta = int(round((svm_win - 0.50) * 65.0))
+            will_delta = -int(round((will - 45.0) * 0.45))
+            kmeans_delta = 10 if same_cluster else -4
+            v_breakdown = [
+                {"label": f"对我国倾向（{incl:+.0f}）", "delta": incl_delta, "source": "relation"},
+                {"label": f"RBF SVM 实力威慑（{svm_win * 100:.0f}%）", "delta": svm_delta, "source": "RBF SVM"},
+                {"label": f"小国自主抵抗意志（{will:.0f}）", "delta": will_delta, "source": "Logistic"},
+                {"label": "KMeans 发展流派共鸣" if same_cluster else "KMeans 流派差异", "delta": kmeans_delta, "source": "KMeans"},
+            ]
+            v_score = sum(item["delta"] for item in v_breakdown)
+            if annexed:
+                v_allowed, v_reason = False, "已被吞并，须通过和约解放"
+            elif own_vassal:
+                v_allowed, v_reason = False, "已纳入我国势力范围"
+            elif other_vassal:
+                v_allowed, v_reason = False, f"当前为{minor.get('sphere_owner_name', '他国')}附庸"
+            elif incl < 15.0 and svm_win < 0.62:
+                v_allowed, v_reason = False, "需倾向 ≥ +15 或 RBF SVM 实力压制 ≥ 62%"
+            else:
+                v_allowed, v_reason = True, None
+            avail["demand_vassalage"] = {
+                "allowed": v_allowed,
+                "gate_reason": v_reason,
+                "acceptance_score": v_score,
+                "will_accept": bool(v_allowed and v_score >= 0),
+                "breakdown": v_breakdown,
+            }
+
+            minor["action_availability"] = avail
 
     # -------------------------------------------------------------- map states
     def _build_map_states(self, state: GameState) -> dict[str, dict[str, Any]]:
@@ -750,8 +1038,76 @@ class SimulationEngine:
                 "occupied_by": occ,
                 "display_name_suffix": suffix,
             }
+        # 自主背景小国：全部写入 map_states 并标记 is_minor=True，供地图点击交互与保卫战高亮
+        for idx, (code, minor) in enumerate(state.minor_states.items()):
+            override = state.territory_overrides.get(code)
+            occ = state.occupied_territories.get(code)
+            stance = str(minor.get("stance", "independent"))
+            owner_code = str(override["owner"]) if override else (
+                str(minor["sphere_owner"]) if stance == "vassal" and minor.get("sphere_owner") else None
+            )
+            owner_name = (
+                str(override.get("owner_name", ""))
+                if override
+                else (str(minor.get("sphere_owner_name", "")) if owner_code else "")
+            )
+            suffix = ""
+            if occ:
+                suffix = f"（被{self._actor_display_name(state, occ)}占领）"
+            elif stance == "annexed" and owner_name:
+                suffix = f"（已被{owner_name}吞并）"
+            elif stance == "vassal" and owner_name:
+                suffix = f"（{owner_name}势力附庸）"
+            elif stance == "defending" and minor.get("aggressor_name"):
+                suffix = f"（正遭{minor['aggressor_name']}进攻 · 保卫战）"
+            elif stance == "pressured" and minor.get("aggressor_name"):
+                suffix = f"（正受{minor['aggressor_name']}施压）"
+
+            minor_cluster = (player_cluster_id + (idx % 2)) % 3 if player_cluster_id >= 0 else 0
+            minor["cluster_id"] = minor_cluster
+            minor["cluster_label"] = str(player_assignment.get("cluster_label", "自主城邦"))
+            agg_risk = 0.78 if stance == "defending" else (0.52 if stance == "pressured" else 0.16)
+            minor["war_risk"] = agg_risk
+            m_status = (
+                "annexed"
+                if stance == "annexed" or (override and override.get("status") == "annexed")
+                else ("occupied" if occ else ("vassal" if stance == "vassal" else stance))
+            )
+            map_states[code] = {
+                "code": code,
+                "name": str(minor.get("name", code)),
+                "display_name": str(minor.get("display_name", code)),
+                "is_actor": False,
+                "is_minor": True,
+                "centroid": list(minor.get("centroid", [0.0, 0.0])),
+                "war_risk": agg_risk,
+                "cluster_id": minor_cluster,
+                "cluster_label": str(minor["cluster_label"]),
+                "gmm_score": float(player_assignment.get("gmm_score", 0.0)),
+                "gmm_threshold": gmm_threshold,
+                "is_anomaly": False,
+                "knn_tag": MINOR_STANCE_CN.get(stance, "独立自主"),
+                "svm_win_rate": 0.0,
+                "relation": round(float(minor.get("inclination", 0.0)), 1),
+                "diplomacy_status": MINOR_STANCE_CN.get(stance, "独立自主"),
+                "status": m_status,
+                "owner_code": owner_code,
+                "owner_name": owner_name,
+                "occupied_by": occ,
+                "display_name_suffix": suffix,
+                "minor_stance": stance,
+                "resistance_will": round(float(minor.get("resistance_will", 65.0)), 1),
+                "inclination": round(float(minor.get("inclination", 0.0)), 1),
+                "guaranteed_by_player": bool(minor.get("guaranteed_by_player", False)),
+                "aggressor_code": minor.get("aggressor_code"),
+                "aggressor_name": minor.get("aggressor_name"),
+                "defense_progress": round(float(minor.get("defense_progress", 0.0)), 1),
+            }
+
         for polity in config.get("background_polities", []):
             code = str(polity.get("code"))
+            if code in map_states:
+                continue
             override = state.territory_overrides.get(code)
             occ = state.occupied_territories.get(code)
             owner_code = str(override["owner"]) if override else None
@@ -765,6 +1121,7 @@ class SimulationEngine:
                 "name": str(polity.get("name", code)),
                 "display_name": str(polity.get("display_name", code)),
                 "is_actor": False,
+                "is_minor": False,
                 "centroid": list(polity.get("centroid", [0.0, 0.0])),
                 "war_risk": 0.0,
                 "cluster_id": player_cluster_id,
@@ -863,7 +1220,7 @@ class SimulationEngine:
                 dividends["diplomacy"] += 0.4 * dip_scale
                 dividends["society"] += 0.45
 
-        # 玩家吞并领土的战利品红利
+        # 玩家吞并领土、贸易特许小国与势力附庸小国的红利
         player_code = str(state.config.get("player_country"))
         owned_extras = sum(
             1 for ov in state.territory_overrides.values() if ov.get("owner") == player_code
@@ -871,6 +1228,12 @@ class SimulationEngine:
         if owned_extras:
             dividends["economy"] += 0.6 * owned_extras
             dividends["military"] += 0.4 * owned_extras
+        for minor in state.minor_states.values():
+            if minor.get("trade_charter") and minor.get("stance") != "annexed":
+                dividends["economy"] += 0.7
+            if minor.get("stance") == "vassal" and minor.get("sphere_owner") == player_code:
+                dividends["economy"] += 0.8
+                dividends["military"] += 0.6
 
         # Stacking 共识高危时的内政与外交拖累（滚雪球效应）
         stacking_risk = float(prediction["stacking_consensus"]["war_risk"])
@@ -938,6 +1301,109 @@ class SimulationEngine:
                 candidates.append(c)
         return candidates[:2]
 
+    def _war_outcome_for(
+        self, state: GameState, neighbor: dict[str, Any], war: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
+        player_cinc = float(state.config.get("player_cinc", 0.1))
+        ally_bonus = 1.0
+        morale_bonus = 1.0
+        supply_penalty = 1.0
+        if war is not None:
+            ally_bonus += 0.18 * len(war.get("allies_called") or [])
+            if war.get("mobilized"):
+                ally_bonus += 0.14
+            morale = float(war.get("player_morale", 78.0))
+            morale_bonus = 0.84 + (morale / 100.0) * 0.28
+            e_supply = float(war.get("enemy_supply", 80.0))
+            supply_penalty = 0.68 + (e_supply / 100.0) * 0.36
+        player_str = self._strength(state, player_cinc) * ally_bonus * morale_bonus
+        enemy_str = max(0.01, self._strength(state, float(neighbor.get("cinc", 0.05))) * supply_penalty)
+        return state.gateway.predict_war_outcome(player_str, enemy_str)
+
+    @staticmethod
+    def _recalc_warscore(war: dict[str, Any]) -> None:
+        frontline = float(war.get("frontline", war.get("warscore", 0.0)))
+        e_supply = float(war.get("enemy_supply", 80.0))
+        morale = float(war.get("player_morale", 78.0))
+        supply_edge = (65.0 - e_supply) * 0.32
+        morale_edge = (morale - 60.0) * 0.12
+        war["warscore"] = round(_clamp(frontline + supply_edge + morale_edge, -100.0, 100.0), 1)
+
+    def _war_peace_options(self, state: GameState, war: dict[str, Any]) -> list[dict[str, Any]]:
+        enemy_code = str(war["enemy_code"])
+        ws = float(war.get("warscore", 0.0))
+        turns_w = int(war.get("turns_at_war", 0))
+        contested = list(war.get("contested_territories") or [])
+        enemy_minors = [
+            m
+            for m in state.minor_states.values()
+            if m.get("sphere_owner") == enemy_code and m.get("stance") in {"vassal", "annexed"}
+        ]
+        can_white = turns_w >= 2 or ws >= 15.0
+        options: list[dict[str, Any]] = [
+            {
+                "id": "white_peace",
+                "label": "停战协定（白色和平）",
+                "cost": 0,
+                "description": "双方立即停火并进入 4 回合停战期（社会 +2）。",
+                "available": can_white,
+                "reason": None if can_white else "需交战满 2 回合或战分 ≥ +15%",
+            },
+            {
+                "id": "war_reparations",
+                "label": "战争赔款",
+                "cost": 20,
+                "description": "敌方支付战时赔款：我国经济 +8，敌方国力 -6%。",
+                "available": ws >= 20.0,
+                "reason": None if ws >= 20.0 else "需战分 ≥ +20%",
+            },
+            {
+                "id": "force_disarmament",
+                "label": "强迫裁军与停战延长",
+                "cost": 30,
+                "description": "强制敌国裁撤军备（国力 -14%），停战延至 6 回合，外交 +6。",
+                "available": ws >= 30.0,
+                "reason": None if ws >= 30.0 else "需战分 ≥ +30%",
+            },
+            {
+                "id": "cede_territory",
+                "label": "割让争议领土",
+                "cost": 45,
+                "description": (
+                    f"永久割让【{self._territory_display_name(state, contested[0])}】并获经济 +6、外交 +5。"
+                    if contested
+                    else "无可用争议领土，改为高额战略赔偿（经济 +10、外交 +6）。"
+                ),
+                "available": ws >= 45.0,
+                "reason": None if ws >= 45.0 else "需战分 ≥ +45%",
+            },
+            {
+                "id": "liberate_minor",
+                "label": (
+                    f"解放被控小国（{enemy_minors[0]['display_name']}）"
+                    if enemy_minors
+                    else "解放敌控附庸/小国"
+                ),
+                "cost": 25,
+                "description": "恢复该背景小国完全独立并大幅倒向我国，外交 +9、社会 +4。",
+                "available": bool(enemy_minors) and ws >= 25.0,
+                "reason": (
+                    None
+                    if (enemy_minors and ws >= 25.0)
+                    else ("敌国当前未控制任何小国" if not enemy_minors else "需战分 ≥ +25%")
+                ),
+            },
+            {
+                "id": "humiliate_concede",
+                "label": "割地赔款求和（止损保命）",
+                "cost": 0,
+                "description": "战局不利时紧急停战（经济 -8、外交 -6），避免 -100% 全线溃败。",
+                "available": ws <= -30.0,
+                "reason": None if ws <= -30.0 else "仅在战分 ≤ -30% 时需要割地求和",
+            },
+        ]
+        return options
+
     def _start_war(
         self,
         state: GameState,
@@ -953,18 +1419,25 @@ class SimulationEngine:
         neighbor["diplomacy_status"] = "交战"
         win_rate = float(outcome["attacker_win_rate"])
         contested = self._select_contested_territories(state, code)
-        initial_ws = round(_clamp((win_rate - 0.5) * 18.0, -20.0, 20.0), 1)
+        initial_fl = round(_clamp((win_rate - 0.5) * 18.0, -20.0, 20.0), 1)
         war = {
             "enemy_code": code,
             "enemy_name": str(neighbor["display_name"]),
-            "warscore": initial_ws,
+            "warscore": initial_fl,
+            "frontline": initial_fl,
+            "enemy_supply": 82.0,
+            "player_morale": 80.0,
             "turns_at_war": 0,
             "war_exhaustion": 5.0,
             "stance": "balanced",
             "svm_win_rate": round(win_rate, 4),
             "initiated_by": initiated_by,
             "contested_territories": contested,
+            "allies_called": [],
+            "mobilized": False,
+            "guerrilla_active": False,
         }
+        self._recalc_warscore(war)
         state.active_wars[code] = war
         if f"war_{code}" not in state.flags:
             state.flags.append(f"war_{code}")
@@ -978,7 +1451,7 @@ class SimulationEngine:
                 actor_name=player_name,
                 kind="war",
                 title=f"{player_name}向{neighbor['display_name']}正式宣战",
-                detail=f"RBF SVM 评估首轮战局胜率 {win_rate * 100:.0f}%，双方围绕前线进入多回合动态战局。",
+                detail=f"RBF SVM 评估首轮战局胜率 {win_rate * 100:.0f}%，双方围绕前线、补给与士气进入多回合战局。",
                 model_driver="RBF SVM",
             )
         else:
@@ -994,10 +1467,213 @@ class SimulationEngine:
             )
         return war
 
-    def act_diplomacy(self, target_country: str, action: str) -> dict[str, Any]:
+    def _act_minor_diplomacy(
+        self, state: GameState, minor: dict[str, Any], action: str
+    ) -> dict[str, Any]:
+        action_def = MINOR_ACTIONS.get(action)
+        if action_def is None:
+            raise EngineError(f"背景小国不支持该外交动作：{action}", 400)
+        cost = int(action_def.get("cost", 1))
+        if state.diplomacy_points < cost:
+            raise EngineError(
+                f"外交点数不足：需要 {cost}，剩余 {state.diplomacy_points}", 400
+            )
+
+        code = str(minor["code"])
+        name = str(minor["display_name"])
+        player_code = str(state.config.get("player_country"))
+        player_name = str(state.config.get("player_country_name", player_code))
+
+        state.map_states = self._build_map_states(state)
+        avail = (minor.get("action_availability") or {}).get(action) or {
+            "allowed": True,
+            "gate_reason": None,
+            "acceptance_score": None,
+            "will_accept": True,
+        }
+        outcome = state.gateway.predict_war_outcome(
+            self._strength(state, float(state.config.get("player_cinc", 0.1))),
+            max(0.012, float(minor.get("military_strength", 0.03))),
+        )
+        svm_win = float(outcome["attacker_win_rate"])
+
+        if not avail.get("allowed", True):
+            reason = avail.get("gate_reason") or "当前不满足条件"
+            return self._minor_diplomacy_payload(
+                state,
+                minor,
+                success=False,
+                svm_win_rate=svm_win,
+                message=f"无法对 {name} 执行「{action_def['label']}」：{reason}（未扣除外交点）。",
+                dispatches=[],
+            )
+        if action == "demand_vassalage" and not avail.get("will_accept", False):
+            score = avail.get("acceptance_score", 0)
+            return self._minor_diplomacy_payload(
+                state,
+                minor,
+                success=False,
+                svm_win_rate=svm_win,
+                message=f"{name} 拒绝纳入势力范围（ML 接受度 {score:+d} < 0，建议先拉拢建交或提升军力威慑，未扣除外交点）。",
+                dispatches=[],
+            )
+
+        state.diplomacy_points -= cost
+        dispatches: list[dict[str, Any]] = []
+        if action == "guarantee_independence":
+            minor["guaranteed_by_player"] = True
+            minor["resistance_will"] = round(_clamp(float(minor["resistance_will"]) + 15.0, 20.0, 100.0), 1)
+            minor["inclination"] = round(_clamp(float(minor["inclination"]) + 18.0, -100.0, 100.0), 1)
+            state.metrics["diplomacy"] = round(_clamp(state.metrics["diplomacy"] + 1.2), 2)
+            if minor.get("stance") == "pressured":
+                minor["stance"] = "independent"
+                minor["aggressor_code"] = None
+                minor["aggressor_name"] = None
+                minor["pressure_turns"] = 0
+                minor["cooldown_until_turn"] = state.current_turn + 3
+            message = f"我国正式担保【{name}】独立！其抵抗意志提升至 {minor['resistance_will']:.0f}，大幅威慑他国吞并企图。"
+            self._emit_dispatch(
+                state,
+                dispatches,
+                actor_code=player_code,
+                actor_name=player_name,
+                kind="guarantee",
+                title=f"{player_name}宣布担保{name}独立主权",
+                detail=message,
+                model_driver="Logistic",
+            )
+        elif action == "court_minor":
+            minor["inclination"] = round(_clamp(float(minor["inclination"]) + 22.0, -100.0, 100.0), 1)
+            minor["resistance_will"] = round(_clamp(float(minor["resistance_will"]) + 6.0, 20.0, 100.0), 1)
+            state.metrics["diplomacy"] = round(_clamp(state.metrics["diplomacy"] + 0.8), 2)
+            message = f"遣使拉拢【{name}】：对我国倾向升至 {minor['inclination']:+.0f}，外交声望小幅提升。"
+        elif action == "aid_resistance":
+            minor["aided_this_turn"] = True
+            minor["resistance_will"] = round(_clamp(float(minor["resistance_will"]) + 18.0, 20.0, 100.0), 1)
+            minor["inclination"] = round(_clamp(float(minor["inclination"]) + 15.0, -100.0, 100.0), 1)
+            state.metrics["economy"] = round(_clamp(state.metrics["economy"] - 1.5), 2)
+            agg_code = minor.get("aggressor_code")
+            agg_note = ""
+            if minor.get("stance") == "defending":
+                minor["defense_progress"] = round(
+                    _clamp(float(minor.get("defense_progress", 0.0)) + 28.0, -100.0, 100.0), 1
+                )
+                agg_neighbor = next((n for n in state.neighbors if str(n["code"]) == str(agg_code)), None)
+                if agg_neighbor:
+                    agg_neighbor["cinc"] = round(max(0.015, float(agg_neighbor["cinc"]) * 0.96), 4)
+                    agg_neighbor["relation"] = round(_clamp(float(agg_neighbor["relation"]) - 8.0, -100.0, 100.0), 2)
+                    agg_note = f"，保卫战进度跃升至 {minor['defense_progress']:+.0f}%，并消耗了{agg_neighbor['display_name']}的军力"
+            elif minor.get("stance") == "pressured":
+                minor["pressure_turns"] = max(0, int(minor.get("pressure_turns", 0)) - 1)
+                agg_note = "，有效顶住了外部施压"
+            message = f"向【{name}】输送军援装备（经济 -1.5）：抵抗意志升至 {minor['resistance_will']:.0f}{agg_note}。"
+            self._emit_dispatch(
+                state,
+                dispatches,
+                actor_code=code,
+                actor_name=name,
+                kind="minor_aid",
+                title=f"{player_name}秘密军援{name}抵抗外敌",
+                detail=message,
+                model_driver="RBF SVM",
+            )
+        elif action == "minor_trade":
+            minor["trade_charter"] = True
+            minor["inclination"] = round(_clamp(float(minor["inclination"]) + 10.0, -100.0, 100.0), 1)
+            state.metrics["economy"] = round(_clamp(state.metrics["economy"] + 1.5), 2)
+            message = f"与【{name}】签署贸易特许协定：即刻经济 +1.5，此后每回合提供 +0.7 商路红利。"
+        else:  # demand_vassalage
+            minor["stance"] = "vassal"
+            minor["sphere_owner"] = player_code
+            minor["sphere_owner_name"] = player_name
+            minor["aggressor_code"] = None
+            minor["aggressor_name"] = None
+            minor["defense_progress"] = 0.0
+            minor["inclination"] = round(_clamp(float(minor["inclination"]) + 10.0, -100.0, 100.0), 1)
+            state.territory_overrides[code] = {
+                "owner": player_code,
+                "owner_name": player_name,
+                "status": "vassal",
+                "year": state.year,
+                "territory_name": name,
+            }
+            # 积极扩张代价：周边大国关系恶化并抬升 Logistic 开战风险
+            for n in state.neighbors:
+                if n.get("status") != "allied":
+                    n["relation"] = round(_clamp(float(n["relation"]) - 10.0, -100.0, 100.0), 2)
+            state.metrics["diplomacy"] = round(_clamp(state.metrics["diplomacy"] - 3.0), 2)
+            message = (
+                f"【{name}】接受朝贡并纳入我国势力范围（每回合经济 +0.8、军事 +0.6）；"
+                "此举引发非同盟大国警觉（关系 -10，外交 -3）。"
+            )
+            self._emit_dispatch(
+                state,
+                dispatches,
+                actor_code=player_code,
+                actor_name=player_name,
+                kind="vassalage",
+                title=f"{name}归附{player_name}势力范围",
+                detail=message,
+                model_driver="KMeans",
+            )
+
+        state.action_log.append(f"{_year_label(state.year)}{message}")
+        state.world_dispatches = list(dispatches)
+        state.map_states = self._build_map_states(state)
+        return self._minor_diplomacy_payload(
+            state,
+            minor,
+            success=True,
+            svm_win_rate=svm_win,
+            message=message,
+            dispatches=dispatches,
+        )
+
+    def _minor_diplomacy_payload(
+        self,
+        state: GameState,
+        minor: dict[str, Any],
+        *,
+        success: bool,
+        svm_win_rate: float,
+        message: str,
+        dispatches: list[dict[str, Any]],
+    ) -> dict[str, Any]:
+        return {
+            "success": success,
+            "remaining_points": state.diplomacy_points,
+            "updated_relation": round(float(minor.get("inclination", 0.0)), 2),
+            "updated_war_risk": round(float(minor.get("war_risk", 0.16)), 4),
+            "svm_win_rate": round(float(svm_win_rate), 4),
+            "message": message,
+            "diplomacy_status": MINOR_STANCE_CN.get(str(minor.get("stance", "independent")), "独立自主"),
+            "war_result": None,
+            "neighbors": self._neighbors_payload(state),
+            "map_states": state.map_states,
+            "state_metrics": dict(state.metrics),
+            "victory_status": state.victory_status,
+            "is_game_over": state.game_over,
+            "end_report": state.end_report,
+            "difficulty": state.difficulty,
+            "diplomacy_availability": state.diplomacy_availability,
+            "active_wars": self._active_wars_payload(state),
+            "world_dispatches": list(dispatches),
+            "territory_overrides": copy.deepcopy(state.territory_overrides),
+            "minor_states": self._minor_states_payload(state),
+            "crisis_countdown": self._crisis_countdown_payload(state),
+        }
+
+    def act_diplomacy(
+        self,
+        target_country: str,
+        action: str,
+        peace_terms: list[str] | None = None,
+    ) -> dict[str, Any]:
         state = self._require_state()
         if state.game_over:
             raise EngineError("对局已结束，无法继续外交动作", 409)
+        if str(target_country) in state.minor_states:
+            return self._act_minor_diplomacy(state, state.minor_states[str(target_country)], action)
         neighbor = next(
             (n for n in state.neighbors if str(n["code"]) == str(target_country)), None
         )
@@ -1023,10 +1699,8 @@ class SimulationEngine:
             "will_accept": True,
             "breakdown": [],
         }
-        outcome = state.gateway.predict_war_outcome(
-            self._strength(state, float(state.config.get("player_cinc", 0.1))),
-            self._strength(state, float(neighbor.get("cinc", 0.05))),
-        )
+        existing_war = state.active_wars.get(code)
+        outcome = self._war_outcome_for(state, neighbor, existing_war)
         if not avail.get("allowed", True):
             reason = avail.get("gate_reason") or "当前不满足外交前置条件"
             return self._diplomacy_payload(
@@ -1052,19 +1726,49 @@ class SimulationEngine:
                 war_result=None,
                 dispatches=[],
             )
-        if action == "sue_peace" and not avail.get("will_accept", False):
-            return self._diplomacy_payload(
-                state,
-                neighbor,
-                success=False,
-                svm_win_rate=float(outcome["attacker_win_rate"]),
-                message=(
-                    f"{neighbor['display_name']} 拒绝停战和谈：需交战满 2 回合或战争分数 ≥ +15%"
-                    "（大胜割地需 ≥ +55%，未扣除外交点）。"
-                ),
-                war_result=None,
-                dispatches=[],
-            )
+        if action == "sue_peace":
+            war = state.active_wars.get(code)
+            if peace_terms:
+                opts = {o["id"]: o for o in self._war_peace_options(state, war)}
+                invalid = [t for t in peace_terms if t not in opts]
+                if invalid:
+                    raise EngineError(f"未知和约条款：{', '.join(invalid)}", 400)
+                unavailable = [opts[t]["label"] for t in peace_terms if not opts[t]["available"]]
+                if unavailable:
+                    return self._diplomacy_payload(
+                        state,
+                        neighbor,
+                        success=False,
+                        svm_win_rate=float(outcome["attacker_win_rate"]),
+                        message=f"和约条款暂不可选：{', '.join(unavailable)}（未扣除外交点）。",
+                        war_result=None,
+                        dispatches=[],
+                    )
+                total_cost = sum(int(opts[t]["cost"]) for t in peace_terms)
+                ws_now = float(war["warscore"])
+                if "humiliate_concede" not in peace_terms and total_cost > max(0.0, ws_now + 0.5):
+                    return self._diplomacy_payload(
+                        state,
+                        neighbor,
+                        success=False,
+                        svm_win_rate=float(outcome["attacker_win_rate"]),
+                        message=f"{neighbor['display_name']} 拒绝该和约方案：所选条款总分 {total_cost} 超过当前战分 {ws_now:+.0f}%（未扣除外交点）。",
+                        war_result=None,
+                        dispatches=[],
+                    )
+            elif not avail.get("will_accept", False):
+                return self._diplomacy_payload(
+                    state,
+                    neighbor,
+                    success=False,
+                    svm_win_rate=float(outcome["attacker_win_rate"]),
+                    message=(
+                        f"{neighbor['display_name']} 拒绝停战和谈：需交战满 2 回合或战争分数 ≥ +15%"
+                        "（或在战分 ≤ -30% 时割地求和，未扣除外交点）。"
+                    ),
+                    war_result=None,
+                    dispatches=[],
+                )
 
         # 通过门槛与接受度校验，扣除点数并执行
         state.diplomacy_points -= cost
@@ -1093,10 +1797,10 @@ class SimulationEngine:
                 "method": outcome["method"],
             }
             state.action_log.append(
-                f"{_year_label(state.year)}对 {neighbor['display_name']} 宣战，进入多回合战局（首轮战分 {war['warscore']:+.0f}%）。"
+                f"{_year_label(state.year)}对 {neighbor['display_name']} 宣战，进入多回合三维战局（首轮战分 {war['warscore']:+.0f}%）。"
             )
             message = (
-                f"已向 {neighbor['display_name']} 宣战！战局进入多回合推演"
+                f"已向 {neighbor['display_name']} 宣战！战局进入多回合三维推演"
                 f"（RBF SVM 胜率 {outcome['attacker_win_rate'] * 100:.0f}%，当前战争分数 {war['warscore']:+.0f}%）。"
             )
         elif action in WARTIME_ACTIONS:
@@ -1105,132 +1809,154 @@ class SimulationEngine:
             war["svm_win_rate"] = round(win_rate, 4)
             if action == "war_offensive":
                 war["stance"] = "offensive"
-                delta_ws = (
+                delta_fl = (
                     14.0 + (win_rate - 0.5) * 32.0
                     if win_rate >= 0.5
                     else -5.0 + (win_rate - 0.5) * 18.0
                 )
-                war["warscore"] = round(_clamp(float(war["warscore"]) + delta_ws, -100.0, 100.0), 1)
+                war["frontline"] = round(_clamp(float(war["frontline"]) + delta_fl, -100.0, 100.0), 1)
+                war["player_morale"] = round(_clamp(float(war["player_morale"]) - 5.0, 10.0, 100.0), 1)
                 war["war_exhaustion"] = round(_clamp(float(war["war_exhaustion"]) + 7.5, 0.0, 100.0), 1)
                 state.metrics["economy"] = round(_clamp(state.metrics["economy"] - 2.5), 2)
                 state.metrics["society"] = round(_clamp(state.metrics["society"] - 2.0), 2)
                 state.metrics["military"] = round(_clamp(state.metrics["military"] - 1.0), 2)
+                self._recalc_warscore(war)
                 self._sync_war_occupation(state, war)
                 message = (
-                    f"对 {neighbor['display_name']} 发动「全面总攻」：RBF SVM 评估胜率 {win_rate * 100:.0f}%，"
-                    f"战争分数变化 {delta_ws:+.1f}%（当前 {war['warscore']:+.1f}%）。"
+                    f"对 {neighbor['display_name']} 发动「正面强攻」：前线推进 {delta_fl:+.1f}%，"
+                    f"综合战分 {war['warscore']:+.1f}%（己方士气 {war['player_morale']:.0f}%）。"
                 )
+            elif action == "war_flank":
+                war["stance"] = "flank"
+                e_supply = float(war.get("enemy_supply", 80.0))
+                if win_rate >= 0.48 or e_supply <= 58.0:
+                    fl_gain = round(16.0 + max(0.0, (win_rate - 0.45) * 30.0), 1)
+                    war["frontline"] = round(_clamp(float(war["frontline"]) + fl_gain, -100.0, 100.0), 1)
+                    war["enemy_supply"] = round(_clamp(e_supply - 20.0, 5.0, 100.0), 1)
+                    war["player_morale"] = round(_clamp(float(war["player_morale"]) + 6.0, 10.0, 100.0), 1)
+                    state.metrics["military"] = round(_clamp(state.metrics["military"] - 1.2), 2)
+                    self._recalc_warscore(war)
+                    self._sync_war_occupation(state, war)
+                    message = (
+                        f"对 {neighbor['display_name']} 实施「侧翼穿插」大获全胜！敌军补给骤降至 {war['enemy_supply']:.0f}%，"
+                        f"前线推进 +{fl_gain:.0f}%，综合战分 {war['warscore']:+.1f}%。"
+                    )
+                else:
+                    war["frontline"] = round(_clamp(float(war["frontline"]) - 8.0, -100.0, 100.0), 1)
+                    war["player_morale"] = round(_clamp(float(war["player_morale"]) - 10.0, 10.0, 100.0), 1)
+                    war["war_exhaustion"] = round(_clamp(float(war["war_exhaustion"]) + 6.0, 0.0, 100.0), 1)
+                    state.metrics["military"] = round(_clamp(state.metrics["military"] - 2.0), 2)
+                    self._recalc_warscore(war)
+                    message = (
+                        f"「侧翼穿插」遭遇 {neighbor['display_name']} 顽强反包围（RBF SVM 胜率 {win_rate * 100:.0f}% 偏低）："
+                        f"前线后退 -8%，士气降至 {war['player_morale']:.0f}%。"
+                    )
             elif action == "war_defensive":
                 war["stance"] = "defensive"
                 war["war_exhaustion"] = round(_clamp(float(war["war_exhaustion"]) - 12.0, 0.0, 100.0), 1)
-                war["warscore"] = round(_clamp(float(war["warscore"]) + 4.0, -100.0, 100.0), 1)
+                war["player_morale"] = round(_clamp(float(war["player_morale"]) + 14.0, 10.0, 100.0), 1)
+                war["enemy_supply"] = round(_clamp(float(war["enemy_supply"]) - 6.0, 5.0, 100.0), 1)
+                war["frontline"] = round(_clamp(float(war["frontline"]) + 4.0, -100.0, 100.0), 1)
                 state.metrics["society"] = round(_clamp(state.metrics["society"] + 2.0), 2)
                 state.metrics["military"] = round(_clamp(state.metrics["military"] + 1.5), 2)
+                self._recalc_warscore(war)
                 message = (
-                    f"对 {neighbor['display_name']} 转为「纵深防御」：厌战度降至 {war['war_exhaustion']:.0f}%，"
-                    f"防线稳固（当前战争分数 {war['warscore']:+.1f}%）。"
+                    f"对 {neighbor['display_name']} 转为「纵深固守」：士气回升至 {war['player_morale']:.0f}%，"
+                    f"厌战度降至 {war['war_exhaustion']:.0f}%（综合战分 {war['warscore']:+.1f}%）。"
                 )
             elif action == "war_blockade":
                 war["stance"] = "blockade"
                 neighbor["cinc"] = round(max(0.015, float(neighbor["cinc"]) * 0.93), 4)
-                gain = 12.0 if win_rate >= 0.45 else 8.0
-                war["warscore"] = round(_clamp(float(war["warscore"]) + gain, -100.0, 100.0), 1)
+                war["enemy_supply"] = round(_clamp(float(war["enemy_supply"]) - 18.0, 5.0, 100.0), 1)
+                gain = 10.0 if win_rate >= 0.45 else 6.0
+                war["frontline"] = round(_clamp(float(war["frontline"]) + gain, -100.0, 100.0), 1)
                 state.metrics["economy"] = round(_clamp(state.metrics["economy"] - 1.0), 2)
-                outcome = state.gateway.predict_war_outcome(
-                    self._strength(state, float(state.config.get("player_cinc", 0.1))),
-                    self._strength(state, float(neighbor.get("cinc", 0.05))),
-                )
+                outcome = self._war_outcome_for(state, neighbor, war)
                 war["svm_win_rate"] = round(float(outcome["attacker_win_rate"]), 4)
+                self._recalc_warscore(war)
                 self._sync_war_occupation(state, war)
                 message = (
-                    f"对 {neighbor['display_name']} 实施「破交封锁」：削弱敌方国力至 {neighbor['cinc']:.3f}，"
-                    f"战争分数 +{gain:.0f}%（当前 {war['warscore']:+.1f}%）。"
+                    f"对 {neighbor['display_name']} 实施「破交封锁」：敌军补给降至 {war['enemy_supply']:.0f}%，"
+                    f"实力削弱至 {neighbor['cinc']:.3f}（综合战分 {war['warscore']:+.1f}%）。"
                 )
-            else:  # sue_peace
-                ws = float(war["warscore"])
-                self._clear_war_occupation(state, war)
-                state.active_wars.pop(code, None)
-                neighbor["status"] = "truce"
-                neighbor["truce_until_turn"] = state.current_turn + 4
-                if ws >= 55.0:
-                    # 决定性胜利和约：永久割地 + 赔款，游戏继续！
-                    ceded = self._pick_peace_territory(state, war, winner_code=player_code)
-                    state.metrics["economy"] = round(_clamp(state.metrics["economy"] + 10.0), 2)
-                    state.metrics["diplomacy"] = round(_clamp(state.metrics["diplomacy"] + 8.0), 2)
-                    state.metrics["society"] = round(_clamp(state.metrics["society"] + 4.0), 2)
-                    neighbor["relation"] = -25.0
-                    state.flags.append(f"war_victory_{code}")
-                    ceded_txt = ""
-                    if ceded:
-                        t_name = self._territory_display_name(state, ceded)
-                        state.territory_overrides[ceded] = {
-                            "owner": player_code,
-                            "owner_name": player_name,
-                            "status": "annexed",
-                            "year": state.year,
-                            "territory_name": t_name,
-                        }
-                        ceded_txt = f"割让【{t_name}】并"
-                    message = (
-                        f"与 {neighbor['display_name']} 签订大胜和约！敌方{ceded_txt}支付战争赔款"
-                        "（经济 +10，外交 +8，社会 +4），进入停战期。"
-                    )
-                    self._emit_dispatch(
-                        state,
-                        dispatches,
-                        actor_code=player_code,
-                        actor_name=player_name,
-                        kind="peace",
-                        title=f"{player_name}大胜{neighbor['display_name']}并签订割地和约",
-                        detail=message,
-                        model_driver="RBF SVM",
-                    )
-                elif ws <= -45.0:
-                    # 割地赔款求和以求生存
-                    state.metrics["economy"] = round(_clamp(state.metrics["economy"] - 8.0), 2)
-                    state.metrics["diplomacy"] = round(_clamp(state.metrics["diplomacy"] - 6.0), 2)
-                    neighbor["relation"] = -35.0
-                    ceded = self._pick_peace_territory(state, war, winner_code=code)
-                    if ceded:
-                        t_name = self._territory_display_name(state, ceded)
-                        state.territory_overrides[ceded] = {
-                            "owner": code,
-                            "owner_name": str(neighbor["display_name"]),
-                            "status": "annexed",
-                            "year": state.year,
-                            "territory_name": t_name,
-                        }
-                    message = (
-                        f"与 {neighbor['display_name']} 签订屈辱和约（赔款求和，经济 -8，外交 -6），"
-                        "暂时止战以图存续。"
-                    )
-                    self._emit_dispatch(
-                        state,
-                        dispatches,
-                        actor_code=code,
-                        actor_name=str(neighbor["display_name"]),
-                        kind="peace",
-                        title=f"{player_name}被迫向{neighbor['display_name']}割地求和",
-                        detail=message,
-                        model_driver="RBF SVM",
-                    )
-                else:
-                    # 白色和平
-                    neighbor["relation"] = -20.0
-                    state.metrics["society"] = round(_clamp(state.metrics["society"] + 2.0), 2)
-                    message = (
-                        f"与 {neighbor['display_name']} 达成白色和平停战协定，双方恢复停火（社会 +2）。"
-                    )
-                    self._emit_dispatch(
-                        state,
-                        dispatches,
-                        actor_code=code,
-                        actor_name=str(neighbor["display_name"]),
-                        kind="peace",
-                        title=f"{player_name}与{neighbor['display_name']}达成白色和平",
-                        detail=message,
-                        model_driver="RBF SVM",
-                    )
+            elif action == "war_guerrilla":
+                war["guerrilla_active"] = True
+                war["enemy_supply"] = round(_clamp(float(war["enemy_supply"]) - 15.0, 5.0, 100.0), 1)
+                neighbor["cinc"] = round(max(0.015, float(neighbor["cinc"]) * 0.96), 4)
+                war["frontline"] = round(_clamp(float(war["frontline"]) + 6.0, -100.0, 100.0), 1)
+                state.metrics["economy"] = round(_clamp(state.metrics["economy"] - 1.2), 2)
+                outcome = self._war_outcome_for(state, neighbor, war)
+                war["svm_win_rate"] = round(float(outcome["attacker_win_rate"]), 4)
+                self._recalc_warscore(war)
+                self._sync_war_occupation(state, war)
+                message = (
+                    f"激活 {neighbor['display_name']} 敌后游击网：敌军补给骤降至 {war['enemy_supply']:.0f}%，"
+                    f"今后每回合额外损耗补给与兵力（综合战分 {war['warscore']:+.1f}%）。"
+                )
+                self._emit_dispatch(
+                    state,
+                    dispatches,
+                    actor_code=player_code,
+                    actor_name=player_name,
+                    kind="war",
+                    title=f"{player_name}策动{neighbor['display_name']}敌后游击战",
+                    detail=message,
+                    model_driver="Logistic",
+                )
+            elif action == "war_call_ally":
+                ally = next(
+                    (
+                        n
+                        for n in state.neighbors
+                        if str(n["code"]) != code
+                        and str(n.get("status")) == "allied"
+                        and str(n["code"]) not in (war.get("allies_called") or [])
+                    ),
+                    None,
+                )
+                if ally is None:
+                    raise EngineError("当前无未参战的同盟国可号召", 400)
+                war.setdefault("allies_called", []).append(str(ally["code"]))
+                war["player_morale"] = round(_clamp(float(war["player_morale"]) + 12.0, 10.0, 100.0), 1)
+                war["frontline"] = round(_clamp(float(war["frontline"]) + 10.0, -100.0, 100.0), 1)
+                outcome = self._war_outcome_for(state, neighbor, war)
+                war["svm_win_rate"] = round(float(outcome["attacker_win_rate"]), 4)
+                self._recalc_warscore(war)
+                self._sync_war_occupation(state, war)
+                message = (
+                    f"盟友【{ally['display_name']}】响应号召出兵协同作战！联军 RBF SVM 胜率跃升至 "
+                    f"{war['svm_win_rate'] * 100:.0f}%，前线推进 +10%（综合战分 {war['warscore']:+.1f}%）。"
+                )
+                self._emit_dispatch(
+                    state,
+                    dispatches,
+                    actor_code=str(ally["code"]),
+                    actor_name=str(ally["display_name"]),
+                    kind="alliance",
+                    title=f"盟友{ally['display_name']}出兵驰援{player_name}！",
+                    detail=message,
+                    model_driver="RBF SVM",
+                )
+            elif action == "war_mobilize":
+                war["mobilized"] = True
+                state.metrics["military"] = round(_clamp(state.metrics["military"] + 9.0), 2)
+                state.metrics["economy"] = round(_clamp(state.metrics["economy"] - 5.0), 2)
+                state.metrics["society"] = round(_clamp(state.metrics["society"] - 4.0), 2)
+                war["player_morale"] = round(_clamp(float(war["player_morale"]) + 10.0, 10.0, 100.0), 1)
+                war["war_exhaustion"] = round(_clamp(float(war["war_exhaustion"]) + 8.0, 0.0, 100.0), 1)
+                war["frontline"] = round(_clamp(float(war["frontline"]) + 8.0, -100.0, 100.0), 1)
+                outcome = self._war_outcome_for(state, neighbor, war)
+                war["svm_win_rate"] = round(float(outcome["attacker_win_rate"]), 4)
+                self._recalc_warscore(war)
+                self._sync_war_occupation(state, war)
+                message = (
+                    f"全国进入「战时总动员」：军力 +9、士气 +10%、联军胜率升至 {war['svm_win_rate'] * 100:.0f}%，"
+                    "代价为经济 -5、社会 -4、厌战 +8%（注意防范 GMM 黑天鹅异常预警）。"
+                )
+            else:  # sue_peace (支持 EU4 自由勾选和约条款 + 兼容无条款自动档位)
+                message = self._execute_peace_treaty(
+                    state, neighbor, war, peace_terms=peace_terms, dispatches=dispatches
+                )
             state.action_log.append(f"{_year_label(state.year)}{message}")
         else:
             # 和平外交动作
@@ -1320,8 +2046,190 @@ class SimulationEngine:
             "active_wars": self._active_wars_payload(state),
             "world_dispatches": list(dispatches),
             "territory_overrides": copy.deepcopy(state.territory_overrides),
+            "minor_states": self._minor_states_payload(state),
             "crisis_countdown": self._crisis_countdown_payload(state),
         }
+
+    def _execute_peace_treaty(
+        self,
+        state: GameState,
+        neighbor: dict[str, Any],
+        war: dict[str, Any],
+        *,
+        peace_terms: list[str] | None,
+        dispatches: list[dict[str, Any]],
+    ) -> str:
+        code = str(neighbor["code"])
+        player_code = str(state.config.get("player_country"))
+        player_name = str(state.config.get("player_country_name", player_code))
+        ws = float(war["warscore"])
+
+        self._clear_war_occupation(state, war)
+        state.active_wars.pop(code, None)
+        neighbor["status"] = "truce"
+        truce_turns = 4
+
+        # 若前端传入 EU4 自由勾选和约条款，则按条款组合逐项履约
+        if peace_terms:
+            terms = list(dict.fromkeys(peace_terms))
+            notes: list[str] = []
+            if "humiliate_concede" in terms:
+                state.metrics["economy"] = round(_clamp(state.metrics["economy"] - 8.0), 2)
+                state.metrics["diplomacy"] = round(_clamp(state.metrics["diplomacy"] - 6.0), 2)
+                neighbor["relation"] = -35.0
+                ceded = self._pick_peace_territory(state, war, winner_code=code)
+                if ceded:
+                    t_name = self._territory_display_name(state, ceded)
+                    state.territory_overrides[ceded] = {
+                        "owner": code,
+                        "owner_name": str(neighbor["display_name"]),
+                        "status": "annexed",
+                        "year": state.year,
+                        "territory_name": t_name,
+                    }
+                    if ceded in state.minor_states:
+                        state.minor_states[ceded]["stance"] = "annexed"
+                        state.minor_states[ceded]["sphere_owner"] = code
+                        state.minor_states[ceded]["sphere_owner_name"] = str(neighbor["display_name"])
+                neighbor["truce_until_turn"] = state.current_turn + truce_turns
+                msg = f"与 {neighbor['display_name']} 签订屈辱和约（经济 -8、外交 -6），止战保命。"
+                self._emit_dispatch(
+                    state, dispatches, actor_code=code, actor_name=str(neighbor["display_name"]),
+                    kind="peace", title=f"{player_name}被迫向{neighbor['display_name']}割地求和",
+                    detail=msg, model_driver="RBF SVM",
+                )
+                return msg
+
+            if "war_reparations" in terms:
+                state.metrics["economy"] = round(_clamp(state.metrics["economy"] + 8.0), 2)
+                neighbor["cinc"] = round(max(0.015, float(neighbor["cinc"]) * 0.94), 4)
+                notes.append("战争赔款（经济 +8）")
+            if "force_disarmament" in terms:
+                neighbor["cinc"] = round(max(0.015, float(neighbor["cinc"]) * 0.86), 4)
+                state.metrics["diplomacy"] = round(_clamp(state.metrics["diplomacy"] + 6.0), 2)
+                truce_turns = 6
+                notes.append("强迫裁军（敌力 -14%，停战 6 回合）")
+            if "cede_territory" in terms:
+                ceded = self._pick_peace_territory(state, war, winner_code=player_code)
+                if ceded:
+                    t_name = self._territory_display_name(state, ceded)
+                    state.territory_overrides[ceded] = {
+                        "owner": player_code,
+                        "owner_name": player_name,
+                        "status": "annexed",
+                        "year": state.year,
+                        "territory_name": t_name,
+                    }
+                    if ceded in state.minor_states:
+                        state.minor_states[ceded]["stance"] = "annexed"
+                        state.minor_states[ceded]["sphere_owner"] = player_code
+                        state.minor_states[ceded]["sphere_owner_name"] = player_name
+                    state.metrics["economy"] = round(_clamp(state.metrics["economy"] + 6.0), 2)
+                    state.metrics["diplomacy"] = round(_clamp(state.metrics["diplomacy"] + 5.0), 2)
+                    notes.append(f"割让【{t_name}】")
+                else:
+                    state.metrics["economy"] = round(_clamp(state.metrics["economy"] + 10.0), 2)
+                    state.metrics["diplomacy"] = round(_clamp(state.metrics["diplomacy"] + 6.0), 2)
+                    notes.append("战略赔偿（经济 +10）")
+            if "liberate_minor" in terms:
+                enemy_minors = [
+                    m for m in state.minor_states.values()
+                    if m.get("sphere_owner") == code and m.get("stance") in {"vassal", "annexed"}
+                ]
+                if enemy_minors:
+                    lib = enemy_minors[0]
+                    lib["stance"] = "independent"
+                    lib["sphere_owner"] = None
+                    lib["sphere_owner_name"] = None
+                    lib["aggressor_code"] = None
+                    lib["aggressor_name"] = None
+                    lib["inclination"] = round(_clamp(float(lib["inclination"]) + 40.0, -100.0, 100.0), 1)
+                    lib["resistance_will"] = round(_clamp(float(lib["resistance_will"]) + 15.0, 20.0, 100.0), 1)
+                    lib["cooldown_until_turn"] = state.current_turn + 5
+                    state.territory_overrides.pop(str(lib["code"]), None)
+                    state.metrics["diplomacy"] = round(_clamp(state.metrics["diplomacy"] + 9.0), 2)
+                    state.metrics["society"] = round(_clamp(state.metrics["society"] + 4.0), 2)
+                    notes.append(f"解放【{lib['display_name']}】重获独立")
+            if not notes or terms == ["white_peace"]:
+                state.metrics["society"] = round(_clamp(state.metrics["society"] + 2.0), 2)
+                notes.append("白色和平（社会 +2）")
+            else:
+                state.flags.append(f"war_victory_{code}")
+
+            neighbor["relation"] = -22.0
+            neighbor["truce_until_turn"] = state.current_turn + truce_turns
+            msg = f"与 {neighbor['display_name']} 签署和约：{'、'.join(notes)}，进入 {truce_turns} 回合停战期。"
+            self._emit_dispatch(
+                state, dispatches, actor_code=player_code, actor_name=player_name,
+                kind="peace", title=f"{player_name}与{neighbor['display_name']}签署和平条约",
+                detail=msg, model_driver="RBF SVM",
+            )
+            return msg
+
+        # 兼容无条款调用（自动按战分档位签约）
+        neighbor["truce_until_turn"] = state.current_turn + truce_turns
+        if ws >= 55.0:
+            ceded = self._pick_peace_territory(state, war, winner_code=player_code)
+            state.metrics["economy"] = round(_clamp(state.metrics["economy"] + 10.0), 2)
+            state.metrics["diplomacy"] = round(_clamp(state.metrics["diplomacy"] + 8.0), 2)
+            state.metrics["society"] = round(_clamp(state.metrics["society"] + 4.0), 2)
+            neighbor["relation"] = -25.0
+            state.flags.append(f"war_victory_{code}")
+            ceded_txt = ""
+            if ceded:
+                t_name = self._territory_display_name(state, ceded)
+                state.territory_overrides[ceded] = {
+                    "owner": player_code,
+                    "owner_name": player_name,
+                    "status": "annexed",
+                    "year": state.year,
+                    "territory_name": t_name,
+                }
+                if ceded in state.minor_states:
+                    state.minor_states[ceded]["stance"] = "annexed"
+                    state.minor_states[ceded]["sphere_owner"] = player_code
+                    state.minor_states[ceded]["sphere_owner_name"] = player_name
+                ceded_txt = f"割让【{t_name}】并"
+            msg = (
+                f"与 {neighbor['display_name']} 签订大胜和约！敌方{ceded_txt}支付战争赔款"
+                "（经济 +10，外交 +8，社会 +4），进入停战期。"
+            )
+            self._emit_dispatch(
+                state, dispatches, actor_code=player_code, actor_name=player_name,
+                kind="peace", title=f"{player_name}大胜{neighbor['display_name']}并签订割地和约",
+                detail=msg, model_driver="RBF SVM",
+            )
+            return msg
+        if ws <= -45.0:
+            state.metrics["economy"] = round(_clamp(state.metrics["economy"] - 8.0), 2)
+            state.metrics["diplomacy"] = round(_clamp(state.metrics["diplomacy"] - 6.0), 2)
+            neighbor["relation"] = -35.0
+            ceded = self._pick_peace_territory(state, war, winner_code=code)
+            if ceded:
+                t_name = self._territory_display_name(state, ceded)
+                state.territory_overrides[ceded] = {
+                    "owner": code,
+                    "owner_name": str(neighbor["display_name"]),
+                    "status": "annexed",
+                    "year": state.year,
+                    "territory_name": t_name,
+                }
+            msg = f"与 {neighbor['display_name']} 签订屈辱和约（赔款求和，经济 -8，外交 -6），暂时止战以图存续。"
+            self._emit_dispatch(
+                state, dispatches, actor_code=code, actor_name=str(neighbor["display_name"]),
+                kind="peace", title=f"{player_name}被迫向{neighbor['display_name']}割地求和",
+                detail=msg, model_driver="RBF SVM",
+            )
+            return msg
+        neighbor["relation"] = -20.0
+        state.metrics["society"] = round(_clamp(state.metrics["society"] + 2.0), 2)
+        msg = f"与 {neighbor['display_name']} 达成白色和平停战协定，双方恢复停火（社会 +2）。"
+        self._emit_dispatch(
+            state, dispatches, actor_code=code, actor_name=str(neighbor["display_name"]),
+            kind="peace", title=f"{player_name}与{neighbor['display_name']}达成白色和平",
+            detail=msg, model_driver="RBF SVM",
+        )
+        return msg
 
     def _pick_peace_territory(
         self, state: GameState, war: dict[str, Any], *, winner_code: str
@@ -1492,6 +2400,7 @@ class SimulationEngine:
             "active_wars": self._active_wars_payload(state),
             "world_dispatches": list(turn_dispatches),
             "territory_overrides": copy.deepcopy(state.territory_overrides),
+            "minor_states": self._minor_states_payload(state),
             "crisis_countdown": self._crisis_countdown_payload(state),
         }
 
@@ -1511,51 +2420,77 @@ class SimulationEngine:
             if neighbor is None:
                 continue
             war["turns_at_war"] = int(war["turns_at_war"]) + 1
-            outcome = state.gateway.predict_war_outcome(
-                self._strength(state, float(state.config.get("player_cinc", 0.1))),
-                self._strength(state, float(neighbor.get("cinc", 0.05))),
-            )
+            outcome = self._war_outcome_for(state, neighbor, war)
             win_rate = float(outcome["attacker_win_rate"])
             war["svm_win_rate"] = round(win_rate, 4)
             stance = str(war.get("stance", "balanced"))
+            supply_delta = -2.0
+            morale_delta = -3.0
             if stance == "offensive":
-                swing = (win_rate - 0.45) * 44.0
+                swing = (win_rate - 0.45) * 38.0
                 exh_add = 7.5
+                morale_delta = -5.0 if win_rate < 0.5 else -1.5
+                supply_delta = -6.0
                 drain = {"economy": -2.2, "military": -2.0, "society": -2.2, "diplomacy": -0.6}
+            elif stance == "flank":
+                swing = (win_rate - 0.46) * 42.0
+                exh_add = 6.0
+                supply_delta = -10.0 if win_rate >= 0.48 else 2.0
+                morale_delta = 2.0 if win_rate >= 0.5 else -6.0
+                drain = {"economy": -1.8, "military": -1.6, "society": -1.6, "diplomacy": -0.5}
             elif stance == "defensive":
-                swing = max(-4.0, (win_rate - 0.48) * 20.0 + 3.0)
+                swing = max(-4.0, (win_rate - 0.48) * 18.0 + 3.0)
                 exh_add = 2.0
+                morale_delta = +5.0
+                supply_delta = -5.0
                 drain = {"economy": -1.0, "military": -0.8, "society": -0.6, "diplomacy": -0.3}
             elif stance == "blockade":
-                swing = 6.0 + (win_rate - 0.45) * 24.0
+                swing = 5.0 + (win_rate - 0.45) * 20.0
                 exh_add = 4.5
+                supply_delta = -12.0
                 neighbor["cinc"] = round(max(0.015, float(neighbor["cinc"]) * 0.96), 4)
                 drain = {"economy": -1.4, "military": -1.0, "society": -1.2, "diplomacy": -0.5}
             else:
-                swing = (win_rate - 0.50) * 34.0
+                swing = (win_rate - 0.50) * 30.0
                 exh_add = 5.0
                 drain = {"economy": -1.6, "military": -1.4, "society": -1.5, "diplomacy": -0.5}
 
+            if war.get("guerrilla_active"):
+                supply_delta -= 8.0
+                neighbor["cinc"] = round(max(0.015, float(neighbor["cinc"]) * 0.98), 4)
+            if war.get("mobilized"):
+                exh_add += 3.0
+                drain["economy"] = drain.get("economy", 0.0) - 0.8
             if stacking_risk > 0.55:
                 swing -= 4.0 * diff_mult
                 exh_add += 3.5
+                morale_delta -= 3.0
             if state.difficulty == "hardcore":
-                swing -= 5.0
+                swing -= 4.5
 
-            war["warscore"] = round(_clamp(float(war["warscore"]) + swing, -100.0, 100.0), 1)
+            # 若外部测试或事件直接改写了 warscore，先同步 frontline 基线避免覆盖
+            prev_ws = float(war.get("warscore", 0.0))
+            base_fl = float(war.get("frontline", prev_ws))
+            if abs(prev_ws - base_fl) > 25.0:
+                base_fl = prev_ws
+
+            war["frontline"] = round(_clamp(base_fl + swing, -100.0, 100.0), 1)
+            war["enemy_supply"] = round(_clamp(float(war.get("enemy_supply", 80.0)) + supply_delta, 5.0, 100.0), 1)
+            war["player_morale"] = round(_clamp(float(war.get("player_morale", 78.0)) + morale_delta, 10.0, 100.0), 1)
             war["war_exhaustion"] = round(_clamp(float(war["war_exhaustion"]) + exh_add, 0.0, 100.0), 1)
+            self._recalc_warscore(war)
 
             for key, delta in drain.items():
                 state.metrics[key] = round(
                     _clamp(float(state.metrics[key]) + delta * diff_mult), 2
                 )
-            if war["war_exhaustion"] >= 30.0:
+            if war["war_exhaustion"] >= 30.0 or war["player_morale"] <= 30.0:
                 state.metrics["society"] = round(_clamp(state.metrics["society"] - 1.5), 2)
 
             self._sync_war_occupation(state, war)
             summary.append(
-                f"战报【对{war['enemy_name']}（{stance}）】：RBF SVM 胜率 {win_rate * 100:.0f}%，"
-                f"战争分数 {war['warscore']:+.1f}%，厌战度 {war['war_exhaustion']:.0f}%。"
+                f"战报【对{war['enemy_name']}（{stance}）】：前线 {war['frontline']:+.0f}% · 敌补给 {war['enemy_supply']:.0f}% · "
+                f"我士气 {war['player_morale']:.0f}% · 综合战分 {war['warscore']:+.1f}%。"
             )
             if war["warscore"] <= -100.0:
                 state.victory_status = "defeat"
@@ -1689,43 +2624,7 @@ class SimulationEngine:
                         )
                         summary.append(f"【外交速报】{name} 实施贸易禁运，经济 -3、外交 -2。")
 
-            # 2) 扩张主义 AI 邻国吞并毗邻小国（动态地图变色！）
-            if (
-                not annexed_this_turn
-                and state.current_turn >= 2
-                and (state.current_turn + idx) % 2 == 0
-                and (risk >= 0.42 or ai_win_rate >= 0.35 or not same_cluster)
-            ):
-                candidates = [
-                    str(c)
-                    for c in (expand_map.get(code) or [])
-                    if str(c) not in state.territory_overrides
-                ]
-                if candidates:
-                    minor_code = candidates[0]
-                    minor_name = self._territory_display_name(state, minor_code)
-                    state.territory_overrides[minor_code] = {
-                        "owner": code,
-                        "owner_name": name,
-                        "status": "annexed",
-                        "year": state.year,
-                        "territory_name": minor_name,
-                    }
-                    neighbor["cinc"] = round(min(0.40, float(neighbor["cinc"]) + 0.008), 4)
-                    self._emit_dispatch(
-                        state,
-                        dispatches,
-                        actor_code=code,
-                        actor_name=name,
-                        kind="annexation",
-                        title=f"{name}吞并{minor_name}",
-                        detail=f"RBF SVM 实力评估占优，{name}将{minor_name}纳入版图，地区均势发生倾斜。",
-                        model_driver="RBF SVM",
-                    )
-                    summary.append(f"【版图变动】{name} 吞并了 {minor_name}，国力进一步扩张。")
-                    annexed_this_turn = True
-
-            # 3) 友好/同盟国偶尔发出正向声援
+            # 2) 友好/同盟国偶尔发出正向声援；背景小国扩张改为 _step_minor_polities 多阶段自主生态
             if status == "allied" and state.current_turn % 3 == (idx % 3) and len(dispatches) < 3:
                 state.metrics["economy"] = round(_clamp(state.metrics["economy"] + 1.0), 2)
                 state.metrics["society"] = round(_clamp(state.metrics["society"] + 1.0), 2)
@@ -1739,6 +2638,190 @@ class SimulationEngine:
                     detail=f"{name}向我国提供经贸与民生协作支持，经济 +1、社会 +1。",
                     model_driver="KMeans",
                 )
+
+        self._step_minor_polities(state, summary, dispatches)
+
+    def _step_minor_polities(
+        self,
+        state: GameState,
+        summary: list[str],
+        dispatches: list[dict[str, Any]],
+    ) -> None:
+        """自主背景小国多阶段生态：独立 → 施压/渗透 → 多回合 RBF SVM 保卫战 → 击退 / 附庸 / 极少数惨胜吞并。"""
+        if not state.minor_states:
+            return
+        expand_map = state.config.get("expandable_territories") or {}
+        neighbor_by_code = {str(n["code"]): n for n in state.neighbors}
+
+        active_crises = 0
+        for code, minor in state.minor_states.items():
+            aided = bool(minor.get("aided_this_turn", False))
+            minor["aided_this_turn"] = False
+            stance = str(minor.get("stance", "independent"))
+            agg_code = minor.get("aggressor_code")
+            agg = neighbor_by_code.get(str(agg_code)) if agg_code else None
+
+            if stance == "defending":
+                active_crises += 1
+                if agg is None or agg.get("status") == "at_war":
+                    minor["stance"] = "independent"
+                    minor["aggressor_code"] = None
+                    minor["aggressor_name"] = None
+                    minor["defense_progress"] = 0.0
+                    minor["defense_turns"] = 0
+                    minor["cooldown_until_turn"] = state.current_turn + 4
+                    summary.append(f"【小国突围】{minor['display_name']} 趁外敌无暇东顾成功保住主权。")
+                    continue
+
+                minor["defense_turns"] = int(minor.get("defense_turns", 0)) + 1
+                agg_str = max(0.02, float(agg.get("cinc", 0.05)) * 0.85)
+                will_mult = 0.85 + (float(minor.get("resistance_will", 65.0)) / 100.0) * 0.75
+                guar_mult = 1.28 if minor.get("guaranteed_by_player") else 1.0
+                aid_mult = 1.25 if aided else 1.0
+                minor_str = max(0.02, float(minor.get("military_strength", 0.03)) * will_mult * guar_mult * aid_mult)
+                outcome = state.gateway.predict_war_outcome(agg_str, minor_str)
+                agg_win = float(outcome["attacker_win_rate"])
+                swing = (0.54 - agg_win) * 48.0 + (12.0 if aided else 0.0) + (8.0 if minor.get("guaranteed_by_player") else 0.0)
+                minor["defense_progress"] = round(_clamp(float(minor.get("defense_progress", 0.0)) + swing, -100.0, 100.0), 1)
+
+                if minor["defense_progress"] >= 45.0 or (minor["defense_turns"] >= 3 and minor["defense_progress"] >= 10.0):
+                    agg_name = str(agg["display_name"])
+                    agg["cinc"] = round(max(0.015, float(agg["cinc"]) * 0.95), 4)
+                    minor["stance"] = "independent"
+                    minor["aggressor_code"] = None
+                    minor["aggressor_name"] = None
+                    minor["defense_progress"] = 0.0
+                    minor["defense_turns"] = 0
+                    minor["resistance_will"] = round(_clamp(float(minor["resistance_will"]) + 10.0, 20.0, 100.0), 1)
+                    minor["cooldown_until_turn"] = state.current_turn + 5
+                    self._emit_dispatch(
+                        state, dispatches, actor_code=code, actor_name=str(minor["display_name"]),
+                        kind="minor_repel",
+                        title=f"{minor['display_name']}击退{agg_name}进攻，守住独立！",
+                        detail=f"RBF SVM 决算显示{minor['display_name']}凭高昂抵抗意志击溃侵略军，{agg_name}国力受损。",
+                        model_driver="RBF SVM",
+                    )
+                    summary.append(f"【保卫战胜利】{minor['display_name']} 击退 {agg_name} 入侵，独立得以保全。")
+                elif minor["defense_progress"] <= -55.0:
+                    agg_name = str(agg["display_name"])
+                    minor["aggressor_code"] = None
+                    minor["aggressor_name"] = None
+                    minor["defense_turns"] = 0
+                    minor["defense_progress"] = 0.0
+                    agg["cinc"] = round(max(0.015, float(agg["cinc"]) * 0.97), 4)
+                    if float(minor.get("resistance_will", 65.0)) >= 48.0:
+                        minor["stance"] = "vassal"
+                        minor["sphere_owner"] = str(agg["code"])
+                        minor["sphere_owner_name"] = agg_name
+                        state.territory_overrides[code] = {
+                            "owner": str(agg["code"]),
+                            "owner_name": agg_name,
+                            "status": "vassal",
+                            "year": state.year,
+                            "territory_name": str(minor["display_name"]),
+                        }
+                        self._emit_dispatch(
+                            state, dispatches, actor_code=str(agg["code"]), actor_name=agg_name,
+                            kind="vassalage",
+                            title=f"{minor['display_name']}被迫成为{agg_name}势力附庸",
+                            detail=f"历经多回合激战，{minor['display_name']}以保留自治名义签署附庸条约（仍可通过和约解放）。",
+                            model_driver="RBF SVM",
+                        )
+                        summary.append(f"【势力变动】{minor['display_name']} 在保卫战中力竭，沦为 {agg_name} 附庸。")
+                    else:
+                        minor["stance"] = "annexed"
+                        minor["sphere_owner"] = str(agg["code"])
+                        minor["sphere_owner_name"] = agg_name
+                        state.territory_overrides[code] = {
+                            "owner": str(agg["code"]),
+                            "owner_name": agg_name,
+                            "status": "annexed",
+                            "year": state.year,
+                            "territory_name": str(minor["display_name"]),
+                        }
+                        self._emit_dispatch(
+                            state, dispatches, actor_code=str(agg["code"]), actor_name=agg_name,
+                            kind="annexation",
+                            title=f"{agg_name}惨胜吞并{minor['display_name']}",
+                            detail=f"经历数回合血战后{minor['display_name']}防线崩溃，{agg_name}以高昂代价将其并入版图。",
+                            model_driver="RBF SVM",
+                        )
+                        summary.append(f"【版图变动】{agg_name} 历经激战惨胜吞并了 {minor['display_name']}。")
+                else:
+                    minor["resistance_will"] = round(_clamp(float(minor["resistance_will"]) - 3.5, 25.0, 100.0), 1)
+                    summary.append(
+                        f"【小国保卫战】{minor['display_name']} 与 {agg['display_name']} 仍在激战"
+                        f"（防守进度 {minor['defense_progress']:+.0f}%，可点击该国提供军援）。"
+                    )
+
+            elif stance == "pressured":
+                active_crises += 1
+                if agg is None or agg.get("status") == "at_war":
+                    minor["stance"] = "independent"
+                    minor["aggressor_code"] = None
+                    minor["aggressor_name"] = None
+                    minor["pressure_turns"] = 0
+                    continue
+                minor["pressure_turns"] = int(minor.get("pressure_turns", 0)) + 1
+                if minor.get("guaranteed_by_player") and float(minor.get("resistance_will", 65.0)) >= 78.0:
+                    minor["stance"] = "independent"
+                    minor["aggressor_code"] = None
+                    minor["aggressor_name"] = None
+                    minor["pressure_turns"] = 0
+                    minor["cooldown_until_turn"] = state.current_turn + 4
+                    self._emit_dispatch(
+                        state, dispatches, actor_code=code, actor_name=str(minor["display_name"]),
+                        kind="minor_repel",
+                        title=f"慑于独立担保，{agg['display_name']}撤回对{minor['display_name']}的施压",
+                        detail=f"Logistic 风险评估过高，{agg['display_name']}放弃军事冒险。",
+                        model_driver="Logistic",
+                    )
+                    continue
+                if minor["pressure_turns"] >= 2:
+                    minor["stance"] = "defending"
+                    minor["defense_turns"] = 0
+                    minor["defense_progress"] = 8.0 if minor.get("guaranteed_by_player") else 0.0
+                    self._emit_dispatch(
+                        state, dispatches, actor_code=code, actor_name=str(minor["display_name"]),
+                        kind="minor_defense",
+                        title=f"{minor['display_name']}拒绝屈服，爆发反{agg['display_name']}保卫战！",
+                        detail=f"{minor['display_name']}（抵抗意志 {minor['resistance_will']:.0f}）举国迎战并向各国紧急求援！点击地图可提供军援。",
+                        model_driver="RBF SVM",
+                    )
+                    summary.append(f"【保卫战爆发】{minor['display_name']} 拒绝 {agg['display_name']} 胁迫，全面开战自保！")
+
+        if active_crises < 2 and state.current_turn >= 2 and state.current_turn % 3 == 2:
+            for idx, neighbor in enumerate(state.neighbors):
+                if neighbor.get("status") == "at_war":
+                    continue
+                code = str(neighbor["code"])
+                if (state.current_turn + idx) % 2 != 0:
+                    continue
+                candidates = [
+                    state.minor_states[str(c)]
+                    for c in (expand_map.get(code) or [])
+                    if str(c) in state.minor_states
+                    and state.minor_states[str(c)].get("stance") == "independent"
+                    and state.current_turn > int(state.minor_states[str(c)].get("cooldown_until_turn", 0))
+                ]
+                if not candidates:
+                    continue
+                target_minor = candidates[0]
+                if target_minor.get("guaranteed_by_player") and float(neighbor.get("war_risk", 0.0)) < 0.72:
+                    continue
+                target_minor["stance"] = "pressured"
+                target_minor["aggressor_code"] = code
+                target_minor["aggressor_name"] = str(neighbor["display_name"])
+                target_minor["pressure_turns"] = 1
+                self._emit_dispatch(
+                    state, dispatches, actor_code=code, actor_name=str(neighbor["display_name"]),
+                    kind="minor_pressure",
+                    title=f"{neighbor['display_name']}向{target_minor['display_name']}施加边境压力",
+                    detail=f"{target_minor['display_name']}（抵抗意志 {target_minor['resistance_will']:.0f}）正面临渗透威胁，点击地图可担保独立或提前军援。",
+                    model_driver="Logistic",
+                )
+                summary.append(f"【边境施压】{neighbor['display_name']} 开始向 {target_minor['display_name']} 施压渗透。")
+                break
 
     def _apply_effects(self, state: GameState, effects: dict[str, Any]) -> None:
         for key, delta in (effects.get("state") or {}).items():
@@ -2175,7 +3258,40 @@ class SimulationEngine:
 
     # ------------------------------------------------------------- payloads
     def _active_wars_payload(self, state: GameState) -> list[dict[str, Any]]:
-        return [copy.deepcopy(war) for war in state.active_wars.values()]
+        wars = []
+        for war in state.active_wars.values():
+            item = copy.deepcopy(war)
+            item["peace_options"] = self._war_peace_options(state, war)
+            wars.append(item)
+        return wars
+
+    def _minor_states_payload(self, state: GameState) -> dict[str, dict[str, Any]]:
+        out: dict[str, dict[str, Any]] = {}
+        for code, minor in state.minor_states.items():
+            out[code] = {
+                "code": str(minor["code"]),
+                "name": str(minor["name"]),
+                "display_name": str(minor["display_name"]),
+                "centroid": list(minor.get("centroid") or [0.0, 0.0]),
+                "military_strength": float(minor.get("military_strength", 0.03)),
+                "resistance_will": round(float(minor.get("resistance_will", 65.0)), 1),
+                "inclination": round(float(minor.get("inclination", 0.0)), 1),
+                "stance": str(minor.get("stance", "independent")),
+                "guaranteed_by_player": bool(minor.get("guaranteed_by_player", False)),
+                "trade_charter": bool(minor.get("trade_charter", False)),
+                "sphere_owner": minor.get("sphere_owner"),
+                "sphere_owner_name": minor.get("sphere_owner_name"),
+                "aggressor_code": minor.get("aggressor_code"),
+                "aggressor_name": minor.get("aggressor_name"),
+                "defense_progress": round(float(minor.get("defense_progress", 0.0)), 1),
+                "pressure_turns": int(minor.get("pressure_turns", 0)),
+                "defense_turns": int(minor.get("defense_turns", 0)),
+                "cluster_id": int(minor.get("cluster_id", -1)),
+                "cluster_label": str(minor.get("cluster_label", "")),
+                "war_risk": round(float(minor.get("war_risk", 0.16)), 4),
+                "action_availability": copy.deepcopy(minor.get("action_availability") or {}),
+            }
+        return out
 
     def _crisis_countdown_payload(self, state: GameState) -> dict[str, Any]:
         return {
@@ -2249,5 +3365,6 @@ class SimulationEngine:
             "active_wars": self._active_wars_payload(state),
             "world_dispatches": [],
             "territory_overrides": copy.deepcopy(state.territory_overrides),
+            "minor_states": self._minor_states_payload(state),
             "crisis_countdown": self._crisis_countdown_payload(state),
         }

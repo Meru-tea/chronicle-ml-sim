@@ -25,10 +25,12 @@ import {
   store,
   mapStateFor,
   neighborByCode,
+  minorByCode,
   diplomacyActions,
   availabilityFor,
   activeWarFor,
   WARTIME_ACTIONS,
+  MINOR_ACTIONS,
   isPlayer,
 } from '../state.js';
 import { normalizeNeighbors } from '../game.js';
@@ -36,7 +38,8 @@ import { renderLegend } from './shell.js';
 import { toast } from '../toast.js';
 
 const OVERLAY_ID = 'diplomacy';
-const TREATY_ACTIONS = new Set(['alliance', 'trade_pact', 'non_aggression_pact']);
+const WAR_HQ_OVERLAY_ID = 'war-hq';
+const TREATY_ACTIONS = new Set(['alliance', 'trade_pact', 'non_aggression_pact', 'demand_vassalage']);
 
 const EXTRA_ACTION_LABELS = {
   improve_relations: '遣使修好',
@@ -45,10 +48,27 @@ const EXTRA_ACTION_LABELS = {
   non_aggression_pact: '互不侵犯与调停',
   deterrence: '军事威慑',
   declare_war: '宣战',
-  war_offensive: '全面总攻',
-  war_defensive: '纵深防御',
+  war_offensive: '正面强攻',
+  war_flank: '侧翼穿插',
+  war_defensive: '纵深固守',
   war_blockade: '破交封锁',
+  war_guerrilla: '敌后游击',
+  war_call_ally: '号召盟友',
+  war_mobilize: '战时总动员',
   sue_peace: '停战和谈',
+  guarantee_independence: '担保独立',
+  court_minor: '拉拢建交',
+  aid_resistance: '军援抵抗',
+  minor_trade: '贸易特许',
+  demand_vassalage: '要求朝贡 / 纳入势力范围',
+};
+
+const MINOR_STANCE_LABELS = {
+  independent: '独立自主',
+  pressured: '遭受施压',
+  defending: '保卫战中',
+  vassal: '势力附庸',
+  annexed: '已被吞并',
 };
 
 const SOURCE_LABELS = {
@@ -62,8 +82,9 @@ const SOURCE_LABELS = {
 
 export function stanceLabel(stance) {
   switch (String(stance || '').toLowerCase()) {
-    case 'offensive': return '全面总攻';
-    case 'defensive': return '纵深防御';
+    case 'offensive': return '正面强攻';
+    case 'flank': return '侧翼穿插';
+    case 'defensive': return '纵深固守';
     case 'blockade': return '破交封锁';
     default: return '均衡布阵';
   }
@@ -153,7 +174,10 @@ export function hideBreakdownTip() {
 }
 
 function showBreakdownTip(anchor, code, actionId, label) {
-  const avail = availabilityFor(code)?.[actionId];
+  const minor = minorByCode(code);
+  const avail = minor
+    ? minor.action_availability?.[actionId]
+    : availabilityFor(code)?.[actionId];
   if (!avail) {
     hideBreakdownTip();
     return;
@@ -344,7 +368,115 @@ function wartimeSectionHtml(code, war, points) {
     <div class="diplo-actions">${actionsHtml}</div>`;
 }
 
+function minorFrontHtml(code, minor, result) {
+  const mapState = mapStateFor(code);
+  const name = minor.display_name || mapState.display_name || code;
+  const stance = String(minor.stance || 'independent');
+  const stanceText = MINOR_STANCE_LABELS[stance] || '独立自主';
+  const will = Math.round(num(minor.resistance_will, 65));
+  const incl = Math.round(num(minor.inclination, 0));
+  const dp = Math.round(num(minor.defense_progress, 0));
+  const points = num(store.game.diplomacyPoints, 0);
+  const availMap = minor.action_availability || {};
+
+  let crisisBanner = '';
+  if (stance === 'defending' && minor.aggressor_name) {
+    crisisBanner = `
+      <div class="minor-crisis-banner is-war">
+        <strong>⚔ 正在抵御 ${escapeHtml(minor.aggressor_name)} 的进攻！</strong>
+        <span>保卫战进度：<b>${dp >= 0 ? '+' : ''}${dp}%</b>（≥ +45% 击退外敌，≤ -55% 战败）</span>
+      </div>`;
+  } else if (stance === 'pressured' && minor.aggressor_name) {
+    crisisBanner = `
+      <div class="minor-crisis-banner is-warn">
+        <strong>⚠ 正承受 ${escapeHtml(minor.aggressor_name)} 的边境施压</strong>
+        <span>可立即「担保独立」或「军援抵抗」阻止事态升级</span>
+      </div>`;
+  } else if (stance === 'vassal' && minor.sphere_owner_name) {
+    crisisBanner = `
+      <div class="minor-crisis-banner is-sphere">
+        <strong>⚑ 当前为 ${escapeHtml(minor.sphere_owner_name)} 势力附庸</strong>
+        <span>${minor.sphere_owner === store.game.playerCode ? '每回合向我国贡献经济 +0.8、军事 +0.6' : '与宗主国交战并通过和约可将其解放'}</span>
+      </div>`;
+  }
+
+  const actionsHtml = MINOR_ACTIONS.map((action) => {
+    const avail = availMap[action.id] || null;
+    const gated = Boolean(avail && avail.allowed === false);
+    const insufficient = points < action.cost;
+    const disabled = gated || insufficient;
+    let badgeHtml = '';
+    if (gated) {
+      badgeHtml = `<span class="diplo-gate-badge">🔒 ${escapeHtml(avail.gate_reason || '条件未达')}</span>`;
+    } else if (action.id === 'demand_vassalage' && avail && Number.isFinite(Number(avail.acceptance_score))) {
+      const score = Math.round(Number(avail.acceptance_score));
+      const willAccept = avail.will_accept !== undefined ? Boolean(avail.will_accept) : score >= 0;
+      badgeHtml = `<span class="diplo-acc-badge ${willAccept ? 'is-yes' : 'is-no'}">${willAccept ? '✓ 同意' : '✗ 拒绝'} ${score >= 0 ? '+' : ''}${score}</span>`;
+    } else if (action.id === 'aid_resistance' && stance === 'defending') {
+      badgeHtml = '<span class="diplo-acc-badge is-improve">紧急支援</span>';
+    }
+    const hasTip = Boolean(avail && (gated || (Array.isArray(avail.breakdown) && avail.breakdown.length)));
+    return `
+      <div class="diplo-action-wrap" ${hasTip ? `data-tip-action="${escapeHtml(action.id)}" data-tip-label="${escapeHtml(action.label)}"` : ''}>
+        <button type="button"
+                class="diplo-action${gated ? ' is-gated' : ''}${action.id === 'aid_resistance' && stance === 'defending' ? ' is-improve' : ''}"
+                data-action-id="${escapeHtml(action.id)}"
+                title="${escapeHtml(action.hint)}"
+                ${disabled ? 'disabled' : ''}>
+          <span class="a-main">
+            <span class="a-name">${escapeHtml(action.label)}</span>
+            ${badgeHtml}
+          </span>
+          <span class="a-meta">-${action.cost} 点</span>
+          <span class="a-desc">${escapeHtml(action.hint)}</span>
+        </button>
+      </div>`;
+  }).join('');
+
+  return `
+    <div class="diplo-front diplo-minor">
+      <div class="card-head diplo-head">
+        <div class="card-heading">
+          <span class="card-eyebrow">自主中小政体 · 势力博弈</span>
+          <h2 class="card-title">${renderFlagSvg(code, { size: 26, name })}${escapeHtml(name)}</h2>
+          <p class="card-sub">独立抵抗意志 / 阵营倾向 / KMeans & RBF SVM 评估</p>
+        </div>
+        <button type="button" class="card-close" data-overlay-close aria-label="关闭小国外交卡">×</button>
+      </div>
+      <div class="card-body">
+        <div class="diplo-stats">
+          <div class="diplo-stat">
+            <span class="k">抵抗意志</span>
+            <span class="v is-good">${will}</span>
+          </div>
+          <div class="diplo-stat">
+            <span class="k">对我国倾向</span>
+            <span class="v" style="color:${incl < 0 ? 'var(--danger)' : 'var(--accent-strong)'}">${incl >= 0 ? '+' : ''}${incl}</span>
+          </div>
+          <div class="diplo-stat">
+            <span class="k">政体状态</span>
+            <span class="v ${stance === 'defending' ? 'is-bad' : ''}">${escapeHtml(stanceText)}</span>
+          </div>
+        </div>
+        ${crisisBanner}
+        <p class="diplo-status-line">
+          ${minor.guaranteed_by_player ? '★ 已受我国独立担保 · ' : ''}
+          ${minor.trade_charter ? '✦ 已签贸易特许 · ' : ''}
+          流派：<b>${escapeHtml(minor.cluster_label || '自主城邦')}</b>
+        </p>
+        ${result ? resultHtml(result) : ''}
+        <div class="diplo-actions">${actionsHtml}</div>
+      </div>
+      <div class="card-foot">
+        <span class="foot-hint">可用外交点数 <b>${points}</b> · 悬停「要求朝贡」可查看 ML 接受度拆解</span>
+      </div>
+    </div>`;
+}
+
 function frontHtml(code, result) {
+  const minor = minorByCode(code);
+  if (minor) return minorFrontHtml(code, minor, result);
+
   const mapState = mapStateFor(code);
   const neighbor = neighborByCode(code) || {};
   const name = mapState.display_name || neighbor.display_name || neighbor.name || code;
@@ -358,7 +490,10 @@ function frontHtml(code, result) {
   const isAtWar = Boolean(war) || /at_war|\bwar\b|交战/.test(String(rawStatus).toLowerCase());
 
   const actionsBlock = isAtWar
-    ? wartimeSectionHtml(code, war || { enemy_code: code, warscore: 0, turns_at_war: 1, war_exhaustion: 0, stance: 'balanced' }, points)
+    ? `${wartimeSectionHtml(code, war || { enemy_code: code, warscore: 0, turns_at_war: 1, war_exhaustion: 0, stance: 'balanced' }, points)}
+       <button type="button" class="btn btn-primary diplo-open-hq-btn" data-open-war-hq="${escapeHtml(code)}">
+         展开 EU4 战时司令部（7 项行动 & 勾选式和约）
+       </button>`
     : `<div class="diplo-actions">${peacetimeActionsHtml(code, points)}</div>`;
 
   return `
@@ -517,10 +652,18 @@ export function openDiplomacyCard(code, result = null) {
           void performDiplomacy(code, 'declare_war', element);
           return;
         }
+        if (event.target.closest('[data-open-war-hq]')) {
+          closeOverlay(OVERLAY_ID);
+          openWarHqModal(code);
+          return;
+        }
         const action = event.target.closest('[data-action-id]');
         if (!action || action.disabled) return;
         if (action.dataset.actionId === 'declare_war') {
           flipToConfirm(element, code);
+        } else if (action.dataset.actionId === 'sue_peace') {
+          closeOverlay(OVERLAY_ID);
+          openWarHqModal(code);
         } else {
           void performDiplomacy(code, action.dataset.actionId, element);
         }
@@ -560,7 +703,7 @@ function flipToConfirm(card, code) {
   card.querySelector('[data-war-cancel]')?.focus({ preventScroll: true });
 }
 
-export async function performDiplomacy(code, actionId, card = null) {
+export async function performDiplomacy(code, actionId, card = null, peaceTerms = null) {
   if (store.ui.diplomacyBusy || store.game.nextLocked || store.game.gameOver) return;
   hideBreakdownTip();
   store.setUi({ diplomacyBusy: true });
@@ -572,14 +715,14 @@ export async function performDiplomacy(code, actionId, card = null) {
   })();
 
   if (openCard) {
-    for (const button of openCard.querySelectorAll('[data-action-id], [data-war-confirm], [data-war-cancel]')) {
+    for (const button of openCard.querySelectorAll('[data-action-id], [data-war-confirm], [data-war-cancel], [data-peace-submit]')) {
       button.disabled = true;
     }
   }
 
   const { api } = await import('../api.js');
   try {
-    const data = await api.diplomacyAct(code, actionId);
+    const data = await api.diplomacyAct(code, actionId, peaceTerms);
 
     const patch = {
       diplomacyPoints: data.remaining_points ?? store.game.diplomacyPoints,
@@ -595,6 +738,9 @@ export async function performDiplomacy(code, actionId, card = null) {
     }
     if (data.territory_overrides && typeof data.territory_overrides === 'object') {
       patch.territoryOverrides = data.territory_overrides;
+    }
+    if (data.minor_states && typeof data.minor_states === 'object') {
+      patch.minorStates = data.minor_states;
     }
     if (data.crisis_countdown !== undefined) {
       patch.crisisCountdown = data.crisis_countdown;
@@ -634,6 +780,7 @@ export async function performDiplomacy(code, actionId, card = null) {
 
     if (store.game.gameOver) {
       closeOverlay(OVERLAY_ID);
+      closeOverlay(WAR_HQ_OVERLAY_ID);
       toast(data.message || '战局终局已生成。', 'warn');
       const { openEndReport } = await import('./endreport.js');
       openEndReport();
@@ -643,24 +790,251 @@ export async function performDiplomacy(code, actionId, card = null) {
     toast(data.message || '外交行动完成。', data.success === false ? 'warn' : 'ok');
 
     if (openCard && document.body.contains(openCard)) {
-      openCard.classList.remove('is-flipped');
-      openCard.innerHTML = frontHtml(code, data);
-      anchorToCountry(openCard, code);
+      if (openCard.classList.contains('war-hq-card')) {
+        if (!activeWarFor(code)) {
+          closeOverlay(WAR_HQ_OVERLAY_ID);
+        } else {
+          openCard.innerHTML = warHqHtml(code, data);
+          syncPeaceSelection(openCard, code);
+        }
+      } else {
+        openCard.classList.remove('is-flipped');
+        openCard.innerHTML = frontHtml(code, data);
+        anchorToCountry(openCard, code);
+      }
     }
   } catch {
     if (openCard && document.body.contains(openCard)) {
-      openCard.classList.remove('is-flipped');
-      openCard.innerHTML = frontHtml(code, null);
-      anchorToCountry(openCard, code);
+      if (openCard.classList.contains('war-hq-card')) {
+        openCard.innerHTML = warHqHtml(code, null);
+        syncPeaceSelection(openCard, code);
+      } else {
+        openCard.classList.remove('is-flipped');
+        openCard.innerHTML = frontHtml(code, null);
+        anchorToCountry(openCard, code);
+      }
     }
   } finally {
     store.setUi({ diplomacyBusy: false });
   }
 }
 
+/* ------------------------------------------------ EU4 战时司令部与和约条款弹窗 */
+
+function warHqHtml(code, result = null) {
+  const war = activeWarFor(code);
+  const mapState = mapStateFor(code);
+  const neighbor = neighborByCode(code) || {};
+  const name = war?.enemy_name || mapState.display_name || neighbor.display_name || code;
+  if (!war) {
+    return `<div class="card-body"><p class="empty-note">当前未与 ${escapeHtml(name)} 处于交战状态。</p></div>`;
+  }
+
+  const ws = clamp(num(war.warscore, 0), -100, 100);
+  const frontline = clamp(num(war.frontline ?? ws, 0), -100, 100);
+  const enemySupply = clamp(num(war.enemy_supply, 80), 0, 100);
+  const playerMorale = clamp(num(war.player_morale, 78), 0, 100);
+  const exhaustion = clamp(num(war.war_exhaustion, 0), 0, 100);
+  const turns = Math.max(1, Math.round(num(war.turns_at_war, 0)));
+  const stance = String(war.stance || 'balanced').toLowerCase();
+  const points = num(store.game.diplomacyPoints, 0);
+  const availability = availabilityFor(code);
+  const peaceOptions = Array.isArray(war.peace_options) ? war.peace_options : [];
+
+  const fillStyle = ws >= 0
+    ? `left:50%;width:${(ws / 2).toFixed(1)}%`
+    : `right:50%;width:${(Math.abs(ws) / 2).toFixed(1)}%`;
+
+  const tags = [];
+  if (war.guerrilla_active) tags.push('<span class="whq-tag is-ok">敌后游击已激活</span>');
+  if (war.mobilized) tags.push('<span class="whq-tag is-warn">战时总动员中</span>');
+  if (Array.isArray(war.allies_called) && war.allies_called.length) {
+    const allyNames = war.allies_called.map((c) => neighborByCode(c)?.display_name || c).join('、');
+    tags.push(`<span class="whq-tag is-ok">参战盟友：${escapeHtml(allyNames)}</span>`);
+  }
+
+  const renderActBtn = (action) => {
+    const avail = availability?.[action.id] || null;
+    const gated = Boolean(avail && avail.allowed === false);
+    const insufficient = points < action.cost;
+    const isCurrent = Boolean(action.stance && action.stance === stance);
+    return `
+      <button type="button"
+              class="whq-act-btn${isCurrent ? ' is-active-stance' : ''}${gated ? ' is-gated' : ''}"
+              data-action-id="${escapeHtml(action.id)}"
+              ${(gated || insufficient) ? 'disabled' : ''}>
+        <div class="whq-act-top">
+          <strong>${escapeHtml(action.label)}</strong>
+          <span>${isCurrent ? '当前姿态' : (gated ? `🔒 ${escapeHtml(avail.gate_reason || '锁定')}` : `-${action.cost} 点`)}</span>
+        </div>
+        <p>${escapeHtml(action.hint)}</p>
+      </button>`;
+  };
+
+  const tacticBtns = WARTIME_ACTIONS.filter((a) => a.group === 'tactic').map(renderActBtn).join('');
+  const stratBtns = WARTIME_ACTIONS.filter((a) => a.group === 'strategic').map(renderActBtn).join('');
+
+  const peaceRows = peaceOptions.map((opt) => {
+    const avail = Boolean(opt.available);
+    const defaultChecked = avail && ((ws >= 45 && opt.id === 'cede_territory') || (ws <= -30 && opt.id === 'humiliate_concede'));
+    return `
+      <label class="whq-peace-row${avail ? '' : ' is-disabled'}">
+        <input type="checkbox"
+               name="peace_term"
+               value="${escapeHtml(opt.id)}"
+               data-term-cost="${Number(opt.cost) || 0}"
+               ${avail ? '' : 'disabled'}
+               ${defaultChecked ? 'checked' : ''}>
+        <div class="whq-peace-copy">
+          <div class="whq-peace-head">
+            <strong>${escapeHtml(opt.label)}</strong>
+            <span class="whq-peace-cost">${Number(opt.cost) > 0 ? `${opt.cost} 战分` : '0 战分'}</span>
+          </div>
+          <p>${escapeHtml(opt.description || '')}${!avail && opt.reason ? `（${escapeHtml(opt.reason)}）` : ''}</p>
+        </div>
+      </label>`;
+  }).join('');
+
+  return `
+    <div class="card-head">
+      <div class="card-heading">
+        <span class="card-eyebrow">EU4 战时司令部 · 三维战局指挥与和约谈判</span>
+        <h2 class="card-title">${renderFlagSvg(code, { size: 28, name })}对 ${escapeHtml(name)} 战局（第 ${turns} 回合）</h2>
+        <p class="card-sub">当前姿态：${escapeHtml(stanceLabel(stance))} · 联军 RBF SVM 回合胜率 ${escapeHtml(riskText(war.svm_win_rate))} · 厌战 ${Math.round(exhaustion)}%</p>
+      </div>
+      <button type="button" class="card-close" data-overlay-close aria-label="关闭战时司令部">×</button>
+    </div>
+    <div class="card-body whq-body">
+      <div class="whq-telemetry">
+        <div class="whq-score-bar-wrap">
+          <div class="whq-score-head">
+            <span>综合战争分数</span>
+            <strong class="${ws >= 0 ? 'is-good' : 'is-bad'}">${ws >= 0 ? '+' : ''}${Math.round(ws)}%</strong>
+          </div>
+          <div class="warscore-bar">
+            <span class="ws-fill ${ws >= 0 ? 'is-pos' : 'is-neg'}" style="${fillStyle}"></span>
+            <i class="ws-concede" style="left:35%" title="-30% 求和线"></i>
+            <i class="ws-zero" title="0% 均势线"></i>
+            <i class="ws-win" style="left:72.5%" title="+45% 割地线"></i>
+          </div>
+        </div>
+        <div class="whq-axes">
+          <div class="whq-axis">
+            <div class="whq-axis-head"><span>前线推进</span><b class="${frontline >= 0 ? 'is-good' : 'is-bad'}">${frontline >= 0 ? '+' : ''}${Math.round(frontline)}%</b></div>
+            <div class="whq-axis-track"><i style="width:${clamp((frontline + 100) / 2, 0, 100)}%"></i></div>
+          </div>
+          <div class="whq-axis">
+            <div class="whq-axis-head"><span>敌方补给线（越低越有利）</span><b class="${enemySupply <= 45 ? 'is-good' : 'is-warn'}">${Math.round(enemySupply)}%</b></div>
+            <div class="whq-axis-track is-enemy"><i style="width:${enemySupply}%"></i></div>
+          </div>
+          <div class="whq-axis">
+            <div class="whq-axis-head"><span>己方军民士气</span><b class="${playerMorale >= 55 ? 'is-good' : 'is-bad'}">${Math.round(playerMorale)}%</b></div>
+            <div class="whq-axis-track is-morale"><i style="width:${playerMorale}%"></i></div>
+          </div>
+        </div>
+        ${tags.length ? `<div class="whq-tags">${tags.join('')}</div>` : ''}
+      </div>
+
+      ${result ? resultHtml(result) : ''}
+
+      <div class="whq-columns">
+        <section class="whq-col">
+          <h3 class="whq-sec-title">前线战术姿态（消耗 1 外交点）</h3>
+          <div class="whq-act-grid">${tacticBtns}</div>
+          <h3 class="whq-sec-title">战略协同与总动员（消耗 1 外交点）</h3>
+          <div class="whq-act-grid">${stratBtns}</div>
+        </section>
+
+        <section class="whq-col whq-peace-col">
+          <div class="whq-peace-top">
+            <h3 class="whq-sec-title">EU4 停战和约条款（自由勾选）</h3>
+            <span class="whq-peace-budget" id="whq-peace-budget">已选 0 / 战分 ${Math.max(0, Math.round(ws))}</span>
+          </div>
+          <div class="whq-peace-list">${peaceRows || '<p class="empty-note">暂无可用和约条款</p>'}</div>
+          <div class="whq-peace-foot">
+            <button type="button" class="btn btn-primary" data-peace-submit ${points < 1 ? 'disabled' : ''}>
+              按已选条款签署和约（-1 外交点）
+            </button>
+          </div>
+        </section>
+      </div>
+    </div>
+    <div class="card-foot">
+      <span class="foot-hint">当前可用外交点数 <b>${points}</b> · 所有战术均由 RBF SVM / Logistic / GMM 实时联动决算</span>
+    </div>`;
+}
+
+function syncPeaceSelection(card, code) {
+  const war = activeWarFor(code);
+  const ws = Math.max(0, Math.round(num(war?.warscore, 0)));
+  const checked = [...card.querySelectorAll('input[name="peace_term"]:checked')];
+  const totalCost = checked.reduce((acc, el) => acc + (Number(el.dataset.termCost) || 0), 0);
+  const hasConcede = checked.some((el) => el.value === 'humiliate_concede');
+  const over = !hasConcede && totalCost > ws;
+  const badge = card.querySelector('#whq-peace-budget');
+  if (badge) {
+    badge.textContent = `已选 ${totalCost} / 可用战分 ${ws}`;
+    badge.classList.toggle('is-bad', over);
+  }
+  const btn = card.querySelector('[data-peace-submit]');
+  if (btn) {
+    const points = num(store.game.diplomacyPoints, 0);
+    btn.disabled = points < 1 || !checked.length || over;
+  }
+}
+
+export function openWarHqModal(code) {
+  if (!store.game.eraId || !activeWarFor(code)) return;
+  closeOverlay(OVERLAY_ID);
+  openOverlay({
+    id: WAR_HQ_OVERLAY_ID,
+    className: 'war-hq-card',
+    scrim: true,
+    dismissible: true,
+    html: warHqHtml(code, null),
+    onMount: (element) => {
+      element.dataset.country = code;
+      syncPeaceSelection(element, code);
+      element.addEventListener('change', (event) => {
+        if (event.target?.name === 'peace_term') {
+          // 勾选割地求和时互斥清空其他胜利条款
+          if (event.target.value === 'humiliate_concede' && event.target.checked) {
+            element.querySelectorAll('input[name="peace_term"]').forEach((box) => {
+              if (box !== event.target) box.checked = false;
+            });
+          } else if (event.target.checked) {
+            const concede = element.querySelector('input[name="peace_term"][value="humiliate_concede"]');
+            if (concede) concede.checked = false;
+          }
+          syncPeaceSelection(element, code);
+        }
+      });
+      element.addEventListener('click', (event) => {
+        if (event.target.closest('[data-overlay-close]')) {
+          closeOverlay(WAR_HQ_OVERLAY_ID);
+          return;
+        }
+        const actBtn = event.target.closest('[data-action-id]');
+        if (actBtn && !actBtn.disabled) {
+          void performDiplomacy(code, actBtn.dataset.actionId, element);
+          return;
+        }
+        const submit = event.target.closest('[data-peace-submit]');
+        if (submit && !submit.disabled) {
+          const terms = [...element.querySelectorAll('input[name="peace_term"]:checked')].map((el) => el.value);
+          if (terms.length) {
+            void performDiplomacy(code, 'sue_peace', element, terms);
+          }
+        }
+      });
+    },
+  });
+}
+
 export function closeDiplomacyCard() {
   hideBreakdownTip();
   closeOverlay(OVERLAY_ID);
+  closeOverlay(WAR_HQ_OVERLAY_ID);
 }
 
 export function isDiplomacyOpen() {

@@ -161,6 +161,8 @@ export async function startEra(eraId, options = {}) {
       dispatchHistory: initialDispatches,
       territoryOverrides: data?.territory_overrides && typeof data.territory_overrides === 'object'
         ? data.territory_overrides : {},
+      minorStates: data?.minor_states && typeof data.minor_states === 'object'
+        ? data.minor_states : {},
       crisisCountdown: data?.crisis_countdown && typeof data.crisis_countdown === 'object'
         ? data.crisis_countdown : null,
       historySeries: Array.isArray(data?.history_series) ? data.history_series : [],
@@ -301,6 +303,8 @@ export async function nextTurn() {
       activeWars: Array.isArray(data.active_wars) ? data.active_wars : game.activeWars,
       territoryOverrides: data.territory_overrides && typeof data.territory_overrides === 'object'
         ? data.territory_overrides : game.territoryOverrides,
+      minorStates: data.minor_states && typeof data.minor_states === 'object'
+        ? data.minor_states : game.minorStates,
       crisisCountdown: data.crisis_countdown !== undefined ? data.crisis_countdown : game.crisisCountdown,
       historySeries: Array.isArray(data.history_series) ? data.history_series : game.historySeries,
       activeEvent: triggered,

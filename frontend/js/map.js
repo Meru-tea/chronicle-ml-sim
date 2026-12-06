@@ -577,7 +577,13 @@ export class EraMap {
         this.onSelectCountry(code, record);
         return;
       }
-      // 被某列强吞并的附庸/领土：点击转入其宗主国外交卡。
+      // 自主背景小国：点击弹出专属小国外交卡（担保独立 / 拉拢 / 军援 / 商约 / 朝贡附庸）
+      const st = this._stateFor(record);
+      if (st?.is_minor) {
+        this.onSelectCountry(code, record);
+        return;
+      }
+      // 被某列强吞并的其他非小国领土：点击转入其宗主国外交卡。
       const meta = this._territoryMeta(record);
       if (meta.ownerCode && meta.ownerCode !== this.playerCode && this._isDiplomaticActor(meta.ownerCode)) {
         this.onSelectCountry(meta.ownerCode, this._primaryRecord(meta.ownerCode) || record);
@@ -589,13 +595,16 @@ export class EraMap {
     const element = record.layer?.getElement?.();
     if (!element) return;
     const meta = this._territoryMeta(record);
+    const st = this._stateFor(record);
     const interactive = Boolean(record.isActor && this.states?.[record.code]);
-    const annexedByEnemy = !interactive && Boolean(meta.ownerCode) && meta.ownerCode !== this.playerCode && this._isDiplomaticActor(meta.ownerCode);
-    element.classList.toggle('is-background', !interactive && !meta.ownerCode && !meta.occupiedBy);
-    element.classList.toggle('is-diplo-target', (interactive && record.code !== this.playerCode) || annexedByEnemy);
+    const isMinor = Boolean(!interactive && st?.is_minor);
+    const annexedByEnemy = !interactive && !isMinor && Boolean(meta.ownerCode) && meta.ownerCode !== this.playerCode && this._isDiplomaticActor(meta.ownerCode);
+    element.classList.toggle('is-background', !interactive && !isMinor && !meta.ownerCode && !meta.occupiedBy);
+    element.classList.toggle('is-diplo-target', (interactive && record.code !== this.playerCode) || isMinor || annexedByEnemy);
+    element.classList.toggle('is-minor', isMinor);
     element.classList.toggle('is-annexed', !interactive && Boolean(meta.ownerCode));
     element.classList.toggle('is-occupied', Boolean(meta.occupiedBy));
-    element.classList.toggle('is-at-war', Boolean(meta.isAtWar));
+    element.classList.toggle('is-at-war', Boolean(meta.isAtWar) || st?.minor_stance === 'defending');
   }
 
   /**
@@ -604,7 +613,8 @@ export class EraMap {
    */
   _setHover(code, entering, record) {
     const meta = this._territoryMeta(record);
-    const interactive = Boolean(record?.isActor && this.states?.[code]) || Boolean(meta.ownerCode || meta.occupiedBy);
+    const st = this._stateFor(record);
+    const interactive = Boolean(record?.isActor && this.states?.[code]) || Boolean(st?.is_minor) || Boolean(meta.ownerCode || meta.occupiedBy);
     if (!entering) {
       if (interactive) {
         for (const copy of this._recordsFor(code)) this._applyStyle(copy);
@@ -668,6 +678,29 @@ export class EraMap {
       }
       rows.push(this._modeRow(mapState, false));
       rows.push(`<span class="tip-action">${meta.isAtWar ? '点击指挥战局 / 和谈' : '点击开展外交'}</span>`);
+    } else if (mapState.is_minor) {
+      const mStance = String(mapState.minor_stance || 'independent');
+      const will = Number(mapState.resistance_will);
+      const incl = Number(mapState.inclination);
+      if (mStance === 'defending') {
+        const dp = Number(mapState.defense_progress) || 0;
+        rows.push(`<span class="tip-war">⚔ 保卫战：抵御 ${escapeHtml(mapState.aggressor_name || '外敌')}（进度 ${dp >= 0 ? '+' : ''}${Math.round(dp)}%）</span>`);
+      } else if (mStance === 'pressured') {
+        rows.push(`<span class="tip-war">⚠ 遭受 ${escapeHtml(mapState.aggressor_name || '大国')} 边境施压</span>`);
+      } else if (mStance === 'vassal' && meta.ownerName) {
+        rows.push(`<span class="tip-tag">势力附庸：${escapeHtml(meta.ownerName)}</span>`);
+      } else if (mStance === 'annexed' && meta.ownerName) {
+        rows.push(`<span class="tip-tag">已被吞并：${escapeHtml(meta.ownerName)}</span>`);
+      } else {
+        rows.push(`<span class="tip-tag">${mapState.guaranteed_by_player ? '★ 我国担保独立 · 自主政体' : '自主中小政体'}</span>`);
+      }
+      if (Number.isFinite(will)) {
+        rows.push(`抵抗意志 <b>${Math.round(will)}</b> · 倾向 <b>${Number.isFinite(incl) ? `${incl >= 0 ? '+' : ''}${Math.round(incl)}` : '0'}</b>`);
+      }
+      if (meta.occupiedBy) {
+        rows.push(`<span class="tip-war">⚔ 战时占领：${escapeHtml(meta.occupiedByName)}</span>`);
+      }
+      rows.push(`<span class="tip-action">${mStance === 'defending' ? '点击紧急军援 / 小国外交' : '点击开展小国外交'}</span>`);
     } else if (meta.ownerCode || meta.occupiedBy) {
       if (meta.ownerCode) {
         rows.push(`<span class="tip-tag">归属：${escapeHtml(meta.ownerName)}</span>`);
@@ -813,6 +846,48 @@ export class EraMap {
           fillOpacity: 0.72,
           dashArray: null,
         };
+      }
+
+      // 自主背景小国的动态态势边框（保卫战脉冲红框 / 施压预警橙框 / 附庸虚线宗主边 / 独立担保金边）
+      const bgState = this._stateFor(record);
+      if (bgState?.is_minor) {
+        const mStance = String(bgState.minor_stance || 'independent');
+        if (mStance === 'defending') {
+          style = {
+            ...style,
+            color: this.theme.danger,
+            weight: 2.1,
+            opacity: 0.96,
+            dashArray: '5 3',
+            fillOpacity: Math.max(style.fillOpacity || 0.72, 0.78),
+          };
+        } else if (mStance === 'pressured') {
+          style = {
+            ...style,
+            color: this.theme.warning,
+            weight: 1.7,
+            opacity: 0.94,
+            dashArray: '3 3',
+          };
+        } else if (mStance === 'vassal' && meta.ownerCode) {
+          const ownerFill = this._actorFill(meta.ownerCode);
+          style = {
+            ...style,
+            color: meta.ownerCode === this.playerCode ? this.theme.accentStrong : ownerFill,
+            weight: 1.6,
+            opacity: 0.92,
+            dashArray: '6 3',
+            fillColor: blend(this._backgroundFill(record.code), ownerFill, 0.36),
+            fillOpacity: 0.78,
+          };
+        } else if (bgState.guaranteed_by_player) {
+          style = {
+            ...style,
+            color: this.theme.accentStrong,
+            weight: 1.5,
+            opacity: 0.9,
+          };
+        }
       }
 
       if (meta.occupiedBy) {

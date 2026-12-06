@@ -4,7 +4,27 @@
    1px 高对比描边、零圆角。
    ========================================================================== */
 
-body[data-era="era4"] .hud-top,
+/* 韩国金融终端专属：深靛青不透明实底顶栏 + 太极红蓝青光带 + 韩式精密点阵 */
+body[data-era="era4"] .hud-top {
+  background-color: #061118;
+  background-image:
+    linear-gradient(90deg, #e03e52 0%, #29e0d0 50%, #2d6cdf 100%),
+    radial-gradient(circle at 1px 1px, rgba(41, 224, 208, .12) 1px, transparent 0),
+    linear-gradient(180deg, #0b1c26 0%, #061017 100%);
+  background-size: 100% 2px, 12px 12px, 100% 100%;
+  background-repeat: no-repeat, repeat, no-repeat;
+  background-position: top left, 0 2px, top left;
+  border-bottom: 2px solid #1fa89c;
+  box-shadow: 0 10px 28px -10px rgba(0, 0, 0, .92), 0 1px 12px -4px rgba(41, 224, 208, .35);
+}
+
+body[data-era="era4"] .hud-top .metric,
+body[data-era="era4"] .hud-top .brand-toggle {
+  background-color: #0b1b24;
+  border-color: rgba(41, 224, 208, .34);
+  box-shadow: inset 0 1px 0 rgba(123, 243, 233, .14);
+}
+
 body[data-era="era4"] .dock,
 body[data-era="era4"] .layer-bar,
 body[data-era="era4"] .card {
