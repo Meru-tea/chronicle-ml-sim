@@ -60,6 +60,25 @@ WARTIME_ACTIONS: dict[str, dict[str, Any]] = {
     "sue_peace": {"label": "停战和谈", "cost": 1},
 }
 
+TACTICAL_STANCE_ACTIONS = frozenset(
+    {"war_offensive", "war_flank", "war_defensive", "war_blockade"}
+)
+
+ENEMY_STANCE_CN = {
+    "counter_offensive": "反攻突击",
+    "fortify": "坚壁清野",
+    "encircle": "钳形包抄",
+    "attrition_raid": "破交袭扰",
+}
+
+PLAYER_STANCE_CN = {
+    "offensive": "正面强攻",
+    "flank": "侧翼穿插",
+    "defensive": "纵深固守",
+    "blockade": "破交封锁",
+    "balanced": "均衡布阵",
+}
+
 MINOR_ACTIONS: dict[str, dict[str, Any]] = {
     "guarantee_independence": {"label": "担保独立", "cost": 1},
     "court_minor": {"label": "拉拢建交", "cost": 1},
@@ -791,6 +810,23 @@ class SimulationEngine:
                         "will_accept": can_peace,
                         "breakdown": peace_breakdown,
                     }
+                elif w_action in TACTICAL_STANCE_ACTIONS:
+                    if war.get("tactic_ordered_this_turn"):
+                        avail[w_action] = {
+                            "allowed": False,
+                            "gate_reason": "本回合已下达战术指令，推进回合后结算交锋",
+                            "acceptance_score": None,
+                            "will_accept": False,
+                            "breakdown": [],
+                        }
+                    else:
+                        avail[w_action] = {
+                            "allowed": True,
+                            "gate_reason": None,
+                            "acceptance_score": None,
+                            "will_accept": True,
+                            "breakdown": [],
+                        }
                 else:
                     avail[w_action] = {
                         "allowed": True,
@@ -1305,28 +1341,45 @@ class SimulationEngine:
         self, state: GameState, neighbor: dict[str, Any], war: dict[str, Any] | None = None
     ) -> dict[str, Any]:
         player_cinc = float(state.config.get("player_cinc", 0.1))
-        ally_bonus = 1.0
+        ally_cinc_bonus = 0.0
+        mob_bonus = 1.0
         morale_bonus = 1.0
         supply_penalty = 1.0
+        enemy_mob_bonus = 1.0
         if war is not None:
-            ally_bonus += 0.18 * len(war.get("allies_called") or [])
+            # 盟友参战提供真实盟友军力支援（按盟友实际 cinc 的 45% 计入联军）
+            for ally_code in war.get("allies_called") or []:
+                ally = next((n for n in state.neighbors if str(n["code"]) == str(ally_code)), None)
+                if ally:
+                    ally_cinc_bonus += float(ally.get("cinc", 0.05)) * 0.45
             if war.get("mobilized"):
-                ally_bonus += 0.14
+                mob_bonus = 1.18
+            if war.get("enemy_mobilized"):
+                enemy_mob_bonus = 1.16
             morale = float(war.get("player_morale", 78.0))
-            morale_bonus = 0.84 + (morale / 100.0) * 0.28
+            morale_bonus = 0.80 + (morale / 100.0) * 0.28
             e_supply = float(war.get("enemy_supply", 80.0))
-            supply_penalty = 0.68 + (e_supply / 100.0) * 0.36
-        player_str = self._strength(state, player_cinc) * ally_bonus * morale_bonus
-        enemy_str = max(0.01, self._strength(state, float(neighbor.get("cinc", 0.05))) * supply_penalty)
+            supply_penalty = 0.66 + (e_supply / 100.0) * 0.38
+        player_str = self._strength(state, player_cinc + ally_cinc_bonus) * mob_bonus * morale_bonus
+        enemy_cinc = float(neighbor.get("cinc", 0.05))
+        # 敌军军力按其客观国力基数计算（不受玩家自身低军备拖累），并叠加补给与敌国总动员
+        enemy_str = max(0.01, enemy_cinc * 1.05 * supply_penalty * enemy_mob_bonus)
         return state.gateway.predict_war_outcome(player_str, enemy_str)
+
+    @staticmethod
+    def _is_superpower_enemy(state: GameState, neighbor: dict[str, Any]) -> bool:
+        p_cinc = max(0.01, float(state.config.get("player_cinc", 0.1)))
+        e_cinc = float(neighbor.get("cinc", 0.05))
+        return e_cinc >= 0.14 or (e_cinc / p_cinc) >= 2.2
 
     @staticmethod
     def _recalc_warscore(war: dict[str, Any]) -> None:
         frontline = float(war.get("frontline", war.get("warscore", 0.0)))
         e_supply = float(war.get("enemy_supply", 80.0))
         morale = float(war.get("player_morale", 78.0))
-        supply_edge = (65.0 - e_supply) * 0.32
-        morale_edge = (morale - 60.0) * 0.12
+        # 补给优势只有在未全面溃败时才按比例折算，杜绝靠纯压补给凭空获得正战分
+        supply_edge = (70.0 - e_supply) * (0.24 if frontline >= -10.0 else 0.08)
+        morale_edge = (morale - 65.0) * 0.12
         war["warscore"] = round(_clamp(frontline + supply_edge + morale_edge, -100.0, 100.0), 1)
 
     def _war_peace_options(self, state: GameState, war: dict[str, Any]) -> list[dict[str, Any]]:
@@ -1419,17 +1472,27 @@ class SimulationEngine:
         neighbor["diplomacy_status"] = "交战"
         win_rate = float(outcome["attacker_win_rate"])
         contested = self._select_contested_territories(state, code)
-        initial_fl = round(_clamp((win_rate - 0.5) * 18.0, -20.0, 20.0), 1)
+        is_super = self._is_superpower_enemy(state, neighbor)
+        initial_fl = round(_clamp((win_rate - 0.5) * 24.0, -24.0, 18.0), 1)
+        init_enemy_stance = "counter_offensive" if win_rate < 0.45 else "fortify"
         war = {
             "enemy_code": code,
             "enemy_name": str(neighbor["display_name"]),
             "warscore": initial_fl,
             "frontline": initial_fl,
-            "enemy_supply": 82.0,
-            "player_morale": 80.0,
+            "enemy_supply": 90.0 if is_super else 82.0,
+            "player_morale": 76.0 if win_rate >= 0.4 else 66.0,
             "turns_at_war": 0,
             "war_exhaustion": 5.0,
             "stance": "balanced",
+            "enemy_stance": init_enemy_stance,
+            "enemy_mobilized": False,
+            "tactic_ordered_this_turn": False,
+            "strategic_depth": "superpower" if is_super else "standard",
+            "last_battle_report": (
+                f"战争爆发！敌军预备采取「{ENEMY_STANCE_CN[init_enemy_stance]}」"
+                + ("（大国纵深：单挑极难动摇其本土，务必联合盟友或稳守破交）" if is_super else "")
+            ),
             "svm_win_rate": round(win_rate, 4),
             "initiated_by": initiated_by,
             "contested_territories": contested,
@@ -1807,91 +1870,113 @@ class SimulationEngine:
             war = state.active_wars[code]
             win_rate = float(outcome["attacker_win_rate"])
             war["svm_win_rate"] = round(win_rate, 4)
+            is_super = war.get("strategic_depth") == "superpower" or self._is_superpower_enemy(state, neighbor)
             if action == "war_offensive":
                 war["stance"] = "offensive"
-                delta_fl = (
-                    14.0 + (win_rate - 0.5) * 32.0
-                    if win_rate >= 0.5
-                    else -5.0 + (win_rate - 0.5) * 18.0
-                )
+                war["tactic_ordered_this_turn"] = True
+                if win_rate >= 0.52:
+                    delta_fl = round(6.0 + (win_rate - 0.50) * 26.0, 1)
+                    morale_d = -3.0
+                    clash_note = f"先头部队打开突破口（前线 {delta_fl:+.1f}%）"
+                elif win_rate >= 0.40:
+                    delta_fl = round((win_rate - 0.46) * 22.0, 1)
+                    morale_d = -6.0
+                    clash_note = f"正面强攻陷入苦战（前线 {delta_fl:+.1f}%）"
+                else:
+                    # 实力悬殊还硬冲大国防线 → 立即遭猛烈迎头痛击！
+                    delta_fl = round(-(0.50 - win_rate) * 30.0, 1)
+                    morale_d = -10.0
+                    clash_note = f"实力悬殊硬冲防线遭惨烈击退（前线 {delta_fl:+.1f}%，士气 -10%）"
                 war["frontline"] = round(_clamp(float(war["frontline"]) + delta_fl, -100.0, 100.0), 1)
-                war["player_morale"] = round(_clamp(float(war["player_morale"]) - 5.0, 10.0, 100.0), 1)
+                war["player_morale"] = round(_clamp(float(war["player_morale"]) + morale_d, 10.0, 100.0), 1)
                 war["war_exhaustion"] = round(_clamp(float(war["war_exhaustion"]) + 7.5, 0.0, 100.0), 1)
                 state.metrics["economy"] = round(_clamp(state.metrics["economy"] - 2.5), 2)
                 state.metrics["society"] = round(_clamp(state.metrics["society"] - 2.0), 2)
-                state.metrics["military"] = round(_clamp(state.metrics["military"] - 1.0), 2)
+                state.metrics["military"] = round(_clamp(state.metrics["military"] - (2.2 if win_rate < 0.40 else 1.2)), 2)
                 self._recalc_warscore(war)
                 self._sync_war_occupation(state, war)
                 message = (
-                    f"对 {neighbor['display_name']} 发动「正面强攻」：前线推进 {delta_fl:+.1f}%，"
-                    f"综合战分 {war['warscore']:+.1f}%（己方士气 {war['player_morale']:.0f}%）。"
+                    f"已下达本回合战术「正面强攻」（RBF SVM 胜率 {win_rate * 100:.0f}%）：{clash_note}，"
+                    f"综合战分 {war['warscore']:+.1f}%；回合推进时将与敌军正面决算。"
                 )
             elif action == "war_flank":
                 war["stance"] = "flank"
+                war["tactic_ordered_this_turn"] = True
                 e_supply = float(war.get("enemy_supply", 80.0))
-                if win_rate >= 0.48 or e_supply <= 58.0:
-                    fl_gain = round(16.0 + max(0.0, (win_rate - 0.45) * 30.0), 1)
+                if win_rate >= 0.50 or (win_rate >= 0.38 and e_supply <= 52.0):
+                    fl_gain = round(7.0 + max(0.0, (win_rate - 0.45) * 24.0), 1)
+                    sup_cut = 10.0 if is_super else 15.0
                     war["frontline"] = round(_clamp(float(war["frontline"]) + fl_gain, -100.0, 100.0), 1)
-                    war["enemy_supply"] = round(_clamp(e_supply - 20.0, 5.0, 100.0), 1)
-                    war["player_morale"] = round(_clamp(float(war["player_morale"]) + 6.0, 10.0, 100.0), 1)
+                    war["enemy_supply"] = round(_clamp(e_supply - sup_cut, 8.0, 100.0), 1)
+                    war["player_morale"] = round(_clamp(float(war["player_morale"]) + 4.0, 10.0, 100.0), 1)
                     state.metrics["military"] = round(_clamp(state.metrics["military"] - 1.2), 2)
                     self._recalc_warscore(war)
                     self._sync_war_occupation(state, war)
                     message = (
-                        f"对 {neighbor['display_name']} 实施「侧翼穿插」大获全胜！敌军补给骤降至 {war['enemy_supply']:.0f}%，"
-                        f"前线推进 +{fl_gain:.0f}%，综合战分 {war['warscore']:+.1f}%。"
+                        f"已下达本回合战术「侧翼穿插」：迂回奇袭切断部分补给（敌补给降至 {war['enemy_supply']:.0f}%），"
+                        f"前线 {fl_gain:+.0f}%（综合战分 {war['warscore']:+.1f}%）。"
                     )
                 else:
-                    war["frontline"] = round(_clamp(float(war["frontline"]) - 8.0, -100.0, 100.0), 1)
+                    fl_loss = round(-8.0 - max(0.0, (0.45 - win_rate) * 20.0), 1)
+                    war["frontline"] = round(_clamp(float(war["frontline"]) + fl_loss, -100.0, 100.0), 1)
                     war["player_morale"] = round(_clamp(float(war["player_morale"]) - 10.0, 10.0, 100.0), 1)
                     war["war_exhaustion"] = round(_clamp(float(war["war_exhaustion"]) + 6.0, 0.0, 100.0), 1)
-                    state.metrics["military"] = round(_clamp(state.metrics["military"] - 2.0), 2)
+                    state.metrics["military"] = round(_clamp(state.metrics["military"] - 2.2), 2)
                     self._recalc_warscore(war)
+                    self._sync_war_occupation(state, war)
                     message = (
-                        f"「侧翼穿插」遭遇 {neighbor['display_name']} 顽强反包围（RBF SVM 胜率 {win_rate * 100:.0f}% 偏低）："
-                        f"前线后退 -8%，士气降至 {war['player_morale']:.0f}%。"
+                        f"「侧翼穿插」遭 {neighbor['display_name']} 纵深重兵反包围（RBF SVM 胜率仅 {win_rate * 100:.0f}%）："
+                        f"前线后退 {fl_loss:.0f}%，士气骤降至 {war['player_morale']:.0f}%。"
                     )
             elif action == "war_defensive":
                 war["stance"] = "defensive"
-                war["war_exhaustion"] = round(_clamp(float(war["war_exhaustion"]) - 12.0, 0.0, 100.0), 1)
-                war["player_morale"] = round(_clamp(float(war["player_morale"]) + 14.0, 10.0, 100.0), 1)
-                war["enemy_supply"] = round(_clamp(float(war["enemy_supply"]) - 6.0, 5.0, 100.0), 1)
-                war["frontline"] = round(_clamp(float(war["frontline"]) + 4.0, -100.0, 100.0), 1)
-                state.metrics["society"] = round(_clamp(state.metrics["society"] + 2.0), 2)
-                state.metrics["military"] = round(_clamp(state.metrics["military"] + 1.5), 2)
+                war["tactic_ordered_this_turn"] = True
+                war["war_exhaustion"] = round(_clamp(float(war["war_exhaustion"]) - 10.0, 0.0, 100.0), 1)
+                war["player_morale"] = round(_clamp(float(war["player_morale"]) + 10.0, 10.0, 100.0), 1)
+                war["enemy_supply"] = round(_clamp(float(war["enemy_supply"]) - 4.0, 8.0, 100.0), 1)
+                # 固守仅止跌稳线，不会把前线推进到敌国本土
+                if float(war["frontline"]) < 10.0:
+                    war["frontline"] = round(min(10.0, float(war["frontline"]) + 2.0), 1)
+                state.metrics["society"] = round(_clamp(state.metrics["society"] + 1.8), 2)
+                state.metrics["military"] = round(_clamp(state.metrics["military"] + 1.2), 2)
                 self._recalc_warscore(war)
                 message = (
-                    f"对 {neighbor['display_name']} 转为「纵深固守」：士气回升至 {war['player_morale']:.0f}%，"
+                    f"已下达本回合战术「纵深固守」：构筑防线并克制敌军反攻突击，士气回升至 {war['player_morale']:.0f}%，"
                     f"厌战度降至 {war['war_exhaustion']:.0f}%（综合战分 {war['warscore']:+.1f}%）。"
                 )
             elif action == "war_blockade":
                 war["stance"] = "blockade"
-                neighbor["cinc"] = round(max(0.015, float(neighbor["cinc"]) * 0.93), 4)
-                war["enemy_supply"] = round(_clamp(float(war["enemy_supply"]) - 18.0, 5.0, 100.0), 1)
-                gain = 10.0 if win_rate >= 0.45 else 6.0
-                war["frontline"] = round(_clamp(float(war["frontline"]) + gain, -100.0, 100.0), 1)
-                state.metrics["economy"] = round(_clamp(state.metrics["economy"] - 1.0), 2)
+                war["tactic_ordered_this_turn"] = True
+                # 大陆型超级大国（中国/俄国/美国等）拥有庞大内陆纵深，单靠弱国封锁效果显著衰减
+                sup_cut = round(6.0 + win_rate * (8.0 if is_super else 16.0), 1)
+                cinc_mult = 0.985 if is_super else 0.95
+                neighbor["cinc"] = round(max(0.015, float(neighbor["cinc"]) * cinc_mult), 4)
+                war["enemy_supply"] = round(_clamp(float(war["enemy_supply"]) - sup_cut, 10.0, 100.0), 1)
+                fl_gain = 3.0 if win_rate >= 0.50 else 0.0
+                war["frontline"] = round(_clamp(float(war["frontline"]) + fl_gain, -100.0, 100.0), 1)
+                state.metrics["economy"] = round(_clamp(state.metrics["economy"] - 1.5), 2)
                 outcome = self._war_outcome_for(state, neighbor, war)
                 war["svm_win_rate"] = round(float(outcome["attacker_win_rate"]), 4)
                 self._recalc_warscore(war)
                 self._sync_war_occupation(state, war)
                 message = (
-                    f"对 {neighbor['display_name']} 实施「破交封锁」：敌军补给降至 {war['enemy_supply']:.0f}%，"
-                    f"实力削弱至 {neighbor['cinc']:.3f}（综合战分 {war['warscore']:+.1f}%）。"
+                    f"已下达本回合战术「破交封锁」：敌军补给降至 {war['enemy_supply']:.0f}%（-{sup_cut:.0f}%）"
+                    + ("；敌国纵深庞大，单国封锁收效有限" if is_super else "")
+                    + f"，综合战分 {war['warscore']:+.1f}%。"
                 )
             elif action == "war_guerrilla":
                 war["guerrilla_active"] = True
-                war["enemy_supply"] = round(_clamp(float(war["enemy_supply"]) - 15.0, 5.0, 100.0), 1)
-                neighbor["cinc"] = round(max(0.015, float(neighbor["cinc"]) * 0.96), 4)
-                war["frontline"] = round(_clamp(float(war["frontline"]) + 6.0, -100.0, 100.0), 1)
-                state.metrics["economy"] = round(_clamp(state.metrics["economy"] - 1.2), 2)
+                sup_cut = 8.0 if is_super else 14.0
+                war["enemy_supply"] = round(_clamp(float(war["enemy_supply"]) - sup_cut, 10.0, 100.0), 1)
+                neighbor["cinc"] = round(max(0.015, float(neighbor["cinc"]) * (0.98 if is_super else 0.96)), 4)
+                state.metrics["economy"] = round(_clamp(state.metrics["economy"] - 1.5), 2)
                 outcome = self._war_outcome_for(state, neighbor, war)
                 war["svm_win_rate"] = round(float(outcome["attacker_win_rate"]), 4)
                 self._recalc_warscore(war)
                 self._sync_war_occupation(state, war)
                 message = (
-                    f"激活 {neighbor['display_name']} 敌后游击网：敌军补给骤降至 {war['enemy_supply']:.0f}%，"
-                    f"今后每回合额外损耗补给与兵力（综合战分 {war['warscore']:+.1f}%）。"
+                    f"激活 {neighbor['display_name']} 敌后游击网：敌军补给降至 {war['enemy_supply']:.0f}%，"
+                    f"今后每回合持续消耗敌军补给（综合战分 {war['warscore']:+.1f}%）。"
                 )
                 self._emit_dispatch(
                     state,
@@ -1918,14 +2003,14 @@ class SimulationEngine:
                     raise EngineError("当前无未参战的同盟国可号召", 400)
                 war.setdefault("allies_called", []).append(str(ally["code"]))
                 war["player_morale"] = round(_clamp(float(war["player_morale"]) + 12.0, 10.0, 100.0), 1)
-                war["frontline"] = round(_clamp(float(war["frontline"]) + 10.0, -100.0, 100.0), 1)
+                war["frontline"] = round(_clamp(float(war["frontline"]) + 8.0, -100.0, 100.0), 1)
                 outcome = self._war_outcome_for(state, neighbor, war)
                 war["svm_win_rate"] = round(float(outcome["attacker_win_rate"]), 4)
                 self._recalc_warscore(war)
                 self._sync_war_occupation(state, war)
                 message = (
                     f"盟友【{ally['display_name']}】响应号召出兵协同作战！联军 RBF SVM 胜率跃升至 "
-                    f"{war['svm_win_rate'] * 100:.0f}%，前线推进 +10%（综合战分 {war['warscore']:+.1f}%）。"
+                    f"{war['svm_win_rate'] * 100:.0f}%，前线推进 +8%（综合战分 {war['warscore']:+.1f}%）。"
                 )
                 self._emit_dispatch(
                     state,
@@ -1940,18 +2025,17 @@ class SimulationEngine:
             elif action == "war_mobilize":
                 war["mobilized"] = True
                 state.metrics["military"] = round(_clamp(state.metrics["military"] + 9.0), 2)
-                state.metrics["economy"] = round(_clamp(state.metrics["economy"] - 5.0), 2)
-                state.metrics["society"] = round(_clamp(state.metrics["society"] - 4.0), 2)
+                state.metrics["economy"] = round(_clamp(state.metrics["economy"] - 5.5), 2)
+                state.metrics["society"] = round(_clamp(state.metrics["society"] - 4.5), 2)
                 war["player_morale"] = round(_clamp(float(war["player_morale"]) + 10.0, 10.0, 100.0), 1)
-                war["war_exhaustion"] = round(_clamp(float(war["war_exhaustion"]) + 8.0, 0.0, 100.0), 1)
-                war["frontline"] = round(_clamp(float(war["frontline"]) + 8.0, -100.0, 100.0), 1)
+                war["war_exhaustion"] = round(_clamp(float(war["war_exhaustion"]) + 9.0, 0.0, 100.0), 1)
                 outcome = self._war_outcome_for(state, neighbor, war)
                 war["svm_win_rate"] = round(float(outcome["attacker_win_rate"]), 4)
                 self._recalc_warscore(war)
                 self._sync_war_occupation(state, war)
                 message = (
                     f"全国进入「战时总动员」：军力 +9、士气 +10%、联军胜率升至 {war['svm_win_rate'] * 100:.0f}%，"
-                    "代价为经济 -5、社会 -4、厌战 +8%（注意防范 GMM 黑天鹅异常预警）。"
+                    "代价为经济 -5.5、社会 -4.5、厌战 +9%（注意防范 GMM 黑天鹅异常预警）。"
                 )
             else:  # sue_peace (支持 EU4 自由勾选和约条款 + 兼容无条款自动档位)
                 message = self._execute_peace_treaty(
@@ -2248,28 +2332,57 @@ class SimulationEngine:
     def _sync_war_occupation(self, state: GameState, war: dict[str, Any]) -> None:
         player_code = str(state.config.get("player_country"))
         enemy_code = str(war["enemy_code"])
-        ws = float(war["warscore"])
+        ws = float(war.get("warscore", 0.0))
+        fl = float(war.get("frontline", ws))
+        e_sup = float(war.get("enemy_supply", 80.0))
+        turns = int(war.get("turns_at_war", 0))
+        win_rate = float(war.get("svm_win_rate", 0.5))
+        is_super = war.get("strategic_depth") == "superpower"
+        allies = list(war.get("allies_called") or [])
         contested = list(war.get("contested_territories") or [])
-        if ws >= 20.0:
-            for c in contested:
-                state.occupied_territories[c] = player_code
-            if ws >= 60.0:
+
+        # 三级渐进占领：边境争议区 -> 全部前线战区 -> 敌国本土（超级大国具备极高战略纵深门槛）
+        if ws >= 25.0 and fl >= 20.0:
+            if contested:
+                state.occupied_territories[contested[0]] = player_code
+            if ws >= 50.0 and fl >= 40.0 and e_sup <= 55.0:
+                for c in contested:
+                    state.occupied_territories[c] = player_code
+            elif len(contested) > 1:
+                for c in contested[1:]:
+                    state.occupied_territories.pop(c, None)
+
+            can_occupy_homeland = (
+                (ws >= 90.0 and fl >= 80.0 and e_sup <= 25.0 and turns >= 4 and (bool(allies) or win_rate >= 0.55))
+                if is_super
+                else (ws >= 80.0 and fl >= 70.0 and e_sup <= 35.0 and turns >= 3)
+            )
+            if can_occupy_homeland:
                 state.occupied_territories[enemy_code] = player_code
             else:
                 state.occupied_territories.pop(enemy_code, None)
-        elif ws <= -25.0:
+            state.occupied_territories.pop(player_code, None)
+        elif ws <= -25.0 and fl <= -20.0:
             for c in contested:
                 state.occupied_territories[c] = enemy_code
             state.occupied_territories.pop(enemy_code, None)
+            # 我方严重失利时，敌军反攻占领我国本土！
+            if ws <= -55.0 and fl <= -45.0:
+                state.occupied_territories[player_code] = enemy_code
+            else:
+                state.occupied_territories.pop(player_code, None)
         else:
             for c in contested:
                 state.occupied_territories.pop(c, None)
             state.occupied_territories.pop(enemy_code, None)
+            state.occupied_territories.pop(player_code, None)
 
     def _clear_war_occupation(self, state: GameState, war: dict[str, Any]) -> None:
+        player_code = str(state.config.get("player_country"))
         for c in war.get("contested_territories") or []:
             state.occupied_territories.pop(str(c), None)
         state.occupied_territories.pop(str(war["enemy_code"]), None)
+        state.occupied_territories.pop(player_code, None)
 
     @staticmethod
     def _strength(state: GameState, cinc: float) -> float:
@@ -2404,6 +2517,36 @@ class SimulationEngine:
             "crisis_countdown": self._crisis_countdown_payload(state),
         }
 
+    @staticmethod
+    def _choose_enemy_stance(war: dict[str, Any], win_rate: float) -> str:
+        """敌方 AI 战时指挥官：根据敌我胜率、补给与前线动态选择反制战术。"""
+        enemy_win = 1.0 - win_rate
+        e_sup = float(war.get("enemy_supply", 80.0))
+        fl = float(war.get("frontline", 0.0))
+        turns = int(war.get("turns_at_war", 0))
+        if enemy_win >= 0.58 and e_sup >= 45.0:
+            return "counter_offensive" if turns % 2 == 1 else "encircle"
+        if fl >= 22.0 or enemy_win < 0.44:
+            return "fortify" if turns % 3 != 0 else "attrition_raid"
+        if e_sup < 50.0:
+            return "fortify"
+        return ("counter_offensive", "encircle", "attrition_raid")[turns % 3]
+
+    @staticmethod
+    def _tactical_counter_bonus(player_stance: str, enemy_stance: str) -> tuple[float, str]:
+        """战术克制矩阵：返回 (前线加成, 克制解说)。"""
+        table = {
+            ("defensive", "counter_offensive"): (+9.0, "我方「纵深固守」成功克制敌军「反攻突击」"),
+            ("flank", "fortify"): (+8.0, "我方「侧翼穿插」绕过敌军「坚壁清野」防线"),
+            ("offensive", "attrition_raid"): (+8.0, "我方「正面强攻」击溃敌军「破交袭扰」"),
+            ("blockade", "counter_offensive"): (+6.0, "我方「破交封锁」切断敌军「反攻突击」补给"),
+            ("flank", "encircle"): (-9.0, "我方「侧翼穿插」落入敌军「钳形包抄」陷阱"),
+            ("offensive", "fortify"): (-8.0, "我方「正面强攻」撞上敌军「坚壁清野」铁壁"),
+            ("blockade", "encircle"): (-5.0, "敌军「钳形包抄」压制我方外线封锁"),
+            ("defensive", "attrition_raid"): (-4.0, "敌军「破交袭扰」持续消耗我方固守阵地"),
+        }
+        return table.get((player_stance, enemy_stance), (0.0, "双方前线正面拉锯"))
+
     def _resolve_active_wars(
         self,
         state: GameState,
@@ -2415,52 +2558,105 @@ class SimulationEngine:
             return
         stacking_risk = float(prediction["stacking_consensus"]["war_risk"])
         diff_mult = 1.25 if state.difficulty == "hardcore" else 1.0
+        player_cinc = max(0.01, float(state.config.get("player_cinc", 0.1)))
+
         for code, war in list(state.active_wars.items()):
             neighbor = next((n for n in state.neighbors if str(n["code"]) == code), None)
             if neighbor is None:
                 continue
             war["turns_at_war"] = int(war["turns_at_war"]) + 1
+            war["tactic_ordered_this_turn"] = False
+            is_super = war.get("strategic_depth") == "superpower" or self._is_superpower_enemy(state, neighbor)
+            war["strategic_depth"] = "superpower" if is_super else "standard"
+
+            # 1) 大国遇险自动触发「敌国全国总动员」，补给反弹且战力跃升
+            if (
+                not war.get("enemy_mobilized")
+                and float(neighbor.get("cinc", 0.05)) >= 0.07
+                and (float(war.get("frontline", 0.0)) >= 25.0 or float(war.get("enemy_supply", 80.0)) <= 48.0)
+            ):
+                war["enemy_mobilized"] = True
+                war["enemy_supply"] = round(_clamp(float(war.get("enemy_supply", 80.0)) + 22.0, 10.0, 100.0), 1)
+                self._emit_dispatch(
+                    state,
+                    dispatches,
+                    actor_code=code,
+                    actor_name=str(war["enemy_name"]),
+                    kind="war",
+                    title=f"【敌国总动员】{war['enemy_name']}启动全国战时动员！",
+                    detail=f"{war['enemy_name']}动员大批预备役与后勤产能，敌军补给回升至 {war['enemy_supply']:.0f}%，战力大涨！",
+                    model_driver="RBF SVM",
+                )
+                summary.append(f"【敌国动员】{war['enemy_name']} 启动战时总动员，大批预备役投入前线！")
+
             outcome = self._war_outcome_for(state, neighbor, war)
             win_rate = float(outcome["attacker_win_rate"])
             war["svm_win_rate"] = round(win_rate, 4)
+
             stance = str(war.get("stance", "balanced"))
-            supply_delta = -2.0
-            morale_delta = -3.0
+            enemy_stance = self._choose_enemy_stance(war, win_rate)
+            war["enemy_stance"] = enemy_stance
+            counter_bonus, counter_note = self._tactical_counter_bonus(stance, enemy_stance)
+
+            # 2) 基础回合胜负推力由严格单调的 RBF SVM 胜率主导（强弱悬殊方必被强力反推）
+            base_swing = (win_rate - 0.50) * 52.0
+            supply_delta = 8.0 if is_super else 5.0  # 敌国本土后勤自然恢复
+            morale_delta = -3.0 if win_rate < 0.45 else -1.0
+
             if stance == "offensive":
-                swing = (win_rate - 0.45) * 38.0
+                swing = base_swing * 1.15 + counter_bonus
                 exh_add = 7.5
-                morale_delta = -5.0 if win_rate < 0.5 else -1.5
-                supply_delta = -6.0
-                drain = {"economy": -2.2, "military": -2.0, "society": -2.2, "diplomacy": -0.6}
+                morale_delta += -5.0 if win_rate < 0.50 else 1.0
+                supply_delta -= 6.0 if win_rate >= 0.48 else 2.0
+                drain = {"economy": -2.4, "military": -2.2, "society": -2.2, "diplomacy": -0.8}
             elif stance == "flank":
-                swing = (win_rate - 0.46) * 42.0
+                swing = base_swing * 1.10 + counter_bonus
                 exh_add = 6.0
-                supply_delta = -10.0 if win_rate >= 0.48 else 2.0
-                morale_delta = 2.0 if win_rate >= 0.5 else -6.0
-                drain = {"economy": -1.8, "military": -1.6, "society": -1.6, "diplomacy": -0.5}
+                supply_delta -= (12.0 if win_rate >= 0.46 else 2.0)
+                morale_delta += 2.0 if counter_bonus > 0 else -5.0
+                drain = {"economy": -1.8, "military": -1.8, "society": -1.6, "diplomacy": -0.6}
             elif stance == "defensive":
-                swing = max(-4.0, (win_rate - 0.48) * 18.0 + 3.0)
+                # 纵深固守显著缓冲劣势方的战线溃退，但不会反向平推强敌
+                swing = max(-14.0, base_swing * 0.55 + counter_bonus)
                 exh_add = 2.0
-                morale_delta = +5.0
-                supply_delta = -5.0
-                drain = {"economy": -1.0, "military": -0.8, "society": -0.6, "diplomacy": -0.3}
+                morale_delta += 6.0
+                supply_delta -= 6.0 if enemy_stance == "counter_offensive" else 2.0
+                drain = {"economy": -1.2, "military": -0.9, "society": -0.6, "diplomacy": -0.4}
             elif stance == "blockade":
-                swing = 5.0 + (win_rate - 0.45) * 20.0
+                swing = base_swing * 0.85 + counter_bonus
                 exh_add = 4.5
-                supply_delta = -12.0
-                neighbor["cinc"] = round(max(0.015, float(neighbor["cinc"]) * 0.96), 4)
-                drain = {"economy": -1.4, "military": -1.0, "society": -1.2, "diplomacy": -0.5}
+                supply_delta -= (10.0 if is_super else 15.0)
+                neighbor["cinc"] = round(max(0.015, float(neighbor["cinc"]) * (0.985 if is_super else 0.96)), 4)
+                drain = {"economy": -1.6, "military": -1.2, "society": -1.2, "diplomacy": -0.6}
             else:
-                swing = (win_rate - 0.50) * 30.0
+                swing = base_swing + counter_bonus
                 exh_add = 5.0
                 drain = {"economy": -1.6, "military": -1.4, "society": -1.5, "diplomacy": -0.5}
 
+            # 敌军战术反制对我方的额外打击
+            if enemy_stance == "counter_offensive" and win_rate < 0.50:
+                swing -= 4.0
+                morale_delta -= 4.0
+                drain["military"] = drain.get("military", 0.0) - 1.2
+            elif enemy_stance == "fortify":
+                supply_delta += 6.0
+            elif enemy_stance == "attrition_raid":
+                drain["economy"] = drain.get("economy", 0.0) - 1.8
+                morale_delta -= 3.0
+
+            # 超级大国不对称经济与外交压迫
+            power_gap = float(neighbor.get("cinc", 0.05)) / player_cinc
+            if power_gap >= 2.0 and not war.get("allies_called"):
+                drain["economy"] = drain.get("economy", 0.0) - 1.8
+                drain["diplomacy"] = drain.get("diplomacy", 0.0) - 1.2
+                morale_delta -= 2.5
+
             if war.get("guerrilla_active"):
-                supply_delta -= 8.0
-                neighbor["cinc"] = round(max(0.015, float(neighbor["cinc"]) * 0.98), 4)
+                supply_delta -= (7.0 if is_super else 10.0)
+                neighbor["cinc"] = round(max(0.015, float(neighbor["cinc"]) * 0.985), 4)
             if war.get("mobilized"):
-                exh_add += 3.0
-                drain["economy"] = drain.get("economy", 0.0) - 0.8
+                exh_add += 3.5
+                drain["economy"] = drain.get("economy", 0.0) - 1.0
             if stacking_risk > 0.55:
                 swing -= 4.0 * diff_mult
                 exh_add += 3.5
@@ -2468,14 +2664,13 @@ class SimulationEngine:
             if state.difficulty == "hardcore":
                 swing -= 4.5
 
-            # 若外部测试或事件直接改写了 warscore，先同步 frontline 基线避免覆盖
             prev_ws = float(war.get("warscore", 0.0))
             base_fl = float(war.get("frontline", prev_ws))
             if abs(prev_ws - base_fl) > 25.0:
                 base_fl = prev_ws
 
             war["frontline"] = round(_clamp(base_fl + swing, -100.0, 100.0), 1)
-            war["enemy_supply"] = round(_clamp(float(war.get("enemy_supply", 80.0)) + supply_delta, 5.0, 100.0), 1)
+            war["enemy_supply"] = round(_clamp(float(war.get("enemy_supply", 80.0)) + supply_delta, 8.0, 100.0), 1)
             war["player_morale"] = round(_clamp(float(war.get("player_morale", 78.0)) + morale_delta, 10.0, 100.0), 1)
             war["war_exhaustion"] = round(_clamp(float(war["war_exhaustion"]) + exh_add, 0.0, 100.0), 1)
             self._recalc_warscore(war)
@@ -2488,10 +2683,13 @@ class SimulationEngine:
                 state.metrics["society"] = round(_clamp(state.metrics["society"] - 1.5), 2)
 
             self._sync_war_occupation(state, war)
-            summary.append(
-                f"战报【对{war['enemy_name']}（{stance}）】：前线 {war['frontline']:+.0f}% · 敌补给 {war['enemy_supply']:.0f}% · "
-                f"我士气 {war['player_morale']:.0f}% · 综合战分 {war['warscore']:+.1f}%。"
+            battle_report = (
+                f"第 {war['turns_at_war']} 回合交锋：我方「{PLAYER_STANCE_CN.get(stance, stance)}」"
+                f" vs 敌军「{ENEMY_STANCE_CN.get(enemy_stance, enemy_stance)}」——{counter_note}"
+                f"（RBF SVM 胜率 {win_rate * 100:.0f}%，前线变动 {swing:+.1f}%，综合战分 {war['warscore']:+.1f}%）。"
             )
+            war["last_battle_report"] = battle_report
+            summary.append(f"战报【对{war['enemy_name']}】：{battle_report}")
             if war["warscore"] <= -100.0:
                 state.victory_status = "defeat"
                 state.game_over = True
@@ -2549,7 +2747,7 @@ class SimulationEngine:
 
             outcome = state.gateway.predict_war_outcome(
                 self._strength(state, float(state.config.get("player_cinc", 0.1))),
-                self._strength(state, float(neighbor.get("cinc", 0.05))),
+                max(0.01, float(neighbor.get("cinc", 0.05)) * 1.05),
             )
             ai_win_rate = 1.0 - float(outcome["attacker_win_rate"])
             n_cluster = int(
@@ -2593,7 +2791,7 @@ class SimulationEngine:
                             model_driver="KMeans",
                         )
                         summary.append(f"【外交速报】{name} 推动反包围网，外交 -3、经济 -2。")
-                    elif ai_win_rate >= 0.45:
+                    elif ai_win_rate >= 0.30:
                         state.metrics["diplomacy"] = round(_clamp(state.metrics["diplomacy"] - 3.0), 2)
                         state.metrics["society"] = round(_clamp(state.metrics["society"] - 2.0), 2)
                         neighbor["relation"] = round(_clamp(rel - 6.0, -100.0, 100.0), 2)
@@ -2609,7 +2807,8 @@ class SimulationEngine:
                         )
                         summary.append(f"【外交速报】{name} 发出最后通牒，外交 -3、社会 -2。")
                     else:
-                        state.metrics["economy"] = round(_clamp(state.metrics["economy"] - 3.0), 2)
+                        econ_hit = round(1.5 + min(1.5, float(neighbor.get("cinc", 0.05)) * 10.0), 1)
+                        state.metrics["economy"] = round(_clamp(state.metrics["economy"] - econ_hit), 2)
                         state.metrics["diplomacy"] = round(_clamp(state.metrics["diplomacy"] - 2.0), 2)
                         neighbor["relation"] = round(_clamp(rel - 5.0, -100.0, 100.0), 2)
                         self._emit_dispatch(
@@ -2619,10 +2818,10 @@ class SimulationEngine:
                             actor_name=name,
                             kind="embargo",
                             title=f"{name}对{player_name}实施贸易禁运",
-                            detail=f"RBF SVM 与 Logistic 联动预警，{name}封锁商路，经济 -3、外交 -2。",
+                            detail=f"RBF SVM 与 Logistic 联动预警，{name}封锁商路，经济 -{econ_hit:.1f}、外交 -2。",
                             model_driver="RBF SVM",
                         )
-                        summary.append(f"【外交速报】{name} 实施贸易禁运，经济 -3、外交 -2。")
+                        summary.append(f"【外交速报】{name} 实施贸易禁运，经济 -{econ_hit:.1f}、外交 -2。")
 
             # 2) 友好/同盟国偶尔发出正向声援；背景小国扩张改为 _step_minor_polities 多阶段自主生态
             if status == "allied" and state.current_turn % 3 == (idx % 3) and len(dispatches) < 3:

@@ -123,6 +123,11 @@ class ActiveWar(ResponseModel):
     turns_at_war: int = 0
     war_exhaustion: float = 0.0
     stance: str = "balanced"
+    enemy_stance: str = "counter_offensive"
+    enemy_mobilized: bool = False
+    tactic_ordered_this_turn: bool = False
+    strategic_depth: str = "standard"
+    last_battle_report: str = ""
     svm_win_rate: float = 0.5
     initiated_by: str = "player"
     contested_territories: list[str] = Field(default_factory=list)

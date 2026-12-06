@@ -2201,6 +2201,16 @@ body[data-era] .overlay-scrim.is-transparent,
 
 .whq-tag.is-ok { color: var(--ok); border-color: var(--ok); }
 .whq-tag.is-warn { color: var(--warning); border-color: var(--warning); }
+.whq-tag.is-enemy { color: var(--danger); border-color: var(--danger); }
+
+.whq-report {
+  padding: 6px 9px;
+  background: var(--panel-solid);
+  border-left: 3px solid var(--accent-strong);
+  font-size: var(--fs-micro);
+  line-height: 1.55;
+  color: var(--ink);
+}
 
 .whq-columns {
   display: grid;
