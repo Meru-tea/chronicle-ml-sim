@@ -67,6 +67,7 @@ function emptyGame() {
     worldDispatches: [],
     dispatchHistory: [],
     territoryOverrides: {},
+    minorStates: {},
     crisisCountdown: null,
     historySeries: [],
     sliderDefs: [],
@@ -248,11 +249,30 @@ export function activeWarFor(code) {
 }
 
 export const WARTIME_ACTIONS = Object.freeze([
-  { id: 'war_offensive', label: '全面总攻', cost: 1, stance: 'offensive', hint: '以 RBF SVM 强攻争夺战分（额外消耗经济/社会）' },
-  { id: 'war_defensive', label: '纵深防御', cost: 1, stance: 'defensive', hint: '固守防线，降低厌战度并抵御战分流失' },
-  { id: 'war_blockade', label: '破交封锁', cost: 1, stance: 'blockade', hint: '封锁敌国贸易与补给，稳步扩大优势' },
-  { id: 'sue_peace', label: '停战和谈', cost: 1, stance: null, hint: '战分 ≥ +55% 可胜战割地；战分 ≤ -45% 可割地求和' },
+  { id: 'war_offensive', label: '正面强攻', cost: 1, stance: 'offensive', group: 'tactic', hint: '以 RBF SVM 强攻争夺前线（高战分、高经济/社会损耗）' },
+  { id: 'war_flank', label: '侧翼穿插', cost: 1, stance: 'flank', group: 'tactic', hint: '高风险迂回包抄：胜率 ≥ 48% 或敌补给偏低时重创敌方补给线' },
+  { id: 'war_defensive', label: '纵深固守', cost: 1, stance: 'defensive', group: 'tactic', hint: '稳固防线、大幅回升己方士气并降低厌战度' },
+  { id: 'war_blockade', label: '破交封锁', cost: 1, stance: 'blockade', group: 'tactic', hint: '持续切断敌军补给线并削弱其国力，抬升后续 SVM 胜率' },
+  { id: 'war_guerrilla', label: '敌后游击', cost: 1, stance: null, group: 'strategic', hint: '激活敌后游击网：持续损耗敌军补给与兵力，国内代价低' },
+  { id: 'war_call_ally', label: '号召盟友', cost: 1, stance: null, group: 'strategic', hint: '号召已缔结的同盟国参战，永久提升本战联军 RBF SVM 胜率' },
+  { id: 'war_mobilize', label: '战时总动员', cost: 1, stance: null, group: 'strategic', hint: '紧急拉升军力 +9、士气 +10%（经济 -5、社会 -4、警惕 GMM 异常）' },
+  { id: 'sue_peace', label: '停战和谈', cost: 1, stance: null, group: 'peace', hint: '打开 EU4 勾选式和约条款谈判（割地 / 赔款 / 裁军 / 解放小国）' },
 ]);
+
+export const MINOR_ACTIONS = Object.freeze([
+  { id: 'guarantee_independence', label: '担保独立', cost: 1, hint: '提升小国抵抗意志 +15，大幅抬高大国吞并门槛并威慑施压' },
+  { id: 'court_minor', label: '拉拢建交', cost: 1, hint: '提升对我国倾向 +22，巩固小国自主意愿并获小额外交声望' },
+  { id: 'aid_resistance', label: '军援抵抗', cost: 1, hint: '消耗少量经济输血助战，保卫战进度 +28% 并消耗侵略大国国力' },
+  { id: 'minor_trade', label: '贸易特许', cost: 1, hint: '需倾向 ≥ +10；即刻经济 +1.5，此后每回合提供 +0.7 商路红利' },
+  { id: 'demand_vassalage', label: '要求朝贡 / 纳入势力范围', cost: 2, hint: 'ML 接受度达标可变为己方附庸（每回合经济/军事加成，但会激怒周边大国）' },
+]);
+
+export function minorByCode(code) {
+  if (!code) return null;
+  const map = game.minorStates;
+  if (!map || typeof map !== 'object') return null;
+  return map[code] || map[String(code).toUpperCase()] || null;
+}
 
 export function diplomacyActions() {
   const raw = game.eraMeta?.diplomacy_actions;

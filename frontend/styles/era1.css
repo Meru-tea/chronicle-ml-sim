@@ -4,7 +4,61 @@
    面板顶部一道大理石高光。
    ========================================================================== */
 
-body[data-era="era1"] .hud-top,
+/* 雅典专属：白大理石不透明实底顶栏 + 古希腊回纹金边 + 赤陶暗纹 */
+body[data-era="era1"] .hud-top {
+  background-color: #f3ecdc;
+  background-image:
+    linear-gradient(180deg, rgba(255, 253, 247, .82) 0%, rgba(235, 224, 200, .92) 100%),
+    repeating-linear-gradient(125deg, rgba(140, 58, 42, .035) 0 2px, transparent 2px 18px);
+  border-top: 3px solid #264e75;
+  border-bottom: 2px solid #8c3a2a;
+  box-shadow: 0 8px 22px -8px rgba(10, 22, 36, .62), inset 0 -1px 0 rgba(176, 130, 44, .55);
+}
+
+/* 古希腊回纹（Greek Meander 几何齿纹）赤陶金饰带（纯 CSS 零外链） */
+body[data-era="era1"] .hud-top::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 5px;
+  pointer-events: none;
+  opacity: .78;
+  background-image:
+    repeating-linear-gradient(90deg, #8c3a2a 0 8px, transparent 8px 12px, #b0822c 12px 16px, transparent 16px 20px),
+    repeating-linear-gradient(90deg, transparent 0 4px, #8c3a2a 4px 12px, transparent 12px 20px);
+  background-size: 20px 2px, 20px 2px;
+  background-position: 0 0, 0 3px;
+  background-repeat: repeat-x;
+}
+
+body[data-era="era1"] .hud-top .metric,
+body[data-era="era1"] .hud-top .brand-toggle {
+  background-color: #fbf7ee;
+  border-color: rgba(34, 48, 63, .36);
+  box-shadow: inset 0 2px 0 rgba(176, 130, 44, .45), 0 1px 3px rgba(18, 30, 44, .10);
+}
+
+body[data-era="era1"] .hud-top .player-name,
+body[data-era="era1"] .hud-top .clock-year,
+body[data-era="era1"] .hud-top .metric-value {
+  color: #162433;
+}
+
+body[data-era="era1"] .hud-top .player-sub,
+body[data-era="era1"] .hud-top .turn-line,
+body[data-era="era1"] .hud-top .metric-label,
+body[data-era="era1"] .hud-top .resource-label {
+  color: #3a4c5e;
+}
+
+body[data-era="era1"] .hud-top .icon-btn {
+  background-color: #fbf7ee;
+  border-color: rgba(34, 48, 63, .38);
+  color: #1f3042;
+}
+
 body[data-era="era1"] .dock,
 body[data-era="era1"] .layer-bar,
 body[data-era="era1"] .card {

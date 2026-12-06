@@ -246,31 +246,132 @@ def test_expandable_territories_exist_in_real_geojson(era_id: str):
             assert code in geo_codes, f"{era_id}/{actor} 的 {code} 不存在于 {geo_path.name}"
 
 
-def test_ai_autonomous_moves_annexation_and_world_dispatches(client: TestClient):
+def test_ai_autonomous_moves_minor_lifecycle_and_world_dispatches(client: TestClient):
+    """验证取消“隔回合瞬移秒吞”：背景小国具有独立抵抗意志，须经历施压→保卫战等渐进演化。"""
     start = client.post("/api/era/start", json={"era_id": "era3_imperial"}).json()
     assert start["world_dispatches"] == []
     assert start["territory_overrides"] == {}
+    assert len(start["minor_states"]) >= 6
 
     all_dispatches: list[dict] = []
-    final_overrides: dict = {}
+    saw_pressure_or_defense = False
     last_body = start
-    for _ in range(5):
+    for step in range(5):
         last_body = client.post(
             "/api/turn/next", json={"sliders": {}, "selected_event_option_id": None}
         ).json()
         all_dispatches.extend(last_body["world_dispatches"])
-        final_overrides = last_body["territory_overrides"]
+        if step == 0:
+            # 刚推进 1 回合绝不能瞬间秒吞小国
+            assert last_body["territory_overrides"] == {}
+        for m in last_body["minor_states"].values():
+            if m["stance"] in {"pressured", "defending", "vassal"}:
+                saw_pressure_or_defense = True
         if last_body["is_game_over"]:
             break
 
     assert len(all_dispatches) >= 2, "AI 邻国应在数回合内发出外交速报"
-    assert final_overrides, "扩张主义 AI 应至少吞并一个真实毗邻小国"
+    assert saw_pressure_or_defense, "背景小国应逐步进入施压/保卫战/附庸等多阶段演化"
     for d in all_dispatches:
         assert {"id", "turn", "year", "actor_code", "actor_name", "kind", "title", "detail", "model_driver"} <= set(d)
-    annexed_code = next(iter(final_overrides))
-    assert annexed_code in last_body["map_states"]
-    assert last_body["map_states"][annexed_code]["owner_code"] == final_overrides[annexed_code]["owner"]
-    assert "吞并" in last_body["map_states"][annexed_code]["display_name_suffix"]
+
+
+def test_minor_polity_five_actions_and_vassalage_ml_gate(client: TestClient):
+    """验证玩家可对背景小国执行担保独立、拉拢建交、军援抵抗、贸易特许与朝贡附庸。"""
+    start = client.post("/api/era/start", json={"era_id": "era3_imperial"}).json()
+    minor_code = "BELGIU"
+    assert minor_code in start["minor_states"]
+    assert start["map_states"][minor_code]["is_minor"] is True
+
+    # 1) 担保独立
+    r1 = client.post(
+        "/api/diplomacy/act",
+        json={"target_country": minor_code, "action": "guarantee_independence"},
+    ).json()
+    assert r1["success"] is True
+    assert r1["minor_states"][minor_code]["guaranteed_by_player"] is True
+
+    # 2) 拉拢建交提升倾向 -> 3) 贸易特许
+    r2 = client.post(
+        "/api/diplomacy/act",
+        json={"target_country": minor_code, "action": "court_minor"},
+    ).json()
+    assert r2["success"] is True
+    assert r2["minor_states"][minor_code]["inclination"] > start["minor_states"][minor_code]["inclination"]
+
+    r3 = client.post(
+        "/api/diplomacy/act",
+        json={"target_country": minor_code, "action": "minor_trade"},
+    ).json()
+    assert r3["success"] is True
+    assert r3["minor_states"][minor_code]["trade_charter"] is True
+
+    # 4) 军援抵抗 & 5) 要求朝贡纳入势力范围
+    api_engine.state.diplomacy_points = 5
+    api_engine.state.minor_states[minor_code]["stance"] = "defending"
+    api_engine.state.minor_states[minor_code]["aggressor_code"] = "FRA"
+    api_engine.state.minor_states[minor_code]["aggressor_name"] = "法兰西第三共和国"
+    r4 = client.post(
+        "/api/diplomacy/act",
+        json={"target_country": minor_code, "action": "aid_resistance"},
+    ).json()
+    assert r4["success"] is True
+    assert r4["minor_states"][minor_code]["defense_progress"] > 0
+
+    api_engine.state.minor_states[minor_code]["inclination"] = 85.0
+    api_engine.state.minor_states[minor_code]["resistance_will"] = 45.0
+    r5 = client.post(
+        "/api/diplomacy/act",
+        json={"target_country": minor_code, "action": "demand_vassalage"},
+    ).json()
+    assert r5["success"] is True
+    assert r5["minor_states"][minor_code]["stance"] == "vassal"
+    assert r5["minor_states"][minor_code]["sphere_owner"] == "DEU"
+
+
+def test_three_axis_warfare_seven_actions_and_eu4_peace_clauses(client: TestClient):
+    """验证三维战局（前线/敌补给/我士气）、7 项战时行动与 EU4 战分勾选和约条款。"""
+    client.post("/api/era/start", json={"era_id": "era3_imperial"})
+    # 把奥匈设为同盟国，以便测试「号召盟友参战」
+    for n in api_engine.state.neighbors:
+        if n["code"] == "AUT":
+            n["status"] = "allied"
+            n["relation"] = 70.0
+    api_engine.state.diplomacy_points = 10
+
+    decl = client.post(
+        "/api/diplomacy/act", json={"target_country": "FRA", "action": "declare_war"}
+    ).json()
+    war = decl["active_wars"][0]
+    assert {"frontline", "enemy_supply", "player_morale", "peace_options"} <= set(war)
+
+    # 依次验证侧翼穿插、敌后游击、号召盟友参战、战时总动员
+    for act in ("war_flank", "war_guerrilla", "war_call_ally", "war_mobilize"):
+        res = client.post(
+            "/api/diplomacy/act", json={"target_country": "FRA", "action": act}
+        ).json()
+        assert res["success"] is True, f"{act} 应执行成功：{res['message']}"
+
+    war_after = res["active_wars"][0]
+    assert war_after["guerrilla_active"] is True
+    assert war_after["mobilized"] is True
+    assert "AUT" in war_after["allies_called"]
+    assert war_after["enemy_supply"] < 80.0
+
+    # 用 EU4 勾选条款签约：战争赔款 (20) + 强迫裁军 (30) = 50 <= 当前战分
+    api_engine.state.active_wars["FRA"]["frontline"] = 60.0
+    api_engine._recalc_warscore(api_engine.state.active_wars["FRA"])
+    peace = client.post(
+        "/api/diplomacy/act",
+        json={
+            "target_country": "FRA",
+            "action": "sue_peace",
+            "peace_terms": ["war_reparations", "force_disarmament"],
+        },
+    ).json()
+    assert peace["success"] is True
+    assert peace["active_wars"] == []
+    assert "战争赔款" in peace["message"] and "强迫裁军" in peace["message"]
 
 
 # ---------------------------------------------------------------------------
