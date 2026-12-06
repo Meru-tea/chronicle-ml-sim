@@ -469,6 +469,9 @@ class EraCatalogEntry(ResponseModel):
     ml_overview: list[dict[str, Any]] = Field(default_factory=list)
     signature_models: list[str] = Field(default_factory=list)
     metric_specs: dict[str, Any] = Field(default_factory=dict)
+    initial_state: dict[str, float] = Field(default_factory=dict)
+    player_cinc: float = 0.1
+    neighbors_preview: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class ModelsGuideResponse(ResponseModel):
