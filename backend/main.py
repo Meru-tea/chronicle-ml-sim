@@ -61,6 +61,11 @@ def turn_next(request: schemas.TurnNextRequest) -> Any:
     )
 
 
+@app.post("/api/regime/act", response_model=schemas.RegimeActResponse)
+def regime_act(request: schemas.RegimeActRequest) -> Any:
+    return _run(lambda: engine.act_regime(request.action))
+
+
 @app.get("/api/turn/xray", response_model=schemas.XrayResponse)
 def turn_xray() -> Any:
     return _run(engine.get_xray)

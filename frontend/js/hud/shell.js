@@ -12,7 +12,7 @@ import { store, subscribe, WARTIME_ACTIONS, availabilityFor } from '../state.js'
 
 const $ = (selector) => document.querySelector(selector);
 
-const TABS = ['domestic', 'intel', 'xray'];
+const TABS = ['domestic', 'regime', 'intel', 'xray'];
 
 let selectedWarCode = '';
 let dispatchCollapsed = false;
@@ -144,6 +144,11 @@ export function selectLayer(mode) {
 export function selectDockTab(tab) {
   if (!TABS.includes(tab)) return;
   store.setUi({ dockTab: tab, dockCollapsed: false });
+}
+
+export function openDockTab(tab) {
+  if (!TABS.includes(tab)) return;
+  store.setUi({ dockTab: tab, dockCollapsed: false, hudHidden: false });
 }
 
 export function toggleDock() {

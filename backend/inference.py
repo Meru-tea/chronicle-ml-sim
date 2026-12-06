@@ -397,6 +397,22 @@ class ModelGateway:
         }
 
     # ------------------------------------------------------------------ xray
+    def predict_lda_scalar(
+        self,
+        state: dict[str, Any],
+        sliders: dict[str, Any],
+        neighbors: list[dict[str, Any]] | None = None,
+    ) -> float | None:
+        if self.fallback_mode or self.bundle is None:
+            return None
+        lda = self.bundle.get("lda_model")
+        if lda is None:
+            return None
+        features = self._feature_dict(state, sliders, neighbors or [])
+        scaled = self._scaled(self._vector(features))
+        proj = np.ravel(lda.transform(scaled))
+        return round(float(proj[0]), 4) if proj.size else 0.0
+
     def get_xray_payload(
         self,
         state: dict[str, Any],

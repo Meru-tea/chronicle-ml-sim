@@ -34,6 +34,7 @@ import {
   renderEventLog,
 } from './hud/intel.js';
 import { bindXray, renderXrayLive, renderXrayState } from './hud/xray.js';
+import { bindRegime } from './hud/regime.js';
 import {
   bindShell,
   selectLayer,
@@ -174,6 +175,7 @@ async function boot() {
     onReopenEvent: () => openEventCard(),
   });
   bindXray();
+  bindRegime();
   bindShell();
   bindKeyboard();
   bindLifecycle(map);

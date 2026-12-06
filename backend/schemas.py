@@ -251,6 +251,81 @@ class NodeBadge(ResponseModel):
     value: float | None = None
 
 
+class RegimeActionDef(ResponseModel):
+    id: str
+    title: str
+    ml_tag: str = ""
+    benefit: str = ""
+    cost: str = ""
+    available: bool = True
+    reason: str | None = None
+
+
+class RegimeActiveBuff(ResponseModel):
+    id: str
+    label: str
+    turns_left: int
+    tone: str = "ok"
+
+
+class RegimeReading(ResponseModel):
+    label: str
+    value: str
+    tone: str = "ok"
+
+
+class RegimeState(ResponseModel):
+    era_id: str
+    regime_id: str
+    regime_name: str
+    institution_name: str
+    meter_label: str
+    meter_value: float
+    crisis_threshold: float = 25.0
+    in_crisis: bool = False
+    cooldown_remaining: int = 0
+    cooldown_total: int = 3
+    ml_drivers: list[str] = Field(default_factory=list)
+    rule_summary: str = ""
+    ml_diagnosis: str = ""
+    ml_readings: list[RegimeReading] = Field(default_factory=list)
+    budget_bonus: float = 0.0
+    budget_turns: int = 0
+    general_staff_turns: int = 0
+    gmm_shield_turns: int = 0
+    crisis_shield_turns: int = 0
+    last_decree_note: str = ""
+    active_buffs: list[RegimeActiveBuff] = Field(default_factory=list)
+    actions: list[RegimeActionDef] = Field(default_factory=list)
+
+
+class EraRegimeSummary(ResponseModel):
+    regime_id: str
+    regime_name: str
+    institution_name: str
+    meter_label: str
+    ml_drivers: list[str] = Field(default_factory=list)
+    rule_summary: str = ""
+    action_titles: list[str] = Field(default_factory=list)
+
+
+class RegimeActRequest(RequestModel):
+    action: str
+
+
+class RegimeActResponse(ResponseModel):
+    success: bool
+    message: str
+    regime_state: RegimeState
+    budget_limit: float
+    state_metrics: dict[str, float] = Field(default_factory=dict)
+    neighbors: list[NeighborState] = Field(default_factory=list)
+    map_states: dict[str, MapState] = Field(default_factory=dict)
+    active_wars: list[ActiveWar] = Field(default_factory=list)
+    world_dispatches: list[WorldDispatch] = Field(default_factory=list)
+    diplomacy_availability: dict[str, dict[str, ActionAvailability]] = Field(default_factory=dict)
+
+
 class EraStartRequest(RequestModel):
     era_id: EraId
     difficulty: Difficulty = "standard"
@@ -282,6 +357,7 @@ class EraStartResponse(ResponseModel):
     territory_overrides: dict[str, dict[str, Any]] = Field(default_factory=dict)
     minor_states: dict[str, MinorPolityState] = Field(default_factory=dict)
     crisis_countdown: CrisisCountdown = Field(default_factory=CrisisCountdown)
+    regime_state: RegimeState | None = None
 
 
 class CabinetPrediction(ResponseModel):
@@ -359,6 +435,7 @@ class DiplomacyActResponse(ResponseModel):
     territory_overrides: dict[str, dict[str, Any]] = Field(default_factory=dict)
     minor_states: dict[str, MinorPolityState] = Field(default_factory=dict)
     crisis_countdown: CrisisCountdown = Field(default_factory=CrisisCountdown)
+    regime_state: RegimeState | None = None
 
 
 class TurnNextRequest(RequestModel):
@@ -393,6 +470,7 @@ class TurnNextResponse(ResponseModel):
     territory_overrides: dict[str, dict[str, Any]] = Field(default_factory=dict)
     minor_states: dict[str, MinorPolityState] = Field(default_factory=dict)
     crisis_countdown: CrisisCountdown = Field(default_factory=CrisisCountdown)
+    regime_state: RegimeState | None = None
 
 
 class LdaProjection(ResponseModel):
@@ -472,6 +550,7 @@ class EraCatalogEntry(ResponseModel):
     initial_state: dict[str, float] = Field(default_factory=dict)
     player_cinc: float = 0.1
     neighbors_preview: list[dict[str, Any]] = Field(default_factory=list)
+    regime_summary: EraRegimeSummary | None = None
 
 
 class ModelsGuideResponse(ResponseModel):

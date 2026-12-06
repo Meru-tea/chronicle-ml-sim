@@ -69,6 +69,8 @@ function emptyGame() {
     territoryOverrides: {},
     minorStates: {},
     crisisCountdown: null,
+    regimeState: null,
+    regimeBusy: false,
     historySeries: [],
     sliderDefs: [],
     sliders: {},
