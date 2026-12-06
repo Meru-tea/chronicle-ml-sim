@@ -39,7 +39,10 @@ export async function loadEraMap(center, zoom) {
     await map.load(url, { center, zoom });
     if (token !== mapLoadToken) return;
     map.setPlayerName(store.game.playerName);
-    map.setStates(store.game.mapStates, store.game.playerCode, store.game.neighbors);
+    map.setStates(store.game.mapStates, store.game.playerCode, store.game.neighbors, {
+      territoryOverrides: store.game.territoryOverrides,
+      activeWars: store.game.activeWars,
+    });
     map.setMode(store.ui.mapMode);
     renderLegend();
   } catch (error) {
@@ -71,7 +74,7 @@ function normalizeSliderDefs(defs) {
   }).filter(Boolean);
 }
 
-function normalizeNeighbors(raw) {
+export function normalizeNeighbors(raw) {
   const list = Array.isArray(raw) ? raw : [];
   return list.filter(Boolean).map((item) => {
     if (typeof item === 'string') return { code: item };
@@ -85,23 +88,34 @@ function normalizeNeighbors(raw) {
       svm_win_rate: item.svm_win_rate,
       status: item.status,
       diplomacy_status: item.diplomacy_status,
+      action_availability: item.action_availability && typeof item.action_availability === 'object'
+        ? item.action_availability : undefined,
+      occupied_by: item.occupied_by,
     };
   }).filter((item) => item.code);
 }
 
-export async function startEra(eraId, { showIntro = false, silent = false } = {}) {
+export async function startEra(eraId, options = {}) {
   if (!eraId) return;
   if (store.game.nextLocked) {
     toast('回合结算中，请稍候切换时代。', 'warn');
     return;
   }
 
+  const opts = typeof options === 'string'
+    ? { difficulty: options }
+    : (options && typeof options === 'object' ? options : {});
+  const { showIntro = false, silent = false } = opts;
+  const resolvedDifficulty = (opts.difficulty === 'hardcore' || opts.difficulty === 'standard')
+    ? opts.difficulty
+    : (store.game.difficulty === 'hardcore' ? 'hardcore' : 'standard');
+
   const { showMenuLoading, showMenuError, closeMainMenu, openIntroBriefing } = await import('./hud/menu.js');
   showMenuLoading('载入 era 配置与 sklearn 模型包（首次约需数秒）');
   store.setUi({ startingEra: eraId, startError: '' });
 
   try {
-    const data = await api.startEra(eraId);
+    const data = await api.startEra(eraId, resolvedDifficulty);
     const meta = data?.era_meta && typeof data.era_meta === 'object' ? data.era_meta : {};
     const sliderDefs = normalizeSliderDefs(meta.slider_defs);
     const sliders = {};
@@ -114,9 +128,13 @@ export async function startEra(eraId, { showIntro = false, silent = false } = {}
     document.body.dataset.era = skin;
     hideMetricTip();
 
+    const difficulty = data?.difficulty === 'hardcore' ? 'hardcore' : resolvedDifficulty;
+    const initialDispatches = Array.isArray(data?.world_dispatches) ? data.world_dispatches : [];
+
     store.resetGame({
       eraId: data?.era_id || eraId,
       eraMeta: meta,
+      difficulty,
       metricSpecs: meta.metric_specs && typeof meta.metric_specs === 'object' ? meta.metric_specs : {},
       introBriefing: meta.intro_briefing && typeof meta.intro_briefing === 'object' ? meta.intro_briefing : null,
       mapGeojsonUrl: data?.map_geojson_url || meta.map_geojson_url || '',
@@ -136,6 +154,15 @@ export async function startEra(eraId, { showIntro = false, silent = false } = {}
       metricDeltas: {},
       mapStates: data?.map_states || {},
       neighbors: normalizeNeighbors(data?.neighbors),
+      diplomacyAvailability: data?.diplomacy_availability && typeof data.diplomacy_availability === 'object'
+        ? data.diplomacy_availability : {},
+      activeWars: Array.isArray(data?.active_wars) ? data.active_wars : [],
+      worldDispatches: [],
+      dispatchHistory: initialDispatches,
+      territoryOverrides: data?.territory_overrides && typeof data.territory_overrides === 'object'
+        ? data.territory_overrides : {},
+      crisisCountdown: data?.crisis_countdown && typeof data.crisis_countdown === 'object'
+        ? data.crisis_countdown : null,
       historySeries: Array.isArray(data?.history_series) ? data.history_series : [],
       sliderDefs,
       sliders,
@@ -149,7 +176,11 @@ export async function startEra(eraId, { showIntro = false, silent = false } = {}
       endReport: null,
       victoryStatus: data?.victory_status || 'ongoing',
       gameOver: false,
-      log: [{ year: data?.year ?? meta.start_year, text: `剧本开幕：${meta.title || eraId} · ${meta.player_country_name || ''}`, kind: 'era' }],
+      log: [{
+        year: data?.year ?? meta.start_year,
+        text: `剧本开幕：${meta.title || eraId} · ${meta.player_country_name || ''}（${difficulty === 'hardcore' ? '铁人硬核' : '历史标准'}）`,
+        kind: 'era',
+      }],
     });
     store.resetUi({
       dockTab: 'domestic',
@@ -265,20 +296,34 @@ export async function nextTurn() {
       budgetLimit: data.budget_limit ?? game.budgetLimit,
       mapStates: data.map_states || game.mapStates,
       neighbors: normalizeNeighbors(data.neighbors ?? game.neighbors),
+      diplomacyAvailability: data.diplomacy_availability && typeof data.diplomacy_availability === 'object'
+        ? data.diplomacy_availability : game.diplomacyAvailability,
+      activeWars: Array.isArray(data.active_wars) ? data.active_wars : game.activeWars,
+      territoryOverrides: data.territory_overrides && typeof data.territory_overrides === 'object'
+        ? data.territory_overrides : game.territoryOverrides,
+      crisisCountdown: data.crisis_countdown !== undefined ? data.crisis_countdown : game.crisisCountdown,
       historySeries: Array.isArray(data.history_series) ? data.history_series : game.historySeries,
       activeEvent: triggered,
       selectedEventOptionId: null,
       selectedEventOption: null,
+      victoryStatus: data.victory_status || game.victoryStatus,
       gameOver: ended,
       endReport: data.end_report || null,
     });
+
+    if (Array.isArray(data.world_dispatches) && data.world_dispatches.length) {
+      store.pushDispatches(data.world_dispatches);
+    }
 
     for (const line of data.turn_summary || []) {
       store.pushLog({ text: String(line), kind: 'turn' });
     }
 
     mapInstance?.setPlayerName(store.game.playerName);
-    mapInstance?.setStates(store.game.mapStates, store.game.playerCode, store.game.neighbors);
+    mapInstance?.setStates(store.game.mapStates, store.game.playerCode, store.game.neighbors, {
+      territoryOverrides: store.game.territoryOverrides,
+      activeWars: store.game.activeWars,
+    });
     mapInstance?.setMode(store.ui.mapMode);
     renderLegend();
 
@@ -315,8 +360,11 @@ export async function fetchXray() {
   }
 }
 
-/** 探测后端是否已有进行中的对局（/api/turn/xray 无对局时返回 409）。 */
+/** 探测后端是否已有进行中的对局（优先读 /api/models/guide 的 has_active_game 避免首次加载触发 409）。 */
 export async function probeActiveGame() {
+  if (typeof store.game.guide?.has_active_game === 'boolean') {
+    return store.game.guide.has_active_game;
+  }
   try {
     await api.xray();
     return true;

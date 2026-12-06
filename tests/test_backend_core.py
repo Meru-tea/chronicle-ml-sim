@@ -301,11 +301,19 @@ def test_next_turn_rejects_budget_overrun(client: TestClient):
 
 def test_diplomacy_actions_and_point_limit(client: TestClient):
     _start(client)
-    trade = client.post(
+    # GBR 初始关系 -30，被 trade_pact 关系门槛（>= 0）拒绝且不扣点数
+    gated = client.post(
         "/api/diplomacy/act", json={"target_country": "GBR", "action": "trade_pact"}
     )
-    assert trade.status_code == 200, trade.text
-    body = trade.json()
+    assert gated.status_code == 200, gated.text
+    assert gated.json()["success"] is False
+    assert gated.json()["remaining_points"] == 3
+
+    improve = client.post(
+        "/api/diplomacy/act", json={"target_country": "GBR", "action": "improve_relations"}
+    )
+    assert improve.status_code == 200, improve.text
+    body = improve.json()
     for field in ("success", "remaining_points", "updated_relation", "updated_war_risk", "svm_win_rate"):
         assert field in body
     assert body["success"] is True
@@ -314,18 +322,19 @@ def test_diplomacy_actions_and_point_limit(client: TestClient):
     assert 0.0 <= body["updated_war_risk"] <= 1.0
     assert body["diplomacy_status"] in {"同盟", "友好", "中立", "紧张", "敌对"}
 
-    pact = client.post(
+    trade_aut = client.post(
         "/api/diplomacy/act",
-        json={"target_country": "FRA", "action": "non_aggression_pact"},
+        json={"target_country": "AUT", "action": "trade_pact"},
     )
-    assert pact.json()["remaining_points"] == 1
+    assert trade_aut.json()["success"] is True
+    assert trade_aut.json()["remaining_points"] == 1
     deter = client.post(
         "/api/diplomacy/act", json={"target_country": "RUS", "action": "deterrence"}
     )
     assert deter.json()["remaining_points"] == 0
 
     exhausted = client.post(
-        "/api/diplomacy/act", json={"target_country": "GBR", "action": "trade_pact"}
+        "/api/diplomacy/act", json={"target_country": "GBR", "action": "improve_relations"}
     )
     assert exhausted.status_code == 400
     assert "外交点数不足" in exhausted.json()["detail"]
@@ -343,8 +352,10 @@ def test_declare_war_settlement(client: TestClient):
     assert body["war_result"]["method"] in {"rbf_svm", "heuristic_fallback"}
     assert body["war_result"]["winner"] in {"DEU", "FRA"}
     assert body["svm_win_rate"] == body["war_result"]["attacker_win_rate"]
-    assert body["is_game_over"] is True
-    assert body["victory_status"] in {"victory", "defeat"}
+    # 多回合动态战局：宣战不立即终局，进入 active_wars
+    assert body["is_game_over"] is False
+    assert body["victory_status"] == "ongoing"
+    assert any(w["enemy_code"] == "FRA" for w in body["active_wars"])
 
 
 def test_full_14_turn_run_reaches_end_report(client: TestClient):
@@ -362,20 +373,20 @@ def test_full_14_turn_run_reaches_end_report(client: TestClient):
             triggered.append(body["triggered_event"]["title"])
         if body["is_game_over"]:
             break
-    assert body["current_turn"] == 14
-    assert body["year"] == 1918
+    assert 1 < body["current_turn"] <= 14
     assert body["is_game_over"] is True
-    assert body["victory_status"] == "victory"
+    # Anti-AFK：默认滑块零外交挂机必然失败
+    assert body["victory_status"] == "defeat"
     assert set(body["historical_diff"]) == set(METRICS)
-    assert {"波斯尼亚危机", "阿加迪尔危机", "萨拉热窝枪声"} <= set(triggered)
+    assert "波斯尼亚危机" in set(triggered)
     report = body["end_report"]
     assert report is not None
     assert {"summary", "counterfactual", "score", "grade", "average_deviation"} <= set(report)
     assert set(report["counterfactual"]) == set(METRICS)
     assert 0.0 <= report["score"] <= 100.0
     assert report["grade"] in {"S", "A", "B", "C", "D"}
-    assert len(body["history_series"]) == 14
-    assert len(body["map_states"]) == 9
+    assert len(body["history_series"]) == body["current_turn"]
+    assert len(body["map_states"]) >= 9
 
 
 def test_event_option_selection_applies_pulses(client: TestClient):

@@ -6,6 +6,20 @@
   "budget_limit": 60.0,
   "diplomacy_points_per_turn": 3,
   "years_per_turn": 2,
+  "slider_effect_scale": 1.8,
+  "structural_headwind": {
+    "economy": -1.1,
+    "military": -0.7,
+    "society": -0.9,
+    "diplomacy": -0.8
+  },
+  "expandable_territories": {
+    "ATH": ["GREEKC", "SAMNIT", "CARTHA"],
+    "SPA": ["GREEKC", "SABINI", "SAMNIT"],
+    "PER": ["SCYTHI", "BLEMMY", "KUSH"],
+    "COR": ["ETRURI", "ROMANR"],
+    "THE": ["BOII", "HALLST"]
+  },
   "feature_names": [
     "economy",
     "military",
@@ -569,6 +583,12 @@
     }
   ],
   "diplomacy_actions": {
+    "improve_relations": {
+      "label": "遣使修好",
+      "cost": 1,
+      "relation_delta": 14,
+      "war_risk_delta": -0.06
+    },
     "alliance": {
       "label": "缔结同盟",
       "cost": 2,

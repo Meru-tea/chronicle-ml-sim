@@ -5,13 +5,46 @@
  * 刷新或切换时代后恢复；对局数据本身不落盘。
  */
 
-import { escapeHtml } from '../format.js';
+import { escapeHtml, num, clamp, riskText, yearShort } from '../format.js';
+import { renderFlagSvg } from '../flags.js';
 import { LAYER_MODES } from '../i18n.js';
-import { store, subscribe } from '../state.js';
+import { store, subscribe, WARTIME_ACTIONS, availabilityFor } from '../state.js';
 
 const $ = (selector) => document.querySelector(selector);
 
 const TABS = ['domestic', 'intel', 'xray'];
+
+let selectedWarCode = '';
+let dispatchCollapsed = false;
+let dispatchAutoTimer = null;
+
+const STANCE_LABEL = {
+  offensive: '全面总攻',
+  defensive: '纵深防御',
+  blockade: '破交封锁',
+  balanced: '均衡布阵',
+};
+
+const DISPATCH_KIND = {
+  war: { label: '宣战', tone: 'is-danger' },
+  ultimatum: { label: '通牒', tone: 'is-danger' },
+  coalition: { label: '包围网', tone: 'is-danger' },
+  embargo: { label: '禁运', tone: 'is-warn' },
+  annexation: { label: '吞并', tone: 'is-warn' },
+  alliance: { label: '结盟', tone: 'is-ok' },
+  peace: { label: '和约', tone: 'is-ok' },
+};
+
+function formatDriverTag(driver) {
+  const raw = String(driver || '').trim();
+  if (!raw) return '';
+  if (/驱动/.test(raw)) return `[${raw}]`;
+  if (/logistic/i.test(raw)) return '[Logistic 驱动]';
+  if (/svm/i.test(raw)) return '[RBF SVM]';
+  if (/kmeans/i.test(raw)) return '[KMeans]';
+  if (/gmm/i.test(raw)) return '[GMM]';
+  return `[${raw}]`;
+}
 
 function renderLayerButtons() {
   const box = $('#layer-buttons');
@@ -111,6 +144,168 @@ export function toggleHud() {
   store.setUi({ hudHidden: !store.ui.hudHidden });
 }
 
+/* ---------------------------------------------------------- 战时指挥条 */
+
+export function renderWartimeBar() {
+  const bar = $('#wartime-bar');
+  if (!bar) return;
+  const { activeWars, eraId, gameOver, diplomacyPoints, nextLocked } = store.game;
+  if (!eraId || gameOver || !Array.isArray(activeWars) || !activeWars.length) {
+    bar.hidden = true;
+    bar.innerHTML = '';
+    selectedWarCode = '';
+    return;
+  }
+
+  let war = activeWars.find((w) => String(w?.enemy_code || '') === selectedWarCode);
+  if (!war) {
+    war = activeWars[0];
+    selectedWarCode = String(war?.enemy_code || '');
+  }
+
+  const code = String(war.enemy_code || '');
+  const enemyName = war.enemy_name || code;
+  const ws = clamp(num(war.warscore, 0), -100, 100);
+  const turns = Math.max(1, Math.round(num(war.turns_at_war, 0)));
+  const exhaustion = clamp(num(war.war_exhaustion, 0), 0, 100);
+  const svmRate = war.svm_win_rate;
+  const stance = String(war.stance || 'balanced').toLowerCase();
+  const points = num(diplomacyPoints, 0);
+  const busy = Boolean(store.ui.diplomacyBusy || nextLocked);
+  const avail = availabilityFor(code);
+
+  const fillStyle = ws >= 0
+    ? `left:50%;width:${(ws / 2).toFixed(1)}%`
+    : `right:50%;width:${(Math.abs(ws) / 2).toFixed(1)}%`;
+
+  const exhTone = exhaustion >= 65 ? 'is-bad' : exhaustion >= 35 ? 'is-warn' : '';
+  const tabsHtml = activeWars.length > 1
+    ? `<div class="wb-tabs" role="tablist" aria-label="交战战线">${activeWars.map((item) => {
+      const c = String(item.enemy_code || '');
+      const active = c === code;
+      return `<button type="button" class="wb-tab${active ? ' is-active' : ''}" data-war-select="${escapeHtml(c)}">`
+        + `${escapeHtml(item.enemy_name || c)}</button>`;
+    }).join('')}</div>`
+    : '';
+
+  const buttonsHtml = WARTIME_ACTIONS.map((action) => {
+    const isCurrent = Boolean(action.stance && action.stance === stance);
+    const isPeaceReady = action.id === 'sue_peace' && ws >= 55;
+    const gated = Boolean(avail?.[action.id]?.allowed === false);
+    const disabled = busy || gated || points < action.cost;
+    return `
+      <button type="button"
+              class="wb-act${isCurrent ? ' is-active-stance' : ''}${action.id === 'sue_peace' ? ' is-peace' : ''}${isPeaceReady ? ' is-peace-ready' : ''}"
+              data-war-action="${escapeHtml(action.id)}"
+              data-war-code="${escapeHtml(code)}"
+              title="${escapeHtml(action.hint)}（消耗 ${action.cost} 外交点）"
+              ${disabled ? 'disabled' : ''}>
+        ${escapeHtml(action.label)}
+      </button>`;
+  }).join('');
+
+  bar.hidden = false;
+  bar.innerHTML = `
+    ${tabsHtml}
+    <div class="wb-main">
+      <button type="button" class="wb-enemy" data-war-open="${escapeHtml(code)}" title="打开与${escapeHtml(enemyName)}的战时外交卡">
+        <span class="wb-flag">${renderFlagSvg(code, { size: 22, name: enemyName })}</span>
+        <span class="wb-id">
+          <strong class="wb-name">⚔ ${escapeHtml(enemyName)}</strong>
+          <span class="wb-sub">第 ${turns} 回合 · <em class="wb-stance">${escapeHtml(STANCE_LABEL[stance] || '均衡布阵')}</em></span>
+        </span>
+      </button>
+
+      <div class="wb-meter">
+        <div class="wb-meter-head">
+          <span class="wb-score ${ws >= 0 ? 'is-good' : 'is-bad'}">战分 ${ws >= 0 ? '+' : ''}${Math.round(ws)}%</span>
+          <span class="wb-stat">SVM 胜率 <b>${escapeHtml(riskText(svmRate))}</b></span>
+          <span class="wb-stat ${exhTone}">厌战 <b>${Math.round(exhaustion)}%</b></span>
+        </div>
+        <div class="warscore-bar" aria-label="战争分数 ${Math.round(ws)}%，+55% 为胜战割地阈值">
+          <span class="ws-fill ${ws >= 0 ? 'is-pos' : 'is-neg'}" style="${fillStyle}"></span>
+          <i class="ws-concede" style="left:27.5%" title="-45% 割地求和线"></i>
+          <i class="ws-zero" title="0% 均势线"></i>
+          <i class="ws-win" style="left:77.5%" title="+55% 胜战割地线"></i>
+        </div>
+      </div>
+
+      <div class="wb-actions" role="group" aria-label="战时战术指令">
+        ${buttonsHtml}
+      </div>
+    </div>`;
+}
+
+/* ---------------------------------------------------------- 世界外交速报 */
+
+export function renderDispatchFeed() {
+  const feed = $('#dispatch-feed');
+  if (!feed) return;
+  const { worldDispatches, eraId, gameOver } = store.game;
+  const list = Array.isArray(worldDispatches) ? worldDispatches.slice(0, 3) : [];
+  if (!eraId || gameOver || !list.length) {
+    feed.hidden = true;
+    feed.innerHTML = '';
+    clearTimeout(dispatchAutoTimer);
+    return;
+  }
+
+  feed.hidden = false;
+  if (dispatchCollapsed) {
+    feed.innerHTML = `
+      <button type="button" class="dispatch-collapsed-pill" data-dispatch-expand>
+        <span>世界外交速报（${list.length}）</span>
+        <span class="dcp-hint">展开</span>
+      </button>`;
+    return;
+  }
+
+  const cardsHtml = list.map((d) => {
+    const km = DISPATCH_KIND[String(d.kind || '').toLowerCase()] || { label: '速报', tone: 'is-info' };
+    const actor = d.actor_name || d.actor_code || '列强';
+    const year = d.year === undefined || d.year === null ? '' : yearShort(d.year);
+    const driverTag = formatDriverTag(d.model_driver);
+    return `
+      <article class="dispatch-card ${km.tone}" data-dispatch-id="${escapeHtml(d.id || '')}">
+        <div class="dc-head">
+          <span class="dc-flag">${d.actor_code ? renderFlagSvg(d.actor_code, { size: 18, name: actor }) : ''}</span>
+          <span class="dc-actor">${escapeHtml(actor)}</span>
+          <span class="dispatch-kind-tag ${km.tone}">${escapeHtml(km.label)}</span>
+          ${driverTag ? `<span class="dispatch-driver-tag">${escapeHtml(driverTag)}</span>` : ''}
+          ${year ? `<span class="dc-year">${escapeHtml(year)}</span>` : ''}
+          <button type="button" class="dc-close" data-dispatch-dismiss="${escapeHtml(d.id || '')}" aria-label="关闭速报">×</button>
+        </div>
+        <div class="dc-title">${escapeHtml(d.title || '国际局势变动')}</div>
+        ${d.detail ? `<p class="dc-detail">${escapeHtml(d.detail)}</p>` : ''}
+      </article>`;
+  }).join('');
+
+  feed.innerHTML = `
+    <div class="dispatch-bar-head">
+      <span class="dbh-label">世界外交速报</span>
+      <div class="dbh-btns">
+        <button type="button" class="dbh-btn" data-dispatch-collapse>收起</button>
+        <button type="button" class="dbh-btn" data-dispatch-clear>全部已读</button>
+      </div>
+    </div>
+    <div class="dispatch-stack">${cardsHtml}</div>`;
+}
+
+function onDispatchesUpdated() {
+  const list = store.game.worldDispatches;
+  if (Array.isArray(list) && list.length) {
+    dispatchCollapsed = false;
+    clearTimeout(dispatchAutoTimer);
+    dispatchAutoTimer = window.setTimeout(() => {
+      if (Array.isArray(store.game.worldDispatches) && store.game.worldDispatches.length) {
+        dispatchCollapsed = true;
+        renderDispatchFeed();
+      }
+    }, 18000);
+  }
+  renderDispatchFeed();
+}
+
 export function bindShell() {
   $('#layer-buttons')?.addEventListener('click', (event) => {
     const button = event.target.closest('[data-mode]');
@@ -143,11 +338,60 @@ export function bindShell() {
 
   $('#hud-restore')?.addEventListener('click', () => store.setUi({ hudHidden: false }));
 
+  $('#wartime-bar')?.addEventListener('click', async (event) => {
+    const tab = event.target.closest('[data-war-select]');
+    if (tab) {
+      selectedWarCode = tab.dataset.warSelect || '';
+      renderWartimeBar();
+      return;
+    }
+    const openBtn = event.target.closest('[data-war-open]');
+    if (openBtn) {
+      const { openDiplomacyCard } = await import('./diplomacy.js');
+      openDiplomacyCard(openBtn.dataset.warOpen);
+      return;
+    }
+    const actBtn = event.target.closest('[data-war-action]');
+    if (actBtn && !actBtn.disabled) {
+      const { performDiplomacy } = await import('./diplomacy.js');
+      void performDiplomacy(actBtn.dataset.warCode, actBtn.dataset.warAction, null);
+    }
+  });
+
+  $('#dispatch-feed')?.addEventListener('click', (event) => {
+    const dismiss = event.target.closest('[data-dispatch-dismiss]');
+    if (dismiss) {
+      store.dismissDispatch(dismiss.dataset.dispatchDismiss);
+      return;
+    }
+    if (event.target.closest('[data-dispatch-clear]')) {
+      store.dismissDispatch('');
+      return;
+    }
+    if (event.target.closest('[data-dispatch-collapse]')) {
+      dispatchCollapsed = true;
+      clearTimeout(dispatchAutoTimer);
+      renderDispatchFeed();
+      return;
+    }
+    if (event.target.closest('[data-dispatch-expand]')) {
+      dispatchCollapsed = false;
+      renderDispatchFeed();
+    }
+  });
+
   subscribe(['ui.dockTab', 'ui.dockCollapsed', 'ui.hudHidden'], applyDock);
   subscribe(['ui.mapMode'], renderLayerButtons);
   subscribe(['ui.legendOpen'], renderLegend);
-  subscribe(['mapStates', 'eraId'], renderLegend);
+  subscribe(['mapStates', 'eraId', 'activeWars', 'territoryOverrides'], renderLegend);
+  subscribe(
+    ['activeWars', 'diplomacyPoints', 'diplomacyAvailability', 'nextLocked', 'gameOver', 'eraId', 'ui.diplomacyBusy'],
+    renderWartimeBar,
+  );
+  subscribe(['worldDispatches', 'eraId', 'gameOver'], onDispatchesUpdated);
 
   renderLayerButtons();
   applyDock();
+  renderWartimeBar();
+  renderDispatchFeed();
 }

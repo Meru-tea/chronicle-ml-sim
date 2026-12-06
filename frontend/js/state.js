@@ -42,6 +42,7 @@ function emptyGame() {
   return {
     eraId: '',
     eraMeta: null,
+    difficulty: 'standard',
     metricSpecs: {},
     introBriefing: null,
     mapGeojsonUrl: '',
@@ -61,6 +62,12 @@ function emptyGame() {
     metricDeltas: {},
     mapStates: {},
     neighbors: [],
+    diplomacyAvailability: {},
+    activeWars: [],
+    worldDispatches: [],
+    dispatchHistory: [],
+    territoryOverrides: {},
+    crisisCountdown: null,
     historySeries: [],
     sliderDefs: [],
     sliders: {},
@@ -164,6 +171,34 @@ export const store = {
     game.log = [{ year: entry.year ?? game.year, text, kind: entry.kind || 'info' }, ...game.log].slice(0, 60);
     notify('log');
   },
+
+  /** 记录世界外交速报：最新批次供右上浮条展示，完整历史永久写入情报坞。 */
+  pushDispatches(list) {
+    if (!Array.isArray(list) || !list.length) return;
+    const seen = new Set(game.dispatchHistory.map((item) => item.id || `${item.turn}|${item.actor_code}|${item.kind}|${item.title}`));
+    const fresh = [];
+    for (const raw of list) {
+      if (!raw || typeof raw !== 'object') continue;
+      const key = raw.id || `${raw.turn ?? game.currentTurn}|${raw.actor_code ?? ''}|${raw.kind ?? ''}|${raw.title ?? ''}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      fresh.push({ ...raw, id: key });
+    }
+    if (!fresh.length) return;
+    game.worldDispatches = fresh.slice(0, 6);
+    game.dispatchHistory = [...fresh, ...game.dispatchHistory].slice(0, 60);
+    notify('worldDispatches');
+    notify('dispatchHistory');
+  },
+
+  dismissDispatch(id) {
+    if (!id) {
+      game.worldDispatches = [];
+    } else {
+      game.worldDispatches = game.worldDispatches.filter((item) => item.id !== id);
+    }
+    notify('worldDispatches');
+  },
 };
 
 /* ------------------------------------------------------------------ 派生 */
@@ -194,6 +229,30 @@ export function neighborByCode(code) {
 export function mapStateFor(code) {
   return game.mapStates?.[String(code || '').toUpperCase()] || {};
 }
+
+export function availabilityFor(code) {
+  const key = String(code || '').toUpperCase();
+  const top = game.diplomacyAvailability?.[key] || game.diplomacyAvailability?.[code];
+  if (top && typeof top === 'object') return top;
+  const neighbor = neighborByCode(code);
+  if (neighbor?.action_availability && typeof neighbor.action_availability === 'object') {
+    return neighbor.action_availability;
+  }
+  return {};
+}
+
+export function activeWarFor(code) {
+  const key = String(code || '').toUpperCase();
+  if (!key || !Array.isArray(game.activeWars)) return null;
+  return game.activeWars.find((w) => String(w?.enemy_code || '').toUpperCase() === key) || null;
+}
+
+export const WARTIME_ACTIONS = Object.freeze([
+  { id: 'war_offensive', label: '全面总攻', cost: 1, stance: 'offensive', hint: '以 RBF SVM 强攻争夺战分（额外消耗经济/社会）' },
+  { id: 'war_defensive', label: '纵深防御', cost: 1, stance: 'defensive', hint: '固守防线，降低厌战度并抵御战分流失' },
+  { id: 'war_blockade', label: '破交封锁', cost: 1, stance: 'blockade', hint: '封锁敌国贸易与补给，稳步扩大优势' },
+  { id: 'sue_peace', label: '停战和谈', cost: 1, stance: null, hint: '战分 ≥ +55% 可胜战割地；战分 ≤ -45% 可割地求和' },
+]);
 
 export function diplomacyActions() {
   const raw = game.eraMeta?.diplomacy_actions;

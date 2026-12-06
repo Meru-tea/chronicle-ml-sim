@@ -35,7 +35,7 @@ def _run(action: Callable[[], T]) -> T:
 
 @app.post("/api/era/start", response_model=schemas.EraStartResponse)
 def start_era(request: schemas.EraStartRequest) -> Any:
-    return _run(lambda: engine.start_era(request.era_id))
+    return _run(lambda: engine.start_era(request.era_id, difficulty=request.difficulty))
 
 
 @app.post("/api/turn/preview", response_model=schemas.TurnPreviewResponse)

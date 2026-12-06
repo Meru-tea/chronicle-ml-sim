@@ -145,6 +145,8 @@ export class EraMap {
     this.onSelectCountry = typeof onSelectCountry === 'function' ? onSelectCountry : () => {};
     this.mode = 'political';
     this.states = {};
+    this.territoryOverrides = {};
+    this.activeWars = [];
     this.playerCode = null;
     this.neighbors = [];
     this.records = [];
@@ -191,6 +193,7 @@ export class EraMap {
     labelPane.style.pointerEvents = 'none';
 
     this.lineGroup = L.layerGroup();
+    this.warLineGroup = L.layerGroup().addTo(this.map);
     this.labelGroup = L.layerGroup().addTo(this.map);
 
     this.map.on('moveend', () => {
@@ -275,6 +278,9 @@ export class EraMap {
     }
     this.records = [];
     this.codeIndex.clear();
+    this.territoryOverrides = {};
+    this.activeWars = [];
+    this.warLineGroup?.clearLayers();
     this.geoData = geojson;
 
     const features = [];
@@ -317,6 +323,7 @@ export class EraMap {
 
     this._applyAllStyles();
     this._applyModeLayers();
+    this._drawWarLines();
   }
 
   /** 地图路径不进入无障碍树；等价入口在情报页签的邻国名单。 */
@@ -348,7 +355,7 @@ export class EraMap {
   }
 
   /** 只更新状态：就地 setStyle + 标注 + 连线，不重建 GeoJSON。 */
-  setStates(mapStates, playerCode, neighbors) {
+  setStates(mapStates, playerCode, neighbors, extra = {}) {
     this.states = mapStates && typeof mapStates === 'object' ? mapStates : {};
     if (playerCode) this.playerCode = playerCode;
     if (Array.isArray(neighbors)) {
@@ -356,14 +363,149 @@ export class EraMap {
         .map((item) => (typeof item === 'string' ? { code: item } : item))
         .filter((item) => item && item.code);
     }
-    // 只有后端 map_states 中真实存在的政体才可交互；GeoJSON 中残留的
-    // is_actor 标记（例如 era1 的 GRC）不得被当成外交对象。
+    if (extra && typeof extra === 'object') {
+      if (extra.territoryOverrides && typeof extra.territoryOverrides === 'object') {
+        this.territoryOverrides = extra.territoryOverrides;
+      }
+      if (Array.isArray(extra.activeWars)) {
+        this.activeWars = extra.activeWars;
+      } else {
+        this.activeWars = this._inferActiveWars();
+      }
+    } else {
+      this.activeWars = this._inferActiveWars();
+    }
+    // 只有后端 map_states 中真实存在且在 GeoJSON 标记为 is_actor 的政体才是独立外交对象；
+    // 被吞并/占领的背景政体虽会出现在 map_states 中，但不应被误判为独立外交国。
     for (const record of this.records) {
       record.isActor = Boolean(record.props?.is_actor) && Boolean(this.states[record.code]);
     }
     this._applyAllStyles();
     this._drawLines();
+    this._drawWarLines();
     this._drawLabels();
+  }
+
+  _inferActiveWars() {
+    const wars = [];
+    const seen = new Set();
+    for (const item of this.neighbors) {
+      const code = String(item?.code || '');
+      if (!code || seen.has(code)) continue;
+      const state = this.states?.[code] || {};
+      const status = `${item.status || state.status || ''}`.toLowerCase();
+      if (/at_war|\bwar\b|交战/.test(status)) {
+        seen.add(code);
+        wars.push({
+          enemy_code: code,
+          enemy_name: item.display_name || item.name || state.display_name || code,
+          warscore: Number(state.warscore) || 0,
+        });
+      }
+    }
+    return wars;
+  }
+
+  _isDiplomaticActor(code) {
+    if (!code) return false;
+    const record = this._primaryRecord(code);
+    return Boolean(record?.isActor && this.states?.[code]);
+  }
+
+  _actorDisplayName(code) {
+    if (!code) return '';
+    const key = String(code).toUpperCase();
+    if (key === String(this.playerCode || '').toUpperCase() && this.playerName) {
+      return this.playerName;
+    }
+    const state = this.states?.[code] || this.states?.[key];
+    if (state?.display_name) return state.display_name;
+    const neighbor = this.neighbors.find((n) => String(n?.code || '').toUpperCase() === key);
+    if (neighbor?.display_name || neighbor?.name) return neighbor.display_name || neighbor.name;
+    const record = this._primaryRecord(code) || this._primaryRecord(key);
+    return record?.props?.display_name || record?.props?.name || code;
+  }
+
+  _activeWarFor(code) {
+    const key = String(code || '').toUpperCase();
+    if (!key) return null;
+    return this.activeWars.find((w) => String(w?.enemy_code || '').toUpperCase() === key) || null;
+  }
+
+  _territoryMeta(record) {
+    const code = String(record?.code || '');
+    const upper = code.toUpperCase();
+    const state = this.states?.[code] || this.states?.[upper] || {};
+    const override = this.territoryOverrides?.[code] || this.territoryOverrides?.[upper] || null;
+    const ownerCode = String(state.owner_code || override?.owner || override?.owner_code || '');
+    const ownerName = ownerCode
+      ? String(state.owner_name || override?.owner_name || this._actorDisplayName(ownerCode))
+      : '';
+    const occupiedBy = String(state.occupied_by || override?.occupied_by || '');
+    const occupiedByName = occupiedBy
+      ? String(state.occupied_by_name || override?.occupied_by_name || this._actorDisplayName(occupiedBy))
+      : '';
+    const suffix = String(state.display_name_suffix || '');
+    const war = this._activeWarFor(code);
+    const status = `${state.status || ''}`.toLowerCase();
+    const isAtWar = Boolean(war) || /at_war|\bwar\b|交战/.test(status);
+    return { ownerCode, ownerName, occupiedBy, occupiedByName, suffix, war, isAtWar };
+  }
+
+  _ensureHatchPattern(occupierCode, baseFill) {
+    const svg = this.renderer?._container;
+    if (!svg) return null;
+    const ns = svg.namespaceURI;
+    let defs = svg.querySelector('defs.chronicle-patterns');
+    if (!defs) {
+      defs = document.createElementNS(ns, 'defs');
+      defs.setAttribute('class', 'chronicle-patterns');
+      svg.insertBefore(defs, svg.firstChild);
+    }
+    const safeOcc = String(occupierCode || 'WAR').replace(/[^A-Za-z0-9_-]/g, '');
+    const safeBase = String(baseFill || 'base').replace(/[^A-Za-z0-9_-]/g, '');
+    const patId = `chronicle-hatch-${safeOcc}-${safeBase}`;
+    if (!defs.querySelector(`#${patId}`)) {
+      const stripeColor = occupierCode === this.playerCode
+        ? this.theme.accentStrong
+        : (ACTIVE_FILLS[occupierCode] || this.theme.danger);
+      const pattern = document.createElementNS(ns, 'pattern');
+      pattern.setAttribute('id', patId);
+      pattern.setAttribute('width', '10');
+      pattern.setAttribute('height', '10');
+      pattern.setAttribute('patternUnits', 'userSpaceOnUse');
+      pattern.setAttribute('patternTransform', 'rotate(45)');
+
+      const bg = document.createElementNS(ns, 'rect');
+      bg.setAttribute('width', '10');
+      bg.setAttribute('height', '10');
+      bg.setAttribute('fill', baseFill || '#2c1818');
+      bg.setAttribute('fill-opacity', '0.78');
+
+      const stripe = document.createElementNS(ns, 'line');
+      stripe.setAttribute('x1', '0');
+      stripe.setAttribute('y1', '0');
+      stripe.setAttribute('x2', '0');
+      stripe.setAttribute('y2', '10');
+      stripe.setAttribute('stroke', stripeColor);
+      stripe.setAttribute('stroke-width', '4.2');
+      stripe.setAttribute('stroke-opacity', '0.92');
+
+      const crimsonEdge = document.createElementNS(ns, 'line');
+      crimsonEdge.setAttribute('x1', '2.5');
+      crimsonEdge.setAttribute('y1', '0');
+      crimsonEdge.setAttribute('x2', '2.5');
+      crimsonEdge.setAttribute('y2', '10');
+      crimsonEdge.setAttribute('stroke', this.theme.danger);
+      crimsonEdge.setAttribute('stroke-width', '1.1');
+      crimsonEdge.setAttribute('stroke-opacity', '0.85');
+
+      pattern.appendChild(bg);
+      pattern.appendChild(stripe);
+      pattern.appendChild(crimsonEdge);
+      defs.appendChild(pattern);
+    }
+    return `url(#${patId})`;
   }
 
   setMode(mode) {
@@ -372,6 +514,7 @@ export class EraMap {
     this._hideHoverTip();
     this._applyModeLayers();
     this._applyAllStyles();
+    this._drawWarLines();
     this._drawLabels();
   }
 
@@ -430,17 +573,29 @@ export class EraMap {
       if (event?.originalEvent) L.DomEvent.stopPropagation(event.originalEvent);
       // 本国不是外交对象：点击只收起提示，绝不弹外交卡。
       if (code === this.playerCode) return;
-      if (!this.states?.[code]) return;
-      this.onSelectCountry(code, record);
+      if (record.isActor && this.states?.[code]) {
+        this.onSelectCountry(code, record);
+        return;
+      }
+      // 被某列强吞并的附庸/领土：点击转入其宗主国外交卡。
+      const meta = this._territoryMeta(record);
+      if (meta.ownerCode && meta.ownerCode !== this.playerCode && this._isDiplomaticActor(meta.ownerCode)) {
+        this.onSelectCountry(meta.ownerCode, this._primaryRecord(meta.ownerCode) || record);
+      }
     });
   }
 
   _syncBackgroundClass(record) {
     const element = record.layer?.getElement?.();
     if (!element) return;
+    const meta = this._territoryMeta(record);
     const interactive = Boolean(record.isActor && this.states?.[record.code]);
-    element.classList.toggle('is-background', !interactive);
-    element.classList.toggle('is-diplo-target', interactive && record.code !== this.playerCode);
+    const annexedByEnemy = !interactive && Boolean(meta.ownerCode) && meta.ownerCode !== this.playerCode && this._isDiplomaticActor(meta.ownerCode);
+    element.classList.toggle('is-background', !interactive && !meta.ownerCode && !meta.occupiedBy);
+    element.classList.toggle('is-diplo-target', (interactive && record.code !== this.playerCode) || annexedByEnemy);
+    element.classList.toggle('is-annexed', !interactive && Boolean(meta.ownerCode));
+    element.classList.toggle('is-occupied', Boolean(meta.occupiedBy));
+    element.classList.toggle('is-at-war', Boolean(meta.isAtWar));
   }
 
   /**
@@ -448,7 +603,8 @@ export class EraMap {
    * mouseout / click 事件链，正是悬浮卡残留与点击外交失效的根因。
    */
   _setHover(code, entering, record) {
-    const interactive = Boolean(this.states?.[code]);
+    const meta = this._territoryMeta(record);
+    const interactive = Boolean(record?.isActor && this.states?.[code]) || Boolean(meta.ownerCode || meta.occupiedBy);
     if (!entering) {
       if (interactive) {
         for (const copy of this._recordsFor(code)) this._applyStyle(copy);
@@ -467,33 +623,66 @@ export class EraMap {
           opacity: 1,
           fillOpacity: Math.min(0.96, (base.fillOpacity || 0.6) + 0.1),
         });
+        if (base._hatchOccupier) {
+          const el = copy.layer.getElement?.();
+          const hatchUrl = this._ensureHatchPattern(base._hatchOccupier, base.fillColor);
+          if (el && hatchUrl) el.setAttribute('fill', hatchUrl);
+        }
         copy.styleKey = '';
       }
     }
     this._showHoverTip(record);
   }
 
-  /** 悬停卡只给当前图层下的一个关键数 + 一行操作提示。 */
+  /** 悬停卡只给当前图层下的一个关键数 + 一行操作提示（含吞并 / 占领 / 交战提示）。 */
   _hoverTipHtml(record) {
     const props = record.props || {};
     const mapState = this._stateFor(record);
+    const meta = this._territoryMeta(record);
     const isActor = Boolean(record.isActor && this.states?.[record.code]);
     const isPlayer = record.code === this.playerCode;
-    const name = mapState.display_name || props.display_name || props.name || record.code;
-    const flag = renderFlagSvg(record.code, { size: 22, name });
+    const baseName = mapState.display_name || props.display_name || props.name || record.code;
+    let displayTitle = baseName;
+    if (!isActor && meta.ownerCode) {
+      if (meta.suffix) {
+        displayTitle = baseName.includes(meta.suffix) ? baseName : `${baseName}${meta.suffix}`;
+      } else if (!baseName.includes('吞并')) {
+        displayTitle = `${baseName}（已被${meta.ownerName}吞并）`;
+      }
+    }
+    const flagCode = (!isActor && meta.ownerCode) ? meta.ownerCode : record.code;
+    const flag = renderFlagSvg(flagCode, { size: 22, name: displayTitle });
     const rows = [];
 
     if (isPlayer) {
       rows.push('<span class="tip-tag">操控国</span>');
       rows.push(this._modeRow(mapState, true));
     } else if (isActor) {
+      if (meta.isAtWar) {
+        const ws = Number(meta.war?.warscore ?? mapState.warscore);
+        const wsText = Number.isFinite(ws) ? ` · 战分 ${ws >= 0 ? '+' : ''}${Math.round(ws)}%` : '';
+        rows.push(`<span class="tip-war">⚔ 交战中${escapeHtml(wsText)}</span>`);
+      }
+      if (meta.occupiedBy) {
+        rows.push(`<span class="tip-war">⚔ 占领区：由 ${escapeHtml(meta.occupiedByName)} 控制</span>`);
+      }
       rows.push(this._modeRow(mapState, false));
-      rows.push('<span class="tip-action">点击开展外交</span>');
+      rows.push(`<span class="tip-action">${meta.isAtWar ? '点击指挥战局 / 和谈' : '点击开展外交'}</span>`);
+    } else if (meta.ownerCode || meta.occupiedBy) {
+      if (meta.ownerCode) {
+        rows.push(`<span class="tip-tag">归属：${escapeHtml(meta.ownerName)}</span>`);
+      }
+      if (meta.occupiedBy) {
+        rows.push(`<span class="tip-war">⚔ 战时占领：${escapeHtml(meta.occupiedByName)}</span>`);
+      }
+      if (meta.ownerCode && meta.ownerCode !== this.playerCode && this._isDiplomaticActor(meta.ownerCode)) {
+        rows.push(`<span class="tip-action">点击与${escapeHtml(meta.ownerName)}交涉</span>`);
+      }
     } else {
       rows.push('<span class="tip-tag">背景政体</span>');
     }
 
-    return `<div class="tip-head">${flag}<span class="tip-name">${escapeHtml(name)}</span></div>`
+    return `<div class="tip-head">${flag}<span class="tip-name">${escapeHtml(displayTitle)}</span></div>`
       + rows.filter(Boolean).map((row) => `<div class="tip-row">${row}</div>`).join('');
   }
 
@@ -581,59 +770,106 @@ export class EraMap {
   }
 
   _style(record) {
+    const meta = this._territoryMeta(record);
     const neutral = {
       color: this.theme.landBorder,
       weight: 0.7,
       opacity: 0.5,
       fillColor: this.theme.landBg,
       fillOpacity: 0.5,
+      dashArray: null,
     };
 
     if (!record.isActor || !this.states?.[record.code]) {
-      if (this.mode !== 'political') return neutral;
-      return {
-        color: this.theme.mapBorder,
-        weight: 1,
-        opacity: 0.88,
-        fillColor: this._backgroundFill(record.code),
-        fillOpacity: 0.72,
-      };
+      let style;
+      if (meta.ownerCode) {
+        const ownerFill = this._actorFill(meta.ownerCode);
+        const ownedByPlayer = meta.ownerCode === this.playerCode;
+        style = this.mode === 'political'
+          ? {
+            color: ownedByPlayer ? this.theme.accentStrong : blend(ownerFill, '#000000', 0.42),
+            weight: ownedByPlayer ? 1.8 : 1.35,
+            opacity: 0.94,
+            fillColor: ownerFill,
+            fillOpacity: ownedByPlayer ? 0.80 : 0.74,
+            dashArray: null,
+          }
+          : {
+            color: ownedByPlayer ? this.theme.accentStrong : this.theme.landBorder,
+            weight: 1.1,
+            opacity: 0.75,
+            fillColor: blend(ownerFill, this.theme.landBg, 0.35),
+            fillOpacity: 0.58,
+            dashArray: null,
+          };
+      } else if (this.mode !== 'political') {
+        style = neutral;
+      } else {
+        style = {
+          color: this.theme.mapBorder,
+          weight: 1,
+          opacity: 0.88,
+          fillColor: this._backgroundFill(record.code),
+          fillOpacity: 0.72,
+          dashArray: null,
+        };
+      }
+
+      if (meta.occupiedBy) {
+        return {
+          ...style,
+          color: this.theme.danger,
+          weight: 2.2,
+          opacity: 0.98,
+          dashArray: '5 4',
+          fillOpacity: 0.88,
+          _hatchOccupier: meta.occupiedBy,
+        };
+      }
+      return style;
     }
 
     const state = this._stateFor(record);
     const isPlayer = record.code === this.playerCode;
     const activeFill = this._actorFill(record.code);
+    let style;
 
     switch (this.mode) {
       case 'crisis': {
         const risk = this._riskOf(record);
-        return {
+        style = {
           color: blend(this.theme.riskHigh, '#000000', 0.35),
           weight: isPlayer ? 1.8 : 1,
           opacity: 0.9,
           fillColor: gradient3(risk, this.theme.riskLow, this.theme.riskMid, this.theme.riskHigh),
           fillOpacity: 0.7,
+          dashArray: null,
         };
+        break;
       }
       case 'diplomacy': {
         const win = this._winRateOf(record);
-        return {
+        style = {
           color: isPlayer ? this.theme.accentStrong : this.theme.mapBorder,
           weight: isPlayer ? 2 : 1,
           opacity: 0.9,
           fillColor: gradient3(win, this.theme.riskHigh, this.theme.riskMid, this.theme.ok),
           fillOpacity: 0.68,
+          dashArray: null,
         };
+        break;
       }
       case 'development': {
         const fill = this._clusterColor(record);
-        return {
+        style = {
           color: blend(fill, '#000000', 0.35),
           weight: isPlayer ? 1.8 : 1,
           opacity: 0.9,
           fillColor: fill,
           fillOpacity: isPlayer ? 0.78 : 0.62,
+          dashArray: null,
         };
+        break;
       }
       case 'anomaly': {
         const threshold = Number(state.gmm_threshold);
@@ -647,25 +883,51 @@ export class EraMap {
         const fill = anomaly
           ? this.theme.riskHigh
           : nearThreshold ? this.theme.riskMid : this.theme.ok;
-        return {
+        style = {
           color: blend(fill, '#000000', 0.35),
           weight: isPlayer ? 1.8 : 1,
           opacity: 0.9,
           fillColor: fill,
           fillOpacity: anomaly ? 0.82 : 0.62,
+          dashArray: null,
         };
+        break;
       }
       case 'political':
       default: {
-        return {
+        style = {
           color: isPlayer ? this.theme.accentStrong : this.theme.mapBorder,
           weight: isPlayer ? 2.4 : 1.6,
           opacity: isPlayer ? 1 : 0.9,
           fillColor: activeFill,
           fillOpacity: isPlayer ? 0.86 : 0.78,
+          dashArray: null,
         };
+        break;
       }
     }
+
+    if (meta.occupiedBy) {
+      return {
+        ...style,
+        color: this.theme.danger,
+        weight: 2.3,
+        opacity: 0.98,
+        dashArray: '5 4',
+        fillOpacity: 0.88,
+        _hatchOccupier: meta.occupiedBy,
+      };
+    }
+    if (meta.isAtWar && !isPlayer) {
+      return {
+        ...style,
+        color: this.theme.danger,
+        weight: 2.2,
+        opacity: 0.96,
+        dashArray: '6 4',
+      };
+    }
+    return style;
   }
 
   _styleFor(feature) {
@@ -680,6 +942,7 @@ export class EraMap {
       opacity: 0.5,
       fillColor: this.theme.landBg,
       fillOpacity: 0.5,
+      dashArray: null,
     };
   }
 
@@ -691,13 +954,22 @@ export class EraMap {
   _applyStyle(record) {
     if (!record?.layer) return;
     const style = this._style(record);
-    const key = `${style.color}|${style.weight}|${style.opacity}|${style.fillColor}|${style.fillOpacity}`;
+    const hatchUrl = style._hatchOccupier
+      ? this._ensureHatchPattern(style._hatchOccupier, style.fillColor)
+      : '';
+    const key = `${style.color}|${style.weight}|${style.opacity}|${style.fillColor}|${style.fillOpacity}|${style.dashArray || ''}|${hatchUrl || ''}`;
     if (key === record.styleKey) {
       this._syncBackgroundClass(record);
       return;
     }
     record.styleKey = key;
-    record.layer.setStyle(style);
+    const { _hatchOccupier, ...leafletStyle } = style;
+    record.layer.setStyle(leafletStyle);
+    const el = record.layer.getElement?.();
+    if (el) {
+      if (hatchUrl) el.setAttribute('fill', hatchUrl);
+      else if (leafletStyle.fillColor) el.setAttribute('fill', leafletStyle.fillColor);
+    }
     this._syncBackgroundClass(record);
   }
 
@@ -714,9 +986,9 @@ export class EraMap {
       if (!record?.centroid) continue;
       const state = this._stateFor(record);
       const name = state.display_name || record.props.display_name || record.props.name || code;
-      const chip = this._labelChip(state);
+      const chip = this._labelChip(state, code);
       const isPlayer = code === this.playerCode;
-      const html = `<div class="country-label${isPlayer ? ' is-player' : ''}">`
+      const html = `<div class="country-label${isPlayer ? ' is-player' : ''}${this._activeWarFor(code) ? ' is-at-war' : ''}">`
         + `<span class="cl-name">${escapeHtml(name)}</span>`
         + (chip ? `<span class="cl-chip">${escapeHtml(chip)}</span>` : '')
         + '</div>';
@@ -730,7 +1002,7 @@ export class EraMap {
   }
 
   /** 标注下的小徽标：随图层模式给一个关键数。 */
-  _labelChip(state) {
+  _labelChip(state, code = '') {
     switch (this.mode) {
       case 'crisis':
         return pct(state.war_risk);
@@ -740,8 +1012,75 @@ export class EraMap {
         return state.cluster_label || '';
       case 'anomaly':
         return state.is_anomaly ? '黑天鹅' : '';
-      default:
+      default: {
+        const war = code ? this._activeWarFor(code) : null;
+        if (war) {
+          const ws = Number(war.warscore);
+          return Number.isFinite(ws) ? `⚔ ${ws >= 0 ? '+' : ''}${Math.round(ws)}%` : '⚔ 交战';
+        }
         return '';
+      }
+    }
+  }
+
+  /** 战时脉动红线：即使在政治疆域图层下也清晰标出正在进行的战争前线。 */
+  _drawWarLines() {
+    if (!this.warLineGroup) return;
+    this.warLineGroup.clearLayers();
+    if (!Array.isArray(this.activeWars) || !this.activeWars.length) return;
+
+    const playerRecord = this._primaryRecord(this.playerCode);
+    const playerCentroid = playerRecord?.centroid;
+    if (!playerCentroid) return;
+
+    const [lat1, lng1] = playerCentroid;
+    for (const war of this.activeWars) {
+      const code = String(war?.enemy_code || '');
+      if (!code || code === this.playerCode) continue;
+      const record = this._primaryRecord(code);
+      if (!record?.centroid) continue;
+
+      const [lat2, lng2] = record.centroid;
+      const delta = shortestDelta(lng1, lng2);
+
+      for (const offset of COPY_OFFSETS) {
+        const start = [lat1, lng1 + offset];
+        const end = [lat2, lng1 + offset + delta];
+        const points = this._bezierPoints(start, end);
+        if (points.length < 2) continue;
+
+        this.warLineGroup.addLayer(L.polyline(points, {
+          pane: 'chronicle-lines',
+          color: this.theme.danger,
+          weight: 5,
+          opacity: 0.24,
+          interactive: false,
+          lineCap: 'round',
+          className: 'map-war-glow',
+        }));
+
+        this.warLineGroup.addLayer(L.polyline(points, {
+          pane: 'chronicle-lines',
+          color: this.theme.danger,
+          weight: 2.4,
+          opacity: 0.96,
+          dashArray: '8 6',
+          interactive: false,
+          lineCap: 'round',
+          className: 'map-war-line',
+        }));
+
+        this.warLineGroup.addLayer(L.circleMarker(end, {
+          pane: 'chronicle-lines',
+          radius: 4.5,
+          color: '#fff',
+          fillColor: this.theme.danger,
+          fillOpacity: 0.95,
+          weight: 1.4,
+          interactive: false,
+          className: 'map-war-node',
+        }));
+      }
     }
   }
 
@@ -896,13 +1235,17 @@ export class EraMap {
         ],
       };
     }
+    const items = [
+      { label: '主角国', color: this._actorFill(this.playerCode || 'DEU') },
+      { label: '外交对象', color: '#8d745a' },
+      { label: '背景政体', color: '#737a62' },
+    ];
+    if (this.activeWars.length > 0 || Object.keys(this.territoryOverrides || {}).length > 0) {
+      items.push({ label: '交战前线 / 占领区', color: t.riskHigh, style: 'dashed' });
+    }
     return {
       caption: '政治疆域',
-      items: [
-        { label: '主角国', color: this._actorFill(this.playerCode || 'DEU') },
-        { label: '外交对象', color: '#8d745a' },
-        { label: '背景政体', color: '#737a62' },
-      ],
+      items,
     };
   }
 

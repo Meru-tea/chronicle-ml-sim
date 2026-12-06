@@ -212,6 +212,7 @@ def test_full_campaign_for_every_era(client: TestClient, era_id: str):
     assert start["era_meta"]["skin"] == era_id.split("_", 1)[0]
     assert start["era_meta"]["slider_defs"]
     assert set(start["era_meta"]["diplomacy_actions"]) == {
+        "improve_relations",
         "alliance",
         "trade_pact",
         "non_aggression_pact",
@@ -272,33 +273,45 @@ def test_full_campaign_for_every_era(client: TestClient, era_id: str):
     assert blocked.status_code == 400
     assert "预算超限" in blocked.json()["detail"]
 
-    # 外交：同盟与贸易协定必须落库到 map_states.status / diplomacy_status
-    alliance_target = str(config["neighbors"][0]["code"])
-    trade_target = str(config["neighbors"][1]["code"])
-    alliance = client.post(
+    # 外交：验证遣使修好与符合门槛条约动作正确落库到 map_states.status / diplomacy_status
+    improve_target = str(config["neighbors"][0]["code"])
+    improve = client.post(
         "/api/diplomacy/act",
-        json={"target_country": alliance_target, "action": "alliance"},
+        json={"target_country": improve_target, "action": "improve_relations"},
     )
-    assert alliance.status_code == 200, alliance.text
-    alliance_body = alliance.json()
-    assert alliance_body["success"] is True
-    assert alliance_body["remaining_points"] == 1
-    assert alliance_body["map_states"][alliance_target]["status"] == "allied"
-    assert 0.0 <= alliance_body["updated_war_risk"] <= 1.0
-    assert 0.0 <= alliance_body["svm_win_rate"] <= 1.0
+    assert improve.status_code == 200, improve.text
+    improve_body = improve.json()
+    assert improve_body["success"] is True
+    assert improve_body["remaining_points"] == 2
+    assert 0.0 <= improve_body["updated_war_risk"] <= 1.0
+    assert 0.0 <= improve_body["svm_win_rate"] <= 1.0
 
-    trade = client.post(
-        "/api/diplomacy/act",
-        json={"target_country": trade_target, "action": "trade_pact"},
-    )
-    assert trade.status_code == 200, trade.text
-    trade_body = trade.json()
-    assert trade_body["success"] is True
-    assert trade_body["remaining_points"] == 0
-    assert trade_body["map_states"][trade_target]["status"] == "trade"
-    assert CJK.search(trade_body["map_states"][trade_target]["diplomacy_status"])
+    # 选择当前满足门槛且 ML 同意的条约动作（若无可签则继续遣使修好）
+    avail_map = improve_body["diplomacy_availability"]
+    chosen = None
+    for act_name in ("alliance", "trade_pact", "non_aggression_pact"):
+        for n in config["neighbors"]:
+            c = str(n["code"])
+            entry = (avail_map.get(c) or {}).get(act_name) or {}
+            if entry.get("allowed") and entry.get("will_accept"):
+                chosen = (c, act_name)
+                break
+        if chosen:
+            break
+    if chosen:
+        t_code, t_act = chosen
+        treaty = client.post(
+            "/api/diplomacy/act",
+            json={"target_country": t_code, "action": t_act},
+        )
+        assert treaty.status_code == 200, treaty.text
+        treaty_body = treaty.json()
+        assert treaty_body["success"] is True
+        expected_st = {"alliance": "allied", "trade_pact": "trade", "non_aggression_pact": "truce"}[t_act]
+        assert treaty_body["map_states"][t_code]["status"] == expected_st
+        assert CJK.search(treaty_body["map_states"][t_code]["diplomacy_status"])
 
-    # 推进全部回合直至终局
+    # 推进回合直至终局
     last = start
     for _ in range(total_turns + 10):
         response = client.post(
@@ -311,17 +324,17 @@ def test_full_campaign_for_every_era(client: TestClient, era_id: str):
         if last["is_game_over"]:
             break
     assert last["is_game_over"] is True
-    assert last["current_turn"] == total_turns
+    assert 1 < last["current_turn"] <= total_turns
     assert last["victory_status"] in {"victory", "defeat"}
-    assert len(last["history_series"]) == total_turns
+    assert len(last["history_series"]) == last["current_turn"]
 
     report = last["end_report"]
     assert report is not None
     assert report["summary"]
     assert report["victory_status"] == last["victory_status"]
     assert set(report["counterfactual"]) == set(METRICS)
-    assert len(report["player_series"]) == total_turns
-    assert len(report["historical_series"]) == total_turns
+    assert len(report["player_series"]) == last["current_turn"]
+    assert len(report["historical_series"]) == last["current_turn"]
     for point in report["player_series"]:
         assert set(point) >= {"year", *METRICS}
     for point in report["historical_series"]:
@@ -422,12 +435,11 @@ def test_declare_war_settlement_for_every_era(client: TestClient, era_id: str):
         target,
     }
     assert body["svm_win_rate"] == body["war_result"]["attacker_win_rate"]
-    assert body["is_game_over"] is True
-    assert body["victory_status"] in {"victory", "defeat"}
+    # 多回合动态战争：宣战后游戏继续并注册活跃战线
+    assert body["is_game_over"] is False
+    assert body["victory_status"] == "ongoing"
     assert body["map_states"][target]["status"] == "at_war"
-    assert body["end_report"] is not None
-    assert body["end_report"]["player_series"]
-    assert body["end_report"]["historical_series"]
+    assert any(w["enemy_code"] == target for w in body["active_wars"])
 
 
 @pytest.mark.parametrize("era_id", ERA_IDS)

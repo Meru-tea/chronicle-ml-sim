@@ -6,6 +6,20 @@
   "budget_limit": 60.0,
   "diplomacy_points_per_turn": 3,
   "years_per_turn": 1,
+  "slider_effect_scale": 0.75,
+  "structural_headwind": {
+    "economy": -1.4,
+    "military": -0.6,
+    "society": -1.2,
+    "diplomacy": -2.1
+  },
+  "expandable_territories": {
+    "DEU": ["BELGIU", "LUXEMB", "NETHER"],
+    "AUT": ["SERBIA", "MONTEN", "ALBANI"],
+    "FRA": ["BELGIU", "SWITZE", "MOROCC"],
+    "GBR": ["NETHER", "EGYPT", "NORWAY"],
+    "RUS": ["ROMANI", "BULGAR", "PERSIA"]
+  },
   "feature_names": [
     "economy",
     "military",
@@ -587,6 +601,12 @@
     }
   ],
   "diplomacy_actions": {
+    "improve_relations": {
+      "label": "遣使修好",
+      "cost": 1,
+      "relation_delta": 14,
+      "war_risk_delta": -0.06
+    },
     "alliance": {
       "label": "缔结同盟",
       "cost": 2,
