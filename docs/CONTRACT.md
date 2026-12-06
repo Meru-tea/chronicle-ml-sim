@@ -52,4 +52,4 @@
 5. `GET /api/turn/xray`
    Resp 必含原字段：`lda_projection` (`x`, `y`, `boundary_status`, 扩展 `boundary_x`, `safe_points`, `crisis_points`), `cart_verdict`, `knn_matches`, `feature_importances`；扩展字段：`cabinet_predictions`, `stacking_consensus`, `gmm_anomaly_score`, `gmm_threshold`, `is_anomaly`, `logistic_attributions`, `bayes_crisis_prob`, `history_series`。
 6. `GET /api/models/guide`
-   Resp 必含原字段：`chapters`（按教材第 3–10 章排序，每项含 `chapter`, `model_type`, `role`, `math_summary`, `metrics`，扩展 `test_metrics` (按 `era_id` 索引的测试集指标胶囊), `era_bindings`, `dataset_source`, `ccp_alpha_curve`, `ccp_alpha_curves` (按 `era_id` 索引的四时代真实剪枝曲线)）。
+   Resp 必含原字段：`chapters`（按教材第 3–10 章排序，每项含 `chapter`, `model_type`, `role`, `math_summary`, `metrics`，扩展 `test_metrics` (按 `era_id` 索引的测试集指标胶囊), `era_bindings`, `dataset_source`, `ccp_alpha_curve`, `ccp_alpha_curves` (按 `era_id` 索引的四时代真实剪枝曲线)），另含 `eras_catalog`、`model_status` 与 `has_active_game`（布尔值，指示后端当前是否已有活动对局）。

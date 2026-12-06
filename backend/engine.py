@@ -2136,6 +2136,7 @@ class SimulationEngine:
             ],
             "generated_at": datetime.now(timezone.utc).isoformat(),
             "model_status": status,
+            "has_active_game": self.state is not None,
         }
 
     def _eras_catalog_entry(self, config: dict[str, Any]) -> dict[str, Any]:

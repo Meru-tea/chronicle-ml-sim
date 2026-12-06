@@ -66,6 +66,17 @@ def _pick_smart_event_option(event: dict) -> str:
     return best_id
 
 
+def test_models_guide_reports_has_active_game(client: TestClient):
+    before = client.get("/api/models/guide")
+    assert before.status_code == 200
+    assert before.json()["has_active_game"] is False
+
+    client.post("/api/era/start", json={"era_id": "era3_imperial"})
+    after = client.get("/api/models/guide")
+    assert after.status_code == 200
+    assert after.json()["has_active_game"] is True
+
+
 # ---------------------------------------------------------------------------
 # 1. EU4 关系门槛 + ML 接受度拆解 + 拒绝不扣外交点
 # ---------------------------------------------------------------------------

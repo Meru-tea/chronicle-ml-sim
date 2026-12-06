@@ -410,3 +410,4 @@ class ModelsGuideResponse(ResponseModel):
     generated_at: str = ""
     model_status: dict[str, Any] = Field(default_factory=dict)
     eras_catalog: list[EraCatalogEntry] = Field(default_factory=list)
+    has_active_game: bool = False
