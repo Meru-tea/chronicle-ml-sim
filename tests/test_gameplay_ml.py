@@ -18,7 +18,7 @@ from backend.paths import get_resource_path
 ERA_IDS = list(ERA_ORDER)
 
 SMART_SLIDERS = {
-    "era1_ancient": {"navy_defense": 55, "agriculture_infra": 65, "civic_admin": 65, "league_tribute": 40},
+    "era1_ancient": {"navy_defense": 40, "agriculture_infra": 70, "civic_admin": 65, "league_tribute": 55},
     "era2_renaissance": {"overseas_trade": 65, "public_health": 55, "guild_tax": 50, "fleet_academy": 40},
     "era3_imperial": {"mobilization": 40, "navy_budget": 30, "industry": 75, "rd_arms": 45, "tax": 60},
     "era4_modern": {"fiscal_stimulus": 65, "monetary_tightening": 40, "tech_rd": 60, "social_safety": 60, "capital_openness": 55},
@@ -166,10 +166,9 @@ def test_multiturn_war_stances_peace_treaty_and_territory_transfer(client: TestC
     assert early_peace["success"] is False
     assert early_peace["remaining_points"] == war["remaining_points"]
 
-    # 3) 执行战时指令：全面总攻 / 破交封锁 / 纵深防御，推进回合直至战分 >= 55
-    for stance_action in ("war_offensive", "war_blockade", "war_defensive"):
-        # 确保有足够外交点
-        if api_engine.state.diplomacy_points < 1:
+    # 3) 执行战时指令（每回合限 1 次前线战术指令）：全面总攻 / 破交封锁 / 纵深防御
+    for idx, stance_action in enumerate(("war_offensive", "war_blockade", "war_defensive")):
+        if idx > 0 or api_engine.state.diplomacy_points < 1:
             t_res = client.post(
                 "/api/turn/next", json={"sliders": {}, "selected_event_option_id": None}
             ).json()
@@ -180,18 +179,20 @@ def test_multiturn_war_stances_peace_treaty_and_territory_transfer(client: TestC
         assert st_res["success"] is True
         expected_stance = stance_action.replace("war_", "")
         assert st_res["active_wars"][0]["stance"] == expected_stance
+        assert st_res["active_wars"][0]["tactic_ordered_this_turn"] is True
 
-    # 继续进攻推高战分至 >= 55 并验证地图占领标记
-    for _ in range(4):
+    # 继续进攻（配合战时动员，每回合 1 次前线总攻）推高战分至 >= 55 并验证地图占领标记
+    if api_engine.state.diplomacy_points >= 1 and not api_engine.state.active_wars["FRA"].get("mobilized"):
+        client.post("/api/diplomacy/act", json={"target_country": "FRA", "action": "war_mobilize"})
+    for _ in range(7):
         if api_engine.state.active_wars["FRA"]["warscore"] >= 55.0:
             break
-        client.post("/api/turn/next", json={"sliders": {}, "selected_event_option_id": None})
-        for _ in range(2):
-            if api_engine.state.active_wars["FRA"]["warscore"] >= 55.0:
-                break
-            client.post(
-                "/api/diplomacy/act", json={"target_country": "FRA", "action": "war_offensive"}
-            )
+        t_adv = client.post("/api/turn/next", json={"sliders": {}, "selected_event_option_id": None}).json()
+        if t_adv["is_game_over"] or "FRA" not in api_engine.state.active_wars:
+            break
+        client.post(
+            "/api/diplomacy/act", json={"target_country": "FRA", "action": "war_offensive"}
+        )
     assert api_engine.state.active_wars["FRA"]["warscore"] >= 55.0
     contested_code = api_engine.state.active_wars["FRA"]["contested_territories"][0]
     assert api_engine.state.map_states[contested_code]["occupied_by"] == "DEU"
@@ -374,6 +375,108 @@ def test_three_axis_warfare_seven_actions_and_eu4_peace_clauses(client: TestClie
     assert "战争赔款" in peace["message"] and "强迫裁军" in peace["message"]
 
 
+def test_monotonic_war_win_rate_and_korea_cannot_solo_beat_china(client: TestClient):
+    """验证 RBF SVM 战局胜率严格物理单调，且 1997 韩国单挑中国绝不可能首回合占上风或占领中国全境。"""
+    eng = SimulationEngine()
+    dummy_war = {
+        "warscore": 0.0,
+        "frontline": 0.0,
+        "enemy_supply": 80.0,
+        "player_morale": 80.0,
+        "allies_called": [],
+        "enemy_mobilized": False,
+    }
+
+    # 1) 全时代胜率单调性校验
+    eng.start_era("era4_modern")
+    n_by_code = {n["code"]: n for n in eng.state.neighbors}
+    kor_vs_chn = eng._war_outcome_for(eng.state, n_by_code["CHN"], dummy_war)["attacker_win_rate"]
+    kor_vs_usa = eng._war_outcome_for(eng.state, n_by_code["USA"], dummy_war)["attacker_win_rate"]
+    assert kor_vs_chn < 0.30, f"1997 韩国单挑中国胜率过高：{kor_vs_chn}"
+    assert kor_vs_usa < 0.20, f"1997 韩国单挑美国胜率过高：{kor_vs_usa}"
+
+    eng.start_era("era1_ancient")
+    n_era1 = {n["code"]: n for n in eng.state.neighbors}
+    ath_vs_per = eng._war_outcome_for(eng.state, n_era1["PER"], dummy_war)["attacker_win_rate"]
+    ath_vs_cor = eng._war_outcome_for(eng.state, n_era1["COR"], dummy_war)["attacker_win_rate"]
+    assert ath_vs_per < 0.35, f"雅典单挑波斯胜率过高：{ath_vs_per}"
+    assert ath_vs_cor > 0.70, f"雅典对科林斯胜率过低：{ath_vs_cor}"
+
+    eng.start_era("era3_imperial")
+    n_era3 = {n["code"]: n for n in eng.state.neighbors}
+    deu_vs_fra = eng._war_outcome_for(eng.state, n_era3["FRA"], dummy_war)["attacker_win_rate"]
+    assert deu_vs_fra > 0.60, f"德意志对法国胜率过低：{deu_vs_fra}"
+
+    # 2) 复现韩国剧本开局直宣中国并强攻：应立即遭反推，3 回合内绝不可占上风或占领中国本土
+    client.post("/api/era/start", json={"era_id": "era4_modern", "difficulty": "standard"})
+    api_engine.state.diplomacy_points = 8
+    decl = client.post(
+        "/api/diplomacy/act", json={"target_country": "CHN", "action": "declare_war"}
+    ).json()
+    assert decl["success"] is True
+    w0 = decl["active_wars"][0]
+    assert w0["strategic_depth"] == "superpower"
+    assert w0["svm_win_rate"] < 0.30
+
+    off = client.post(
+        "/api/diplomacy/act", json={"target_country": "CHN", "action": "war_offensive"}
+    ).json()
+    assert off["success"] is True
+    assert off["active_wars"][0]["frontline"] < 0.0
+    assert off["active_wars"][0]["warscore"] < 0.0
+
+    for _ in range(3):
+        t_res = client.post(
+            "/api/turn/next", json={"sliders": {}, "selected_event_option_id": None}
+        ).json()
+        assert "CHN" not in api_engine.state.occupied_territories
+        if "CHN" in api_engine.state.active_wars:
+            assert api_engine.state.active_wars["CHN"]["warscore"] < 0.0
+        if t_res["is_game_over"]:
+            assert t_res["victory_status"] == "defeat"
+            break
+        if api_engine.state.diplomacy_points >= 1:
+            client.post(
+                "/api/diplomacy/act", json={"target_country": "CHN", "action": "war_offensive"}
+            )
+
+
+def test_tactical_order_once_per_turn_and_enemy_ai_counterplay(client: TestClient):
+    """验证每回合限 1 次前线战术指令、推进回合重置、敌军 AI 姿态与战报、以及大国受威胁总动员。"""
+    client.post("/api/era/start", json={"era_id": "era3_imperial", "difficulty": "standard"})
+    api_engine.state.diplomacy_points = 8
+    client.post("/api/diplomacy/act", json={"target_country": "FRA", "action": "declare_war"})
+
+    # 同回合第 1 次战术指令成功
+    first = client.post(
+        "/api/diplomacy/act", json={"target_country": "FRA", "action": "war_offensive"}
+    ).json()
+    assert first["success"] is True
+    assert first["active_wars"][0]["tactic_ordered_this_turn"] is True
+    pts_after_first = first["remaining_points"]
+
+    # 同回合第 2 次战术指令被拦截且不扣外交点
+    second = client.post(
+        "/api/diplomacy/act", json={"target_country": "FRA", "action": "war_flank"}
+    ).json()
+    assert second["success"] is False
+    assert second["remaining_points"] == pts_after_first
+    assert "本回合已下达战术指令" in second["message"]
+
+    # 模拟德军前线大优，推进回合：重置战术锁、生成敌军姿态与战报、且法国触发全国总动员
+    api_engine.state.active_wars["FRA"]["frontline"] = 35.0
+    api_engine.state.active_wars["FRA"]["warscore"] = 35.0
+    nxt = client.post(
+        "/api/turn/next", json={"sliders": {}, "selected_event_option_id": None}
+    ).json()
+    assert nxt["is_game_over"] is False
+    war = nxt["active_wars"][0]
+    assert war["tactic_ordered_this_turn"] is False
+    assert war["enemy_stance"] in {"counter_offensive", "fortify", "encircle", "attrition_raid"}
+    assert "交锋" in war["last_battle_report"]
+    assert war["enemy_mobilized"] is True
+
+
 # ---------------------------------------------------------------------------
 # 4. 2 回合崩溃红线缓冲倒计时（第 1 回合告警不死、拉回重置、连跌 2 回合终局）
 # ---------------------------------------------------------------------------
@@ -488,9 +591,11 @@ def test_smart_strategy_wins_on_all_four_eras(era_id: str):
                 break
 
         opt_id = _pick_smart_event_option(active_ev) if active_ev else None
-        # 利用回合预览避开 GMM 异常流形
+        # 利用回合预览避开 GMM 异常流形（若超界则回拨温和中位国策）
         pv = eng.preview_turn(era_id, preferred_sliders)
-        sliders_to_use = {} if pv["is_anomaly"] else preferred_sliders
+        sliders_to_use = (
+            {k: 50 for k in preferred_sliders} if pv["is_anomaly"] else preferred_sliders
+        )
         res = eng.next_turn(sliders_to_use, opt_id)
         active_ev = res["triggered_event"]
         if res["is_game_over"]:

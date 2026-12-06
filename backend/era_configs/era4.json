@@ -2,7 +2,7 @@
   "era_id": "era4_modern",
   "player_country": "KOR",
   "player_country_name": "韩国",
-  "player_cinc": 0.055,
+  "player_cinc": 0.04,
   "budget_limit": 80.0,
   "diplomacy_points_per_turn": 3,
   "years_per_turn": 1,
@@ -469,7 +469,7 @@
         116.4
       ],
       "initial_relation": 25,
-      "cinc": 0.1,
+      "cinc": 0.16,
       "historical_relations": [
         {
           "year": 1997,

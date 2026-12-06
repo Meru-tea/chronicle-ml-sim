@@ -354,13 +354,14 @@ class ModelGateway:
     def predict_war_outcome(
         self, player_strength: float, enemy_strength: float
     ) -> dict[str, Any]:
-        player_strength = float(player_strength)
-        enemy_strength = float(enemy_strength)
+        player_strength = max(1e-6, float(player_strength))
+        enemy_strength = max(1e-6, float(enemy_strength))
         diff = player_strength - enemy_strength
-        ratio = player_strength / max(1e-6, player_strength + enemy_strength)
-        pair = np.array([[diff, ratio]], dtype=float)
+        ratio = player_strength / (player_strength + enemy_strength)
+        # 兰彻斯特物理单调先验：实力强弱决定基础胜率方向，杜绝小样本 RBF 核概率岛导致弱国反超强国
+        lanchester_prior = _sigmoid(5.6 * (ratio - 0.5) + 4.5 * diff)
         if self.fallback_mode:
-            win = _sigmoid(6.0 * diff)
+            win = lanchester_prior
             return {
                 "attacker_win_rate": round(win, 4),
                 "defender_win_rate": round(1.0 - win, 4),
@@ -368,14 +369,31 @@ class ModelGateway:
                 "features": {"strength_diff": diff, "strength_ratio": ratio},
             }
         model = self.bundle["war_outcome_model"]
-        proba = model.predict_proba(pair)
         classes = list(getattr(model, "classes_", [0, 1]))
-        win = float(proba[0][classes.index(1)]) if 1 in classes else float(proba[0][-1])
+        idx1 = classes.index(1) if 1 in classes else -1
+        p_fwd = float(model.predict_proba(np.array([[diff, ratio]], dtype=float))[0][idx1])
+        p_rev = float(model.predict_proba(np.array([[-diff, 1.0 - ratio]], dtype=float))[0][idx1])
+        # 反对称化 RBF SVM 边际；仅在模型输出与物理实力方向一致时融合其非线性修正
+        svm_sym = 0.5 + 0.5 * (p_fwd - p_rev)
+        if (diff >= 0.0 and svm_sym >= 0.5) or (diff <= 0.0 and svm_sym <= 0.5):
+            raw_win = 0.65 * lanchester_prior + 0.35 * svm_sym
+        else:
+            raw_win = lanchester_prior
+        if diff < -1e-4:
+            win = min(0.48, max(0.05, raw_win))
+        elif diff > 1e-4:
+            win = max(0.52, min(0.95, raw_win))
+        else:
+            win = 0.50
         return {
             "attacker_win_rate": round(win, 4),
             "defender_win_rate": round(1.0 - win, 4),
             "method": "rbf_svm",
-            "features": {"strength_diff": diff, "strength_ratio": ratio},
+            "features": {
+                "strength_diff": diff,
+                "strength_ratio": ratio,
+                "raw_svm_proba": round(p_fwd, 4),
+            },
         }
 
     # ------------------------------------------------------------------ xray

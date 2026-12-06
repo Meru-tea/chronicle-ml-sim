@@ -80,6 +80,13 @@ const SOURCE_LABELS = {
   war: '战局态势',
 };
 
+const ENEMY_STANCE_LABELS = {
+  counter_offensive: '反攻突击',
+  fortify: '坚壁清野',
+  encircle: '钳形包抄',
+  attrition_raid: '破交袭扰',
+};
+
 export function stanceLabel(stance) {
   switch (String(stance || '').toLowerCase()) {
     case 'offensive': return '正面强攻';
@@ -846,12 +853,26 @@ function warHqHtml(code, result = null) {
     : `right:50%;width:${(Math.abs(ws) / 2).toFixed(1)}%`;
 
   const tags = [];
+  const enemyStanceText = ENEMY_STANCE_LABELS[String(war.enemy_stance || '')] || '严阵以待';
+  tags.push(`<span class="whq-tag is-enemy">敌军态势：${escapeHtml(enemyStanceText)}</span>`);
+  if (war.strategic_depth === 'superpower') {
+    tags.push('<span class="whq-tag is-warn">大国战略纵深 · 单挑难克本土</span>');
+  }
+  if (war.enemy_mobilized) {
+    tags.push('<span class="whq-tag is-enemy">⚠ 敌国已全国总动员</span>');
+  }
+  if (war.tactic_ordered_this_turn) {
+    tags.push('<span class="whq-tag">本回合前线战术已部署</span>');
+  }
   if (war.guerrilla_active) tags.push('<span class="whq-tag is-ok">敌后游击已激活</span>');
-  if (war.mobilized) tags.push('<span class="whq-tag is-warn">战时总动员中</span>');
+  if (war.mobilized) tags.push('<span class="whq-tag is-warn">我方战时总动员中</span>');
   if (Array.isArray(war.allies_called) && war.allies_called.length) {
     const allyNames = war.allies_called.map((c) => neighborByCode(c)?.display_name || c).join('、');
     tags.push(`<span class="whq-tag is-ok">参战盟友：${escapeHtml(allyNames)}</span>`);
   }
+  const battleReportHtml = war.last_battle_report
+    ? `<div class="whq-report">${escapeHtml(war.last_battle_report)}</div>`
+    : '';
 
   const renderActBtn = (action) => {
     const avail = availability?.[action.id] || null;
@@ -933,13 +954,14 @@ function warHqHtml(code, result = null) {
           </div>
         </div>
         ${tags.length ? `<div class="whq-tags">${tags.join('')}</div>` : ''}
+        ${battleReportHtml}
       </div>
 
       ${result ? resultHtml(result) : ''}
 
       <div class="whq-columns">
         <section class="whq-col">
-          <h3 class="whq-sec-title">前线战术姿态（消耗 1 外交点）</h3>
+          <h3 class="whq-sec-title">前线战术姿态（每回合限 1 次 · 克制敌军有加成）</h3>
           <div class="whq-act-grid">${tacticBtns}</div>
           <h3 class="whq-sec-title">战略协同与总动员（消耗 1 外交点）</h3>
           <div class="whq-act-grid">${stratBtns}</div>
