@@ -1,11 +1,11 @@
 /**
- * hud/menu.js — 独立全屏主菜单（主标题页 / 四剧本选择页）/ 开局简报。
+ * hud/menu.js — 独立全屏大战略主菜单（Paradox 左侧黑金命令栏 + 四时代长卷 / 四剧本画卷联动）/ 开局简报。
  *
  * 视觉与架构硬约束：
- *  - 独立 100vw × 100vh 全不透明黑曜海军蓝制图底纹 + 内联离线世界大陆轮廓与星盘罗盘环，
- *    通过 openOverlay({ fullscreen: true }) 挂载，彻底脱离 .card，无外边距、无黄色外框、
- *    不透出背后地图或 HUD；
- *  - 主标题页与剧本选择页在同一全屏容器内平滑切换，不卸载底幕、不闪烁；
+ *  - 独立 100vw × 100vh 全不透明黑曜底幕 + 5 张定制历史油画交叉淡入背景 + 轻微星盘暗纹与鎏金微尘，
+ *    通过 openOverlay({ fullscreen: true }) 挂载，无外边距、无黄色外框、不透出背后地图或 HUD；
+ *  - 主标题页采用 P 社大战略经典左侧黑金命令竖栏 + 右侧大片画卷留白 + 右下角时代快跳铭牌；
+ *  - 剧本选择页卡片顶部嵌入对应时代油画横幅，悬停或选中时全屏背景同步淡入对应时代画作；
  *  - 全离线、零外部 URL、简体中文界面。
  */
 
@@ -17,6 +17,28 @@ import { store } from '../state.js';
 
 const MENU_ID = 'menu';
 const INTRO_ID = 'intro';
+
+const MENU_BACKDROPS = [
+  { key: 'main', src: 'assets/menu/bg_main.jpg', alt: '跨时代文明长卷油画背景' },
+  { key: 'era1_ancient', src: 'assets/menu/bg_era1.jpg', alt: '雅典的黄昏历史油画背景' },
+  { key: 'era2_renaissance', src: 'assets/menu/bg_era2.jpg', alt: '泻湖的复兴历史油画背景' },
+  { key: 'era3_imperial', src: 'assets/menu/bg_era3.jpg', alt: '欧洲火药桶历史油画背景' },
+  { key: 'era4_modern', src: 'assets/menu/bg_era4.jpg', alt: '汉江风暴历史画作背景' },
+];
+
+const ERA_BANNER_SRC = {
+  era1_ancient: 'assets/menu/bg_era1.jpg',
+  era2_renaissance: 'assets/menu/bg_era2.jpg',
+  era3_imperial: 'assets/menu/bg_era3.jpg',
+  era4_modern: 'assets/menu/bg_era4.jpg',
+};
+
+const QUICK_ERA_FALLBACKS = [
+  { era_id: 'era1_ancient', player_country: 'ATH', flag_id: 'ATH', player_country_name: '雅典', title: '雅典的黄昏', start_year: -431, end_year: -401 },
+  { era_id: 'era2_renaissance', player_country: 'VEN', flag_id: 'VEN', player_country_name: '威尼斯', title: '泻湖的复兴', start_year: 1348, end_year: 1390 },
+  { era_id: 'era3_imperial', player_country: 'DEU', flag_id: 'DEU', player_country_name: '德意志帝国', title: '欧洲火药桶', start_year: 1905, end_year: 1918 },
+  { era_id: 'era4_modern', player_country: 'KOR', flag_id: 'KOR', player_country_name: '韩国', title: '汉江风暴', start_year: 1997, end_year: 2006 },
+];
 
 const DIFFICULTY_OPTIONS = [
   {
@@ -64,6 +86,7 @@ let selectedEraId = '';
 let hoveredEraId = '';
 let selectedDifficulty = 'standard';
 let menuRootEl = null;
+let stopMotesFn = null;
 
 function difficultyMeta(id) {
   return DIFFICULTY_OPTIONS.find((item) => item.id === id) || DIFFICULTY_OPTIONS[0];
@@ -125,94 +148,23 @@ function resolveModelBadges(era) {
   });
 }
 
-/** 100% 离线内联 SVG：古典世界大陆轮廓 + 经纬网格 + 古铜星盘罗盘环。 */
-function backdropSvg() {
-  const ticks = [];
-  for (let deg = 0; deg < 360; deg += 15) {
-    const rad = (deg * Math.PI) / 180;
-    const major = deg % 45 === 0;
-    const r1 = major ? 316 : 324;
-    const r2 = 336;
-    const x1 = (800 + Math.cos(rad) * r1).toFixed(1);
-    const y1 = (450 + Math.sin(rad) * r1).toFixed(1);
-    const x2 = (800 + Math.cos(rad) * r2).toFixed(1);
-    const y2 = (450 + Math.sin(rad) * r2).toFixed(1);
-    ticks.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#d4a65a" stroke-width="${major ? 1.4 : 0.7}" opacity="${major ? 0.34 : 0.16}"/>`);
-  }
+function backdropLayersHtml() {
+  return MENU_BACKDROPS.map((item, idx) => `
+    <div class="menu-bg-layer${idx === 0 ? ' is-active' : ''}" data-bg="${escapeHtml(item.key)}">
+      <img class="menu-bg-img" src="${escapeHtml(item.src)}" alt="" decoding="async">
+    </div>`).join('');
+}
 
+/** 轻量离线黄铜星盘暗纹叠加层（极低透明度，绝不抢夺油画主视觉）。 */
+function astrolabeOverlaySvg() {
   return `
-    <svg class="menu-cartography" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-      <defs>
-        <radialGradient id="menu-astrolabe-glow" cx="50%" cy="46%" r="52%">
-          <stop offset="0%" stop-color="#c99b52" stop-opacity="0.16"/>
-          <stop offset="48%" stop-color="#203449" stop-opacity="0.12"/>
-          <stop offset="100%" stop-color="#0b1117" stop-opacity="0"/>
-        </radialGradient>
-        <linearGradient id="menu-ring-gold" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#e8c47c" stop-opacity="0.45"/>
-          <stop offset="50%" stop-color="#a87b3c" stop-opacity="0.14"/>
-          <stop offset="100%" stop-color="#e8c47c" stop-opacity="0.38"/>
-        </linearGradient>
-      </defs>
-
-      <!-- 经纬弧线与导航罗盘射线 -->
-      <g stroke="#8da6be" stroke-width="0.6" opacity="0.1" fill="none">
-        <line x1="0" y1="180" x2="1600" y2="180"/>
-        <line x1="0" y1="315" x2="1600" y2="315"/>
-        <line x1="0" y1="450" x2="1600" y2="450" stroke-dasharray="6 6"/>
-        <line x1="0" y1="585" x2="1600" y2="585"/>
-        <line x1="0" y1="720" x2="1600" y2="720"/>
-        <line x1="200" y1="0" x2="200" y2="900"/>
-        <line x1="400" y1="0" x2="400" y2="900"/>
-        <line x1="600" y1="0" x2="600" y2="900"/>
-        <line x1="800" y1="0" x2="800" y2="900" stroke-dasharray="6 6"/>
-        <line x1="1000" y1="0" x2="1000" y2="900"/>
-        <line x1="1200" y1="0" x2="1200" y2="900"/>
-        <line x1="1400" y1="0" x2="1400" y2="900"/>
-        <path d="M0 110 Q800 220 1600 110"/>
-        <path d="M0 790 Q800 680 1600 790"/>
-      </g>
-
-      <!-- 古典世界大陆剪影（纯离线矢量，营造大战略制图桌面氛围） -->
-      <g fill="#192838" stroke="#c89b54" stroke-width="1" stroke-opacity="0.22" opacity="0.72">
-        <!-- 北美与格陵兰 -->
-        <path d="M98 168 L175 138 L268 148 L334 186 L362 232 L322 276 L296 322 L254 358 L230 398 L268 430 L248 456 L204 426 L166 376 L132 326 L108 262 Z"/>
-        <path d="M366 96 L432 82 L476 116 L444 166 L384 156 Z"/>
-        <!-- 南美 -->
-        <path d="M268 476 L326 468 L382 508 L412 562 L386 632 L352 708 L322 778 L296 764 L290 688 L268 614 L244 548 Z"/>
-        <!-- 欧洲与地中海北岸 -->
-        <path d="M640 248 L676 206 L732 184 L792 162 L858 176 L886 218 L858 258 L822 278 L792 316 L760 326 L736 298 L704 316 L666 306 L646 280 Z"/>
-        <!-- 斯堪的纳维亚与不列颠 -->
-        <path d="M726 118 L786 102 L826 132 L800 174 L746 168 Z"/>
-        <path d="M636 196 L658 188 L666 220 L642 230 Z"/>
-        <!-- 非洲 -->
-        <path d="M642 356 L716 344 L794 356 L868 386 L916 446 L894 522 L856 594 L824 686 L786 724 L748 676 L722 596 L686 524 L628 478 L616 416 Z"/>
-        <!-- 欧亚腹地、阿拉伯、印度与东亚 -->
-        <path d="M876 164 L986 138 L1128 134 L1264 154 L1388 184 L1456 226 L1420 278 L1366 322 L1344 374 L1292 418 L1234 452 L1190 426 L1144 470 L1088 430 L1046 488 L1004 440 L956 418 L912 364 L868 338 L856 266 Z"/>
-        <!-- 日本与朝鲜半岛、东南亚群岛、大洋洲 -->
-        <path d="M1392 292 L1418 282 L1432 326 L1404 354 L1384 332 Z"/>
-        <path d="M1268 492 L1328 504 L1366 534 L1312 544 L1262 522 Z"/>
-        <path d="M1284 584 L1376 574 L1448 616 L1456 688 L1404 742 L1324 736 L1274 686 L1264 624 Z"/>
-      </g>
-
-      <!-- 星盘同心罗盘环 -->
-      <circle cx="800" cy="450" r="460" fill="url(#menu-astrolabe-glow)"/>
-      <g fill="none">
-        <circle cx="800" cy="450" r="392" stroke="url(#menu-ring-gold)" stroke-width="0.9" stroke-dasharray="3 9"/>
-        <circle cx="800" cy="450" r="336" stroke="url(#menu-ring-gold)" stroke-width="1.2"/>
-        <circle cx="800" cy="450" r="316" stroke="#d4a65a" stroke-width="0.6" opacity="0.22"/>
-        <circle cx="800" cy="450" r="244" stroke="#d4a65a" stroke-width="0.7" opacity="0.16" stroke-dasharray="10 6"/>
-        <ellipse cx="800" cy="450" rx="442" ry="188" stroke="#d4a65a" stroke-width="0.7" opacity="0.14" transform="rotate(-14 800 450)"/>
-        <ellipse cx="800" cy="450" rx="442" ry="188" stroke="#8da6be" stroke-width="0.6" opacity="0.12" transform="rotate(16 800 450)"/>
-      </g>
-      <g>${ticks.join('')}</g>
-
-      <!-- 四方位星芒刻度 -->
-      <g fill="#d4a65a" opacity="0.28">
-        <polygon points="800,88 806,112 800,106 794,112"/>
-        <polygon points="800,812 806,788 800,794 794,788"/>
-        <polygon points="438,450 462,444 456,450 462,456"/>
-        <polygon points="1162,450 1138,444 1144,450 1138,456"/>
+    <svg class="menu-astrolabe" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+      <g fill="none" stroke="#d4a65a">
+        <circle cx="1060" cy="440" r="355" stroke-width="0.9" opacity="0.16" stroke-dasharray="4 10"/>
+        <circle cx="1060" cy="440" r="288" stroke-width="0.7" opacity="0.12"/>
+        <ellipse cx="1060" cy="440" rx="420" ry="165" stroke-width="0.65" opacity="0.1" transform="rotate(-14 1060 440)"/>
+        <line x1="0" y1="440" x2="1600" y2="440" stroke-width="0.5" opacity="0.07" stroke-dasharray="6 8"/>
+        <line x1="1060" y1="0" x2="1060" y2="900" stroke-width="0.5" opacity="0.07" stroke-dasharray="6 8"/>
       </g>
     </svg>`;
 }
@@ -250,42 +202,156 @@ function crestSvg() {
     </svg>`;
 }
 
-function renderTitleView(canResume, error) {
+function setActiveBackdrop(rootEl, key) {
+  if (!rootEl) return;
+  const targetKey = MENU_BACKDROPS.some((b) => b.key === key) ? key : 'main';
+  rootEl.dataset.activeBg = targetKey;
+  rootEl.querySelectorAll('.menu-bg-layer').forEach((layer) => {
+    layer.classList.toggle('is-active', layer.dataset.bg === targetKey);
+  });
+}
+
+function startGoldMotes(rootEl) {
+  const canvas = rootEl.querySelector('.menu-motes');
+  if (!(canvas instanceof HTMLCanvasElement)) return () => {};
+  const reduced = typeof window !== 'undefined'
+    && typeof window.matchMedia === 'function'
+    && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduced) {
+    canvas.style.display = 'none';
+    return () => {};
+  }
+
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return () => {};
+
+  let rafId = 0;
+  let width = 0;
+  let height = 0;
+
+  const resize = () => {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    width = canvas.clientWidth || window.innerWidth || 1440;
+    height = canvas.clientHeight || window.innerHeight || 900;
+    canvas.width = Math.max(1, Math.floor(width * dpr));
+    canvas.height = Math.max(1, Math.floor(height * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  };
+  resize();
+
+  const motes = Array.from({ length: 28 }, (_, i) => ({
+    x: ((i * 137.5) % 100) / 100,
+    y: ((i * 73.1) % 100) / 100,
+    r: 0.9 + (i % 4) * 0.55,
+    vx: 0.008 + (i % 5) * 0.004,
+    vy: -0.012 - (i % 6) * 0.004,
+    alpha: 0.16 + (i % 5) * 0.08,
+    phase: i * 0.9,
+  }));
+
+  const tick = (now) => {
+    ctx.clearRect(0, 0, width, height);
+    const t = now * 0.001;
+    for (const m of motes) {
+      const px = ((m.x + t * m.vx * 0.18 + Math.sin(t * 0.4 + m.phase) * 0.012) % 1) * width;
+      const rawY = (m.y + t * m.vy * 0.14) % 1;
+      const py = (rawY < 0 ? rawY + 1 : rawY) * height;
+      const flicker = 0.65 + 0.35 * Math.sin(t * 1.4 + m.phase);
+      ctx.beginPath();
+      ctx.arc(px, py, m.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(240, 208, 138, ${(m.alpha * flicker).toFixed(3)})`;
+      ctx.fill();
+    }
+    rafId = window.requestAnimationFrame(tick);
+  };
+
+  window.addEventListener('resize', resize);
+  rafId = window.requestAnimationFrame(tick);
+
+  return () => {
+    window.cancelAnimationFrame(rafId);
+    window.removeEventListener('resize', resize);
+  };
+}
+
+function quickEraChipsHtml(catalog) {
+  const items = catalog.length ? catalog : QUICK_ERA_FALLBACKS;
+  return items.map((era) => {
+    const flagCode = era.flag_id || era.player_country;
+    const isCurrent = era.era_id === selectedEraId;
+    return `
+      <button type="button"
+              class="menu-quick-era${isCurrent ? ' is-active' : ''}"
+              data-quick-era="${escapeHtml(era.era_id)}"
+              title="预览并进入《${escapeHtml(era.title || '')}》">
+        <span class="mqe-flag">${renderFlagSvg(flagCode, { size: 22, name: era.player_country_name })}</span>
+        <span class="mqe-copy">
+          <strong class="mqe-name">${escapeHtml(era.title || '')}</strong>
+          <span class="mqe-meta">${escapeHtml(era.player_country_name || '')} · ${escapeHtml(yearRange(era.start_year, era.end_year))}</span>
+        </span>
+      </button>`;
+  }).join('');
+}
+
+function renderTitleView(catalog, canResume, error) {
   return `
-    <div class="menu-title-view menu-view-enter">
-      <div class="menu-crest">${crestSvg()}</div>
-      <p class="menu-eyebrow">历史大战略沙盘 · 经典机器学习引擎</p>
-      <h1 class="menu-title">跨时代治国模拟</h1>
-      <p class="menu-subtitle">真实历史面板 × 经典机器学习驱动的跨时代治国推演</p>
-      <div class="menu-ornament" aria-hidden="true"><i></i><span>◆</span><i></i></div>
-      ${error ? `<div class="menu-error" role="alert">${escapeHtml(error)}</div>` : ''}
-      <nav class="menu-nav-stack" aria-label="主菜单导航">
-        <button type="button" class="menu-btn menu-btn-primary" data-menu-act="start">
-          <span class="mb-label">开始游戏</span>
-          <span class="mb-sub">选择历史时代与难度</span>
-        </button>
-        ${canResume
-          ? `<button type="button" class="menu-btn menu-btn-resume" data-menu-act="resume">
-               <span class="mb-label">返回当前对局</span>
-               <span class="mb-sub">${escapeHtml(store.game.eraMeta?.title || '继续推演')} · ${escapeHtml(store.game.playerName || '')}</span>
-             </button>`
-          : ''}
-        <button type="button" class="menu-btn" data-menu-act="tutorial">
-          <span class="mb-label">操作教程</span>
-          <span class="mb-sub">7 步交互式聚光灯引导</span>
-        </button>
-        <button type="button" class="menu-btn" data-menu-act="guide">
-          <span class="mb-label">模型图鉴</span>
-          <span class="mb-sub">《机器学习》第 3–10 章算法与评测</span>
-        </button>
-      </nav>
-      <footer class="menu-foot">
-        <span>全离线本地推理</span>
-        <span aria-hidden="true">·</span>
-        <span>四段真实历史</span>
-        <span aria-hidden="true">·</span>
-        <span>《机器学习》第 3–10 章</span>
-      </footer>
+    <div class="menu-title-view menu-title-shell menu-view-enter">
+      <aside class="menu-rail" aria-label="主菜单命令栏">
+        <span class="menu-rail-corner tl" aria-hidden="true"></span>
+        <span class="menu-rail-corner tr" aria-hidden="true"></span>
+        <span class="menu-rail-corner bl" aria-hidden="true"></span>
+        <span class="menu-rail-corner br" aria-hidden="true"></span>
+
+        <div class="menu-rail-top">
+          <div class="menu-crest">${crestSvg()}</div>
+          <p class="menu-eyebrow">历史大战略沙盘 · 经典机器学习引擎</p>
+          <h1 class="menu-title">跨时代治国模拟</h1>
+          <p class="menu-subtitle">真实历史面板 × 八大机器学习模型实时推演</p>
+          <div class="menu-ornament" aria-hidden="true"><i></i><span>◆</span><i></i></div>
+        </div>
+
+        ${error ? `<div class="menu-error" role="alert">${escapeHtml(error)}</div>` : ''}
+
+        <nav class="menu-nav-stack" aria-label="主菜单导航">
+          <button type="button" class="menu-btn menu-btn-primary" data-menu-act="start">
+            <span class="mb-label">开始游戏</span>
+            <span class="mb-sub">选择四大历史时代与挑战难度</span>
+          </button>
+          ${canResume
+            ? `<button type="button" class="menu-btn menu-btn-resume" data-menu-act="resume">
+                 <span class="mb-label">返回当前对局</span>
+                 <span class="mb-sub">${escapeHtml(store.game.eraMeta?.title || '继续推演')} · ${escapeHtml(store.game.playerName || '')}</span>
+               </button>`
+            : ''}
+          <button type="button" class="menu-btn" data-menu-act="tutorial">
+            <span class="mb-label">操作教程</span>
+            <span class="mb-sub">7 步交互式聚光灯引导</span>
+          </button>
+          <button type="button" class="menu-btn" data-menu-act="guide">
+            <span class="mb-label">模型图鉴</span>
+            <span class="mb-sub">《机器学习》第 3–10 章算法与评测</span>
+          </button>
+        </nav>
+
+        <footer class="menu-foot">
+          <span>全离线本地推理</span>
+          <span aria-hidden="true">·</span>
+          <span>四段真实历史</span>
+          <span aria-hidden="true">·</span>
+          <span>8 大经典 ML</span>
+        </footer>
+      </aside>
+
+      <div class="menu-hero-stage">
+        <div class="menu-era-plaque" aria-label="四时代快速直达与引擎铭牌">
+          <div class="mep-head">
+            <span class="mep-dot" aria-hidden="true"></span>
+            <span class="mep-title">四时代文明长卷 · 8 大经典 ML 算法全离线引擎</span>
+            <span class="mep-hint">悬停预览画卷 · 点击进入剧本</span>
+          </div>
+          <div class="mep-grid">${quickEraChipsHtml(catalog)}</div>
+        </div>
+      </div>
     </div>`;
 }
 
@@ -297,7 +363,6 @@ function scenarioDetailHtml(era) {
       </div>`;
   }
   const flagCode = era.flag_id || era.player_country;
-  const objectives = era.objectives || {};
   const models = resolveModelBadges(era);
   const isLocked = era.era_id === selectedEraId;
 
@@ -332,11 +397,11 @@ function scenarioDetailHtml(era) {
       <div class="msd-objectives">
         <div class="msd-obj is-victory">
           <span class="msd-obj-tag">胜</span>
-          <span>${escapeHtml(objectives.victory || '在回合结束前达成时代核心国力目标')}</span>
+          <span>${escapeHtml(objectivesText(era, 'victory'))}</span>
         </div>
         <div class="msd-obj is-defeat">
           <span class="msd-obj-tag">败</span>
-          <span>${escapeHtml(objectives.defeat || '任一核心指标跌破失败红线并耗尽危机宽限回合')}</span>
+          <span>${escapeHtml(objectivesText(era, 'defeat'))}</span>
         </div>
       </div>
     </div>
@@ -344,6 +409,12 @@ function scenarioDetailHtml(era) {
       <div class="msd-col-title">标志性机器学习模型</div>
       <div class="msd-model-list">${modelRows}</div>
     </aside>`;
+}
+
+function objectivesText(era, kind) {
+  const objectives = era?.objectives || {};
+  if (kind === 'victory') return objectives.victory || '在回合结束前达成时代核心国力目标';
+  return objectives.defeat || '任一核心指标跌破失败红线并耗尽危机宽限回合';
 }
 
 function scenarioCardsHtml(catalog) {
@@ -355,30 +426,37 @@ function scenarioCardsHtml(catalog) {
     const flagCode = era.flag_id || era.player_country;
     const models = resolveModelBadges(era).slice(0, 3);
     const pills = models.map((item) => `<span class="msc-model-pill">${escapeHtml(item.algo || item.label)}</span>`).join('');
+    const bannerSrc = ERA_BANNER_SRC[era.era_id] || 'assets/menu/bg_main.jpg';
     return `
       <button type="button"
               class="menu-sc-card${active ? ' is-selected' : ''}"
               data-era="${escapeHtml(era.era_id)}"
               aria-pressed="${String(active)}"
               aria-label="${escapeHtml(era.title)}，执掌${escapeHtml(era.player_country_name || '')}">
-        <span class="msc-top">
-          <span class="msc-index">剧本 ${String(index + 1).padStart(2, '0')}</span>
-          <span class="msc-badges">
-            ${active ? '<span class="msc-selected-tag">已选</span>' : ''}
-            <span class="msc-diff ${difficultyClass(era.difficulty)}">${escapeHtml(era.difficulty || '未评级')}</span>
+        <span class="msc-art">
+          <img class="msc-art-img" src="${escapeHtml(bannerSrc)}" alt="" loading="eager" decoding="async">
+          <span class="msc-art-scrim" aria-hidden="true"></span>
+          <span class="msc-top">
+            <span class="msc-index">剧本 ${String(index + 1).padStart(2, '0')}</span>
+            <span class="msc-badges">
+              ${active ? '<span class="msc-selected-tag">已选</span>' : ''}
+              <span class="msc-diff ${difficultyClass(era.difficulty)}">${escapeHtml(era.difficulty || '未评级')}</span>
+            </span>
           </span>
         </span>
-        <span class="msc-protag">
-          <span class="msc-flag">${renderFlagSvg(flagCode, { size: 40, name: era.player_country_name })}</span>
-          <span class="msc-protag-text">
-            <strong class="msc-country">${escapeHtml(era.player_country_name || era.player_country || '')}</strong>
-            <span class="msc-years">${escapeHtml(yearRange(era.start_year, era.end_year))} · ${Number(era.total_turns) || '—'} 回合</span>
+        <span class="msc-body">
+          <span class="msc-protag">
+            <span class="msc-flag">${renderFlagSvg(flagCode, { size: 36, name: era.player_country_name })}</span>
+            <span class="msc-protag-text">
+              <strong class="msc-country">${escapeHtml(era.player_country_name || era.player_country || '')}</strong>
+              <span class="msc-years">${escapeHtml(yearRange(era.start_year, era.end_year))} · ${Number(era.total_turns) || '—'} 回合</span>
+            </span>
           </span>
+          <span class="msc-title">${escapeHtml(era.title || '')}</span>
+          ${era.subtitle ? `<span class="msc-subtitle">${escapeHtml(era.subtitle)}</span>` : ''}
+          <span class="msc-pitch">${escapeHtml(era.short_pitch || '')}</span>
+          ${pills ? `<span class="msc-models">${pills}</span>` : ''}
         </span>
-        <span class="msc-title">${escapeHtml(era.title || '')}</span>
-        ${era.subtitle ? `<span class="msc-subtitle">${escapeHtml(era.subtitle)}</span>` : ''}
-        <span class="msc-pitch">${escapeHtml(era.short_pitch || '')}</span>
-        ${pills ? `<span class="msc-models">${pills}</span>` : ''}
       </button>`;
   }).join('');
 }
@@ -408,7 +486,7 @@ function renderScenariosView(catalog, error) {
         <button type="button" class="menu-back-btn" data-menu-act="back">← 返回主菜单</button>
         <div class="menu-sc-heading">
           <h2>选择历史时代剧本</h2>
-          <p>悬停查看历史背景与核心模型 · 点击锁定剧本后开始推演</p>
+          <p>悬停卡片即切换时代画卷与详情 · 点击锁定后启程推演</p>
         </div>
         <div class="menu-diff-group" role="radiogroup" aria-label="对局难度">
           <span class="menu-diff-label">对局难度</span>
@@ -461,6 +539,9 @@ function updateScenarioPreview(rootEl, eraId) {
     || null;
   const detailBox = rootEl.querySelector('#menu-sc-detail');
   if (detailBox) detailBox.innerHTML = scenarioDetailHtml(target);
+  if (currentView === 'scenarios' && target?.era_id) {
+    setActiveBackdrop(rootEl, target.era_id);
+  }
 }
 
 function syncSelectionUI(rootEl) {
@@ -528,22 +609,39 @@ function renderStage(rootEl, view, { loading = '', error = '' } = {}) {
   const canResume = Boolean(store.game.eraId);
   currentView = view;
   hoveredEraId = '';
+  rootEl.dataset.view = loading ? 'loading' : view;
 
   if (loading) {
+    setActiveBackdrop(rootEl, selectedEraId || 'main');
     stage.innerHTML = renderLoadingView(loading);
     return;
   }
-  stage.innerHTML = view === 'scenarios'
-    ? renderScenariosView(catalog, error)
-    : renderTitleView(canResume, error);
+
+  if (view === 'scenarios') {
+    const targetBg = ensureSelectedEra(catalog) || 'main';
+    setActiveBackdrop(rootEl, targetBg);
+    stage.innerHTML = renderScenariosView(catalog, error);
+  } else {
+    setActiveBackdrop(rootEl, 'main');
+    stage.innerHTML = renderTitleView(catalog, canResume, error);
+  }
 }
 
 function bindMenuEvents(rootEl) {
   const ERA_CARD_SEL = '.menu-sc-card[data-era]';
+  const QUICK_ERA_SEL = '.menu-quick-era[data-quick-era]';
 
   rootEl.addEventListener('click', async (event) => {
     const target = event.target instanceof Element ? event.target : null;
     if (!target) return;
+
+    const quickBtn = target.closest(QUICK_ERA_SEL);
+    if (quickBtn && rootEl.contains(quickBtn)) {
+      const qEra = quickBtn.dataset.quickEra || '';
+      if (qEra) selectedEraId = qEra;
+      renderStage(rootEl, 'scenarios');
+      return;
+    }
 
     const diffBtn = target.closest('[data-difficulty]');
     if (diffBtn && rootEl.contains(diffBtn)) {
@@ -594,7 +692,16 @@ function bindMenuEvents(rootEl) {
 
   rootEl.addEventListener('pointerover', (event) => {
     const target = event.target instanceof Element ? event.target : null;
-    const eraButton = target?.closest(ERA_CARD_SEL);
+    if (!target) return;
+
+    const quickBtn = target.closest(QUICK_ERA_SEL);
+    if (quickBtn && rootEl.contains(quickBtn) && currentView === 'main') {
+      const qEra = quickBtn.dataset.quickEra || '';
+      if (qEra) setActiveBackdrop(rootEl, qEra);
+      return;
+    }
+
+    const eraButton = target.closest(ERA_CARD_SEL);
     if (!eraButton || !rootEl.contains(eraButton)) return;
     const eraId = eraButton.dataset.era || '';
     if (!eraId || eraId === hoveredEraId) return;
@@ -604,6 +711,19 @@ function bindMenuEvents(rootEl) {
 
   rootEl.addEventListener('pointerout', (event) => {
     const target = event.target instanceof Element ? event.target : null;
+    if (!target) return;
+
+    const quickBtn = target.closest(QUICK_ERA_SEL);
+    if (quickBtn && rootEl.contains(quickBtn) && currentView === 'main') {
+      const nextQuick = event.relatedTarget instanceof Element
+        ? event.relatedTarget.closest(QUICK_ERA_SEL)
+        : null;
+      if (!nextQuick || !rootEl.contains(nextQuick)) {
+        setActiveBackdrop(rootEl, 'main');
+      }
+      return;
+    }
+
     const eraButton = target?.closest(ERA_CARD_SEL);
     if (!eraButton || !rootEl.contains(eraButton)) return;
     const nextCard = event.relatedTarget instanceof Element
@@ -618,7 +738,13 @@ function bindMenuEvents(rootEl) {
 
   rootEl.addEventListener('focusin', (event) => {
     const target = event.target instanceof Element ? event.target : null;
-    const eraButton = target?.closest(ERA_CARD_SEL);
+    if (!target) return;
+    const quickBtn = target.closest(QUICK_ERA_SEL);
+    if (quickBtn && rootEl.contains(quickBtn) && currentView === 'main') {
+      setActiveBackdrop(rootEl, quickBtn.dataset.quickEra || 'main');
+      return;
+    }
+    const eraButton = target.closest(ERA_CARD_SEL);
     if (!eraButton || !rootEl.contains(eraButton)) return;
     const eraId = eraButton.dataset.era || '';
     if (eraId) updateScenarioPreview(rootEl, eraId);
@@ -645,17 +771,24 @@ function mountMenu(view, { loading = '', error = '' } = {}) {
     dismissible: canClose,
     html: `
       <div class="menu-backdrop" aria-hidden="true">
-        ${backdropSvg()}
+        ${backdropLayersHtml()}
+        ${astrolabeOverlaySvg()}
+        <canvas class="menu-motes" aria-hidden="true"></canvas>
         <div class="menu-vignette"></div>
       </div>
       ${canClose ? '<button type="button" class="menu-close" data-overlay-close aria-label="返回当前对局">×</button>' : ''}
       <main class="menu-stage" aria-label="跨时代治国模拟主菜单"></main>`,
     onMount: (rootEl) => {
       menuRootEl = rootEl;
+      stopMotesFn = startGoldMotes(rootEl);
       bindMenuEvents(rootEl);
       renderStage(rootEl, view, { loading, error });
     },
     onClose: () => {
+      if (stopMotesFn) {
+        stopMotesFn();
+        stopMotesFn = null;
+      }
       menuRootEl = null;
       hoveredEraId = '';
     },
