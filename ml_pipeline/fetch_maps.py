@@ -29,7 +29,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
-from shapely.geometry import Point, Polygon, mapping, shape
+from shapely.geometry import Point, Polygon, box, mapping, shape
 from shapely.geometry.base import BaseGeometry
 from shapely.ops import unary_union
 
@@ -687,6 +687,12 @@ def build_era(tag: str, raw_path: Path) -> dict[str, Any]:
                 code = member_to_code[name]
                 spec = merge_specs[code]
                 target = (code, spec["name"], spec["display_name"], spec["is_actor"])
+            elif name is None and tag == "1994" and (
+                (119.3 <= geom.centroid.x <= 122.3 and 21.7 <= geom.centroid.y <= 25.5)
+                or (113.4 <= geom.centroid.x <= 114.6 and 22.0 <= geom.centroid.y <= 22.6)
+            ):
+                spec = merge_specs["CHN"]
+                target = ("CHN", spec["name"], spec["display_name"], spec["is_actor"])
             elif name is not None and name in actor_map:
                 code, display = actor_map[name]
                 target = (code, name, display, True)
@@ -825,6 +831,13 @@ def _validate_era(tag: str, collection: dict[str, Any], size: int) -> None:
         china_geom = shape(china["geometry"])
         assert china_geom.contains(Point(121.0, 23.7)), "CHN 未包含台湾几何"
         assert china_geom.distance(Point(114.17, 22.32)) < 0.15, "CHN 未包含香港几何"
+        tw_box = box(119.3, 21.7, 122.2, 25.4)
+        tw_strays = [
+            feat["properties"]["code"]
+            for feat in features
+            if feat["properties"]["code"] != "CHN" and shape(feat["geometry"]).intersects(tw_box)
+        ]
+        assert not tw_strays, f"1994 台湾范围内仍有未并入 CHN 的碎片：{tw_strays}"
 
 
 def main() -> int:
