@@ -150,15 +150,16 @@ export function renderCabinetChart(target, predictions = {}, consensus = null) {
 
   chart.setOption({
     animation: false,
-    grid: { left: 34, right: 12, top: 22, bottom: 22 },
+    grid: { left: 42, right: 16, top: 28, bottom: 28 },
     graphic: consensusValue === null ? [] : [{
       type: 'text',
-      left: 2,
-      top: 0,
+      left: 4,
+      top: 2,
       style: {
         text: `元共识 ${consensusValue}%`,
         fill: theme.accentStrong,
-        fontSize: 11,
+        fontSize: 12,
+        fontWeight: 600,
         fontFamily: theme.num,
       },
     }],
@@ -176,27 +177,30 @@ export function renderCabinetChart(target, predictions = {}, consensus = null) {
       data: labels,
       ...axisCommon(theme),
       splitLine: { show: false },
-      axisLabel: { ...axisCommon(theme).axisLabel, interval: 0, fontSize: 10, fontFamily: theme.font },
+      axisLabel: { ...axisCommon(theme).axisLabel, interval: 0, fontSize: 11.5, fontFamily: theme.font, margin: 10 },
     },
     yAxis: {
       type: 'value',
       min: 0,
       max: 100,
       ...axisCommon(theme),
-      axisLabel: { ...axisCommon(theme).axisLabel, formatter: '{value}%' },
+      axisLabel: { ...axisCommon(theme).axisLabel, fontSize: 11, formatter: '{value}%' },
     },
     series: [{
       type: 'bar',
-      barWidth: '46%',
+      barWidth: '48%',
+      barMaxWidth: 52,
       data: values.map((value, index) => ({
         value,
-        itemStyle: { color: colors[index], opacity: 0.9 },
+        itemStyle: { color: colors[index], opacity: 0.92, borderRadius: [2, 2, 0, 0] },
       })),
       label: {
         show: true,
         position: 'top',
+        distance: 6,
         color: theme.ink,
-        fontSize: 10.5,
+        fontSize: 12,
+        fontWeight: 600,
         fontFamily: theme.num,
         formatter: '{c}%',
       },
@@ -204,7 +208,7 @@ export function renderCabinetChart(target, predictions = {}, consensus = null) {
         silent: true,
         symbol: 'none',
         data: [{ yAxis: consensusValue }],
-        lineStyle: { color: theme.accentStrong, type: 'dashed', width: 1.2 },
+        lineStyle: { color: theme.accentStrong, type: 'dashed', width: 1.5 },
         label: { show: false },
       },
     }],
@@ -365,8 +369,8 @@ export function renderGmmGauge(target, payload = {}) {
       startAngle: 205,
       endAngle: -25,
       splitNumber: 4,
-      radius: '90%',
-      center: ['50%', '58%'],
+      radius: '82%',
+      center: ['50%', '48%'],
       progress: {
         show: true,
         width: 6,
@@ -381,14 +385,14 @@ export function renderGmmGauge(target, payload = {}) {
       splitLine: { length: 4, lineStyle: { color: theme.axis, width: 1 } },
       axisLabel: {
         color: theme.inkFaint,
-        fontSize: 10,
+        fontSize: 9.5,
         fontFamily: theme.num,
         distance: 8,
         formatter: (value) => Number(value).toFixed(1),
       },
       pointer: {
         width: 3,
-        length: '56%',
+        length: '52%',
         itemStyle: { color: isAnomaly ? theme.danger : theme.accentStrong },
       },
       anchor: {
@@ -398,15 +402,15 @@ export function renderGmmGauge(target, payload = {}) {
       },
       detail: {
         valueAnimation: false,
-        offsetCenter: [0, '62%'],
-        fontSize: 17,
+        offsetCenter: [0, '44%'],
+        fontSize: 16,
         fontFamily: theme.num,
         fontWeight: 600,
         color: isAnomaly ? theme.danger : theme.accent,
         formatter: (value) => Number(value).toFixed(2),
       },
       title: {
-        offsetCenter: [0, '88%'],
+        offsetCenter: [0, '72%'],
         color: isAnomaly ? theme.danger : theme.inkDim,
         fontSize: 10.5,
         fontFamily: theme.font,
@@ -416,7 +420,7 @@ export function renderGmmGauge(target, payload = {}) {
     graphic: [{
       type: 'text',
       left: 'center',
-      bottom: 0,
+      bottom: 4,
       style: {
         text: Number.isFinite(threshold) ? `第 5 百分位阈值 ${threshold.toFixed(2)}` : '阈值未下发',
         fill: theme.inkFaint,
@@ -462,11 +466,12 @@ export function renderFeatureImportanceChart(target, importances = {}, labels = 
     return;
   }
 
-  const maxAbs = Math.max(...entries.map((item) => Math.abs(item.value)), 1);
+  const maxAbs = Math.max(...entries.map((item) => Math.abs(item.value)), 0.001);
+  const hasNeg = entries.some((item) => item.value < 0);
 
   chart.setOption({
     animation: false,
-    grid: { left: 92, right: 34, top: 6, bottom: 6 },
+    grid: { left: 118, right: 54, top: 8, bottom: 8 },
     tooltip: {
       trigger: 'axis',
       axisPointer: { type: 'shadow' },
@@ -478,12 +483,12 @@ export function renderFeatureImportanceChart(target, importances = {}, labels = 
     },
     xAxis: {
       type: 'value',
-      min: -maxAbs * 1.1,
-      max: maxAbs * 1.1,
+      min: hasNeg ? -maxAbs * 1.2 : 0,
+      max: maxAbs * 1.2,
       axisLine: { show: false },
       axisTick: { show: false },
       axisLabel: { show: false },
-      splitLine: { show: false },
+      splitLine: { show: true, lineStyle: { color: theme.split, type: 'dashed' } },
     },
     yAxis: {
       type: 'category',
@@ -492,27 +497,30 @@ export function renderFeatureImportanceChart(target, importances = {}, labels = 
       axisTick: { show: false },
       axisLabel: {
         color: theme.text,
-        fontSize: 10.5,
+        fontSize: 11.5,
         fontFamily: theme.font,
-        width: 86,
+        width: 110,
         overflow: 'truncate',
       },
     },
     series: [{
       type: 'bar',
-      barWidth: '56%',
+      barWidth: '60%',
+      barMaxWidth: 20,
       data: entries.map((item) => ({
         value: item.value,
         itemStyle: {
           color: item.value >= 0 ? theme.accent : theme.danger,
-          opacity: 0.88,
+          opacity: 0.9,
+          borderRadius: item.value >= 0 ? [0, 2, 2, 0] : [2, 0, 0, 2],
         },
       })),
       label: {
         show: true,
         position: 'right',
-        color: theme.inkDim,
-        fontSize: 10,
+        distance: 6,
+        color: theme.ink,
+        fontSize: 11,
         fontFamily: theme.num,
         formatter: (p) => Number(p.value).toFixed(3),
       },
@@ -540,7 +548,7 @@ export function renderMiniTrack(target, series = [], metricKey = 'economy', labe
 
   chart.setOption({
     animation: false,
-    grid: { left: 30, right: 8, top: 8, bottom: 20 },
+    grid: { left: 36, right: 14, top: 14, bottom: 24 },
     tooltip: {
       trigger: 'axis',
       ...tooltipCommon(theme),
@@ -560,27 +568,27 @@ export function renderMiniTrack(target, series = [], metricKey = 'economy', labe
       data: points.map((point) => (Number(point?.year) < 0 ? `前${Math.abs(point.year)}` : String(point?.year ?? ''))),
       ...axisCommon(theme),
       splitLine: { show: false },
-      axisLabel: { ...axisCommon(theme).axisLabel, hideOverlap: true, fontSize: 9.5 },
+      axisLabel: { ...axisCommon(theme).axisLabel, hideOverlap: true, fontSize: 10.5 },
     },
     yAxis: {
       type: 'value',
       scale: true,
       ...axisCommon(theme),
-      axisLabel: { ...axisCommon(theme).axisLabel, fontSize: 9.5 },
+      axisLabel: { ...axisCommon(theme).axisLabel, fontSize: 10.5 },
     },
     series: [
       {
         name: `玩家${label ? `·${label}` : ''}`,
         type: 'line',
         symbol: 'circle',
-        symbolSize: 3,
+        symbolSize: 4,
         data: player,
-        lineStyle: { color: theme.accent, width: 1.8 },
+        lineStyle: { color: theme.accent, width: 2.2 },
         itemStyle: { color: theme.accent },
         endLabel: { show: false },
         markPoint: {
           symbol: 'circle',
-          symbolSize: 6,
+          symbolSize: 7,
           data: [{ type: 'max', name: '当前' }],
           itemStyle: { color: theme.accentStrong, borderColor: theme.panel, borderWidth: 1 },
           label: { show: false },
@@ -591,7 +599,7 @@ export function renderMiniTrack(target, series = [], metricKey = 'economy', labe
         type: 'line',
         symbol: 'none',
         data: baseline,
-        lineStyle: { color: theme.inkDim, width: 1.2, type: 'dashed' },
+        lineStyle: { color: theme.inkDim, width: 1.4, type: 'dashed' },
         itemStyle: { color: theme.inkDim },
       } : null,
     ].filter(Boolean),

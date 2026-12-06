@@ -458,9 +458,18 @@ function anchorToCountry(card, code) {
   const host = document.getElementById('app').getBoundingClientRect();
   const width = card.offsetWidth;
   const height = card.offsetHeight;
+  let minLeft = 12;
+  if (!store.ui.dockCollapsed && !store.ui.hudHidden) {
+    const dockRect = document.getElementById('dock')?.getBoundingClientRect();
+    if (dockRect && dockRect.width > 0) {
+      minLeft = Math.max(12, Math.round(dockRect.right - host.left + 12));
+    }
+  }
+  const desiredX = Math.max(minLeft, point.x - host.left - width / 2);
+  const desiredY = Math.max(72, point.y - host.top - height / 2);
   placeAnchored(card, {
-    x: point.x - host.left - width / 2,
-    y: point.y - host.top - height / 2,
+    x: desiredX,
+    y: desiredY,
     width,
     height,
   });

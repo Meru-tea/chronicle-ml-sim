@@ -229,11 +229,24 @@ export function renderTopbar() {
       : '';
     flagBox.dataset.code = game.playerCode;
   }
+  const dockFlagBox = $('#dock-flag');
+  if (dockFlagBox && dockFlagBox.dataset.code !== game.playerCode) {
+    dockFlagBox.innerHTML = game.playerCode
+      ? renderFlagSvg(game.playerCode, { size: 36, name: game.playerName })
+      : '';
+    dockFlagBox.dataset.code = game.playerCode;
+  }
   $('#player-name').textContent = game.playerName || '等待剧本';
   const diffLabel = game.difficulty === 'hardcore' ? '铁人硬核' : '历史标准';
-  $('#player-sub').textContent = game.eraMeta?.title
+  const subText = game.eraMeta?.title
     ? `${game.eraMeta.title} · ${diffLabel}`
     : '跨时代治国模拟';
+  $('#player-sub').textContent = subText;
+
+  const dockName = $('#dock-country-name');
+  if (dockName) dockName.textContent = game.playerName || '等待剧本';
+  const dockEra = $('#dock-era-tag');
+  if (dockEra) dockEra.textContent = game.eraMeta?.title ? `${subText} · 国家政务总览` : '国家政务总览 · 点击国旗可随时收起';
 
   $('#year-label').textContent = game.eraId ? yearFull(game.year) : '—';
   const total = num(game.totalTurns, 0);
