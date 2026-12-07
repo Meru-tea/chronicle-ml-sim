@@ -27,6 +27,7 @@ function emptyUi() {
     dockTab: 'domestic',          // domestic | intel | xray
     dockCollapsed: false,
     mapMode: 'political',
+    mapEngine: 'maplibre',         // 'maplibre' | 'leaflet'，持久化为跨会话偏好
     hudHidden: false,             // 观图模式
     legendOpen: false,
     miniChartMetric: 'economy',
