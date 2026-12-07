@@ -112,6 +112,28 @@ class Province(ResponseModel):
     building_slots: int = 0
 
 
+class ProvinceActRequest(RequestModel):
+    """Phase 2 省份动作请求：开发投资 / 修筑堡垒 / 强攻占领。"""
+
+    province_id: str
+    action: Literal["develop_invest", "fortify", "assault"]
+
+
+class ProvinceActResponse(ResponseModel):
+    """Phase 2 省份动作响应：动作结果 + 省份快照 + 国家级聚合回写。"""
+
+    success: bool
+    province_id: str
+    action: str
+    message: str = ""
+    completed: bool = False
+    province: dict[str, Any] = Field(default_factory=dict)
+    country_aggregate: dict[str, Any] = Field(default_factory=dict)
+    country_aggregates: dict[str, dict[str, Any]] = Field(default_factory=dict)
+    state_metrics: dict[str, float] = Field(default_factory=dict)
+    countries: dict[str, CountryState] = Field(default_factory=dict)
+
+
 class CallToArmsResult(ResponseModel):
     """war_call_ally 号召盟友的逐国结算结果。"""
 

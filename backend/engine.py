@@ -13,6 +13,7 @@ from .inference import METRIC_KEYS, ModelGateway
 from .paths import get_resource_path
 from .regime import (
     REGIME_COOLDOWN_TURNS,
+    REGIME_SPECS,
     find_regime_action,
     get_regime_summary,
     init_regime_state,
@@ -26,6 +27,20 @@ from .countries import (
     build_initial_countries,
     build_relations_matrix,
     get_relation,
+)
+from .code_aliases import resolve_actor_code
+from .minor_country_fsm import (
+    ACTION_COSTS,
+    FSM_ACTIONS,
+    act_on_background_country,
+    compute_background_pressure,
+    resolve_background_target,
+    step_background_states,
+)
+from .province_actions import (
+    act_province as apply_province_action,
+    load_era_provinces,
+    sync_country_province_aggregates,
 )
 from .diplomacy_matrix import (
     call_to_arms_relation_cost,
@@ -48,6 +63,8 @@ from .stability import (
 ERA_ORDER = ("era1_ancient", "era2_renaissance", "era3_imperial", "era4_modern")
 VALID_DIFFICULTIES = ("standard", "hardcore")
 MAX_CRISIS_TURNS = 2
+# Phase 2：背景国系统压力传导的温和缩放（保护四时代玩法基线）
+SYSTEMIC_PRESSURE_SCALE = 0.05
 
 RELATION_BANDS = (
     (60.0, "同盟"),
@@ -321,6 +338,11 @@ class GameState:
     countries: dict[str, dict[str, Any]] = field(default_factory=dict)
     relations: dict[str, dict[str, float]] = field(default_factory=dict)
     treaties: list[dict[str, Any]] = field(default_factory=list)
+    # —— Phase 2 运行时：省份表 / 扩张配置 / HRE 系统 / 背景国系统压力 ——
+    provinces: dict[str, dict[str, Any]] = field(default_factory=dict)
+    expansion_config: dict[str, Any] = field(default_factory=dict)
+    hre_system: dict[str, Any] = field(default_factory=dict)
+    systemic_pressure: dict[str, Any] = field(default_factory=dict)
     # 本回合待结算的外交声誉事件（由外交动作写入，next_turn 统一演进后清空）
     reputation_events: list[str] = field(default_factory=list)
 
@@ -442,6 +464,9 @@ class SimulationEngine:
         )
         # v2 多国容器 + 军事档案 + N×N 关系矩阵（先于 _build_map_states 初始化，_strength 需要读取）
         state.countries = build_initial_countries(config)
+        # Phase 2：并入扩张配置层（主要国 / 背景国 / era2 的 18 个 HRE 实体）
+        state.expansion_config = self._load_expansion_config(era_id)
+        self._merge_expansion_countries(state)
         self._apply_military_profiles(state)
         state.relations = build_relations_matrix(state.countries.keys(), config=config)
         for neighbor in state.neighbors:
@@ -449,8 +474,19 @@ class SimulationEngine:
             player_code = str(config.get("player_country", "PLAYER"))
             state.relations.setdefault(player_code, {})[str(neighbor["code"])] = relation
             state.relations.setdefault(str(neighbor["code"]), {})[player_code] = relation
+        self._merge_expansion_relations(state)
         self._sync_countries_state(state)
+        state.hre_system = copy.deepcopy(state.expansion_config.get("hre_system") or {}) if state.expansion_config else {}
+        state.treaties = (
+            copy.deepcopy(state.expansion_config.get("initial_treaties") or [])
+            if state.expansion_config
+            else []
+        )
+        state.provinces = load_era_provinces(era_id)
+        if state.provinces:
+            sync_country_province_aggregates(state.countries, state.provinces)
         state.minor_states = self._init_minor_states(state)
+        state.systemic_pressure = self._init_systemic_pressure(state)
         state.map_states = self._build_map_states(state)
         init_pred = state.gateway.predict_cabinet_and_stacking(
             state.metrics, state.sliders, state.neighbors
@@ -537,6 +573,209 @@ class SimulationEngine:
             }
         return minors
 
+    # ------------------------------------------- Phase 2 扩张 / 省份 / HRE 集成
+    def _load_expansion_config(self, era_id: str) -> dict[str, Any]:
+        """读取 `eraN_expansion.json`（缺失或损坏时优雅降级为空配置）。"""
+        stem = str(era_id).split("_", 1)[0]
+        path = self.config_root / f"{stem}_expansion.json"
+        if not path.exists():
+            return {}
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):  # pragma: no cover - 配置损坏时降级
+            return {}
+        return data if isinstance(data, dict) else {}
+
+    @staticmethod
+    def _default_regime_class(era_id: str) -> str:
+        spec = REGIME_SPECS.get(era_id) or REGIME_SPECS.get("era1_ancient") or {}
+        return str(spec.get("regime_id") or "constitutional_monarchy")
+
+    def _merge_expansion_countries(self, state: GameState) -> None:
+        """把扩张配置层的主要国 / 背景国 / HRE 实体并入 `state.countries`。
+
+        已有条目（玩家与邻国）只补缺失字段，绝不覆盖玩家指标 / cinc / 稳定度 / 声誉；
+        新条目按 `CountryState` 必填字段补齐，供 `/api/*` 直接序列化。
+        """
+        expansion = state.expansion_config or {}
+        if not expansion:
+            return
+        player_code = str(state.config.get("player_country", "PLAYER"))
+        default_regime = self._default_regime_class(state.era_id)
+        payloads: list[Any] = []
+        for key in ("major_countries", "background_countries", "hre_entities"):
+            payloads.extend(expansion.get(key) or [])
+        for payload in payloads:
+            if not isinstance(payload, dict):
+                continue
+            code = str(payload.get("code") or payload.get("id") or "").strip()
+            if not code:
+                continue
+            existing = state.countries.get(code)
+            entry: dict[str, Any] = existing if isinstance(existing, dict) else {}
+            display_name = str(
+                payload.get("display_name")
+                or payload.get("name")
+                or entry.get("display_name")
+                or code
+            )
+            name = str(payload.get("name") or entry.get("name") or display_name)
+            regime_class = str(
+                payload.get("regime_class")
+                or payload.get("regime_id")
+                or entry.get("regime_class")
+                or default_regime
+            )
+            military = payload.get("military_profile") or {}
+            metrics_payload = payload.get("initial_metrics") or {}
+            metrics: dict[str, float] = {}
+            if isinstance(metrics_payload, dict):
+                for m_key, m_value in metrics_payload.items():
+                    if isinstance(m_value, (int, float)) and not isinstance(m_value, bool):
+                        metrics[str(m_key)] = float(m_value)
+            ai_profile: dict[str, float] = {}
+            raw_ai = payload.get("ai_profile") or {}
+            if isinstance(raw_ai, dict):
+                for a_key, a_value in raw_ai.items():
+                    if isinstance(a_value, (int, float)) and not isinstance(a_value, bool):
+                        ai_profile[str(a_key)] = float(a_value)
+            defaults: dict[str, Any] = {
+                "id": code,
+                "name": name,
+                "display_name": display_name,
+                "tier": str(payload.get("tier") or entry.get("tier") or "background"),
+                "regime_class": regime_class,
+                "regime_id": regime_class,
+                "is_hre_emperor": bool(payload.get("is_hre_emperor", False)),
+                "hre_member": str(payload.get("hre_member") or "none"),
+                "capital_province": payload.get("capital_province"),
+                "metrics": metrics or {key: 50.0 for key in METRIC_KEYS},
+                "stability": float(payload.get("stability", 0.0) or 0.0),
+                "reputation": float(payload.get("reputation", 50.0) or 50.0),
+                "cinc": float(payload.get("cinc", 0.0) or 0.0),
+                "color": country_color(state.era_id, code),
+                "provinces": list(payload.get("provinces") or []),
+                "is_player": code == player_code,
+                "ai_profile": ai_profile,
+            }
+            if isinstance(military, dict):
+                for m_key in ("discipline", "morale", "technology", "manpower_pool", "standing_army"):
+                    if isinstance(military.get(m_key), (int, float)) and not isinstance(
+                        military.get(m_key), bool
+                    ):
+                        defaults[m_key] = float(military[m_key])
+            for key, value in defaults.items():
+                entry.setdefault(key, value)
+            if not entry.get("provinces"):
+                entry.setdefault("provinces", [])
+            state.countries[code] = entry
+
+    def _merge_expansion_relations(self, state: GameState) -> None:
+        """写入扩张配置层的对称 `initial_relations`（不覆盖玩家↔邻国的既有初始关系）。"""
+        expansion = state.expansion_config or {}
+        relations = state.relations
+        for code in list(state.countries.keys()):
+            relations.setdefault(code, {})
+            relations[code].setdefault(code, 100.0)
+        if not expansion:
+            return
+        player_code = str(state.config.get("player_country", "PLAYER"))
+        protected = {str(n["code"]) for n in state.neighbors}
+        initial = expansion.get("initial_relations") or {}
+        if not isinstance(initial, dict):
+            return
+        for raw_a, row in initial.items():
+            a_key = str(raw_a)
+            if a_key not in state.countries or not isinstance(row, dict):
+                continue
+            for raw_b, value in row.items():
+                b_key = str(raw_b)
+                if b_key not in state.countries or b_key == a_key:
+                    continue
+                if (a_key == player_code and b_key in protected) or (
+                    b_key == player_code and a_key in protected
+                ):
+                    continue
+                if not isinstance(value, (int, float)) or isinstance(value, bool):
+                    continue
+                current = relations.get(a_key, {}).get(b_key, 0.0)
+                if abs(float(current)) > 1e-9:
+                    continue
+                relation = round(max(-100.0, min(100.0, float(value))), 2)
+                relations.setdefault(a_key, {})[b_key] = relation
+                relations.setdefault(b_key, {})[a_key] = relation
+
+    @staticmethod
+    def _background_state_view(state: GameState) -> dict[str, dict[str, Any]]:
+        """背景国视野：仅 `tier=background/aggregate/non_territorial` 的国家条目。"""
+        view: dict[str, dict[str, Any]] = {}
+        for code, entry in (state.countries or {}).items():
+            if not isinstance(entry, dict):
+                continue
+            tier = str(entry.get("tier", "")).lower()
+            if tier in {"background", "aggregate", "non_territorial"}:
+                view[str(code)] = entry
+        return view
+
+    def _init_systemic_pressure(self, state: GameState) -> dict[str, Any]:
+        """开局系统压力快照（背景国立场全为 independent 时为 0）。"""
+        view = self._background_state_view(state)
+        result = compute_background_pressure(state.era_id, view, state.config)
+        result["entities"] = len(view)
+        result["events"] = []
+        return result
+
+    def _step_systemic_pressure(
+        self, state: GameState, summary: list[str] | None = None
+    ) -> None:
+        """回合推进：背景国 FSM → 系统压力，并按温和比例传导四维指标。"""
+        view = self._background_state_view(state)
+        result = step_background_states(
+            state.era_id,
+            view,
+            countries=state.countries,
+            relations=state.relations,
+            turn=state.current_turn,
+            config=state.config,
+        )
+        state.systemic_pressure = result
+        pressure = float(result.get("pressure", 0.0) or 0.0)
+        deltas = result.get("metric_deltas") or {}
+        if pressure <= 0.0:
+            return
+        applied: dict[str, float] = {}
+        for key in METRIC_KEYS:
+            delta = round(float(deltas.get(key, 0.0) or 0.0) * SYSTEMIC_PRESSURE_SCALE, 3)
+            if abs(delta) < 0.005:
+                continue
+            applied[key] = delta
+            state.metrics[key] = round(
+                _clamp(float(state.metrics.get(key, 0.0)) + delta), 2
+            )
+        if summary is None:
+            return
+        events = result.get("events") or []
+        if events:
+            summary.append(f"背景格局变动：{len(events)} 个背景国立场发生迁移。")
+        if applied:
+            parts = "、".join(f"{METRIC_CN_FALLBACK.get(k, k)}{v:+.2f}" for k, v in applied.items())
+            summary.append(f"背景国系统压力传导（P={pressure:.3f}）：{parts}")
+
+    def _player_province_unrest(self, state: GameState, blend: float = 0.5) -> float:
+        """玩家辖下省份动荡均值的温和取值（与基线 50 混合，避免既有基线漂移）。"""
+        provinces = state.provinces or {}
+        player_code = str(state.config.get("player_country", "PLAYER"))
+        values = [
+            float(p.get("unrest", 0.0) or 0.0)
+            for p in provinces.values()
+            if isinstance(p, dict) and str(p.get("owner_id")) == player_code
+        ]
+        if not values:
+            return 50.0
+        mean = sum(values) / len(values)
+        return round(blend * mean + (1.0 - blend) * 50.0, 4)
+
+    # ------------------------------------------------- v2 state sync / payload
     # ------------------------------------------------- v2 state sync / payload
     def _apply_military_profiles(self, state: GameState) -> None:
         """把 `military_profile` 合并进多国容器，保证 `CountryState` 字段完备且配色确定。"""
@@ -1383,8 +1622,42 @@ class SimulationEngine:
                 "display_name_suffix": suffix,
             }
 
+        self._attach_country_attributes(state, map_states)
         self._compute_diplomacy_availability(state, player_cluster_id, neighbor_clusters, svm_rates)
         return map_states
+
+    def _attach_country_attributes(
+        self, state: GameState, map_states: dict[str, dict[str, Any]]
+    ) -> None:
+        """给 `map_states` 各节点挂载国家属性（配色 / 层级 / 政体 / HRE / 军备 / 科技）。"""
+        for code, item in map_states.items():
+            if not isinstance(item, dict):
+                continue
+            entry = state.countries.get(str(code))
+            if not isinstance(entry, dict):
+                resolved = resolve_actor_code(state.era_id, str(code))
+                candidate = state.countries.get(resolved) if resolved else None
+                entry = candidate if isinstance(candidate, dict) else None
+            if not isinstance(entry, dict):
+                minor = state.minor_states.get(str(code))
+                if isinstance(minor, dict):
+                    item.setdefault("color", country_color(state.era_id, str(code)))
+                    item.setdefault("tier", "background")
+                    item.setdefault("regime_class", self._default_regime_class(state.era_id))
+                    item.setdefault("is_hre_emperor", False)
+                    item.setdefault("manpower_pool", 0.0)
+                    item.setdefault("development_total", 0.0)
+                    item.setdefault("technology", 50.0)
+                continue
+            item["color"] = str(entry.get("color") or country_color(state.era_id, str(code)))
+            item["tier"] = str(entry.get("tier", "major"))
+            item["regime_class"] = str(
+                entry.get("regime_class") or self._default_regime_class(state.era_id)
+            )
+            item["is_hre_emperor"] = bool(entry.get("is_hre_emperor", False))
+            item["manpower_pool"] = float(entry.get("manpower_pool", 0.0) or 0.0)
+            item["development_total"] = float(entry.get("development_total", 0.0) or 0.0)
+            item["technology"] = float(entry.get("technology", 50.0) or 50.0)
 
     # ------------------------------------------------- effective macro step
     def _compute_effective_deltas(
@@ -2084,6 +2357,215 @@ class SimulationEngine:
             **self._v2_payload(state),
         }
 
+    # ------------------------------------------------ Phase 2 公共动作入口
+    def act_province(self, province_id: str, action: str) -> dict[str, Any]:
+        """Phase 2 省份动作入口（门控 / 校验在 `province_actions` 内，错误已映射 HTTP 状态）。"""
+        state = self._require_state()
+        if state.game_over:
+            raise EngineError("对局已结束，无法继续省份动作", 409)
+        result = apply_province_action(state, province_id, action)
+        self._sync_countries_state(state)
+        state.map_states = self._build_map_states(state)
+        state.action_log.append(
+            f"{_year_label(state.year)}，{action} 作用于省份 {result.get('province_id')}："
+            f"{result.get('message', '')}"
+        )
+        return result
+
+    def transfer_hre_emperor(self, new_emperor_id: str) -> dict[str, Any]:
+        """神圣罗马帝国皇位转移：校验成员身份，保证皇冠唯一，并回写 `map_states`。"""
+        state = self._require_state()
+        code = str(new_emperor_id or "").strip()
+        entry = state.countries.get(code)
+        if not isinstance(entry, dict):
+            raise EngineError(f"神圣罗马帝国无此成员：{new_emperor_id}", 404)
+        member = str(entry.get("hre_member") or "none")
+        if member == "none":
+            raise EngineError(f"{new_emperor_id} 并非神圣罗马帝国成员，无法当选皇帝", 400)
+        previous = next(
+            (
+                str(cid)
+                for cid, item in state.countries.items()
+                if isinstance(item, dict) and bool(item.get("is_hre_emperor", False))
+            ),
+            None,
+        )
+        for cid, item in state.countries.items():
+            if isinstance(item, dict):
+                item["is_hre_emperor"] = str(cid) == code
+        state.hre_system = dict(state.hre_system or {})
+        state.hre_system["emperor"] = code
+        state.hre_system["previous_emperor"] = previous
+        state.map_states = self._build_map_states(state)
+        state.action_log.append(
+            f"{_year_label(state.year)}，神圣罗马帝国皇位由 {previous or '空缺'} 转至 {code}。"
+        )
+        emperor_count = sum(
+            1
+            for item in state.countries.values()
+            if isinstance(item, dict) and bool(item.get("is_hre_emperor", False))
+        )
+        return {
+            "previous_emperor": previous,
+            "new_emperor": code,
+            "emperor_count": emperor_count,
+            "hre_system": copy.deepcopy(state.hre_system),
+        }
+
+    def _background_diplomacy_stub(self, state: GameState, code: str) -> dict[str, Any]:
+        """为背景国构造与 `_diplomacy_payload` 兼容的邻国视图。"""
+        player_code = str(state.config.get("player_country", "PLAYER"))
+        entry = state.countries.get(code) or {}
+        relation = round(get_relation(state.relations, player_code, code, default=0.0), 2)
+        at_war = code in state.active_wars
+        return {
+            "code": code,
+            "name": str(entry.get("name", code)),
+            "display_name": str(entry.get("display_name", code)),
+            "centroid": [0.0, 0.0],
+            "relation": relation,
+            "cinc": float(entry.get("cinc", 0.03) or 0.03),
+            "historical_relations": [],
+            "status": "at_war" if at_war else "active",
+            "diplomacy_status": "交战" if at_war else relation_status(relation),
+            "war_risk": 0.78 if str(entry.get("stance")) == "defending" else 0.2,
+            "truce_until_turn": int(entry.get("truce_until_turn", 0) or 0),
+            "action_availability": {},
+        }
+
+    def _act_background_diplomacy(
+        self,
+        state: GameState,
+        target_code: str,
+        action: str,
+        peace_terms: list[str] | None = None,
+    ) -> dict[str, Any]:
+        """把宣战 / 结盟 / 和约吞并路由到背景国 FSM，并收敛为统一外交载荷。"""
+        player_code = str(state.config.get("player_country", "PLAYER"))
+        player_name = str(state.config.get("player_country_name", player_code))
+        resolved = resolve_background_target(
+            state.era_id, str(target_code), state.countries, state.minor_states
+        )
+        if resolved is None:
+            raise EngineError(f"未知外交对象：{target_code}", 404)
+        normalized = "sue_peace" if str(action) == "annex" else str(action)
+        if normalized not in FSM_ACTIONS:
+            raise EngineError(f"不支持的外交动作：{action}", 400)
+        cost = int(ACTION_COSTS.get(normalized, 1))
+        if state.diplomacy_points < cost:
+            raise EngineError(
+                f"外交点数不足：需要 {cost}，剩余 {state.diplomacy_points}", 400
+            )
+        war = state.active_wars.get(resolved) or {}
+        entry = state.countries.get(resolved) or {}
+        stub = self._background_diplomacy_stub(state, resolved)
+        svm_win_rate = 0.5
+        try:
+            outcome = state.gateway.predict_war_outcome(
+                self._strength(state, float(state.config.get("player_cinc", 0.1))),
+                self._strength(state, float(entry.get("cinc", 0.03) or 0.03)),
+            )
+            svm_win_rate = float(outcome["attacker_win_rate"])
+        except Exception:  # pragma: no cover - 模型不可用时回退中性胜率
+            svm_win_rate = 0.5
+
+        result = act_on_background_country(
+            state.era_id,
+            player_code,
+            resolved,
+            normalized,
+            countries=state.countries,
+            relations=state.relations,
+            minor_states=state.minor_states,
+            active_wars=state.active_wars,
+            treaties=state.treaties,
+            reputation=state.reputation,
+            warscore=float(war.get("warscore", 0.0) or 0.0),
+            peace_terms=peace_terms,
+            year=state.year,
+            turn=state.current_turn,
+        )
+        stub = self._background_diplomacy_stub(state, resolved)
+        if not result.get("success"):
+            message = f"{result.get('message', '外交动作被拒绝')}（未扣除外交点）。"
+            state.map_states = self._build_map_states(state)
+            return self._diplomacy_payload(
+                state,
+                stub,
+                success=False,
+                svm_win_rate=svm_win_rate,
+                message=message,
+                war_result=None,
+                dispatches=[],
+            )
+
+        state.diplomacy_points = max(0, int(state.diplomacy_points) - cost)
+        reputation_delta = float(result.get("reputation_delta", 0.0) or 0.0)
+        if reputation_delta:
+            state.reputation = round(
+                _clamp(float(state.reputation) + reputation_delta, 0.0, 100.0), 4
+            )
+        change = result.get("territory_change")
+        if isinstance(change, dict) and change.get("status") == "annexed":
+            state.territory_overrides[str(change["code"])] = {
+                "owner": str(change["owner"]),
+                "owner_name": player_name,
+                "status": "annexed",
+                "year": int(change.get("year") or state.year),
+            }
+        war_dict = state.active_wars.get(resolved)
+        if isinstance(war_dict, dict):
+            war_dict["svm_win_rate"] = round(svm_win_rate, 4)
+        dispatches: list[dict[str, Any]] = []
+        dispatch_spec = result.get("dispatch") or {}
+        if dispatch_spec:
+            self._emit_dispatch(
+                state,
+                dispatches,
+                actor_code=player_code,
+                actor_name=player_name,
+                kind=str(dispatch_spec.get("kind", "diplomacy")),
+                title=str(dispatch_spec.get("title", "背景国外交")),
+                detail=str(dispatch_spec.get("detail", "")),
+                model_driver=str(dispatch_spec.get("model_driver", "Logistic")),
+            )
+        state.map_states = self._build_map_states(state)
+        message = str(result.get("message") or "")
+        if "action" in result and str(result.get("action")) != normalized:  # pragma: no cover
+            message = f"{message}"
+        successor = None
+        if result.get("annexed"):
+            successor = self._hre_successor(state, resolved)
+        if successor:
+            message = f"{message} 皇位由 {successor} 继任。"
+        return self._diplomacy_payload(
+            state,
+            self._background_diplomacy_stub(state, resolved),
+            success=True,
+            svm_win_rate=svm_win_rate,
+            message=message,
+            war_result=None,
+            dispatches=dispatches,
+        )
+
+    def _hre_successor(self, state: GameState, annexed_code: str) -> str | None:
+        """若吞并的是神圣罗马帝国皇帝，则按候选人顺位自动转移皇位。"""
+        if not state.hre_system:
+            return None
+        entry = state.countries.get(annexed_code) or {}
+        if not bool(entry.get("is_hre_emperor", False)):
+            return None
+        candidates = [
+            str(c)
+            for c in (state.hre_system.get("emperor_candidates") or state.hre_system.get("electors") or [])
+            if str(c) != annexed_code and str(c) in state.countries
+        ]
+        if not candidates:
+            return None
+        try:
+            return str(self.transfer_hre_emperor(candidates[0])["new_emperor"])
+        except EngineError:  # pragma: no cover - 候选人不合格时保持原状
+            return None
     def act_diplomacy(
         self,
         target_country: str,
@@ -2094,13 +2576,15 @@ class SimulationEngine:
         state = self._require_state()
         if state.game_over:
             raise EngineError("对局已结束，无法继续外交动作", 409)
-        if str(target_country) in state.minor_states:
-            return self._act_minor_diplomacy(state, state.minor_states[str(target_country)], action)
+        target_key = str(target_country)
+        if target_key in state.minor_states and action not in FSM_ACTIONS:
+            return self._act_minor_diplomacy(state, state.minor_states[target_key], action)
         neighbor = next(
-            (n for n in state.neighbors if str(n["code"]) == str(target_country)), None
+            (n for n in state.neighbors if str(n["code"]) == target_key), None
         )
         if neighbor is None:
-            raise EngineError(f"未知外交对象：{target_country}", 404)
+            # Phase 2：语义码 / GeoJSON 码解析到背景国或次要国后，走背景国 FSM 结算
+            return self._act_background_diplomacy(state, target_key, action, peace_terms)
         diplomacy_defs = state.config.get("diplomacy_actions") or {}
         action_def = diplomacy_defs.get(action) or WARTIME_ACTIONS.get(action)
         if action_def is None:
@@ -3059,6 +3543,8 @@ class SimulationEngine:
             summary=summary,
         )
         self._sync_regime_budget_limit(state)
+        # Phase 2：背景国 FSM 自主演化 → 系统压力温和传导（在稳定度演进前落账）
+        self._step_systemic_pressure(state, summary)
         # 稳定度 / 外交声誉回合演进（在 _end_check 之前完成，终局门限才能读到最新值）
         if (state.config.get("feature_flags") or {}).get("stability", False):
             event_stability_delta = float(applied_effects.get("stability", 0.0) or 0.0)
@@ -3071,7 +3557,7 @@ class SimulationEngine:
                 active_wars=state.active_wars,
                 refusal_delta=0.0,
                 reputation=state.reputation,
-                province_unrest_mean=50.0,
+                province_unrest_mean=self._player_province_unrest(state),
             )
             meter_drift = float(
                 stability_macro_multipliers(state.stability)["regime_meter_drift"]

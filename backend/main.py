@@ -6,6 +6,7 @@ from typing import Any, Callable, TypeVar
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from . import schemas
@@ -22,6 +23,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+# Phase 2：大载荷（省份索引 / 多国容器）压缩，阈值 1024 字节
+app.add_middleware(GZipMiddleware, minimum_size=1024)
 
 engine = SimulationEngine()
 
@@ -65,6 +68,11 @@ def turn_next(request: schemas.TurnNextRequest) -> Any:
 @app.post("/api/regime/act", response_model=schemas.RegimeActResponse)
 def regime_act(request: schemas.RegimeActRequest) -> Any:
     return _run(lambda: engine.act_regime(request.action))
+
+
+@app.post("/api/province/act", response_model=schemas.ProvinceActResponse)
+def province_act(request: schemas.ProvinceActRequest) -> Any:
+    return _run(lambda: engine.act_province(request.province_id, request.action))
 
 
 @app.get("/api/turn/xray", response_model=schemas.XrayResponse)
