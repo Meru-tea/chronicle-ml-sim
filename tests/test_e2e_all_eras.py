@@ -167,6 +167,16 @@ def test_frontend_assets_are_offline(client: TestClient):
         "/vendor/leaflet.css",
         "/vendor/leaflet.js",
         "/vendor/echarts.min.js",
+        "/styles/map.css",
+        "/styles/map-style.json",
+        "/vendor/maplibre-gl.css",
+        "/vendor/maplibre-gl.js",
+        "/js/map/engine.js",
+        "/js/map/layers.js",
+        "/js/map/feature-state.js",
+        "/js/map/labels.js",
+        "/js/map/province-panel.js",
+        "/js/map/legend.js",
     ):
         response = client.get(path)
         assert response.status_code == 200, f"{path} -> {response.status_code}"

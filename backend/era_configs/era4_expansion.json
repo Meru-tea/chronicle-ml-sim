@@ -1,0 +1,823 @@
+{
+  "era_id": "era4_modern",
+  "player_country": "KOR",
+  "major_countries": [
+    {
+      "id": "KOR",
+      "name": "Republic of Korea",
+      "display_name": "大韩民国",
+      "regime_id": "presidential_market",
+      "regime_class": "presidential_market",
+      "tier": "major",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 48.0,
+        "military": 60.0,
+        "society": 50.0,
+        "diplomacy": 55.0
+      },
+      "military_profile": {
+        "discipline": 0.88,
+        "morale": 0.76,
+        "technology": 82.0,
+        "manpower_pool": 700.0,
+        "standing_army": 660.0
+      },
+      "ai_profile": {
+        "aggression": 0.28,
+        "risk_aversion": 0.62,
+        "trade_bias": 0.8
+      }
+    },
+    {
+      "id": "USA",
+      "name": "United States",
+      "display_name": "美国",
+      "regime_id": "presidential_market",
+      "regime_class": "presidential_market",
+      "tier": "major",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 92.0,
+        "military": 90.0,
+        "society": 62.0,
+        "diplomacy": 76.0
+      },
+      "military_profile": {
+        "discipline": 0.92,
+        "morale": 0.82,
+        "technology": 92.0,
+        "manpower_pool": 1400.0,
+        "standing_army": 1480.0
+      },
+      "ai_profile": {
+        "aggression": 0.42,
+        "risk_aversion": 0.48,
+        "trade_bias": 0.72
+      }
+    },
+    {
+      "id": "JPN",
+      "name": "Japan",
+      "display_name": "日本",
+      "regime_id": "constitutional_monarchy",
+      "regime_class": "constitutional_monarchy",
+      "tier": "major",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 84.0,
+        "military": 58.0,
+        "society": 62.0,
+        "diplomacy": 62.0
+      },
+      "military_profile": {
+        "discipline": 0.86,
+        "morale": 0.78,
+        "technology": 90.0,
+        "manpower_pool": 480.0,
+        "standing_army": 240.0
+      },
+      "ai_profile": {
+        "aggression": 0.22,
+        "risk_aversion": 0.68,
+        "trade_bias": 0.84
+      }
+    },
+    {
+      "id": "CHN",
+      "name": "Peoples Republic of China",
+      "display_name": "中华人民共和国",
+      "regime_id": "absolutist",
+      "regime_class": "absolutist",
+      "tier": "major",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 62.0,
+        "military": 66.0,
+        "society": 48.0,
+        "diplomacy": 50.0
+      },
+      "military_profile": {
+        "discipline": 0.7,
+        "morale": 0.72,
+        "technology": 62.0,
+        "manpower_pool": 3200.0,
+        "standing_army": 2200.0
+      },
+      "ai_profile": {
+        "aggression": 0.46,
+        "risk_aversion": 0.54,
+        "trade_bias": 0.58
+      }
+    },
+    {
+      "id": "IMF",
+      "name": "International Monetary Fund",
+      "display_name": "国际货币基金组织",
+      "regime_id": "mercantile_oligarchy",
+      "regime_class": "mercantile_oligarchy",
+      "tier": "non_territorial",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 78.0,
+        "military": 10.0,
+        "society": 56.0,
+        "diplomacy": 84.0
+      },
+      "military_profile": {
+        "discipline": 0.2,
+        "morale": 0.3,
+        "technology": 70.0,
+        "manpower_pool": 0.0,
+        "standing_army": 0.0
+      },
+      "ai_profile": {
+        "aggression": 0.05,
+        "risk_aversion": 0.85,
+        "trade_bias": 0.9
+      }
+    },
+    {
+      "id": "RUS",
+      "name": "Russian Federation",
+      "display_name": "俄罗斯联邦",
+      "regime_id": "presidential_market",
+      "regime_class": "presidential_market",
+      "tier": "major",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 52.0,
+        "military": 66.0,
+        "society": 44.0,
+        "diplomacy": 46.0
+      },
+      "military_profile": {
+        "discipline": 0.74,
+        "morale": 0.7,
+        "technology": 74.0,
+        "manpower_pool": 1900.0,
+        "standing_army": 1200.0
+      },
+      "ai_profile": {
+        "aggression": 0.48,
+        "risk_aversion": 0.54,
+        "trade_bias": 0.5
+      }
+    },
+    {
+      "id": "PRK",
+      "name": "Democratic Peoples Republic of Korea",
+      "display_name": "朝鲜民主主义人民共和国",
+      "regime_id": "absolutist",
+      "regime_class": "absolutist",
+      "tier": "major",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 18.0,
+        "military": 46.0,
+        "society": 24.0,
+        "diplomacy": 20.0
+      },
+      "military_profile": {
+        "discipline": 0.82,
+        "morale": 0.74,
+        "technology": 44.0,
+        "manpower_pool": 850.0,
+        "standing_army": 1100.0
+      },
+      "ai_profile": {
+        "aggression": 0.62,
+        "risk_aversion": 0.48,
+        "trade_bias": 0.1
+      }
+    },
+    {
+      "id": "EUU",
+      "name": "European Union",
+      "display_name": "欧洲联盟",
+      "regime_id": "federative",
+      "regime_class": "federative",
+      "tier": "aggregate",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 86.0,
+        "military": 66.0,
+        "society": 68.0,
+        "diplomacy": 88.0
+      },
+      "military_profile": {
+        "discipline": 0.76,
+        "morale": 0.74,
+        "technology": 86.0,
+        "manpower_pool": 1200.0,
+        "standing_army": 700.0
+      },
+      "ai_profile": {
+        "aggression": 0.1,
+        "risk_aversion": 0.82,
+        "trade_bias": 0.92
+      }
+    }
+  ],
+  "background_countries": [
+    {
+      "id": "INDIA",
+      "name": "India",
+      "display_name": "印度",
+      "regime_id": "federative",
+      "regime_class": "federative",
+      "tier": "background",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 54.0,
+        "military": 58.0,
+        "society": 46.0,
+        "diplomacy": 54.0
+      },
+      "military_profile": {
+        "discipline": 0.72,
+        "morale": 0.7,
+        "technology": 72.0,
+        "manpower_pool": 2400.0,
+        "standing_army": 1140.0
+      },
+      "ai_profile": {
+        "aggression": 0.32,
+        "risk_aversion": 0.6,
+        "trade_bias": 0.62
+      }
+    },
+    {
+      "id": "INDONE",
+      "name": "Indonesia",
+      "display_name": "印度尼西亚",
+      "regime_id": "presidential_market",
+      "regime_class": "presidential_market",
+      "tier": "background",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 48.0,
+        "military": 48.0,
+        "society": 44.0,
+        "diplomacy": 48.0
+      },
+      "military_profile": {
+        "discipline": 0.68,
+        "morale": 0.66,
+        "technology": 66.0,
+        "manpower_pool": 900.0,
+        "standing_army": 300.0
+      },
+      "ai_profile": {
+        "aggression": 0.28,
+        "risk_aversion": 0.62,
+        "trade_bias": 0.66
+      }
+    },
+    {
+      "id": "THAILA",
+      "name": "Thailand",
+      "display_name": "泰国",
+      "regime_id": "constitutional_monarchy",
+      "regime_class": "constitutional_monarchy",
+      "tier": "background",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 46.0,
+        "military": 44.0,
+        "society": 44.0,
+        "diplomacy": 46.0
+      },
+      "military_profile": {
+        "discipline": 0.64,
+        "morale": 0.64,
+        "technology": 62.0,
+        "manpower_pool": 560.0,
+        "standing_army": 220.0
+      },
+      "ai_profile": {
+        "aggression": 0.22,
+        "risk_aversion": 0.66,
+        "trade_bias": 0.72
+      }
+    },
+    {
+      "id": "VIETNA",
+      "name": "Vietnam",
+      "display_name": "越南",
+      "regime_id": "absolutist",
+      "regime_class": "absolutist",
+      "tier": "background",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 36.0,
+        "military": 44.0,
+        "society": 40.0,
+        "diplomacy": 38.0
+      },
+      "military_profile": {
+        "discipline": 0.7,
+        "morale": 0.68,
+        "technology": 56.0,
+        "manpower_pool": 620.0,
+        "standing_army": 480.0
+      },
+      "ai_profile": {
+        "aggression": 0.34,
+        "risk_aversion": 0.58,
+        "trade_bias": 0.54
+      }
+    },
+    {
+      "id": "PHILIP",
+      "name": "Philippines",
+      "display_name": "菲律宾",
+      "regime_id": "presidential_market",
+      "regime_class": "presidential_market",
+      "tier": "background",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 38.0,
+        "military": 38.0,
+        "society": 40.0,
+        "diplomacy": 46.0
+      },
+      "military_profile": {
+        "discipline": 0.62,
+        "morale": 0.62,
+        "technology": 58.0,
+        "manpower_pool": 340.0,
+        "standing_army": 110.0
+      },
+      "ai_profile": {
+        "aggression": 0.22,
+        "risk_aversion": 0.66,
+        "trade_bias": 0.64
+      }
+    },
+    {
+      "id": "MALAYS",
+      "name": "Malaysia",
+      "display_name": "马来西亚",
+      "regime_id": "constitutional_monarchy",
+      "regime_class": "constitutional_monarchy",
+      "tier": "background",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 46.0,
+        "military": 42.0,
+        "society": 44.0,
+        "diplomacy": 48.0
+      },
+      "military_profile": {
+        "discipline": 0.62,
+        "morale": 0.62,
+        "technology": 64.0,
+        "manpower_pool": 300.0,
+        "standing_army": 110.0
+      },
+      "ai_profile": {
+        "aggression": 0.18,
+        "risk_aversion": 0.68,
+        "trade_bias": 0.8
+      }
+    },
+    {
+      "id": "MONGOL",
+      "name": "Mongolia",
+      "display_name": "蒙古",
+      "regime_id": "presidential_market",
+      "regime_class": "presidential_market",
+      "tier": "background",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 26.0,
+        "military": 26.0,
+        "society": 32.0,
+        "diplomacy": 34.0
+      },
+      "military_profile": {
+        "discipline": 0.52,
+        "morale": 0.58,
+        "technology": 44.0,
+        "manpower_pool": 90.0,
+        "standing_army": 15.0
+      },
+      "ai_profile": {
+        "aggression": 0.14,
+        "risk_aversion": 0.74,
+        "trade_bias": 0.4
+      }
+    },
+    {
+      "id": "KAZAKH",
+      "name": "Kazakhstan",
+      "display_name": "哈萨克斯坦",
+      "regime_id": "presidential_market",
+      "regime_class": "presidential_market",
+      "tier": "background",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 34.0,
+        "military": 34.0,
+        "society": 34.0,
+        "diplomacy": 38.0
+      },
+      "military_profile": {
+        "discipline": 0.58,
+        "morale": 0.6,
+        "technology": 54.0,
+        "manpower_pool": 220.0,
+        "standing_army": 60.0
+      },
+      "ai_profile": {
+        "aggression": 0.16,
+        "risk_aversion": 0.72,
+        "trade_bias": 0.52
+      }
+    },
+    {
+      "id": "PAKIST",
+      "name": "Pakistan",
+      "display_name": "巴基斯坦",
+      "regime_id": "presidential_market",
+      "regime_class": "presidential_market",
+      "tier": "background",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 32.0,
+        "military": 42.0,
+        "society": 34.0,
+        "diplomacy": 36.0
+      },
+      "military_profile": {
+        "discipline": 0.64,
+        "morale": 0.64,
+        "technology": 52.0,
+        "manpower_pool": 900.0,
+        "standing_army": 560.0
+      },
+      "ai_profile": {
+        "aggression": 0.4,
+        "risk_aversion": 0.56,
+        "trade_bias": 0.42
+      }
+    },
+    {
+      "id": "BANGLA",
+      "name": "Bangladesh",
+      "display_name": "孟加拉国",
+      "regime_id": "presidential_market",
+      "regime_class": "presidential_market",
+      "tier": "background",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 28.0,
+        "military": 30.0,
+        "society": 34.0,
+        "diplomacy": 36.0
+      },
+      "military_profile": {
+        "discipline": 0.58,
+        "morale": 0.6,
+        "technology": 46.0,
+        "manpower_pool": 600.0,
+        "standing_army": 130.0
+      },
+      "ai_profile": {
+        "aggression": 0.18,
+        "risk_aversion": 0.7,
+        "trade_bias": 0.52
+      }
+    },
+    {
+      "id": "BURMA",
+      "name": "Myanmar",
+      "display_name": "缅甸",
+      "regime_id": "absolutist",
+      "regime_class": "absolutist",
+      "tier": "background",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 22.0,
+        "military": 34.0,
+        "society": 24.0,
+        "diplomacy": 24.0
+      },
+      "military_profile": {
+        "discipline": 0.58,
+        "morale": 0.58,
+        "technology": 40.0,
+        "manpower_pool": 400.0,
+        "standing_army": 250.0
+      },
+      "ai_profile": {
+        "aggression": 0.44,
+        "risk_aversion": 0.56,
+        "trade_bias": 0.3
+      }
+    },
+    {
+      "id": "CAMBOD",
+      "name": "Cambodia",
+      "display_name": "柬埔寨",
+      "regime_id": "constitutional_monarchy",
+      "regime_class": "constitutional_monarchy",
+      "tier": "background",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 22.0,
+        "military": 24.0,
+        "society": 30.0,
+        "diplomacy": 32.0
+      },
+      "military_profile": {
+        "discipline": 0.5,
+        "morale": 0.56,
+        "technology": 40.0,
+        "manpower_pool": 180.0,
+        "standing_army": 60.0
+      },
+      "ai_profile": {
+        "aggression": 0.2,
+        "risk_aversion": 0.7,
+        "trade_bias": 0.46
+      }
+    },
+    {
+      "id": "LAOS",
+      "name": "Laos",
+      "display_name": "老挝",
+      "regime_id": "absolutist",
+      "regime_class": "absolutist",
+      "tier": "background",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 20.0,
+        "military": 22.0,
+        "society": 28.0,
+        "diplomacy": 28.0
+      },
+      "military_profile": {
+        "discipline": 0.48,
+        "morale": 0.54,
+        "technology": 36.0,
+        "manpower_pool": 120.0,
+        "standing_army": 40.0
+      },
+      "ai_profile": {
+        "aggression": 0.16,
+        "risk_aversion": 0.74,
+        "trade_bias": 0.36
+      }
+    },
+    {
+      "id": "AFGHAN",
+      "name": "Afghanistan",
+      "display_name": "阿富汗",
+      "regime_id": "absolutist",
+      "regime_class": "absolutist",
+      "tier": "background",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 18.0,
+        "military": 28.0,
+        "society": 22.0,
+        "diplomacy": 22.0
+      },
+      "military_profile": {
+        "discipline": 0.5,
+        "morale": 0.56,
+        "technology": 32.0,
+        "manpower_pool": 300.0,
+        "standing_army": 120.0
+      },
+      "ai_profile": {
+        "aggression": 0.5,
+        "risk_aversion": 0.52,
+        "trade_bias": 0.24
+      }
+    }
+  ],
+  "initial_relations": {
+    "AFGHAN": {
+      "PAKIST": -30.0
+    },
+    "BANGLA": {
+      "INDIA": 5.0
+    },
+    "BURMA": {
+      "THAILA": -15.0
+    },
+    "CAMBOD": {
+      "VIETNA": -25.0
+    },
+    "CHN": {
+      "EUU": 5.0,
+      "IMF": 10.0,
+      "INDIA": -25.0,
+      "JPN": -40.0,
+      "KOR": 25.0,
+      "MONGOL": 20.0,
+      "PRK": 25.0,
+      "RUS": 35.0,
+      "USA": 5.0,
+      "VIETNA": -20.0
+    },
+    "EUU": {
+      "CHN": 5.0,
+      "IMF": 40.0,
+      "JPN": 35.0,
+      "KOR": 30.0,
+      "PRK": -55.0,
+      "RUS": -15.0,
+      "USA": 50.0
+    },
+    "IMF": {
+      "CHN": 10.0,
+      "EUU": 40.0,
+      "JPN": 20.0,
+      "KOR": -10.0,
+      "PRK": -50.0,
+      "RUS": 5.0,
+      "USA": 45.0
+    },
+    "INDIA": {
+      "BANGLA": 5.0,
+      "CHN": -25.0,
+      "KOR": 18.0,
+      "PAKIST": -55.0,
+      "RUS": 25.0,
+      "USA": 20.0
+    },
+    "INDONE": {
+      "MALAYS": 15.0
+    },
+    "JPN": {
+      "CHN": -40.0,
+      "EUU": 35.0,
+      "IMF": 20.0,
+      "KOR": 15.0,
+      "PRK": -20.0,
+      "RUS": -15.0,
+      "USA": 55.0
+    },
+    "KAZAKH": {
+      "RUS": 20.0
+    },
+    "KOR": {
+      "CHN": 25.0,
+      "EUU": 30.0,
+      "IMF": -10.0,
+      "INDIA": 18.0,
+      "JPN": 15.0,
+      "PRK": -35.0,
+      "RUS": 10.0,
+      "USA": 40.0
+    },
+    "LAOS": {
+      "VIETNA": 10.0
+    },
+    "MALAYS": {
+      "INDONE": 15.0
+    },
+    "MONGOL": {
+      "CHN": 20.0
+    },
+    "PAKIST": {
+      "AFGHAN": -30.0,
+      "INDIA": -55.0,
+      "USA": 10.0
+    },
+    "PHILIP": {
+      "USA": 35.0
+    },
+    "PRK": {
+      "CHN": 25.0,
+      "EUU": -55.0,
+      "IMF": -50.0,
+      "JPN": -20.0,
+      "KOR": -35.0,
+      "RUS": 5.0,
+      "USA": -75.0
+    },
+    "RUS": {
+      "CHN": 35.0,
+      "EUU": -15.0,
+      "IMF": 5.0,
+      "INDIA": 25.0,
+      "JPN": -15.0,
+      "KAZAKH": 20.0,
+      "KOR": 10.0,
+      "PRK": 5.0,
+      "USA": 15.0
+    },
+    "THAILA": {
+      "BURMA": -15.0
+    },
+    "USA": {
+      "CHN": 5.0,
+      "EUU": 50.0,
+      "IMF": 45.0,
+      "INDIA": 20.0,
+      "JPN": 55.0,
+      "KOR": 40.0,
+      "PAKIST": 10.0,
+      "PHILIP": 35.0,
+      "PRK": -75.0,
+      "RUS": 15.0
+    },
+    "VIETNA": {
+      "CAMBOD": -25.0,
+      "CHN": -20.0,
+      "LAOS": 10.0
+    }
+  },
+  "initial_treaties": [
+    {
+      "type": "alliance",
+      "parties": [
+        "KOR",
+        "USA"
+      ],
+      "start_year": 1953,
+      "name": "Mutual Defense Treaty"
+    },
+    {
+      "type": "alliance",
+      "parties": [
+        "USA",
+        "JPN"
+      ],
+      "start_year": 1960,
+      "name": "Security Treaty"
+    },
+    {
+      "type": "trade",
+      "parties": [
+        "KOR",
+        "EUU"
+      ],
+      "start_year": 1996,
+      "name": "Framework Trade Accord"
+    },
+    {
+      "type": "non_aggression",
+      "parties": [
+        "PRK",
+        "KOR"
+      ],
+      "start_year": 1991,
+      "name": "Basic Agreement"
+    },
+    {
+      "type": "trade",
+      "parties": [
+        "CHN",
+        "USA"
+      ],
+      "start_year": 1979,
+      "name": "Normalization Compact"
+    },
+    {
+      "type": "financial",
+      "parties": [
+        "IMF",
+        "KOR"
+      ],
+      "start_year": 1997,
+      "name": "Stand-By Arrangement"
+    },
+    {
+      "type": "financial",
+      "parties": [
+        "IMF",
+        "EUU"
+      ],
+      "start_year": 1997,
+      "name": "Bretton Woods Facility"
+    }
+  ]
+}

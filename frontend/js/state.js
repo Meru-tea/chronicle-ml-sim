@@ -19,6 +19,7 @@ const NON_PERSISTED_UI = new Set([
   'bootError',
   'diplomacyBusy',
   'pendingEventAfterTutorial',
+  'selectedProvince',
 ]);
 
 function emptyUi() {
@@ -26,6 +27,7 @@ function emptyUi() {
     dockTab: 'domestic',          // domestic | intel | xray
     dockCollapsed: false,
     mapMode: 'political',
+    mapEngine: 'maplibre',         // 'maplibre' | 'leaflet'，持久化为跨会话偏好
     hudHidden: false,             // 观图模式
     legendOpen: false,
     miniChartMetric: 'economy',
@@ -35,6 +37,7 @@ function emptyUi() {
     bootError: '',
     diplomacyBusy: false,
     pendingEventAfterTutorial: false,
+    selectedProvince: null,       // 会话级选中省份（不落盘）
   };
 }
 
@@ -71,6 +74,11 @@ function emptyGame() {
     crisisCountdown: null,
     regimeState: null,
     regimeBusy: false,
+    stability: 0,
+    stabilityScore: 50,
+    stabilityTier: '常态',
+    reputation: 50,
+    countries: {},
     historySeries: [],
     sliderDefs: [],
     sliders: {},
@@ -256,7 +264,7 @@ export const WARTIME_ACTIONS = Object.freeze([
   { id: 'war_defensive', label: '纵深固守', cost: 1, stance: 'defensive', group: 'tactic', hint: '稳固防线、大幅回升己方士气并降低厌战度' },
   { id: 'war_blockade', label: '破交封锁', cost: 1, stance: 'blockade', group: 'tactic', hint: '持续切断敌军补给线并削弱其国力，抬升后续 SVM 胜率' },
   { id: 'war_guerrilla', label: '敌后游击', cost: 1, stance: null, group: 'strategic', hint: '激活敌后游击网：持续损耗敌军补给与兵力，国内代价低' },
-  { id: 'war_call_ally', label: '号召盟友', cost: 1, stance: null, group: 'strategic', hint: '号召已缔结的同盟国参战，永久提升本战联军 RBF SVM 胜率' },
+  { id: 'war_call_ally', label: '号召盟友', cost: 0, stance: null, group: 'strategic', hint: '0 外交点 · 按战局胜率消耗盟国好感度，低胜算可能拒战并撕盟' },
   { id: 'war_mobilize', label: '战时总动员', cost: 1, stance: null, group: 'strategic', hint: '紧急拉升军力 +9、士气 +10%（经济 -5、社会 -4、警惕 GMM 异常）' },
   { id: 'sue_peace', label: '停战和谈', cost: 1, stance: null, group: 'peace', hint: '打开 EU4 勾选式和约条款谈判（割地 / 赔款 / 裁军 / 解放小国）' },
 ]);

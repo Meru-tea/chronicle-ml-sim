@@ -1,0 +1,88 @@
+{
+  "HRE_AUT": [
+    "HRE_BAV",
+    "HRE_BOH",
+    "HRE_MINOR"
+  ],
+  "HRE_BAV": [
+    "HRE_AUT",
+    "HRE_MINOR",
+    "HRE_PAL"
+  ],
+  "HRE_BOH": [
+    "HRE_AUT",
+    "HRE_MINOR"
+  ],
+  "HRE_BRA": [
+    "HRE_MINOR",
+    "HRE_SAX"
+  ],
+  "HRE_BRE": [
+    "HRE_MINOR"
+  ],
+  "HRE_COL": [
+    "HRE_MINOR",
+    "HRE_MUN"
+  ],
+  "HRE_HES": [
+    "HRE_MAI",
+    "HRE_MINOR",
+    "HRE_PAL"
+  ],
+  "HRE_MAI": [
+    "HRE_HES",
+    "HRE_MINOR",
+    "HRE_PAL"
+  ],
+  "HRE_MINOR": [
+    "HRE_AUT",
+    "HRE_BAV",
+    "HRE_BOH",
+    "HRE_BRA",
+    "HRE_BRE",
+    "HRE_COL",
+    "HRE_HES",
+    "HRE_MAI",
+    "HRE_MUN",
+    "HRE_PAL",
+    "HRE_SAL",
+    "HRE_SAV",
+    "HRE_SAX",
+    "HRE_TRI",
+    "HRE_UTR",
+    "HRE_WRZ",
+    "HRE_WUR"
+  ],
+  "HRE_MUN": [
+    "HRE_COL",
+    "HRE_MINOR"
+  ],
+  "HRE_PAL": [
+    "HRE_BAV",
+    "HRE_HES",
+    "HRE_MAI",
+    "HRE_MINOR"
+  ],
+  "HRE_SAL": [
+    "HRE_MINOR"
+  ],
+  "HRE_SAV": [
+    "HRE_MINOR"
+  ],
+  "HRE_SAX": [
+    "HRE_BRA",
+    "HRE_MINOR"
+  ],
+  "HRE_TRI": [
+    "HRE_MINOR"
+  ],
+  "HRE_UTR": [
+    "HRE_MINOR"
+  ],
+  "HRE_WRZ": [
+    "HRE_MINOR"
+  ],
+  "HRE_WUR": [
+    "HRE_MINOR"
+  ]
+}

@@ -53,3 +53,77 @@
    Resp 必含原字段：`lda_projection` (`x`, `y`, `boundary_status`, 扩展 `boundary_x`, `safe_points`, `crisis_points`), `cart_verdict`, `knn_matches`, `feature_importances`；扩展字段：`cabinet_predictions`, `stacking_consensus`, `gmm_anomaly_score`, `gmm_threshold`, `is_anomaly`, `logistic_attributions`, `bayes_crisis_prob`, `history_series`。
 6. `GET /api/models/guide`
    Resp 必含原字段：`chapters`（按教材第 3–10 章排序，每项含 `chapter`, `model_type`, `role`, `math_summary`, `metrics`，扩展 `test_metrics` (按 `era_id` 索引的测试集指标胶囊), `era_bindings`, `dataset_source`, `ccp_alpha_curve`, `ccp_alpha_curves` (按 `era_id` 索引的四时代真实剪枝曲线)），另含 `eras_catalog`、`model_status` 与 `has_active_game`（布尔值，指示后端当前是否已有活动对局）。
+
+## 5. v2 架构升级扩展契约（向后兼容）
+
+本章节记录 Milestone 1 引入的 v2 契约扩展。所有新增字段均带默认值或为可选字段，v1 客户端与既有测试无需改动即可继续工作；后端在校验时对请求模型仍保持 `extra="forbid"`，响应模型保持 `extra="allow"`。
+
+### 5.1 新增数据模型（`backend/schemas.py`）
+
+- `CountryState`：多政体国家状态快照。
+  - 身份：`id`, `name`, `display_name`, `regime_id`
+  - 政体分类 `regime_class`：`direct_democracy` / `mercantile_oligarchy` / `constitutional_monarchy` / `presidential_market` / `theocracy` / `absolutist` / `federative`
+  - 层级 `tier`：`major` / `minor` / `background` / `non_territorial` / `aggregate`
+  - 神圣罗马帝国标记：`is_hre_emperor`（默认 `false`）、`hre_member`（`none` / `member` / `de_jure`，默认 `none`）
+  - 领土：`capital_province`（可空）、`provinces`（省份 id 列表）
+  - 指标与状态：`metrics`, `stability`（默认 `0.0`）, `reputation`（默认 `50.0`）, `manpower_pool`, `standing_army`, `discipline`（默认 `0.55`）, `morale`（默认 `0.65`）, `technology`（默认 `50.0`）, `treasury`, `ai_profile`
+- `Province`：省级行政区（Phase 1 只读，`feature_flags.province_readonly = true`）。
+  - `id`, `name`, `display_name`, `owner_id`, `controller_id`, `core_ids`
+  - 经济与人口：`manpower`, `production`, `development`
+  - 地理：`terrain`（`plains` / `hills` / `mountains` / `marsh` / `forest` / `desert` / `coast` / `ocean`，默认 `plains`）, `adjacency`
+  - 军事与社会：`fort_level`（默认 `0`）, `unrest`（默认 `0.0`）
+  - **坐标规范**：`label_anchor` 采用 MapLibre 标准 **`[lng, lat]`（经度在前）** 顺序，与 v1 GeoJSON `properties.centroid` 的 **`[lat, lng]`（纬度在前，Leaflet 顺序）** 相反，前端渲染时必须按各自规范取值，禁止混用。
+  - Phase 2 预留字段（Phase 1 恒为默认值，仅占位不参与推演）：
+    - `dev_investment_progress`（默认 `0.0`）
+    - `occupation_progress`（默认 `0.0`）
+    - `peace_treaty_hooks`（默认 `[]`）
+    - `building_slots`（默认 `0`）
+- `CallToArmsResult`：`war_call_ally` 逐盟友结算结果。
+  - `ally`, `accepted`, `relation_delta`
+  - `accept_prob`（默认 `0.0`）, `p_min`（默认 `0.0`）, `reason`（默认 `""`）
+  - `alliance_broken`（默认 `false`）, `refuser_stability_delta`（默认 `0.0`）, `refuser_reputation_delta`（默认 `0.0`）
+
+### 5.2 请求扩展：`POST /api/diplomacy/act`
+
+- 新增可选字段 `ally_ids: list[str] | None = None`：指定号召盟友名单，`null` 表示沿用 v1 行为（对全部盟友依次结算）。
+- `war_call_ally`（号召盟友）语义变更：
+  - 消耗 **0 外交点**（`remaining_points` 不变）。
+  - 按当前战局 RBF SVM 胜率**非线性**扣除被号召盟国好感度（胜率越低扣得越多）。
+  - 低胜算时存在拒战概率：拒战会记录 `accepted: false` 与 `alliance_broken: true`（撕盟），并触发 `refuser_stability_delta` / `refuser_reputation_delta` 惩罚。
+
+### 5.3 响应扩展（向后兼容，全部带默认值）
+
+以下 5 个响应模型统一新增 6 个字段：
+`EraStartResponse`、`TurnPreviewResponse`、`DiplomacyActResponse`、`TurnNextResponse`、`RegimeActResponse`
+
+| 字段 | 类型 | 默认值 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `stability` | `float` | `0.0` | 政体稳定度，取值区间 `[-3.0, +3.0]` |
+| `stability_score` | `float` | `50.0` | 稳定度归一化评分，取值区间 `[0, 100]` |
+| `stability_tier` | `str` | `"常态"` | 稳定度档位中文标签 |
+| `reputation` | `float` | `50.0` | 国际声望，取值区间 `[0, 100]` |
+| `countries` | `dict[str, CountryState]` | `{}` | 按国家代码索引的多政体状态 |
+| `call_results` | `list[CallToArmsResult]` | `[]` | 本次号召盟友的逐国结算明细 |
+
+### 5.4 剧本配置扩展（4 份 `backend/era_configs/eraN.json`）
+
+全部 4 份剧本顶层新增以下配置块：
+
+- `feature_flags`：`stability`, `province_readonly`, `multi_country`, `call_to_arms_v2`（四剧本统一：`true` / `true` / `false` / `true`）。
+- `stability_init`：开局稳定度，四剧本统一 `0.0`。
+- `min_stability`：稳定度下限，`era1 = -1.0`、`era2 = -1.5`、`era3 = -1.5`、`era4 = -1.0`。
+- `stability_kappa`：滑块 → 稳定度的线性权重，覆盖该剧本**全部**滑块 key（含负向滑块，如 `league_tribute` / `guild_tax` / `mobilization` / `monetary_tightening` / `capital_openness`）。
+- `stability_alpha`：经济 / 军事 / 社会 / 外交四维系数，按时代差异化加权。
+- `reputation_init`：开局声望，四剧本统一 `50.0`。
+- `background_system`：背景政体系统参数，含 `bg_density`（背景政体密度）、`bg_influence_weight`（对主舞台影响权重）、`bg_count_target`（背景政体数量区间 `[min, max]`）与 `systemic_kappa`（四维系统性压力系数，时代越晚越强）。
+- `military_profile`：玩家国与全部 4 个邻国的初始军事基线，按历史体量与 CINC 标定，每项包含 `discipline`（`0~1`）、`morale`（`0~1`）、`technology`（`0~100`）、`manpower_pool`（千人）、`standing_army`（千人/常备规模）。
+  - `era1`：`ATH`, `SPA`, `PER`, `COR`, `THE`
+  - `era2`：`VEN`, `OTT`, `GEN`, `HRE`, `PAP`
+  - `era3`：`DEU`, `GBR`, `FRA`, `RUS`, `AUT`
+  - `era4`：`KOR`, `USA`, `JPN`, `CHN`, `IMF`（`IMF` 为非领土机构，采用低基线默认值）
+
+### 5.5 `era2_renaissance` 红线/胜线语义修正
+
+- `metric_specs.military.victory_threshold`：`20` → `30`（`defeat_threshold` 保持 `20`）。
+- `victory_conditions.victory_min_state_metrics.military`：`20` → `30`（`min_state_metrics.military` 保持 `20`）。
+- 修正后「胜利线必须严格高于失败红线」，并确保 `test_smart_strategy_wins_on_all_four_eras` 在 `era2_renaissance` 继续通过。

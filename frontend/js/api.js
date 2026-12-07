@@ -118,10 +118,14 @@ export const api = {
   },
 
   /** POST /api/diplomacy/act */
-  diplomacyAct(targetCountry, action, peaceTerms = null) {
+  diplomacyAct(targetCountry, action, peaceTerms = null, allyIds = null) {
     const body = { target_country: targetCountry, action };
     if (Array.isArray(peaceTerms) && peaceTerms.length) {
       body.peace_terms = peaceTerms;
+    }
+    // 仅在有明确名单时下发，保持对 RequestModel(extra="forbid") 的完全兼容。
+    if (Array.isArray(allyIds) && allyIds.length > 0) {
+      body.ally_ids = allyIds;
     }
     return guard('diplomacyAct', () => request('/api/diplomacy/act', {
       method: 'POST',

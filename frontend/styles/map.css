@@ -1,0 +1,464 @@
+/* ==========================================================================
+   map.css — MapLibre GL JS 离线容器、DOM 标签叠加层、只读省份浮卡
+   --------------------------------------------------------------------------
+   四时代共用同一套骨架，材质只通过 tokens.css 的 CSS 变量切换：
+   --bg / --panel / --ink / --ink-dim / --accent / --accent-strong /
+   --border / --danger。
+   本文件不含任何外链资源、字体或在线瓦片；标签是纯 DOM，无 glyph PBF。
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. 容器
+   -------------------------------------------------------------------------- */
+
+.maplibre-host {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--bg, #101512);
+  color: var(--ink, #e8e2d2);
+  isolation: isolate;
+}
+
+/* MapLibre 自建画布：铺满容器、吃掉点击，不允许出现滚动条 */
+.maplibre-host .maplibregl-canvas-container,
+.maplibre-host .maplibregl-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.maplibre-host .maplibregl-canvas {
+  outline: none;
+  display: block;
+}
+
+.maplibre-host .maplibregl-control-container {
+  display: none;
+}
+
+/* 地图边缘渐隐：避免世界边界在容器四角硬切 */
+.maplibre-host::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 60px 12px color-mix(in srgb, var(--bg, #101512) 72%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--border, #b0713c) 28%, transparent);
+}
+
+/* --------------------------------------------------------------------------
+   2. 标签叠加层（国家芯片 + 省名）
+   -------------------------------------------------------------------------- */
+
+.ml-label-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  overflow: hidden;
+  contain: strict;
+}
+
+.ml-country-label,
+.ml-province-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  will-change: transform;
+  transition: opacity var(--fast, 140ms ease);
+}
+
+.ml-country-label.is-visible,
+.ml-province-label.is-visible {
+  opacity: 1;
+  visibility: visible;
+}
+
+.ml-country-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  white-space: nowrap;
+  text-align: center;
+}
+
+.ml-country-label .cl-name {
+  font-family: var(--font-display, "Chronicle Display", serif);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  color: #f5efe0;
+  text-shadow:
+    0 0 3px rgba(10, 14, 16, .95),
+    0 1px 4px rgba(10, 14, 16, .95),
+    0 1px 8px rgba(10, 14, 16, .85);
+}
+
+.ml-country-label.is-player .cl-name {
+  color: #f8d486;
+  letter-spacing: .1em;
+}
+
+.ml-country-label .cl-chip {
+  font-family: var(--font-num, "Chronicle Type", monospace);
+  font-size: 10px;
+  line-height: 1.4;
+  padding: 0 5px;
+  color: var(--ink, #e8e2d2);
+  background: color-mix(in srgb, var(--panel-solid, #141d17) 92%, transparent);
+  border: 1px solid var(--panel-border-strong, #a06a3a);
+  border-radius: var(--radius, 2px);
+}
+
+/* 省名：更小、更轻，zoom >= 5 才由脚本显示 */
+.ml-province-label {
+  padding: 1px 4px 2px;
+  max-width: 132px;
+  font-family: var(--font-body, "Chronicle Serif", serif);
+  font-size: 10.5px;
+  line-height: 1.35;
+  letter-spacing: .02em;
+  color: color-mix(in srgb, var(--ink, #e8e2d2) 78%, transparent);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow:
+    0 0 2px var(--map-border, #1e2420),
+    0 0 4px var(--map-border, #1e2420);
+}
+
+.ml-province-label.is-occupied {
+  color: var(--danger, #c24a3f);
+  border-bottom: 1px dashed color-mix(in srgb, var(--danger, #c24a3f) 62%, transparent);
+}
+
+.ml-province-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* --------------------------------------------------------------------------
+   3. 悬停提示
+   -------------------------------------------------------------------------- */
+
+.ml-hover-tip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  min-width: 128px;
+  max-width: 260px;
+  padding: 6px 9px 7px;
+  font-size: var(--fs-small, 12px);
+  line-height: 1.5;
+  color: var(--tooltip-ink, var(--ink, #ece6d6));
+  background: var(--tooltip-bg, var(--panel-solid, #1a2720));
+  border: 1px solid var(--panel-border-strong, #a06a3a);
+  border-radius: var(--radius, 2px);
+  box-shadow: var(--shadow-soft, 0 12px 34px -16px rgba(0, 0, 0, .75));
+  pointer-events: none;
+  will-change: transform;
+}
+
+.ml-hover-tip[hidden] {
+  display: none;
+}
+
+.ml-hover-tip .tip-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 2px;
+  white-space: nowrap;
+}
+
+.ml-hover-tip .tip-name {
+  font-family: var(--font-display, "Chronicle Display", serif);
+  font-size: var(--fs-body, 13px);
+  font-weight: 700;
+  letter-spacing: .04em;
+  color: var(--ink, #ece6d6);
+}
+
+.ml-hover-tip .tip-chip {
+  margin-left: auto;
+  padding: 0 4px;
+  font-family: var(--font-num, "Chronicle Type", monospace);
+  font-size: 10px;
+  color: var(--accent, #c08548);
+  background: color-mix(in srgb, var(--accent, #c08548) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent, #c08548) 38%, transparent);
+}
+
+.ml-hover-tip .tip-meta {
+  font-family: var(--font-num, "Chronicle Type", monospace);
+  font-size: 11px;
+  color: var(--ink-dim, #a7aa9e);
+  white-space: nowrap;
+}
+
+/* --------------------------------------------------------------------------
+   4. Phase 1 只读省份详情浮卡
+   -------------------------------------------------------------------------- */
+
+.province-info-card {
+  position: absolute;
+  z-index: 6;
+  width: 308px;
+  max-width: calc(100% - 24px);
+  padding: 0;
+  color: var(--ink, #e8e2d2);
+  background: var(--panel-solid, #141d17);
+  border: 1px solid var(--panel-border-strong, #a06a3a);
+  border-radius: var(--radius, 2px);
+  box-shadow: var(--shadow-soft, 0 12px 34px -16px rgba(0, 0, 0, .75));
+  animation: pic-in var(--slow, 280ms var(--ease-drawer, cubic-bezier(.22, 1, .36, 1)));
+}
+
+@keyframes pic-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* 标题栏 */
+.province-info-card .pic-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px 8px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border, #b0713c) 52%, transparent);
+  background:
+    linear-gradient(90deg,
+      color-mix(in srgb, var(--accent, #c08548) 16%, transparent),
+      transparent 62%);
+}
+
+.province-info-card .pic-titles {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.province-info-card .pic-title {
+  margin: 0;
+  font-family: var(--font-display, "Chronicle Display", serif);
+  font-size: var(--fs-title, 18px);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: .04em;
+  color: var(--ink, #e8e2d2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.province-info-card .pic-id {
+  font-family: var(--font-num, "Chronicle Type", monospace);
+  font-size: 10px;
+  letter-spacing: .08em;
+  color: var(--ink-dim, #a7aa9e);
+}
+
+.province-info-card .pic-close {
+  margin-left: auto;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  font-family: var(--font-num, "Chronicle Type", monospace);
+  font-size: 16px;
+  line-height: 1;
+  color: var(--ink-dim, #a7aa9e);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius, 2px);
+  cursor: pointer;
+  transition: color var(--fast, 140ms ease), border-color var(--fast, 140ms ease);
+}
+
+.province-info-card .pic-close:hover,
+.province-info-card .pic-close:focus-visible {
+  color: var(--accent-strong, #dda76a);
+  border-color: var(--border, var(--panel-border-strong, #a06a3a));
+  outline: none;
+}
+
+/* 归属 / 占领徽章 */
+.province-info-card .pic-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px 0;
+}
+
+.province-info-card .pic-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  font-family: var(--font-num, "Chronicle Type", monospace);
+  font-size: 10px;
+  letter-spacing: .04em;
+  line-height: 1.6;
+  color: var(--ink-dim, #a7aa9e);
+  background: color-mix(in srgb, var(--ink, #e8e2d2) 6%, transparent);
+  border: 1px solid color-mix(in srgb, var(--border, #b0713c) 46%, transparent);
+  border-radius: var(--radius, 2px);
+  white-space: nowrap;
+}
+
+.province-info-card .pic-owner {
+  color: var(--ink, #e8e2d2);
+  border-color: color-mix(in srgb, var(--accent, #c08548) 48%, transparent);
+}
+
+.province-info-card .pic-occupy {
+  color: var(--danger, #c24a3f);
+  border-color: color-mix(in srgb, var(--danger, #c24a3f) 62%, transparent);
+  background: color-mix(in srgb, var(--danger, #c24a3f) 12%, transparent);
+}
+
+.province-info-card .pic-phase {
+  margin-left: auto;
+  color: color-mix(in srgb, var(--ink-dim, #a7aa9e) 82%, transparent);
+  border-style: dashed;
+}
+
+/* 数据网格 */
+.province-info-card .pic-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  margin: 10px 12px 12px;
+  padding: 1px;
+  background: color-mix(in srgb, var(--border, #b0713c) 26%, transparent);
+}
+
+.province-info-card .pic-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px 8px;
+  background: var(--panel-inset, var(--panel-solid, #141d17));
+}
+
+.province-info-card .pic-metric dt {
+  font-family: var(--font-body, "Chronicle Serif", serif);
+  font-size: 10.5px;
+  letter-spacing: .04em;
+  color: var(--ink-dim, #a7aa9e);
+}
+
+.province-info-card .pic-metric dd {
+  margin: 0;
+  font-family: var(--font-num, "Chronicle Type", monospace);
+  font-size: var(--fs-lead, 15px);
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--ink, #e8e2d2);
+  font-variant-numeric: tabular-nums;
+}
+
+.province-info-card .pic-metric[data-metric="terrain"] dd {
+  font-family: var(--font-body, "Chronicle Serif", serif);
+  font-size: var(--fs-body, 13px);
+  font-weight: 600;
+  color: var(--accent-strong, #dda76a);
+}
+
+.province-info-card .pic-metric[data-metric="unrest"] dd {
+  color: var(--warning, var(--accent, #c9a04a));
+}
+
+/* 底部操作 */
+.province-info-card .pic-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px 10px;
+  border-top: 1px solid var(--panel-border, #b0713c);
+  background: var(--panel-inset, var(--panel-solid, #101512));
+}
+
+.province-info-card .pic-owner-code {
+  font-family: var(--font-num, "Chronicle Type", monospace);
+  font-size: 11px;
+  letter-spacing: .12em;
+  color: var(--ink-dim, #a7aa9e);
+}
+
+.province-info-card .pic-action {
+  margin-left: auto;
+  padding: 4px 10px;
+  font-family: var(--font-body, "Chronicle Serif", serif);
+  font-size: var(--fs-small, 12px);
+  font-weight: 600;
+  letter-spacing: .04em;
+  color: var(--btn-primary-ink, #1a1208);
+  background: linear-gradient(180deg,
+    var(--accent-strong, #dda76a),
+    var(--accent, #c08548));
+  border: 1px solid var(--border, var(--panel-border-strong, #a06a3a));
+  border-radius: var(--radius, 2px);
+  cursor: pointer;
+  transition: filter var(--fast, 140ms ease), transform var(--fast, 140ms ease);
+}
+
+.province-info-card .pic-action:hover,
+.province-info-card .pic-action:focus-visible {
+  filter: brightness(1.08);
+  outline: none;
+}
+
+.province-info-card .pic-action:active {
+  transform: translateY(1px);
+}
+
+.province-info-card .pic-action:disabled {
+  cursor: not-allowed;
+  filter: grayscale(.6) brightness(.8);
+  opacity: .6;
+}
+
+/* --------------------------------------------------------------------------
+   5. 响应式与动效降级
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 720px) {
+  .province-info-card {
+    width: 260px;
+  }
+
+  .province-info-card .pic-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ml-country-label .cl-name {
+    font-size: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .province-info-card {
+    animation: none;
+  }
+
+  .ml-country-label,
+  .ml-province-label {
+    transition: none;
+  }
+}
