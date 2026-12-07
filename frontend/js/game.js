@@ -8,7 +8,6 @@ import { api } from './api.js';
 import { num, clamp } from './format.js';
 import { store } from './state.js';
 import { toast } from './toast.js';
-import { EraMap } from './map.js';
 import { renderLegend } from './hud/shell.js';
 import { setPreviewStatus } from './hud/domestic.js';
 import { hideMetricTip } from './hud/topbar.js';
@@ -19,12 +18,6 @@ let xrayToken = 0;
 let mapInstance = null;
 let mapLoadToken = 0;
 
-/** 双引擎：'maplibre' 优先，'leaflet' 为经典回退。 */
-const LEGACY_MAP_MODES = new Set(['political', 'crisis', 'diplomacy', 'development', 'anomaly']);
-
-/** 视图层挂入的点选回调（由 main.js 注入，双引擎共用）。 */
-const mapCallbacks = { onSelectCountry: null, onSelectProvince: null };
-
 const V2_DEFAULTS = Object.freeze({
   stability: 0,
   stabilityScore: 50,
@@ -33,129 +26,26 @@ const V2_DEFAULTS = Object.freeze({
   countries: {},
 });
 
-function normalizeEngine(engine) {
-  return engine === 'leaflet' ? 'leaflet' : 'maplibre';
-}
-
-function forwardCountrySelect(code) {
-  if (typeof mapCallbacks.onSelectCountry === 'function') mapCallbacks.onSelectCountry(code);
-}
-
-function forwardProvinceSelect(province) {
-  if (typeof mapCallbacks.onSelectProvince === 'function') {
-    mapCallbacks.onSelectProvince(province);
-    return;
-  }
-  store.setUi({ selectedProvince: province?.province_id || province?.id || province || null });
-}
-
-function clearMapHost() {
-  const host = document.getElementById('map');
-  if (!host) return;
-  host.innerHTML = '';
-  host.className = '';
-  delete host._leaflet_id;
-  globalThis.__eraMap = null;
-}
-
-function destroyMapInstance(instance) {
-  if (!instance) return;
-  try {
-    if (typeof instance.destroy === 'function') instance.destroy();
-    else instance.map?.remove?.();
-  } catch {
-    /* 已销毁的实例直接忽略 */
-  }
-}
-
-/** 组装经典 Leaflet 引擎（旧 EraMap 无 destroy，用 map.remove 清理）。 */
-function createLeafletMap() {
-  if (typeof L === 'undefined') {
-    toast('Leaflet 本地库未载入，地图不可用。', 'error', 6000);
-    return null;
-  }
-  const map = new EraMap('map', { onSelectCountry: forwardCountrySelect });
-  map.__engine = 'leaflet';
-  if (!LEGACY_MAP_MODES.has(store.ui.mapMode)) store.setUi({ mapMode: 'political' });
-  return map;
-}
-
 export function setMapInstance(instance) {
   mapInstance = instance;
+  globalThis.__eraMap = instance;
 }
 
 export function getMapInstance() {
   return mapInstance;
 }
 
-/**
- * 按 store.ui.mapEngine 装配地图（幂等）：
- * 同引擎直接复用；否则销毁旧实例、清空容器后新建。
- * MapLibre 构造失败（含 WebGL 不可用）时自动回退 EraMap 并轻量提示。
- */
-export async function ensureMapEngine(options = {}) {
-  if (typeof options.onSelectCountry === 'function') {
-    mapCallbacks.onSelectCountry = options.onSelectCountry;
-  }
-  if (typeof options.onSelectProvince === 'function') {
-    mapCallbacks.onSelectProvince = options.onSelectProvince;
-  }
-
-  const target = normalizeEngine(options.engine ?? store.ui.mapEngine);
-  if (mapInstance && mapInstance.__engine === target) return mapInstance;
-
-  destroyMapInstance(mapInstance);
-  mapInstance = null;
-  clearMapHost();
-
-  let instance = null;
-  if (target === 'maplibre') {
-    try {
-      const { MapLibreEraMap } = await import('./map/engine.js');
-      instance = new MapLibreEraMap('map', {
-        onSelectCountry: forwardCountrySelect,
-        onSelectProvince: forwardProvinceSelect,
-      });
-      instance.__engine = 'maplibre';
-    } catch (error) {
-      instance = null;
-      store.setUi({ mapEngine: 'leaflet' });
-      toast(`矢量地图引擎初始化失败，已自动切换经典地图：${error?.message || '未知错误'}`, 'warn', 5600);
-    }
-  }
-
-  if (!instance) {
-    instance = createLeafletMap();
-    if (!instance) return null;
-    if (store.ui.mapEngine !== 'leaflet') store.setUi({ mapEngine: 'leaflet' });
-  }
-
-  mapInstance = instance;
-  globalThis.__eraMap = instance;
-  return instance;
-}
-
 /* -------------------------------------------------------------- 地图 */
 
 export async function loadEraMap(center, zoom) {
-  let map = await ensureMapEngine({ engine: store.ui.mapEngine });
+  const map = mapInstance;
   if (!map) return;
   const token = ++mapLoadToken;
   store.setUi({ mapLoading: true });
   try {
     const url = store.game.mapGeojsonUrl;
     if (!url) throw new Error('后端未下发地图地址。');
-    try {
-      await map.load(url, { center, zoom, eraId: store.game.eraId });
-    } catch (error) {
-      if (map.__engine !== 'maplibre') throw error;
-      // 载入 / WebGL 初始化失败的兜底：销毁失败实例并平滑回退经典引擎。
-      toast(`矢量地图载入失败，已回退经典地图：${error?.message || '未知错误'}`, 'warn', 6000);
-      store.setUi({ mapEngine: 'leaflet' });
-      map = await ensureMapEngine({ engine: 'leaflet' });
-      if (!map) throw error;
-      await map.load(url, { center, zoom });
-    }
+    await map.load(url, { center, zoom });
     if (token !== mapLoadToken) return;
     map.setPlayerName(store.game.playerName);
     map.setStates(store.game.mapStates, store.game.playerCode, store.game.neighbors, {
@@ -169,24 +59,6 @@ export async function loadEraMap(center, zoom) {
   } finally {
     if (token === mapLoadToken) store.setUi({ mapLoading: false });
   }
-}
-
-/** 切换地图引擎并重新载入当前时代（未开局时只换引擎与图例）。 */
-export async function switchMapEngine(nextEngine) {
-  const target = normalizeEngine(nextEngine);
-  if (store.ui.mapEngine !== target) store.setUi({ mapEngine: target });
-  const map = await ensureMapEngine({ engine: target });
-  if (!map) return null;
-  if (store.game.eraId) {
-    const meta = store.game.eraMeta || {};
-    await loadEraMap(
-      Array.isArray(meta.map_center) ? meta.map_center : undefined,
-      num(meta.map_zoom, NaN),
-    );
-  } else {
-    renderLegend();
-  }
-  return map;
 }
 
 /* ------------------------------------------------- v2 稳定度 / 声誉状态 */
@@ -351,7 +223,6 @@ export async function startEra(eraId, options = {}) {
       dockTab: 'domestic',
       dockCollapsed: false,
       mapMode: 'political',
-      mapEngine: normalizeEngine(store.ui.mapEngine),
       startingEra: null,
     });
 

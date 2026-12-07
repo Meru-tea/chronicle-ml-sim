@@ -422,36 +422,29 @@
   z-index: var(--z-hud);
   display: flex;
   align-items: center;
-  gap: 6px;
-  max-width: calc(100vw - var(--dock-side-w) - 34px);
-  overflow-x: auto;
-  scrollbar-width: none;
+  gap: var(--space-2);
   height: var(--layerbar-h);
   padding: 0 6px;
   background: var(--panel-bg);
   border: 1px solid var(--panel-border);
   box-shadow: var(--shadow-soft);
-  transition: opacity var(--slow), max-width 360ms var(--ease-drawer);
+  transition: opacity var(--slow);
 }
 
-body.dock-collapsed .layer-bar {
-  max-width: calc(100vw - 28px);
-}
-
-.layer-buttons { display: flex; gap: 2px; flex: none; }
+.layer-buttons { display: flex; gap: 2px; }
 
 .layer-btn {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   height: 28px;
-  padding: 0 7px;
+  padding: 0 10px;
   background: none;
   border: 1px solid transparent;
   border-radius: var(--radius);
   color: var(--ink-dim);
-  font-size: 11.5px;
-  letter-spacing: .04em;
+  font-size: var(--fs-small);
+  letter-spacing: .06em;
   white-space: nowrap;
   transition: color var(--fast), border-color var(--fast), background-color var(--fast);
 }
@@ -2859,56 +2852,9 @@ body.dock-collapsed .regime-pill {
 .cta-call-row.is-refused strong { color: var(--danger); }
 .cta-call-row .is-bad { color: var(--danger); }
 
-/* ------------------------------------------------- 图层条：地图引擎切换按钮 */
-.engine-toggle-btn {
-  align-self: center;
-  margin-left: 2px;
-  padding: 3px 9px;
-  border: 1px solid var(--panel-border, rgba(176, 113, 60, .3));
-  border-radius: 999px;
-  font-size: 11px;
-  line-height: 1.5;
-  letter-spacing: .02em;
-  white-space: nowrap;
-  color: var(--ink-dim);
-  background: var(--panel-inset, rgba(60, 78, 64, .16));
-  cursor: pointer;
-  transition: color .18s ease, border-color .18s ease, background .18s ease;
-}
-
-.engine-toggle-btn:hover {
-  color: var(--ink);
-  border-color: var(--panel-border-strong, var(--accent));
-}
-
-.engine-toggle-btn:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.engine-toggle-btn.is-vector {
-  color: var(--accent-strong);
-  border-color: var(--accent);
-  background: var(--accent-soft);
-}
-
-.engine-toggle-btn.is-leaflet {
-  color: var(--ink-dim);
-}
-
-.engine-toggle-btn:disabled {
-  opacity: .55;
-  cursor: progress;
-}
-
-/* 窄屏（右侧图层条竖排）保持可读 */
+/* 窄屏保持稳定度条可读 */
 @media (max-width: 640px) {
   .stability-rep-bar {
     grid-template-columns: 1fr;
-  }
-
-  .engine-toggle-btn {
-    font-size: 10px;
-    padding: 2px 7px;
   }
 }

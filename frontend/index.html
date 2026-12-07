@@ -6,10 +6,8 @@
   <title>Chronicle ML Sim · 机器学习历史推演</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="vendor/leaflet.css">
-  <link rel="stylesheet" href="vendor/maplibre-gl.css">
   <link rel="stylesheet" href="styles/tokens.css">
   <link rel="stylesheet" href="styles/base.css">
-  <link rel="stylesheet" href="styles/map.css">
   <link rel="stylesheet" href="styles/hud.css">
   <link rel="stylesheet" href="styles/overlays.css">
   <link rel="stylesheet" href="styles/era1.css">
@@ -75,8 +73,6 @@
     <!-- 地图图层条：固定在右下角（EU4 经典布局），与左侧政务面板零冲突 -->
     <nav id="layer-bar" class="layer-bar" aria-label="地图图层">
       <div id="layer-buttons" class="layer-buttons" role="group"></div>
-      <button id="map-engine-toggle" class="engine-toggle-btn" type="button" aria-pressed="true"
-              title="切换 MapLibre 矢量引擎 / Leaflet 经典引擎">矢量地图</button>
       <button id="legend-toggle" class="legend-toggle" type="button" aria-expanded="false" aria-controls="map-legend">
         图例
       </button>
@@ -294,7 +290,6 @@
   </div>
 
   <script src="vendor/leaflet.js"></script>
-  <script src="vendor/maplibre-gl.js"></script>
   <script src="vendor/echarts.min.js"></script>
   <script type="module" src="js/main.js"></script>
 </body>
