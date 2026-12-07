@@ -1,0 +1,21 @@
+{
+  "era1_ancient": {
+    "CAR": "CARTHA"
+  },
+  "era2_renaissance": {
+    "HUN": "KINGDO",
+    "MAM": "MAMLUK",
+    "BYZ": "BYZANT",
+    "ARA": "ARAGN"
+  },
+  "era3_imperial": {
+    "USA": "UNITED",
+    "OTT": "OTTOMA",
+    "JPN": "EMPIRE",
+    "ITA": "KINGDO"
+  },
+  "era4_modern": {
+    "RUS": "RUSSIA",
+    "PRK": "KOREAD"
+  }
+}
