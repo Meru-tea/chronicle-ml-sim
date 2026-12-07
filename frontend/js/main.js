@@ -9,11 +9,10 @@
 import { onApiError } from './api.js';
 import { store, restoreUi, subscribe } from './state.js';
 import { toast } from './toast.js';
-import { EraMap } from './map.js';
 import { loadFlagManifest } from './flags.js';
 import { LAYER_MODES } from './i18n.js';
 import {
-  setMapInstance,
+  ensureMapEngine,
   nextTurn,
   schedulePreview,
   loadEraCatalog,
@@ -26,6 +25,7 @@ import {
   renderBudget,
   renderProjected,
   renderMiniChart,
+  renderStabilityReputation,
 } from './hud/domestic.js';
 import {
   bindIntel,
@@ -52,15 +52,15 @@ import { resizeAllCharts } from './charts.js';
 
 const HUD_REGIONS = ['#topbar', '#layer-bar', '#dock'];
 
-function ensureMap() {
-  if (typeof L === 'undefined') {
-    toast('Leaflet 本地库未载入，地图不可用。', 'error', 6000);
-    return null;
-  }
-  const map = new EraMap('map', {
+async function ensureMap() {
+  const map = await ensureMapEngine({
+    engine: store.ui.mapEngine,
     onSelectCountry: (code) => openDiplomacyCard(code),
+    onSelectProvince: (province) => store.setUi({
+      selectedProvince: province?.province_id || province?.id || province || null,
+    }),
   });
-  setMapInstance(map);
+  if (!map) toast('地图引擎不可用，请确认本地 vendor 资源完整。', 'error', 6000);
   return map;
 }
 
@@ -107,7 +107,7 @@ function bindKeyboard() {
       void nextTurn();
       return;
     }
-    if (/^[1-5]$/.test(event.key) && !inField) {
+    if (/^[1-7]$/.test(event.key) && !inField) {
       event.preventDefault();
       const mode = LAYER_MODES[Number(event.key) - 1];
       if (mode) selectLayer(mode.id);
@@ -140,7 +140,19 @@ function bindLifecycle(map) {
     }, 140);
   });
 
-  map?.map.on('move', reanchorDiplomacyCard);
+  // 绑定 move 重锚定：引擎切换后 window.__eraMap 是新实例，需要重新挂载。
+  const attachedMaps = new WeakSet();
+  const attachMapEvents = (instance) => {
+    const target = instance?.map;
+    if (!target || typeof target.on !== 'function' || attachedMaps.has(target)) return;
+    attachedMaps.add(target);
+    target.on('move', reanchorDiplomacyCard);
+  };
+  attachMapEvents(map || window.__eraMap);
+  subscribe(['ui.mapEngine'], () => {
+    window.setTimeout(() => attachMapEvents(window.__eraMap), 0);
+  });
+
   window.addEventListener('dock:settled', () => {
     resizeAllCharts();
     reanchorDiplomacyCard();
@@ -162,7 +174,7 @@ async function boot() {
     toast(`${context || '请求'}失败：${error.message}`, 'error', 5600);
   });
 
-  const map = ensureMap();
+  const map = await ensureMap();
   bindTopbar({
     onAdvance: () => void nextTurn(),
     onOpenGuide: () => void openGuide(),
@@ -186,6 +198,7 @@ async function boot() {
   renderBudget();
   renderProjected();
   renderMiniChart();
+  renderStabilityReputation();
   renderSummary();
   renderNeighbors();
   renderEventLog();

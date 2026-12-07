@@ -229,8 +229,87 @@ export function bindDomestic() {
   subscribe(['budgetUsed', 'budgetLimit', 'budgetBreakdown', 'gmmWarning'], renderBudget);
   subscribe(['preview'], renderProjected);
   subscribe(['historySeries', 'metricSpecs', 'ui.miniChartMetric'], renderMiniChart);
+  subscribe(
+    ['stability', 'stabilityScore', 'stabilityTier', 'reputation', 'eraId'],
+    renderStabilityReputation,
+  );
+  renderStabilityReputation();
   // 隐藏态下迷你折线容器无尺寸，ensureChart 直接返回；坞可见后重绘。
   document.addEventListener('dock:visible', (event) => {
     if (event.detail?.tab === 'domestic') renderMiniChart();
   });
+}
+
+/* --------------------------------------------------- 稳定度 / 外交声誉 */
+
+/** 后端 7 档稳定度；徽标颜色由档位索引决定（0 = 崩溃 … 6 = 鼎盛）。 */
+const STABILITY_TIERS = ['崩溃', '危机', '动荡', '常态', '稳固', '繁荣', '鼎盛'];
+
+function stabilityTierIndex(value, tier) {
+  const known = STABILITY_TIERS.indexOf(String(tier || '').trim());
+  if (known >= 0) return known;
+  if (value <= -2) return 0;
+  if (value <= -1.2) return 1;
+  if (value <= -0.4) return 2;
+  if (value < 0.4) return 3;
+  if (value < 1.2) return 4;
+  if (value < 2) return 5;
+  return 6;
+}
+
+function reputationTone(value) {
+  if (value >= 70) return { tone: 'is-rep-high', label: '威望崇隆' };
+  if (value >= 40) return { tone: 'is-rep-mid', label: '声望平稳' };
+  return { tone: 'is-rep-low', label: '声誉受损' };
+}
+
+/** 紧凑双卡：稳定度（-3.0..+3.0 与 0–100 评分条）+ 外交声誉（0–100）。 */
+export function renderStabilityReputation() {
+  const root = document.getElementById('stability-rep-bar');
+  if (!root) return;
+  const { eraId, stability, stabilityScore, stabilityTier, reputation } = store.game;
+  if (!eraId) {
+    root.innerHTML = '<p class="sr-empty">载入时代剧本后显示国家稳定度与外交声誉。</p>';
+    return;
+  }
+
+  const stab = clamp(num(stability, 0), -3, 3);
+  const score = clamp(num(stabilityScore, 50), 0, 100);
+  const tierIndex = stabilityTierIndex(stab, stabilityTier);
+  const tierLabel = String(stabilityTier || '').trim() || STABILITY_TIERS[tierIndex];
+  const rep = Math.round(clamp(num(reputation, 50), 0, 100));
+  const repTone = reputationTone(rep);
+  const sign = stab > 0 ? '+' : '';
+
+  root.innerHTML = `
+    <article class="sr-card sr-stability">
+      <div class="sr-head">
+        <span class="sr-label">国家稳定度</span>
+        <span class="sr-badge is-stab-${tierIndex}">${escapeHtml(tierLabel)}</span>
+      </div>
+      <div class="sr-body">
+        <strong class="sr-num is-stab-${tierIndex}">${sign}${stab.toFixed(1)}</strong>
+        <span class="sr-scale">/ ±3.0</span>
+      </div>
+      <div class="sr-track" role="progressbar" aria-valuemin="0" aria-valuemax="100"
+           aria-valuenow="${Math.round(score)}" aria-label="稳定度评分 ${Math.round(score)}">
+        <i class="sr-fill is-stab-${tierIndex}" style="width:${score.toFixed(1)}%"></i>
+      </div>
+      <span class="sr-note">稳定度评分 ${Math.round(score)} / 100</span>
+    </article>
+    <article class="sr-card sr-reputation">
+      <div class="sr-head">
+        <span class="sr-label">外交声誉</span>
+        <span class="sr-badge ${repTone.tone}">${escapeHtml(repTone.label)}</span>
+      </div>
+      <div class="sr-body">
+        <strong class="sr-num ${repTone.tone}">${rep}</strong>
+        <span class="sr-scale">/ 100</span>
+      </div>
+      <div class="sr-track" role="progressbar" aria-valuemin="0" aria-valuemax="100"
+           aria-valuenow="${rep}" aria-label="外交声誉 ${rep}">
+        <i class="sr-fill ${repTone.tone}" style="width:${rep}%"></i>
+      </div>
+      <span class="sr-note">国际声望影响盟友号召与条约接受度</span>
+    </article>`;
 }

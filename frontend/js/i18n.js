@@ -291,6 +291,8 @@ export const LAYER_MODES = Object.freeze([
   { id: 'diplomacy', label: '外交军事', hint: '关系连线与 RBF SVM 胜率' },
   { id: 'development', label: '发展流派', hint: 'KMeans 聚类着色' },
   { id: 'anomaly', label: '黑天鹅预警', hint: 'GMM 对数似然分级' },
+  { id: 'manpower', label: '人力分布', hint: '各省兵源与人力潜力热力分布' },
+  { id: 'terrain', label: '地形山影', hint: '离线山体阴影与羊皮纸纯地形视野' },
 ]);
 
 export function layerLabel(id) {

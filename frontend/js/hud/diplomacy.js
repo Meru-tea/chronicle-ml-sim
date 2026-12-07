@@ -33,7 +33,7 @@ import {
   MINOR_ACTIONS,
   isPlayer,
 } from '../state.js';
-import { normalizeNeighbors } from '../game.js';
+import { normalizeNeighbors, extractV2State } from '../game.js';
 import { renderLegend } from './shell.js';
 import { toast } from '../toast.js';
 
@@ -539,14 +539,41 @@ function frontHtml(code, result) {
     </div>`;
 }
 
+/** 后端 call_results.reason 代码的中文映射（未知代码直接原文回显）。 */
+const CALL_REASON_LABELS = {
+  accepted: '接受号召',
+  alliance_broken: '同盟已破裂',
+  relation_too_low: '好感不足',
+  low_win_rate: '胜算过低',
+  already_at_war: '本身已陷战事',
+  refused: '拒绝参战',
+  no_alliance: '无同盟关系',
+};
+
 function resultHtml(data) {
   const success = data.success !== false;
   const warResult = data.war_result;
+  const callResults = Array.isArray(data.call_results) ? data.call_results : [];
   let warLine = '';
   if (warResult) {
     warLine = `<br/>战局决算：${escapeHtml(warResult.winner || '')} 占优（攻方胜率 `
       + `${escapeHtml(riskText(warResult.attacker_win_rate))}，${escapeHtml(warResult.method || 'RBF SVM')}）`;
   }
+  const callHtml = callResults.length ? `
+    <div class="cta-call-results">
+      <span class="cta-call-title">盟友号召回执</span>
+      ${callResults.map((item) => {
+    const relDelta = num(item.relation_delta, 0);
+    const acceptProb = num(item.accept_prob, NaN);
+    const reason = CALL_REASON_LABELS[String(item.reason || '')] || String(item.reason || '');
+    return `<div class="cta-call-row${item.accepted ? ' is-ok' : ' is-refused'}">
+          <strong>${escapeHtml(neighborByCode(item.ally)?.display_name || item.ally || '未知盟国')}</strong>
+          <span>${item.accepted ? '应召参战' : `拒战${reason ? `（${escapeHtml(reason)}）` : ''}`}</span>
+          <span>关系 ${relDelta > 0 ? '+' : ''}${relDelta.toFixed(1)}${Number.isFinite(acceptProb) ? ` · 应召率 ${(acceptProb * 100).toFixed(0)}%` : ''}</span>
+          ${item.alliance_broken ? '<span class="is-bad">同盟破裂</span>' : ''}
+        </div>`;
+  }).join('')}
+    </div>` : '';
   return `
     <div class="diplo-result${success ? '' : ' is-war'}">
       <span class="res-title">${success ? '行动生效' : '对方拒绝 / 未通过'}</span>
@@ -554,6 +581,7 @@ function resultHtml(data) {
       ${data.updated_relation !== undefined ? `<br/>关系值更新：${Math.round(num(data.updated_relation, 0))}` : ''}
       ${data.updated_war_risk !== undefined ? ` · 开战风险：${escapeHtml(riskText(data.updated_war_risk))}` : ''}
       ${warLine}
+      ${callHtml}
     </div>`;
 }
 
@@ -710,7 +738,7 @@ function flipToConfirm(card, code) {
   card.querySelector('[data-war-cancel]')?.focus({ preventScroll: true });
 }
 
-export async function performDiplomacy(code, actionId, card = null, peaceTerms = null) {
+export async function performDiplomacy(code, actionId, card = null, peaceTerms = null, allyIds = null) {
   if (store.ui.diplomacyBusy || store.game.nextLocked || store.game.gameOver) return;
   hideBreakdownTip();
   store.setUi({ diplomacyBusy: true });
@@ -722,17 +750,18 @@ export async function performDiplomacy(code, actionId, card = null, peaceTerms =
   })();
 
   if (openCard) {
-    for (const button of openCard.querySelectorAll('[data-action-id], [data-war-confirm], [data-war-cancel], [data-peace-submit]')) {
+    for (const button of openCard.querySelectorAll('[data-action-id], [data-war-confirm], [data-war-cancel], [data-peace-submit], [data-call-ally-submit]')) {
       button.disabled = true;
     }
   }
 
   const { api } = await import('../api.js');
   try {
-    const data = await api.diplomacyAct(code, actionId, peaceTerms);
+    const data = await api.diplomacyAct(code, actionId, peaceTerms, allyIds);
 
     const patch = {
       diplomacyPoints: data.remaining_points ?? store.game.diplomacyPoints,
+      ...extractV2State(data, store.game),
     };
     if (data.map_states && typeof data.map_states === 'object') patch.mapStates = data.map_states;
     if (data.state_metrics) patch.stateMetrics = data.state_metrics;
@@ -828,6 +857,69 @@ export async function performDiplomacy(code, actionId, card = null, peaceTerms =
 
 /* ------------------------------------------------ EU4 战时司令部与和约条款弹窗 */
 
+/** 号召盟友的预估关价值变化：胜率越高、好感越好，代价越小。 */
+function callAllyCost(winRate, relation) {
+  const p = clamp(num(winRate, 0.5), 0, 1);
+  const rel = clamp(num(relation, 50), 0, 100);
+  return -(3 + 18 * Math.pow(1 - p, 1.4) + 4 * (1 - rel / 100));
+}
+
+/** 当前可号召的同盟国：已结盟且未处于任何交战（不与敌国重叠）。 */
+function alliedNonCombatAllies(enemyCode) {
+  const war = activeWarFor(enemyCode);
+  const engaged = new Set([String(enemyCode).toUpperCase()]);
+  for (const code of war?.allies_called || []) engaged.add(String(code).toUpperCase());
+  for (const item of store.game.activeWars || []) {
+    const other = item?.enemy_code || item?.enemy || item?.code;
+    if (other) engaged.add(String(other).toUpperCase());
+  }
+  return (store.game.neighbors || []).filter((item) => {
+    if (!item?.code || engaged.has(String(item.code).toUpperCase())) return false;
+    if (isPlayer(item.code)) return false;
+    const status = String(item.status || item.diplomacy_status || mapStateFor(item.code)?.status || '');
+    return /allied|alliance|同盟|结盟/.test(status);
+  });
+}
+
+function allyCallPanelHtml(code) {
+  const war = activeWarFor(code);
+  const winRate = clamp(num(war?.svm_win_rate, 0.5), 0, 1);
+  const allies = alliedNonCombatAllies(code);
+  const hintHtml = '<p class="cta-ally-hint">预估关系消耗 = -(3 + 18×(1-胜率)^1.4 + 4×(1-好感/100))，胜算越高、关系越好代价越小。</p>';
+  if (!allies.length) {
+    return `<section class="cta-ally-panel">
+      <h3 class="whq-sec-title">号召盟友（0 外交点）</h3>
+      ${hintHtml}
+      <p class="empty-note">暂无可号召的同盟国（已参战或尚未结盟）。</p>
+    </section>`;
+  }
+  const rows = allies.map((item) => {
+    const relation = clamp(num(item.relation, 50), 0, 100);
+    const cost = callAllyCost(winRate, relation);
+    const name = item.display_name || item.name || item.code;
+    return `<label class="cta-ally-item">
+      <input type="checkbox" name="call_ally" value="${escapeHtml(item.code)}">
+      <span class="cta-ally-flag">${renderFlagSvg(item.code, { size: 20, name })}</span>
+      <span class="cta-ally-copy">
+        <strong>${escapeHtml(name)}</strong>
+        <span class="cta-ally-meta">好感 ${Math.round(relation)} · 预估关系 ${cost.toFixed(1)}</span>
+      </span>
+    </label>`;
+  }).join('');
+  const warnHtml = winRate < 0.45
+    ? `<p class="cta-ally-warn">当前回合胜率仅 ${(winRate * 100).toFixed(1)}%，盟友大概率拒战并可能撕毁同盟。</p>`
+    : '';
+  return `<section class="cta-ally-panel">
+    <h3 class="whq-sec-title">号召盟友（0 外交点 · 勾选后统一号召）</h3>
+    ${hintHtml}
+    ${warnHtml}
+    <div class="cta-ally-list">${rows}</div>
+    <button type="button" class="btn btn-primary cta-ally-submit" data-call-ally-submit>
+      呼叫所选盟友（0 外交点）
+    </button>
+  </section>`;
+}
+
 function warHqHtml(code, result = null) {
   const war = activeWarFor(code);
   const mapState = mapStateFor(code);
@@ -893,7 +985,10 @@ function warHqHtml(code, result = null) {
   };
 
   const tacticBtns = WARTIME_ACTIONS.filter((a) => a.group === 'tactic').map(renderActBtn).join('');
-  const stratBtns = WARTIME_ACTIONS.filter((a) => a.group === 'strategic').map(renderActBtn).join('');
+  const stratBtns = WARTIME_ACTIONS
+    .filter((a) => a.group === 'strategic' && a.id !== 'war_call_ally')
+    .map(renderActBtn).join('');
+  const allyPanelHtml = allyCallPanelHtml(code);
 
   const peaceRows = peaceOptions.map((opt) => {
     const avail = Boolean(opt.available);
@@ -965,6 +1060,7 @@ function warHqHtml(code, result = null) {
           <div class="whq-act-grid">${tacticBtns}</div>
           <h3 class="whq-sec-title">战略协同与总动员（消耗 1 外交点）</h3>
           <div class="whq-act-grid">${stratBtns}</div>
+          ${allyPanelHtml}
         </section>
 
         <section class="whq-col whq-peace-col">
@@ -1039,6 +1135,18 @@ export function openWarHqModal(code) {
         const actBtn = event.target.closest('[data-action-id]');
         if (actBtn && !actBtn.disabled) {
           void performDiplomacy(code, actBtn.dataset.actionId, element);
+          return;
+        }
+        const callBtn = event.target.closest('[data-call-ally-submit]');
+        if (callBtn && !callBtn.disabled) {
+          const picked = [...element.querySelectorAll('input[name="call_ally"]:checked')]
+            .map((el) => el.value)
+            .filter(Boolean);
+          if (!picked.length) {
+            toast('请先勾选至少一个同盟国。', 'warn', 3600);
+            return;
+          }
+          void performDiplomacy(code, 'war_call_ally', element, null, picked);
           return;
         }
         const submit = event.target.closest('[data-peace-submit]');

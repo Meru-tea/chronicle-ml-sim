@@ -9,10 +9,12 @@ import { escapeHtml, num, clamp, riskText, yearShort } from '../format.js';
 import { renderFlagSvg } from '../flags.js';
 import { LAYER_MODES } from '../i18n.js';
 import { store, subscribe, WARTIME_ACTIONS, availabilityFor } from '../state.js';
+import { toast } from '../toast.js';
 
 const $ = (selector) => document.querySelector(selector);
 
 const TABS = ['domestic', 'regime', 'intel', 'xray'];
+const VECTOR_ONLY_LAYERS = new Set(['manpower', 'terrain']);
 
 let selectedWarCode = '';
 let dispatchCollapsed = false;
@@ -59,6 +61,18 @@ function renderLayerButtons() {
             title="${escapeHtml(mode.hint)}（快捷键 ${index + 1}）">
       <span class="lb-key">${index + 1}</span>${escapeHtml(mode.label)}
     </button>`).join('');
+}
+
+function renderEngineToggle() {
+  const button = $('#map-engine-toggle');
+  if (!button) return;
+  const isVector = store.ui.mapEngine !== 'leaflet';
+  button.textContent = isVector ? '矢量地图' : '经典地图';
+  button.classList.toggle('is-active', isVector);
+  button.setAttribute('aria-pressed', String(isVector));
+  button.title = isVector
+    ? '当前：MapLibre 离线矢量引擎（点击切换 Leaflet 经典地图）'
+    : '当前：Leaflet 经典地图引擎（点击切换 MapLibre 矢量地图）';
 }
 
 export function renderLegend() {
@@ -136,6 +150,10 @@ function applyDock() {
 
 export function selectLayer(mode) {
   if (!LAYER_MODES.some((item) => item.id === mode)) return;
+  if (store.ui.mapEngine === 'leaflet' && VECTOR_ONLY_LAYERS.has(mode)) {
+    toast('人力分布 / 地形山影图层需要矢量地图引擎，请先切换到「矢量地图」。', 'warn', 4600);
+    return;
+  }
   store.setUi({ mapMode: mode });
   window.__eraMap?.setMode(mode);
   renderLegend();
@@ -341,6 +359,20 @@ export function bindShell() {
     if (button) selectLayer(button.dataset.mode);
   });
 
+  $('#map-engine-toggle')?.addEventListener('click', async () => {
+    const button = $('#map-engine-toggle');
+    if (button) button.disabled = true;
+    const next = store.ui.mapEngine === 'leaflet' ? 'maplibre' : 'leaflet';
+    try {
+      const { switchMapEngine } = await import('../game.js');
+      await switchMapEngine(next);
+    } finally {
+      if (button) button.disabled = false;
+      renderEngineToggle();
+      renderLegend();
+    }
+  });
+
   $('#legend-toggle')?.addEventListener('click', () => {
     store.setUi({ legendOpen: !store.ui.legendOpen });
   });
@@ -427,6 +459,7 @@ export function bindShell() {
 
   subscribe(['ui.dockTab', 'ui.dockCollapsed', 'ui.hudHidden'], applyDock);
   subscribe(['ui.mapMode'], renderLayerButtons);
+  subscribe(['ui.mapEngine'], renderEngineToggle);
   subscribe(['ui.legendOpen'], renderLegend);
   subscribe(['mapStates', 'eraId', 'activeWars', 'territoryOverrides'], renderLegend);
   subscribe(
@@ -436,6 +469,7 @@ export function bindShell() {
   subscribe(['worldDispatches', 'eraId', 'gameOver'], onDispatchesUpdated);
 
   renderLayerButtons();
+  renderEngineToggle();
   applyDock();
   renderWartimeBar();
   renderDispatchFeed();
