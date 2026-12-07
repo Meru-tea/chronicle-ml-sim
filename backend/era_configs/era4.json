@@ -1291,5 +1291,78 @@
       ],
       "dataset_source": "ml_pipeline/data/era4 带危机标签的历史切片"
     }
-  ]
+  ],
+  "feature_flags": {
+    "stability": true,
+    "province_readonly": true,
+    "multi_country": false,
+    "call_to_arms_v2": true
+  },
+  "stability_init": 0.0,
+  "min_stability": -1.0,
+  "stability_kappa": {
+    "fiscal_stimulus": 0.0,
+    "monetary_tightening": -0.12,
+    "tech_rd": 0.1,
+    "social_safety": 0.3,
+    "capital_openness": -0.06
+  },
+  "stability_alpha": {
+    "economy": 0.45,
+    "military": 0.3,
+    "society": 0.4,
+    "diplomacy": 0.5
+  },
+  "reputation_init": 50.0,
+  "background_system": {
+    "bg_density": 0.9,
+    "bg_influence_weight": 0.7,
+    "bg_count_target": [
+      12,
+      18
+    ],
+    "systemic_kappa": {
+      "economy": -1.2,
+      "military": -0.6,
+      "society": -1.0,
+      "diplomacy": -1.8
+    }
+  },
+  "military_profile": {
+    "KOR": {
+      "discipline": 0.88,
+      "morale": 0.76,
+      "technology": 82.0,
+      "manpower_pool": 700.0,
+      "standing_army": 660.0
+    },
+    "USA": {
+      "discipline": 0.92,
+      "morale": 0.82,
+      "technology": 92.0,
+      "manpower_pool": 1400.0,
+      "standing_army": 1480.0
+    },
+    "JPN": {
+      "discipline": 0.86,
+      "morale": 0.78,
+      "technology": 90.0,
+      "manpower_pool": 480.0,
+      "standing_army": 240.0
+    },
+    "CHN": {
+      "discipline": 0.7,
+      "morale": 0.72,
+      "technology": 62.0,
+      "manpower_pool": 3200.0,
+      "standing_army": 2200.0
+    },
+    "IMF": {
+      "discipline": 0.2,
+      "morale": 0.3,
+      "technology": 70.0,
+      "manpower_pool": 0.0,
+      "standing_army": 0.0
+    }
+  }
 }
