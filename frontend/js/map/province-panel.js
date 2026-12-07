@@ -193,23 +193,40 @@ export class ProvinceDetailPanel {
     return card;
   }
 
-  /** 依据点击点定位浮卡并夹取到容器内。 */
+  /** 依据点击点定位浮卡并避开左侧政务面板、顶栏与右下角图层条。 */
   _position(point) {
     if (!this.card || !this.host) return;
     const hostRect = this.host.getBoundingClientRect();
-    const width = this.card.offsetWidth || 300;
+    const width = this.card.offsetWidth || 308;
     const height = this.card.offsetHeight || 280;
-    const margin = 12;
+    const margin = 14;
 
-    let left = hostRect.width - width - margin;
-    let top = margin;
+    let minLeft = margin;
+    const dockEl = document.getElementById('dock');
+    if (dockEl && !document.body.classList.contains('dock-collapsed') && !document.body.classList.contains('hud-hidden')) {
+      const dockRect = dockEl.getBoundingClientRect();
+      if (dockRect.width > 0 && dockRect.right > hostRect.left) {
+        minLeft = Math.max(margin, dockRect.right - hostRect.left + 14);
+      }
+    }
+    let minTop = margin;
+    const topEl = document.getElementById('topbar');
+    if (topEl && !document.body.classList.contains('hud-hidden')) {
+      const topRect = topEl.getBoundingClientRect();
+      if (topRect.height > 0) minTop = Math.max(margin, topRect.bottom - hostRect.top + 48);
+    }
+    const maxLeft = Math.max(minLeft, hostRect.width - width - margin);
+    const maxTop = Math.max(minTop, hostRect.height - height - 66);
+
+    let left = maxLeft;
+    let top = minTop;
     if (point && Number.isFinite(point.x) && Number.isFinite(point.y)) {
       left = point.x + 18;
       top = point.y - height / 2;
       if (left + width + margin > hostRect.width) left = point.x - width - 18;
     }
-    left = Math.max(margin, Math.min(left, Math.max(margin, hostRect.width - width - margin)));
-    top = Math.max(margin, Math.min(top, Math.max(margin, hostRect.height - height - margin)));
+    left = Math.max(minLeft, Math.min(left, maxLeft));
+    top = Math.max(minTop, Math.min(top, maxTop));
 
     this.card.style.left = `${Math.round(left)}px`;
     this.card.style.top = `${Math.round(top)}px`;

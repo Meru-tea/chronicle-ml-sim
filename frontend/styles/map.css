@@ -95,15 +95,15 @@
   font-size: 13px;
   font-weight: 700;
   letter-spacing: .08em;
-  color: var(--ink, #e8e2d2);
+  color: #f5efe0;
   text-shadow:
-    0 0 3px var(--map-border, #1e2420),
-    0 0 3px var(--map-border, #1e2420),
-    0 1px 7px var(--map-border, #1e2420);
+    0 0 3px rgba(10, 14, 16, .95),
+    0 1px 4px rgba(10, 14, 16, .95),
+    0 1px 8px rgba(10, 14, 16, .85);
 }
 
 .ml-country-label.is-player .cl-name {
-  color: var(--accent-strong, #dda76a);
+  color: #f8d486;
   letter-spacing: .1em;
 }
 
@@ -111,10 +111,10 @@
   font-family: var(--font-num, "Chronicle Type", monospace);
   font-size: 10px;
   line-height: 1.4;
-  padding: 0 4px;
-  color: var(--ink-dim, #a7aa9e);
-  background: color-mix(in srgb, var(--panel, #141d17) 78%, transparent);
-  border: 1px solid color-mix(in srgb, var(--border, #b0713c) 55%, transparent);
+  padding: 0 5px;
+  color: var(--ink, #e8e2d2);
+  background: color-mix(in srgb, var(--panel-solid, #141d17) 92%, transparent);
+  border: 1px solid var(--panel-border-strong, #a06a3a);
   border-radius: var(--radius, 2px);
 }
 
@@ -162,8 +162,8 @@
   font-size: var(--fs-small, 12px);
   line-height: 1.5;
   color: var(--tooltip-ink, var(--ink, #ece6d6));
-  background: var(--tooltip-bg, var(--panel, #1a2720));
-  border: 1px solid var(--border, var(--panel-border-strong, #a06a3a));
+  background: var(--tooltip-bg, var(--panel-solid, #1a2720));
+  border: 1px solid var(--panel-border-strong, #a06a3a);
   border-radius: var(--radius, 2px);
   box-shadow: var(--shadow-soft, 0 12px 34px -16px rgba(0, 0, 0, .75));
   pointer-events: none;
@@ -218,14 +218,10 @@
   max-width: calc(100% - 24px);
   padding: 0;
   color: var(--ink, #e8e2d2);
-  background:
-    linear-gradient(180deg,
-      color-mix(in srgb, var(--panel, #141d17) 96%, transparent),
-      color-mix(in srgb, var(--panel, #141d17) 88%, transparent));
-  border: 1px solid var(--border, var(--panel-border-strong, #a06a3a));
+  background: var(--panel-solid, #141d17);
+  border: 1px solid var(--panel-border-strong, #a06a3a);
   border-radius: var(--radius, 2px);
   box-shadow: var(--shadow-soft, 0 12px 34px -16px rgba(0, 0, 0, .75));
-  backdrop-filter: blur(3px);
   animation: pic-in var(--slow, 280ms var(--ease-drawer, cubic-bezier(.22, 1, .36, 1)));
 }
 
@@ -357,7 +353,7 @@
   flex-direction: column;
   gap: 1px;
   padding: 6px 8px;
-  background: color-mix(in srgb, var(--panel, #141d17) 92%, transparent);
+  background: var(--panel-inset, var(--panel-solid, #141d17));
 }
 
 .province-info-card .pic-metric dt {
@@ -394,8 +390,8 @@
   align-items: center;
   gap: 8px;
   padding: 8px 12px 10px;
-  border-top: 1px solid color-mix(in srgb, var(--border, #b0713c) 42%, transparent);
-  background: color-mix(in srgb, var(--bg, #101512) 34%, transparent);
+  border-top: 1px solid var(--panel-border, #b0713c);
+  background: var(--panel-inset, var(--panel-solid, #101512));
 }
 
 .province-info-card .pic-owner-code {
