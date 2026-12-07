@@ -21,6 +21,30 @@ from .regime import (
     tick_regime_turn,
 )
 
+from .countries import (
+    adjust_relation,
+    build_initial_countries,
+    build_relations_matrix,
+    get_relation,
+)
+from .diplomacy_matrix import (
+    call_to_arms_relation_cost,
+    compute_diplomacy_score,
+    evaluate_call_to_arms,
+    step_reputation,
+)
+from .military import combat_power, strength_to_cinc
+from .palette import country_color
+from .stability import (
+    ERA_STABILITY_ALPHA,
+    stability_macro_multipliers,
+    stability_metric_drifts,
+    stability_positive_metric_multipliers,
+    stability_tier,
+    stability_to_score,
+    step_stability,
+)
+
 ERA_ORDER = ("era1_ancient", "era2_renaissance", "era3_imperial", "era4_modern")
 VALID_DIFFICULTIES = ("standard", "hardcore")
 MAX_CRISIS_TURNS = 2
@@ -64,7 +88,11 @@ WARTIME_ACTIONS: dict[str, dict[str, Any]] = {
     "war_defensive": {"label": "纵深固守", "cost": 1},
     "war_blockade": {"label": "破交封锁", "cost": 1},
     "war_guerrilla": {"label": "资助敌后游击", "cost": 1},
-    "war_call_ally": {"label": "号召盟友参战", "cost": 1},
+    "war_call_ally": {
+        "label": "号召盟友参战",
+        "cost": 0,
+        "hint": "0 外交点 · 按战局胜率消耗盟国好感度，低胜算可能拒战并撕盟",
+    },
     "war_mobilize": {"label": "战时总动员", "cost": 1},
     "sue_peace": {"label": "停战和谈", "cost": 1},
 }
@@ -287,6 +315,14 @@ class GameState:
     diplomacy_availability: dict[str, dict[str, Any]] = field(default_factory=dict)
     base_budget_limit: float = 60.0
     regime_state: dict[str, Any] = field(default_factory=dict)
+    # —— v2 架构升级：稳定度 / 外交声誉 / 多国容器 / 关系矩阵 / 条约 ——
+    stability: float = 0.0
+    reputation: float = 50.0
+    countries: dict[str, dict[str, Any]] = field(default_factory=dict)
+    relations: dict[str, dict[str, float]] = field(default_factory=dict)
+    treaties: list[dict[str, Any]] = field(default_factory=list)
+    # 本回合待结算的外交声誉事件（由外交动作写入，next_turn 统一演进后清空）
+    reputation_events: list[str] = field(default_factory=list)
 
 
 class SimulationEngine:
@@ -401,7 +437,19 @@ class SimulationEngine:
             diplomacy_points=int(config.get("diplomacy_points_per_turn", 3)),
             neighbors=neighbors,
             difficulty=difficulty,
+            stability=float(config.get("stability_init", 0.0)),
+            reputation=float(config.get("reputation_init", 50.0)),
         )
+        # v2 多国容器 + 军事档案 + N×N 关系矩阵（先于 _build_map_states 初始化，_strength 需要读取）
+        state.countries = build_initial_countries(config)
+        self._apply_military_profiles(state)
+        state.relations = build_relations_matrix(state.countries.keys(), config=config)
+        for neighbor in state.neighbors:
+            relation = float(neighbor.get("relation", 0.0))
+            player_code = str(config.get("player_country", "PLAYER"))
+            state.relations.setdefault(player_code, {})[str(neighbor["code"])] = relation
+            state.relations.setdefault(str(neighbor["code"]), {})[player_code] = relation
+        self._sync_countries_state(state)
         state.minor_states = self._init_minor_states(state)
         state.map_states = self._build_map_states(state)
         init_pred = state.gateway.predict_cabinet_and_stacking(
@@ -488,6 +536,63 @@ class SimulationEngine:
                 "action_availability": {},
             }
         return minors
+
+    # ------------------------------------------------- v2 state sync / payload
+    def _apply_military_profiles(self, state: GameState) -> None:
+        """把 `military_profile` 合并进多国容器，保证 `CountryState` 字段完备且配色确定。"""
+        profiles = state.config.get("military_profile") or {}
+        for code, entry in state.countries.items():
+            profile = profiles.get(str(code)) or {}
+            for key in (
+                "discipline",
+                "morale",
+                "technology",
+                "manpower_pool",
+                "standing_army",
+            ):
+                if key in profile:
+                    entry[key] = float(profile[key])
+            entry["color"] = country_color(state.era_id, str(code))
+            # 缺失档案时按客观国力（cinc）与军备指标推算，避免字段空缺
+            if float(entry.get("standing_army", 0.0)) <= 0.0:
+                army = max(0.5, float(entry.get("cinc", 0.0)) * 1000.0)
+                entry["standing_army"] = round(army, 2)
+                entry["manpower_pool"] = round(army * 2.0, 2)
+
+    def _sync_countries_state(self, state: GameState) -> None:
+        """把玩家指标/稳定度/声誉与邻国关系回写到 `countries` 与 `relations`。"""
+        player_code = str(state.config.get("player_country", "PLAYER"))
+        player = state.countries.setdefault(player_code, {})
+        player["metrics"] = dict(state.metrics)
+        player["stability"] = round(float(state.stability), 4)
+        player["reputation"] = round(float(state.reputation), 4)
+        player["cinc"] = float(state.config.get("player_cinc", player.get("cinc", 0.0)))
+        state.relations.setdefault(player_code, {})[player_code] = 100.0
+        for neighbor in state.neighbors:
+            code = str(neighbor["code"])
+            relation = round(float(neighbor.get("relation", 0.0)), 2)
+            entry = state.countries.get(code)
+            if entry is not None:
+                entry["cinc"] = float(neighbor.get("cinc", entry.get("cinc", 0.0)))
+                entry["relation"] = relation
+            state.relations.setdefault(player_code, {})[code] = relation
+            state.relations.setdefault(code, {})[player_code] = relation
+            state.relations.setdefault(code, {})[code] = 100.0
+
+    @staticmethod
+    def _v2_payload(
+        state: GameState, call_results: list[dict[str, Any]] | None = None
+    ) -> dict[str, Any]:
+        """5 类响应共享的 v2 统一载荷（稳定度投影 + 多国容器 + 号召盟友结算）。"""
+        tier = stability_tier(state.stability)
+        return {
+            "stability": round(float(state.stability), 4),
+            "stability_score": stability_to_score(state.stability),
+            "stability_tier": str(tier["label"]),
+            "reputation": round(float(state.reputation), 4),
+            "countries": state.countries,
+            "call_results": list(call_results or []),
+        }
 
     def _map_feature_index(self, state: GameState) -> dict[str, dict[str, Any]]:
         if state.era_id in self._map_features_cache:
@@ -717,12 +822,52 @@ class SimulationEngine:
                     else:
                         allowed = True
                         gate_reason = None
+                    # 政体差异化五维评估（Mil / Eco / Rel / Geo / Rep）：
+                    # 仅补充 accept_probability 与「非负」政体修正，绝不颠覆既有 will_accept 门限。
+                    regime_id = str(
+                        state.regime_state.get("regime_id") or "direct_democracy"
+                    )
+                    factors = {
+                        "Mil": _clamp(svm_win, 0.0, 1.0),
+                        "Eco": _clamp(
+                            float(state.metrics.get("economy", 50.0)) / 100.0, 0.0, 1.0
+                        ),
+                        "Rel": _clamp((rel + 100.0) / 200.0, 0.0, 1.0),
+                        "Geo": _clamp(1.0 - war_risk, 0.0, 1.0),
+                        "Rep": _clamp(float(state.reputation) / 100.0, 0.0, 1.0),
+                    }
+                    dip_eval = compute_diplomacy_score(
+                        regime_id,
+                        action,
+                        factors,
+                        ml_delta_sum=0.0,
+                        reputation=state.reputation,
+                        stability=state.stability,
+                    )
+                    if allowed:
+                        # 只追加正向微调：score >= 0 时更应接受、score < 0 时保持原判负
+                        regime_delta = max(0, int(round(float(dip_eval["score"]) * 0.08)))
+                        if regime_delta:
+                            score += regime_delta
+                            breakdown.append(
+                                {
+                                    "label": (
+                                        f"政体/声誉/稳定度修正（{regime_id} · "
+                                        f"接受概率 {float(dip_eval['accept_probability']) * 100:.0f}%）"
+                                    ),
+                                    "delta": regime_delta,
+                                    "source": "政体矩阵",
+                                }
+                            )
                     avail[action] = {
                         "allowed": allowed,
                         "gate_reason": gate_reason,
                         "acceptance_score": score,
                         "will_accept": bool(allowed and score >= 0),
                         "breakdown": breakdown,
+                        "accept_probability": round(
+                            float(dip_eval["accept_probability"]), 4
+                        ),
                     }
                 elif action == "declare_war":
                     avail[action] = {
@@ -1317,6 +1462,26 @@ class SimulationEngine:
                 + risk_drag[metric]
             )
             combined[metric] = round(val, 3)
+
+        # 稳定度耦合：正向增量乘政体乘数、负向增量乘危机乘数，并叠加四维直接漂移。
+        # s == 0.0 时 pos_mult = neg_mult = 1.0、drift = 0.0，严格保持开局基线不变。
+        if (state.config.get("feature_flags") or {}).get("stability", False):
+            alpha_map = state.config.get("stability_alpha") or ERA_STABILITY_ALPHA.get(
+                state.era_id, {}
+            )
+            drifts = stability_metric_drifts(state.stability, alpha_map)
+            pos_mults = stability_positive_metric_multipliers(state.stability, alpha_map)
+            macro = stability_macro_multipliers(state.stability)
+            pos_mult = float(macro["pos_mult"])
+            neg_mult = float(macro["neg_mult"])
+            for metric in METRIC_KEYS:
+                val = float(combined.get(metric, 0.0))
+                if val > 0:
+                    val = val * float(pos_mults.get(metric, 1.0)) * pos_mult
+                elif val < 0:
+                    val = val * neg_mult
+                val += float(drifts.get(metric, 0.0))
+                combined[metric] = round(val, 3)
         return combined
 
     # --------------------------------------------------------------- preview
@@ -1342,6 +1507,7 @@ class SimulationEngine:
             "projected_deltas": deltas,
             "bayes_crisis_prob": prediction["bayes_crisis_prob"],
             "model_status": state.gateway.metadata(),
+            **self._v2_payload(state),
         }
 
     # ------------------------------------------------------------- diplomacy
@@ -1372,6 +1538,7 @@ class SimulationEngine:
         morale_bonus = 1.0
         supply_penalty = 1.0
         enemy_mob_bonus = 1.0
+        e_supply = 80.0
         if war is not None:
             # 盟友参战提供真实盟友军力支援（按盟友实际 cinc 的 45% 计入联军）
             for ally_code in war.get("allies_called") or []:
@@ -1386,10 +1553,20 @@ class SimulationEngine:
             morale_bonus = 0.80 + (morale / 100.0) * 0.28
             e_supply = float(war.get("enemy_supply", 80.0))
             supply_penalty = 0.66 + (e_supply / 100.0) * 0.38
-        player_str = self._strength(state, player_cinc + ally_cinc_bonus) * mob_bonus * morale_bonus
+        player_code = str(state.config.get("player_country", "PLAYER"))
+        enemy_code = str(neighbor["code"])
+        player_supply = 0.85
+        player_str = (
+            self._strength(state, player_cinc + ally_cinc_bonus, player_code, supply=player_supply)
+            * mob_bonus
+            * morale_bonus
+        )
         enemy_cinc = float(neighbor.get("cinc", 0.05))
         # 敌军军力按其客观国力基数计算（不受玩家自身低军备拖累），并叠加补给与敌国总动员
-        enemy_str = max(0.01, enemy_cinc * 1.05 * supply_penalty * enemy_mob_bonus)
+        enemy_str = max(
+            0.01,
+            self._strength(state, enemy_cinc * 1.05, enemy_code, supply=e_supply / 100.0),
+        ) * supply_penalty * enemy_mob_bonus
         outcome = state.gateway.predict_war_outcome(player_str, enemy_str)
         if int(state.regime_state.get("general_staff_turns", 0)) > 0:
             boosted = round(_clamp(float(outcome["attacker_win_rate"]) + 0.06, 0.02, 0.98), 4)
@@ -1430,6 +1607,7 @@ class SimulationEngine:
         refresh_regime_view(regime)
         cd = int(regime.get("cooldown_remaining", 0))
         if cd > 0:
+            self._sync_countries_state(state)
             return {
                 "success": False,
                 "message": f"政体大决议冷却中，还需等待 {cd} 个回合后方可再次颁布。",
@@ -1441,6 +1619,7 @@ class SimulationEngine:
                 "active_wars": self._active_wars_payload(state),
                 "world_dispatches": list(state.world_dispatches),
                 "diplomacy_availability": state.diplomacy_availability,
+                **self._v2_payload(state),
             }
 
         regime["cooldown_remaining"] = REGIME_COOLDOWN_TURNS
@@ -1526,6 +1705,7 @@ class SimulationEngine:
         state.world_dispatches = dispatches
         state.action_log.append(f"{_year_label(state.year)}{msg}")
         state.map_states = self._build_map_states(state)
+        self._sync_countries_state(state)
 
         return {
             "success": True,
@@ -1538,6 +1718,7 @@ class SimulationEngine:
             "active_wars": self._active_wars_payload(state),
             "world_dispatches": dispatches,
             "diplomacy_availability": state.diplomacy_availability,
+            **self._v2_payload(state),
         }
 
     @staticmethod
@@ -1876,6 +2057,7 @@ class SimulationEngine:
         message: str,
         dispatches: list[dict[str, Any]],
     ) -> dict[str, Any]:
+        self._sync_countries_state(state)
         return {
             "success": success,
             "remaining_points": state.diplomacy_points,
@@ -1899,6 +2081,7 @@ class SimulationEngine:
             "minor_states": self._minor_states_payload(state),
             "crisis_countdown": self._crisis_countdown_payload(state),
             "regime_state": copy.deepcopy(state.regime_state),
+            **self._v2_payload(state),
         }
 
     def act_diplomacy(
@@ -1906,6 +2089,7 @@ class SimulationEngine:
         target_country: str,
         action: str,
         peace_terms: list[str] | None = None,
+        ally_ids: list[str] | None = None,
     ) -> dict[str, Any]:
         state = self._require_state()
         if state.game_over:
@@ -2012,6 +2196,7 @@ class SimulationEngine:
         state.diplomacy_points -= cost
         dispatches: list[dict[str, Any]] = []
         war_result: dict[str, Any] | None = None
+        call_results: list[dict[str, Any]] = []
         player_code = str(state.config.get("player_country"))
         player_name = str(state.config.get("player_country_name", player_code))
 
@@ -2164,38 +2349,197 @@ class SimulationEngine:
                     model_driver="Logistic",
                 )
             elif action == "war_call_ally":
-                ally = next(
-                    (
-                        n
-                        for n in state.neighbors
-                        if str(n["code"]) != code
-                        and str(n.get("status")) == "allied"
-                        and str(n["code"]) not in (war.get("allies_called") or [])
-                    ),
-                    None,
-                )
-                if ally is None:
+                # 0 外交点：按当前战局胜率消耗盟国好感度，低胜算可能拒战并撕毁同盟
+                requested = [str(a) for a in ally_ids] if ally_ids is not None else None
+                already_called = {str(c) for c in (war.get("allies_called") or [])}
+                candidates: list[dict[str, Any]] = []
+                seen_codes: set[str] = set()
+                for n in state.neighbors:
+                    n_code = str(n["code"])
+                    if n_code == code or n_code in seen_codes or n_code in already_called:
+                        continue
+                    if str(n.get("status")) != "allied":
+                        continue
+                    if requested is not None and n_code not in requested:
+                        continue
+                    seen_codes.add(n_code)
+                    candidates.append(n)
+                if requested is not None:
+                    order = {aid: idx for idx, aid in enumerate(requested)}
+                    candidates.sort(key=lambda n: order.get(str(n["code"]), len(order)))
+                if not candidates:
                     raise EngineError("当前无未参战的同盟国可号召", 400)
-                war.setdefault("allies_called", []).append(str(ally["code"]))
-                war["player_morale"] = round(_clamp(float(war["player_morale"]) + 12.0, 10.0, 100.0), 1)
-                war["frontline"] = round(_clamp(float(war["frontline"]) + 8.0, -100.0, 100.0), 1)
-                outcome = self._war_outcome_for(state, neighbor, war)
-                war["svm_win_rate"] = round(float(outcome["attacker_win_rate"]), 4)
-                self._recalc_warscore(war)
-                self._sync_war_occupation(state, war)
+
+                accepted_names: list[str] = []
+                refused_names: list[str] = []
+                for ally in candidates:
+                    p_win = float(war.get("svm_win_rate", outcome["attacker_win_rate"]))
+                    ally_code = str(ally["code"])
+                    ally_entry = state.countries.get(ally_code) or {}
+                    ally_at_war = (
+                        ally_code in state.active_wars
+                        or str(ally.get("status")) == "war"
+                    )
+                    ally_exhaustion = float(
+                        (state.active_wars.get(ally_code) or {}).get(
+                            "war_exhaustion", ally_entry.get("war_exhaustion", 0.0)
+                        )
+                    )
+                    cta = evaluate_call_to_arms(
+                        p_win=p_win,
+                        relation=float(ally["relation"]),
+                        ally_exhaustion=ally_exhaustion,
+                        ally_at_war=ally_at_war,
+                        target_same_bloc=False,
+                        player_reputation=state.reputation,
+                        same_culture=False,
+                        seed_key=(
+                            f"{state.era_id}:{state.current_turn}:{code}:{ally_code}"
+                        ),
+                    )
+                    if cta["accepted"]:
+                        war.setdefault("allies_called", []).append(ally_code)
+                        rel_delta = round(
+                            call_to_arms_relation_cost(p_win, float(ally["relation"])), 4
+                        )
+                        ally["relation"] = round(
+                            _clamp(
+                                float(ally["relation"]) + rel_delta, -100.0, 100.0
+                            ),
+                            2,
+                        )
+                        adjust_relation(state.relations, player_code, ally_code, rel_delta)
+                        war["player_morale"] = round(
+                            _clamp(float(war["player_morale"]) + 12.0, 10.0, 100.0), 1
+                        )
+                        war["frontline"] = round(
+                            _clamp(float(war["frontline"]) + 8.0, -100.0, 100.0), 1
+                        )
+                        accepted_names.append(str(ally["display_name"]))
+                        call_results.append(
+                            {
+                                "ally": ally_code,
+                                "accepted": True,
+                                "relation_delta": round(rel_delta, 4),
+                                "accept_prob": float(cta["effective_p_win"]),
+                                "p_min": float(cta["p_min"]),
+                                "reason": "履约参战",
+                                "alliance_broken": False,
+                                "refuser_stability_delta": 0.0,
+                                "refuser_reputation_delta": 0.0,
+                            }
+                        )
+                        self._emit_dispatch(
+                            state,
+                            dispatches,
+                            actor_code=ally_code,
+                            actor_name=str(ally["display_name"]),
+                            kind="alliance",
+                            title=f"盟友{ally['display_name']}出兵驰援{player_name}！",
+                            detail=(
+                                f"{ally['display_name']}响应号召参战（胜算 {float(cta['effective_p_win']) * 100:.0f}% ≥ "
+                                f"门限 {float(cta['p_min']) * 100:.0f}%），好感度消耗 {abs(rel_delta):.1f}。"
+                            ),
+                            model_driver="Call to Arms",
+                        )
+                    else:
+                        pen = cta["refusal_penalties"] or {}
+                        # 拒战：同盟撕毁 + 双向好感 -25
+                        ally["status"] = "active"
+                        state.treaties = [
+                            treaty
+                            for treaty in state.treaties
+                            if not (
+                                str(treaty.get("action") or treaty.get("type") or "")
+                                == "alliance"
+                                and ally_code in {str(v) for v in treaty.values()}
+                            )
+                        ]
+                        rel_delta = float(pen["relation_delta"])
+                        ally["relation"] = round(
+                            _clamp(
+                                float(ally["relation"]) + rel_delta, -100.0, 100.0
+                            ),
+                            2,
+                        )
+                        adjust_relation(state.relations, player_code, ally_code, rel_delta)
+                        if ally_entry is not None:
+                            ally_entry["status"] = "active"
+                            ally_entry["stability"] = round(
+                                _clamp(
+                                    float(ally_entry.get("stability", 0.0))
+                                    + float(pen["refuser_stability_delta"]),
+                                    -3.0,
+                                    3.0,
+                                ),
+                                4,
+                            )
+                            ally_entry["reputation"] = round(
+                                _clamp(
+                                    float(ally_entry.get("reputation", 50.0))
+                                    + float(pen["refuser_reputation_delta"]),
+                                    0.0,
+                                    100.0,
+                                ),
+                                4,
+                            )
+                        state.reputation = round(
+                            _clamp(
+                                state.reputation + float(pen["caller_reputation_delta"]),
+                                0.0,
+                                100.0,
+                            ),
+                            4,
+                        )
+                        refused_names.append(str(ally["display_name"]))
+                        call_results.append(
+                            {
+                                "ally": ally_code,
+                                "accepted": False,
+                                "relation_delta": float(pen["relation_delta"]),
+                                "accept_prob": float(cta["effective_p_win"]),
+                                "p_min": float(cta["p_min"]),
+                                "reason": "胜算不足拒绝参战并撕毁同盟",
+                                "alliance_broken": True,
+                                "refuser_stability_delta": float(
+                                    pen["refuser_stability_delta"]
+                                ),
+                                "refuser_reputation_delta": float(
+                                    pen["refuser_reputation_delta"]
+                                ),
+                            }
+                        )
+                        self._emit_dispatch(
+                            state,
+                            dispatches,
+                            actor_code=ally_code,
+                            actor_name=str(ally["display_name"]),
+                            kind="ultimatum",
+                            title=f"{ally['display_name']}拒战并撕毁与{player_name}的同盟",
+                            detail=(
+                                f"{ally['display_name']}认为当前胜算不足（p≈{float(cta['effective_p_win']) * 100:.0f}% < "
+                                f"门限 {float(cta['p_min']) * 100:.0f}%），拒绝履行同盟义务："
+                                "双方好感 -25、同盟瓦解。"
+                            ),
+                            model_driver="Call to Arms",
+                        )
+
+                if call_results:
+                    outcome = self._war_outcome_for(state, neighbor, war)
+                    war["svm_win_rate"] = round(float(outcome["attacker_win_rate"]), 4)
+                    self._recalc_warscore(war)
+                    self._sync_war_occupation(state, war)
+                parts: list[str] = []
+                if accepted_names:
+                    parts.append(f"盟友【{'、'.join(accepted_names)}】响应号召出兵协同作战")
+                if refused_names:
+                    parts.append(
+                        f"【{'、'.join(refused_names)}】胜算不足拒战并撕毁同盟（双向好感 -25）"
+                    )
                 message = (
-                    f"盟友【{ally['display_name']}】响应号召出兵协同作战！联军 RBF SVM 胜率跃升至 "
-                    f"{war['svm_win_rate'] * 100:.0f}%，前线推进 +8%（综合战分 {war['warscore']:+.1f}%）。"
-                )
-                self._emit_dispatch(
-                    state,
-                    dispatches,
-                    actor_code=str(ally["code"]),
-                    actor_name=str(ally["display_name"]),
-                    kind="alliance",
-                    title=f"盟友{ally['display_name']}出兵驰援{player_name}！",
-                    detail=message,
-                    model_driver="RBF SVM",
+                    "；".join(parts)
+                    + f"。联军 RBF SVM 胜率 {war['svm_win_rate'] * 100:.0f}%"
+                    + f"（综合战分 {war['warscore']:+.1f}%，本次号召未消耗外交点）。"
                 )
             elif action == "war_mobilize":
                 war["mobilized"] = True
@@ -2272,6 +2616,7 @@ class SimulationEngine:
             message=message,
             war_result=war_result,
             dispatches=dispatches,
+            call_results=call_results,
         )
 
     def _diplomacy_payload(
@@ -2284,7 +2629,9 @@ class SimulationEngine:
         message: str,
         war_result: dict[str, Any] | None,
         dispatches: list[dict[str, Any]],
+        call_results: list[dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
+        self._sync_countries_state(state)
         return {
             "success": success,
             "remaining_points": state.diplomacy_points,
@@ -2308,6 +2655,7 @@ class SimulationEngine:
             "minor_states": self._minor_states_payload(state),
             "crisis_countdown": self._crisis_countdown_payload(state),
             "regime_state": copy.deepcopy(state.regime_state),
+            **self._v2_payload(state, call_results=call_results),
         }
 
     def _execute_peace_treaty(
@@ -2561,8 +2909,43 @@ class SimulationEngine:
         state.occupied_territories.pop(player_code, None)
 
     @staticmethod
-    def _strength(state: GameState, cinc: float) -> float:
-        return float(cinc) * (0.5 + float(state.metrics.get("military", 50.0)) / 100.0)
+    def _strength(
+        state: GameState,
+        cinc: float,
+        country_code: str | None = None,
+        supply: float = 0.85,
+    ) -> float:
+        """客观国力 × 军备指标，融合多维 `combat_power → strength_to_cinc`（严格 `[0.02, 0.30]`）。
+
+        `cp_cinc` 反映常备军/人力/训练度/科技/补给的综合战力，但各时代 CP 量级差异巨大
+        （k_ref=18 时工业化大国普遍接近饱和），因此仅以 15% 权重做平滑修正，
+        在真实引入多维军力的同时完整保留既有各国强弱差距（避免压平 RBF SVM 的国力差）。
+        """
+        player_code = str(state.config.get("player_country", "PLAYER"))
+        code = str(country_code) if country_code is not None else player_code
+        base_str = float(cinc) * (
+            0.5 + float(state.metrics.get("military", 50.0)) / 100.0
+        )
+        entry = state.countries.get(code) or {}
+        if not entry:
+            return max(0.02, min(0.30, base_str))
+        fallback_army = max(1.0, float(cinc) * 100.0)
+        standing_army = max(
+            0.5, float(entry.get("standing_army", fallback_army) or fallback_army)
+        )
+        manpower_pool = float(
+            entry.get("manpower_pool", standing_army * 2.0) or 0.0
+        )
+        cp = combat_power(
+            standing_army=standing_army,
+            manpower_pool=manpower_pool,
+            discipline=float(entry.get("discipline", 0.55)),
+            tech=float(entry.get("technology", 50.0)),
+            supply=float(supply),
+        )
+        cp_cinc = strength_to_cinc(cp, k_ref=18.0)
+        blended = 0.85 * base_str + 0.15 * float(cp_cinc)
+        return max(0.02, min(0.30, blended))
 
     # -------------------------------------------------------------- next turn
     def next_turn(
@@ -2676,6 +3059,35 @@ class SimulationEngine:
             summary=summary,
         )
         self._sync_regime_budget_limit(state)
+        # 稳定度 / 外交声誉回合演进（在 _end_check 之前完成，终局门限才能读到最新值）
+        if (state.config.get("feature_flags") or {}).get("stability", False):
+            event_stability_delta = float(applied_effects.get("stability", 0.0) or 0.0)
+            state.stability = step_stability(
+                state.stability,
+                merged,
+                state.config.get("stability_kappa") or {},
+                regime_meter=float(state.regime_state.get("meter_value", 50.0)),
+                event_delta=event_stability_delta,
+                active_wars=state.active_wars,
+                refusal_delta=0.0,
+                reputation=state.reputation,
+                province_unrest_mean=50.0,
+            )
+            meter_drift = float(
+                stability_macro_multipliers(state.stability)["regime_meter_drift"]
+            )
+            if meter_drift != 0.0:
+                state.regime_state["meter_value"] = round(
+                    _clamp(
+                        float(state.regime_state.get("meter_value", 50.0)) + meter_drift,
+                        0.0,
+                        100.0,
+                    ),
+                    1,
+                )
+            state.reputation = step_reputation(state.reputation, state.reputation_events)
+            state.reputation_events = []
+            self._sync_countries_state(state)
         # 先落历史点再判终局：end_report 的双轨折线必须包含最后一个回合。
         state.history_series.append(self._history_point(state))
         triggered = self._maybe_trigger_event(state, prediction)
@@ -2683,6 +3095,7 @@ class SimulationEngine:
             self._end_check(state, summary)
         state.world_dispatches = list(turn_dispatches)
         state.map_states = self._build_map_states(state)
+        self._sync_countries_state(state)
         state.last_turn_summary = summary
 
         return {
@@ -2711,6 +3124,7 @@ class SimulationEngine:
             "minor_states": self._minor_states_payload(state),
             "crisis_countdown": self._crisis_countdown_payload(state),
             "regime_state": copy.deepcopy(state.regime_state),
+            **self._v2_payload(state),
         }
 
     @staticmethod
@@ -3362,6 +3776,23 @@ class SimulationEngine:
                 or "终局指标未达时代目标，复兴功败垂成"
             )
         else:
+            # 终局稳定度门限：四维指标达标但政局动荡仍会导致大业崩塌
+            feature_stability = bool(
+                (state.config.get("feature_flags") or {}).get("stability", False)
+            )
+            min_stability = state.config.get("min_stability")
+            if (
+                feature_stability
+                and min_stability is not None
+                and float(state.stability) < float(min_stability)
+            ):
+                state.victory_status = "defeat"
+                state.game_over = True
+                state.end_report = self._build_end_report(
+                    state,
+                    f"终局稳定度（{float(state.stability):+.2f}）低于时代门限（{float(min_stability):+.2f}），政局动荡导致大业崩塌",
+                )
+                return
             state.victory_status = "victory"
             reason = str(
                 conditions.get("victory_reason")
@@ -3755,6 +4186,7 @@ class SimulationEngine:
 
     def _start_payload(self, state: GameState) -> dict[str, Any]:
         config = state.config
+        self._sync_countries_state(state)
         return {
             "current_turn": state.current_turn,
             "year": state.year,
@@ -3780,4 +4212,5 @@ class SimulationEngine:
             "minor_states": self._minor_states_payload(state),
             "crisis_countdown": self._crisis_countdown_payload(state),
             "regime_state": copy.deepcopy(state.regime_state),
+            **self._v2_payload(state),
         }

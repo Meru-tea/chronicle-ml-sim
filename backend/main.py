@@ -50,6 +50,7 @@ def diplomacy_act(request: schemas.DiplomacyActRequest) -> Any:
             request.target_country,
             request.action,
             peace_terms=request.peace_terms,
+            ally_ids=request.ally_ids,
         )
     )
 
