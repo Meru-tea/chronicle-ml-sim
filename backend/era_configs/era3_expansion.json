@@ -1,0 +1,949 @@
+{
+  "era_id": "era3_imperial",
+  "player_country": "DEU",
+  "major_countries": [
+    {
+      "id": "DEU",
+      "name": "German Empire",
+      "display_name": "德意志帝国",
+      "regime_id": "constitutional_monarchy",
+      "regime_class": "constitutional_monarchy",
+      "tier": "major",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 78.0,
+        "military": 84.0,
+        "society": 62.0,
+        "diplomacy": 56.0
+      },
+      "military_profile": {
+        "discipline": 0.88,
+        "morale": 0.78,
+        "technology": 84.0,
+        "manpower_pool": 6800.0,
+        "standing_army": 890.0
+      },
+      "ai_profile": {
+        "aggression": 0.52,
+        "risk_aversion": 0.4,
+        "trade_bias": 0.55
+      }
+    },
+    {
+      "id": "GBR",
+      "name": "British Empire",
+      "display_name": "大英帝国",
+      "regime_id": "constitutional_monarchy",
+      "regime_class": "constitutional_monarchy",
+      "tier": "major",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 86.0,
+        "military": 78.0,
+        "society": 66.0,
+        "diplomacy": 74.0
+      },
+      "military_profile": {
+        "discipline": 0.8,
+        "morale": 0.75,
+        "technology": 88.0,
+        "manpower_pool": 2500.0,
+        "standing_army": 250.0
+      },
+      "ai_profile": {
+        "aggression": 0.44,
+        "risk_aversion": 0.48,
+        "trade_bias": 0.85
+      }
+    },
+    {
+      "id": "FRA",
+      "name": "French Third Republic",
+      "display_name": "法兰西第三共和国",
+      "regime_id": "presidential_market",
+      "regime_class": "presidential_market",
+      "tier": "major",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 72.0,
+        "military": 74.0,
+        "society": 58.0,
+        "diplomacy": 60.0
+      },
+      "military_profile": {
+        "discipline": 0.76,
+        "morale": 0.72,
+        "technology": 78.0,
+        "manpower_pool": 5300.0,
+        "standing_army": 800.0
+      },
+      "ai_profile": {
+        "aggression": 0.4,
+        "risk_aversion": 0.52,
+        "trade_bias": 0.6
+      }
+    },
+    {
+      "id": "RUS",
+      "name": "Russian Empire",
+      "display_name": "俄罗斯帝国",
+      "regime_id": "absolutist",
+      "regime_class": "absolutist",
+      "tier": "major",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 58.0,
+        "military": 76.0,
+        "society": 42.0,
+        "diplomacy": 48.0
+      },
+      "military_profile": {
+        "discipline": 0.62,
+        "morale": 0.66,
+        "technology": 60.0,
+        "manpower_pool": 17000.0,
+        "standing_army": 1400.0
+      },
+      "ai_profile": {
+        "aggression": 0.55,
+        "risk_aversion": 0.42,
+        "trade_bias": 0.35
+      }
+    },
+    {
+      "id": "AUT",
+      "name": "Austria-Hungary",
+      "display_name": "奥匈帝国",
+      "regime_id": "constitutional_monarchy",
+      "regime_class": "constitutional_monarchy",
+      "tier": "major",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 64.0,
+        "military": 62.0,
+        "society": 50.0,
+        "diplomacy": 50.0
+      },
+      "military_profile": {
+        "discipline": 0.7,
+        "morale": 0.62,
+        "technology": 66.0,
+        "manpower_pool": 3600.0,
+        "standing_army": 420.0
+      },
+      "ai_profile": {
+        "aggression": 0.42,
+        "risk_aversion": 0.55,
+        "trade_bias": 0.45
+      }
+    },
+    {
+      "id": "OTT",
+      "name": "Ottoman Empire",
+      "display_name": "奥斯曼帝国",
+      "regime_id": "absolutist",
+      "regime_class": "absolutist",
+      "tier": "major",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 46.0,
+        "military": 52.0,
+        "society": 42.0,
+        "diplomacy": 44.0
+      },
+      "military_profile": {
+        "discipline": 0.6,
+        "morale": 0.62,
+        "technology": 52.0,
+        "manpower_pool": 2800.0,
+        "standing_army": 350.0
+      },
+      "ai_profile": {
+        "aggression": 0.4,
+        "risk_aversion": 0.58,
+        "trade_bias": 0.32
+      }
+    },
+    {
+      "id": "ITA",
+      "name": "Kingdom of Italy",
+      "display_name": "意大利王国",
+      "regime_id": "constitutional_monarchy",
+      "regime_class": "constitutional_monarchy",
+      "tier": "major",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 56.0,
+        "military": 54.0,
+        "society": 50.0,
+        "diplomacy": 52.0
+      },
+      "military_profile": {
+        "discipline": 0.68,
+        "morale": 0.66,
+        "technology": 68.0,
+        "manpower_pool": 2600.0,
+        "standing_army": 300.0
+      },
+      "ai_profile": {
+        "aggression": 0.44,
+        "risk_aversion": 0.52,
+        "trade_bias": 0.55
+      }
+    },
+    {
+      "id": "USA",
+      "name": "United States",
+      "display_name": "美国",
+      "regime_id": "presidential_market",
+      "regime_class": "presidential_market",
+      "tier": "major",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 88.0,
+        "military": 72.0,
+        "society": 62.0,
+        "diplomacy": 62.0
+      },
+      "military_profile": {
+        "discipline": 0.72,
+        "morale": 0.7,
+        "technology": 82.0,
+        "manpower_pool": 2200.0,
+        "standing_army": 130.0
+      },
+      "ai_profile": {
+        "aggression": 0.34,
+        "risk_aversion": 0.58,
+        "trade_bias": 0.78
+      }
+    },
+    {
+      "id": "JPN",
+      "name": "Empire of Japan",
+      "display_name": "大日本帝国",
+      "regime_id": "constitutional_monarchy",
+      "regime_class": "constitutional_monarchy",
+      "tier": "major",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 60.0,
+        "military": 62.0,
+        "society": 52.0,
+        "diplomacy": 46.0
+      },
+      "military_profile": {
+        "discipline": 0.78,
+        "morale": 0.74,
+        "technology": 70.0,
+        "manpower_pool": 1600.0,
+        "standing_army": 250.0
+      },
+      "ai_profile": {
+        "aggression": 0.58,
+        "risk_aversion": 0.42,
+        "trade_bias": 0.58
+      }
+    }
+  ],
+  "background_countries": [
+    {
+      "id": "BELGIU",
+      "name": "Belgium",
+      "display_name": "比利时",
+      "regime_id": "constitutional_monarchy",
+      "regime_class": "constitutional_monarchy",
+      "tier": "background",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 54.0,
+        "military": 40.0,
+        "society": 52.0,
+        "diplomacy": 50.0
+      },
+      "military_profile": {
+        "discipline": 0.58,
+        "morale": 0.62,
+        "technology": 70.0,
+        "manpower_pool": 340.0,
+        "standing_army": 42.0
+      },
+      "ai_profile": {
+        "aggression": 0.2,
+        "risk_aversion": 0.66,
+        "trade_bias": 0.78
+      }
+    },
+    {
+      "id": "NETHER",
+      "name": "Netherlands",
+      "display_name": "荷兰",
+      "regime_id": "constitutional_monarchy",
+      "regime_class": "constitutional_monarchy",
+      "tier": "background",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 56.0,
+        "military": 42.0,
+        "society": 52.0,
+        "diplomacy": 52.0
+      },
+      "military_profile": {
+        "discipline": 0.6,
+        "morale": 0.62,
+        "technology": 70.0,
+        "manpower_pool": 320.0,
+        "standing_army": 40.0
+      },
+      "ai_profile": {
+        "aggression": 0.22,
+        "risk_aversion": 0.64,
+        "trade_bias": 0.82
+      }
+    },
+    {
+      "id": "LUXEMB",
+      "name": "Luxembourg",
+      "display_name": "卢森堡",
+      "regime_id": "constitutional_monarchy",
+      "regime_class": "constitutional_monarchy",
+      "tier": "background",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 42.0,
+        "military": 32.0,
+        "society": 48.0,
+        "diplomacy": 46.0
+      },
+      "military_profile": {
+        "discipline": 0.56,
+        "morale": 0.6,
+        "technology": 62.0,
+        "manpower_pool": 60.0,
+        "standing_army": 6.0
+      },
+      "ai_profile": {
+        "aggression": 0.12,
+        "risk_aversion": 0.72,
+        "trade_bias": 0.7
+      }
+    },
+    {
+      "id": "SWITZE",
+      "name": "Switzerland",
+      "display_name": "瑞士",
+      "regime_id": "federative",
+      "regime_class": "federative",
+      "tier": "background",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 50.0,
+        "military": 40.0,
+        "society": 54.0,
+        "diplomacy": 56.0
+      },
+      "military_profile": {
+        "discipline": 0.62,
+        "morale": 0.64,
+        "technology": 66.0,
+        "manpower_pool": 240.0,
+        "standing_army": 30.0
+      },
+      "ai_profile": {
+        "aggression": 0.1,
+        "risk_aversion": 0.78,
+        "trade_bias": 0.62
+      }
+    },
+    {
+      "id": "SERBIA",
+      "name": "Kingdom of Serbia",
+      "display_name": "塞尔维亚王国",
+      "regime_id": "constitutional_monarchy",
+      "regime_class": "constitutional_monarchy",
+      "tier": "background",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 46.0,
+        "military": 50.0,
+        "society": 46.0,
+        "diplomacy": 42.0
+      },
+      "military_profile": {
+        "discipline": 0.62,
+        "morale": 0.62,
+        "technology": 58.0,
+        "manpower_pool": 420.0,
+        "standing_army": 45.0
+      },
+      "ai_profile": {
+        "aggression": 0.44,
+        "risk_aversion": 0.52,
+        "trade_bias": 0.35
+      }
+    },
+    {
+      "id": "MONTEN",
+      "name": "Kingdom of Montenegro",
+      "display_name": "黑山王国",
+      "regime_id": "absolutist",
+      "regime_class": "absolutist",
+      "tier": "background",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 34.0,
+        "military": 36.0,
+        "society": 40.0,
+        "diplomacy": 36.0
+      },
+      "military_profile": {
+        "discipline": 0.52,
+        "morale": 0.58,
+        "technology": 48.0,
+        "manpower_pool": 90.0,
+        "standing_army": 8.0
+      },
+      "ai_profile": {
+        "aggression": 0.36,
+        "risk_aversion": 0.56,
+        "trade_bias": 0.3
+      }
+    },
+    {
+      "id": "ALBANI",
+      "name": "Principality of Albania",
+      "display_name": "阿尔巴尼亚公国",
+      "regime_id": "absolutist",
+      "regime_class": "absolutist",
+      "tier": "background",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 30.0,
+        "military": 30.0,
+        "society": 38.0,
+        "diplomacy": 34.0
+      },
+      "military_profile": {
+        "discipline": 0.48,
+        "morale": 0.54,
+        "technology": 46.0,
+        "manpower_pool": 80.0,
+        "standing_army": 7.0
+      },
+      "ai_profile": {
+        "aggression": 0.32,
+        "risk_aversion": 0.6,
+        "trade_bias": 0.28
+      }
+    },
+    {
+      "id": "BULGAR",
+      "name": "Kingdom of Bulgaria",
+      "display_name": "保加利亚王国",
+      "regime_id": "constitutional_monarchy",
+      "regime_class": "constitutional_monarchy",
+      "tier": "background",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 46.0,
+        "military": 48.0,
+        "society": 46.0,
+        "diplomacy": 44.0
+      },
+      "military_profile": {
+        "discipline": 0.62,
+        "morale": 0.62,
+        "technology": 58.0,
+        "manpower_pool": 400.0,
+        "standing_army": 40.0
+      },
+      "ai_profile": {
+        "aggression": 0.4,
+        "risk_aversion": 0.54,
+        "trade_bias": 0.38
+      }
+    },
+    {
+      "id": "ROMANI",
+      "name": "Kingdom of Romania",
+      "display_name": "罗马尼亚王国",
+      "regime_id": "constitutional_monarchy",
+      "regime_class": "constitutional_monarchy",
+      "tier": "background",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 50.0,
+        "military": 46.0,
+        "society": 46.0,
+        "diplomacy": 44.0
+      },
+      "military_profile": {
+        "discipline": 0.6,
+        "morale": 0.62,
+        "technology": 58.0,
+        "manpower_pool": 480.0,
+        "standing_army": 45.0
+      },
+      "ai_profile": {
+        "aggression": 0.38,
+        "risk_aversion": 0.54,
+        "trade_bias": 0.42
+      }
+    },
+    {
+      "id": "GREECE",
+      "name": "Kingdom of Greece",
+      "display_name": "希腊王国",
+      "regime_id": "constitutional_monarchy",
+      "regime_class": "constitutional_monarchy",
+      "tier": "background",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 46.0,
+        "military": 40.0,
+        "society": 48.0,
+        "diplomacy": 46.0
+      },
+      "military_profile": {
+        "discipline": 0.58,
+        "morale": 0.6,
+        "technology": 60.0,
+        "manpower_pool": 260.0,
+        "standing_army": 24.0
+      },
+      "ai_profile": {
+        "aggression": 0.3,
+        "risk_aversion": 0.6,
+        "trade_bias": 0.52
+      }
+    },
+    {
+      "id": "SPAIN",
+      "name": "Kingdom of Spain",
+      "display_name": "西班牙王国",
+      "regime_id": "constitutional_monarchy",
+      "regime_class": "constitutional_monarchy",
+      "tier": "background",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 52.0,
+        "military": 42.0,
+        "society": 48.0,
+        "diplomacy": 44.0
+      },
+      "military_profile": {
+        "discipline": 0.58,
+        "morale": 0.6,
+        "technology": 62.0,
+        "manpower_pool": 620.0,
+        "standing_army": 60.0
+      },
+      "ai_profile": {
+        "aggression": 0.22,
+        "risk_aversion": 0.64,
+        "trade_bias": 0.56
+      }
+    },
+    {
+      "id": "PORTUG",
+      "name": "Portuguese Republic",
+      "display_name": "葡萄牙共和国",
+      "regime_id": "presidential_market",
+      "regime_class": "presidential_market",
+      "tier": "background",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 46.0,
+        "military": 34.0,
+        "society": 46.0,
+        "diplomacy": 46.0
+      },
+      "military_profile": {
+        "discipline": 0.54,
+        "morale": 0.58,
+        "technology": 60.0,
+        "manpower_pool": 180.0,
+        "standing_army": 18.0
+      },
+      "ai_profile": {
+        "aggression": 0.18,
+        "risk_aversion": 0.68,
+        "trade_bias": 0.66
+      }
+    },
+    {
+      "id": "PERSIA",
+      "name": "Qajar Persia",
+      "display_name": "卡扎尔波斯",
+      "regime_id": "absolutist",
+      "regime_class": "absolutist",
+      "tier": "background",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 40.0,
+        "military": 38.0,
+        "society": 40.0,
+        "diplomacy": 38.0
+      },
+      "military_profile": {
+        "discipline": 0.48,
+        "morale": 0.54,
+        "technology": 40.0,
+        "manpower_pool": 480.0,
+        "standing_army": 60.0
+      },
+      "ai_profile": {
+        "aggression": 0.28,
+        "risk_aversion": 0.62,
+        "trade_bias": 0.34
+      }
+    },
+    {
+      "id": "MOROCC",
+      "name": "Sultanate of Morocco",
+      "display_name": "摩洛哥苏丹国",
+      "regime_id": "absolutist",
+      "regime_class": "absolutist",
+      "tier": "background",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 38.0,
+        "military": 36.0,
+        "society": 40.0,
+        "diplomacy": 34.0
+      },
+      "military_profile": {
+        "discipline": 0.5,
+        "morale": 0.56,
+        "technology": 42.0,
+        "manpower_pool": 160.0,
+        "standing_army": 18.0
+      },
+      "ai_profile": {
+        "aggression": 0.3,
+        "risk_aversion": 0.6,
+        "trade_bias": 0.32
+      }
+    },
+    {
+      "id": "MEXICO",
+      "name": "Mexico",
+      "display_name": "墨西哥",
+      "regime_id": "presidential_market",
+      "regime_class": "presidential_market",
+      "tier": "background",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 46.0,
+        "military": 44.0,
+        "society": 42.0,
+        "diplomacy": 42.0
+      },
+      "military_profile": {
+        "discipline": 0.54,
+        "morale": 0.58,
+        "technology": 54.0,
+        "manpower_pool": 380.0,
+        "standing_army": 40.0
+      },
+      "ai_profile": {
+        "aggression": 0.3,
+        "risk_aversion": 0.6,
+        "trade_bias": 0.46
+      }
+    },
+    {
+      "id": "BRAZIL",
+      "name": "Brazil",
+      "display_name": "巴西",
+      "regime_id": "presidential_market",
+      "regime_class": "presidential_market",
+      "tier": "background",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 50.0,
+        "military": 46.0,
+        "society": 44.0,
+        "diplomacy": 44.0
+      },
+      "military_profile": {
+        "discipline": 0.56,
+        "morale": 0.6,
+        "technology": 56.0,
+        "manpower_pool": 420.0,
+        "standing_army": 46.0
+      },
+      "ai_profile": {
+        "aggression": 0.26,
+        "risk_aversion": 0.62,
+        "trade_bias": 0.52
+      }
+    }
+  ],
+  "initial_relations": {
+    "ALBANI": {
+      "OTT": -10.0
+    },
+    "AUT": {
+      "BULGAR": 20.0,
+      "DEU": 58.0,
+      "FRA": 10.0,
+      "GBR": 0.0,
+      "ITA": -25.0,
+      "JPN": 5.0,
+      "MONTEN": -15.0,
+      "OTT": 15.0,
+      "RUS": 20.0,
+      "SERBIA": -70.0,
+      "USA": 5.0
+    },
+    "BELGIU": {
+      "DEU": -40.0,
+      "FRA": 25.0,
+      "GBR": 30.0
+    },
+    "BRAZIL": {
+      "USA": 15.0
+    },
+    "BULGAR": {
+      "AUT": 20.0,
+      "OTT": -20.0
+    },
+    "DEU": {
+      "AUT": 58.0,
+      "BELGIU": -40.0,
+      "FRA": -22.0,
+      "GBR": -30.0,
+      "ITA": 15.0,
+      "JPN": 10.0,
+      "LUXEMB": -5.0,
+      "NETHER": -10.0,
+      "OTT": 20.0,
+      "RUS": -12.0,
+      "SWITZE": 0.0,
+      "USA": 5.0
+    },
+    "FRA": {
+      "AUT": 10.0,
+      "BELGIU": 25.0,
+      "DEU": -22.0,
+      "GBR": -12.0,
+      "ITA": 10.0,
+      "JPN": 10.0,
+      "MOROCC": -50.0,
+      "OTT": -15.0,
+      "RUS": 40.0,
+      "SPAIN": 0.0,
+      "SWITZE": 10.0,
+      "USA": 15.0
+    },
+    "GBR": {
+      "AUT": 0.0,
+      "BELGIU": 30.0,
+      "DEU": -30.0,
+      "FRA": -12.0,
+      "GREECE": 15.0,
+      "ITA": 5.0,
+      "JPN": 35.0,
+      "MEXICO": -15.0,
+      "NETHER": 25.0,
+      "OTT": -35.0,
+      "PERSIA": -30.0,
+      "PORTUG": 45.0,
+      "RUS": -25.0,
+      "USA": 25.0
+    },
+    "GREECE": {
+      "GBR": 15.0,
+      "OTT": -45.0
+    },
+    "ITA": {
+      "AUT": -25.0,
+      "DEU": 15.0,
+      "FRA": 10.0,
+      "GBR": 5.0,
+      "JPN": 5.0,
+      "OTT": -55.0,
+      "RUS": 5.0,
+      "USA": 10.0
+    },
+    "JPN": {
+      "AUT": 5.0,
+      "DEU": 10.0,
+      "FRA": 10.0,
+      "GBR": 35.0,
+      "ITA": 5.0,
+      "OTT": 5.0,
+      "RUS": -45.0,
+      "USA": 20.0
+    },
+    "LUXEMB": {
+      "DEU": -5.0
+    },
+    "MEXICO": {
+      "GBR": -15.0,
+      "USA": -20.0
+    },
+    "MONTEN": {
+      "AUT": -15.0
+    },
+    "MOROCC": {
+      "FRA": -50.0,
+      "SPAIN": -30.0
+    },
+    "NETHER": {
+      "DEU": -10.0,
+      "GBR": 25.0
+    },
+    "OTT": {
+      "ALBANI": -10.0,
+      "AUT": 15.0,
+      "BULGAR": -20.0,
+      "DEU": 20.0,
+      "FRA": -15.0,
+      "GBR": -35.0,
+      "GREECE": -45.0,
+      "ITA": -55.0,
+      "JPN": 5.0,
+      "RUS": -60.0,
+      "USA": -5.0
+    },
+    "PERSIA": {
+      "GBR": -30.0,
+      "RUS": -35.0
+    },
+    "PORTUG": {
+      "GBR": 45.0
+    },
+    "ROMANI": {
+      "RUS": 15.0
+    },
+    "RUS": {
+      "AUT": 20.0,
+      "DEU": -12.0,
+      "FRA": 40.0,
+      "GBR": -25.0,
+      "ITA": 5.0,
+      "JPN": -45.0,
+      "OTT": -60.0,
+      "PERSIA": -35.0,
+      "ROMANI": 15.0,
+      "SERBIA": 50.0,
+      "USA": -10.0
+    },
+    "SERBIA": {
+      "AUT": -70.0,
+      "RUS": 50.0
+    },
+    "SPAIN": {
+      "FRA": 0.0,
+      "MOROCC": -30.0
+    },
+    "SWITZE": {
+      "DEU": 0.0,
+      "FRA": 10.0
+    },
+    "USA": {
+      "AUT": 5.0,
+      "BRAZIL": 15.0,
+      "DEU": 5.0,
+      "FRA": 15.0,
+      "GBR": 25.0,
+      "ITA": 10.0,
+      "JPN": 20.0,
+      "MEXICO": -20.0,
+      "OTT": -5.0,
+      "RUS": -10.0
+    }
+  },
+  "initial_treaties": [
+    {
+      "type": "alliance",
+      "parties": [
+        "DEU",
+        "AUT"
+      ],
+      "start_year": 1879,
+      "name": "Dual Alliance"
+    },
+    {
+      "type": "alliance",
+      "parties": [
+        "GBR",
+        "FRA"
+      ],
+      "start_year": 1904,
+      "name": "Entente Cordiale"
+    },
+    {
+      "type": "alliance",
+      "parties": [
+        "FRA",
+        "RUS"
+      ],
+      "start_year": 1894,
+      "name": "Franco-Russian Alliance"
+    },
+    {
+      "type": "alliance",
+      "parties": [
+        "GBR",
+        "JPN"
+      ],
+      "start_year": 1902,
+      "name": "Anglo-Japanese Alliance"
+    },
+    {
+      "type": "non_aggression",
+      "parties": [
+        "DEU",
+        "RUS"
+      ],
+      "start_year": 1905,
+      "name": "Bjorko Protocol"
+    },
+    {
+      "type": "trade",
+      "parties": [
+        "USA",
+        "JPN"
+      ],
+      "start_year": 1908,
+      "name": "Gentlemens Agreement"
+    },
+    {
+      "type": "trade",
+      "parties": [
+        "DEU",
+        "OTT"
+      ],
+      "start_year": 1903,
+      "name": "Baghdad Railway Concession"
+    }
+  ]
+}

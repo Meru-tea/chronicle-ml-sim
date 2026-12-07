@@ -1,0 +1,1340 @@
+{
+  "era_id": "era2_renaissance",
+  "player_country": "VEN",
+  "major_countries": [
+    {
+      "id": "VEN",
+      "name": "Republic of Venice",
+      "display_name": "威尼斯共和国",
+      "regime_id": "mercantile_oligarchy",
+      "regime_class": "mercantile_oligarchy",
+      "tier": "major",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 68.0,
+        "military": 44.0,
+        "society": 52.0,
+        "diplomacy": 58.0
+      },
+      "military_profile": {
+        "discipline": 0.66,
+        "morale": 0.7,
+        "technology": 66.0,
+        "manpower_pool": 45.0,
+        "standing_army": 20.0
+      },
+      "ai_profile": {
+        "aggression": 0.32,
+        "risk_aversion": 0.58,
+        "trade_bias": 0.9
+      }
+    },
+    {
+      "id": "GEN",
+      "name": "Republic of Genoa",
+      "display_name": "热那亚共和国",
+      "regime_id": "mercantile_oligarchy",
+      "regime_class": "mercantile_oligarchy",
+      "tier": "major",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 60.0,
+        "military": 42.0,
+        "society": 48.0,
+        "diplomacy": 52.0
+      },
+      "military_profile": {
+        "discipline": 0.64,
+        "morale": 0.66,
+        "technology": 68.0,
+        "manpower_pool": 40.0,
+        "standing_army": 17.0
+      },
+      "ai_profile": {
+        "aggression": 0.3,
+        "risk_aversion": 0.6,
+        "trade_bias": 0.88
+      }
+    },
+    {
+      "id": "OTT",
+      "name": "Ottoman Beylik",
+      "display_name": "奥斯曼贝伊国",
+      "regime_id": "absolutist",
+      "regime_class": "absolutist",
+      "tier": "major",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 64.0,
+        "military": 78.0,
+        "society": 52.0,
+        "diplomacy": 54.0
+      },
+      "military_profile": {
+        "discipline": 0.72,
+        "morale": 0.82,
+        "technology": 58.0,
+        "manpower_pool": 260.0,
+        "standing_army": 85.0
+      },
+      "ai_profile": {
+        "aggression": 0.72,
+        "risk_aversion": 0.3,
+        "trade_bias": 0.35
+      }
+    },
+    {
+      "id": "PAP",
+      "name": "Papal States",
+      "display_name": "教宗国",
+      "regime_id": "theocracy",
+      "regime_class": "theocracy",
+      "tier": "major",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 56.0,
+        "military": 38.0,
+        "society": 58.0,
+        "diplomacy": 62.0
+      },
+      "military_profile": {
+        "discipline": 0.5,
+        "morale": 0.64,
+        "technology": 54.0,
+        "manpower_pool": 30.0,
+        "standing_army": 8.0
+      },
+      "ai_profile": {
+        "aggression": 0.18,
+        "risk_aversion": 0.72,
+        "trade_bias": 0.3
+      }
+    },
+    {
+      "id": "MIL",
+      "name": "Duchy of Milan",
+      "display_name": "米兰公国",
+      "regime_id": "absolutist",
+      "regime_class": "absolutist",
+      "tier": "major",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 66.0,
+        "military": 56.0,
+        "society": 50.0,
+        "diplomacy": 50.0
+      },
+      "military_profile": {
+        "discipline": 0.68,
+        "morale": 0.64,
+        "technology": 62.0,
+        "manpower_pool": 70.0,
+        "standing_army": 22.0
+      },
+      "ai_profile": {
+        "aggression": 0.45,
+        "risk_aversion": 0.48,
+        "trade_bias": 0.6
+      }
+    },
+    {
+      "id": "HUN",
+      "name": "Kingdom of Hungary",
+      "display_name": "匈牙利王国",
+      "regime_id": "absolutist",
+      "regime_class": "absolutist",
+      "tier": "major",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 60.0,
+        "military": 62.0,
+        "society": 50.0,
+        "diplomacy": 50.0
+      },
+      "military_profile": {
+        "discipline": 0.66,
+        "morale": 0.66,
+        "technology": 56.0,
+        "manpower_pool": 180.0,
+        "standing_army": 45.0
+      },
+      "ai_profile": {
+        "aggression": 0.55,
+        "risk_aversion": 0.42,
+        "trade_bias": 0.35
+      }
+    },
+    {
+      "id": "ARAGN",
+      "name": "Crown of Aragon",
+      "display_name": "阿拉贡王冠",
+      "regime_id": "mercantile_oligarchy",
+      "regime_class": "mercantile_oligarchy",
+      "tier": "major",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 62.0,
+        "military": 52.0,
+        "society": 52.0,
+        "diplomacy": 56.0
+      },
+      "military_profile": {
+        "discipline": 0.64,
+        "morale": 0.66,
+        "technology": 60.0,
+        "manpower_pool": 120.0,
+        "standing_army": 30.0
+      },
+      "ai_profile": {
+        "aggression": 0.4,
+        "risk_aversion": 0.52,
+        "trade_bias": 0.78
+      }
+    },
+    {
+      "id": "HRE_BOH",
+      "name": "Kingdom of Bohemia",
+      "display_name": "波希米亚王国",
+      "regime_id": "absolutist",
+      "regime_class": "absolutist",
+      "tier": "major",
+      "is_hre_emperor": true,
+      "hre_member": "member",
+      "initial_metrics": {
+        "economy": 66.0,
+        "military": 62.0,
+        "society": 54.0,
+        "diplomacy": 58.0
+      },
+      "military_profile": {
+        "discipline": 0.66,
+        "morale": 0.68,
+        "technology": 60.0,
+        "manpower_pool": 180.0,
+        "standing_army": 35.0
+      },
+      "ai_profile": {
+        "aggression": 0.35,
+        "risk_aversion": 0.5,
+        "trade_bias": 0.4
+      }
+    },
+    {
+      "id": "HRE_AUT",
+      "name": "Duchy of Austria",
+      "display_name": "奥地利公国",
+      "regime_id": "absolutist",
+      "regime_class": "absolutist",
+      "tier": "major",
+      "is_hre_emperor": false,
+      "hre_member": "member",
+      "initial_metrics": {
+        "economy": 62.0,
+        "military": 60.0,
+        "society": 54.0,
+        "diplomacy": 56.0
+      },
+      "military_profile": {
+        "discipline": 0.65,
+        "morale": 0.66,
+        "technology": 58.0,
+        "manpower_pool": 160.0,
+        "standing_army": 30.0
+      },
+      "ai_profile": {
+        "aggression": 0.38,
+        "risk_aversion": 0.48,
+        "trade_bias": 0.38
+      }
+    }
+  ],
+  "hre_entities": [
+    {
+      "id": "HRE_BOH",
+      "name": "Kingdom of Bohemia",
+      "display_name": "波希米亚王国",
+      "regime_id": "absolutist",
+      "regime_class": "absolutist",
+      "tier": "major",
+      "is_hre_emperor": true,
+      "hre_member": "member",
+      "initial_metrics": {
+        "economy": 66.0,
+        "military": 62.0,
+        "society": 54.0,
+        "diplomacy": 58.0
+      },
+      "military_profile": {
+        "discipline": 0.66,
+        "morale": 0.68,
+        "technology": 60.0,
+        "manpower_pool": 180.0,
+        "standing_army": 35.0
+      },
+      "ai_profile": {
+        "aggression": 0.35,
+        "risk_aversion": 0.5,
+        "trade_bias": 0.4
+      }
+    },
+    {
+      "id": "HRE_BRA",
+      "name": "Margraviate of Brandenburg",
+      "display_name": "勃兰登堡藩侯",
+      "regime_id": "absolutist",
+      "regime_class": "absolutist",
+      "tier": "major",
+      "is_hre_emperor": false,
+      "hre_member": "member",
+      "initial_metrics": {
+        "economy": 58.0,
+        "military": 56.0,
+        "society": 50.0,
+        "diplomacy": 52.0
+      },
+      "military_profile": {
+        "discipline": 0.62,
+        "morale": 0.64,
+        "technology": 56.0,
+        "manpower_pool": 140.0,
+        "standing_army": 26.0
+      },
+      "ai_profile": {
+        "aggression": 0.4,
+        "risk_aversion": 0.48,
+        "trade_bias": 0.42
+      }
+    },
+    {
+      "id": "HRE_SAX",
+      "name": "Duchy of Saxe-Wittenberg",
+      "display_name": "萨克森-维滕贝格",
+      "regime_id": "absolutist",
+      "regime_class": "absolutist",
+      "tier": "major",
+      "is_hre_emperor": false,
+      "hre_member": "member",
+      "initial_metrics": {
+        "economy": 52.0,
+        "military": 50.0,
+        "society": 48.0,
+        "diplomacy": 46.0
+      },
+      "military_profile": {
+        "discipline": 0.6,
+        "morale": 0.62,
+        "technology": 52.0,
+        "manpower_pool": 90.0,
+        "standing_army": 16.0
+      },
+      "ai_profile": {
+        "aggression": 0.3,
+        "risk_aversion": 0.55,
+        "trade_bias": 0.4
+      }
+    },
+    {
+      "id": "HRE_PAL",
+      "name": "Electoral Palatinate",
+      "display_name": "普法尔茨选侯",
+      "regime_id": "absolutist",
+      "regime_class": "absolutist",
+      "tier": "major",
+      "is_hre_emperor": false,
+      "hre_member": "member",
+      "initial_metrics": {
+        "economy": 54.0,
+        "military": 52.0,
+        "society": 48.0,
+        "diplomacy": 48.0
+      },
+      "military_profile": {
+        "discipline": 0.6,
+        "morale": 0.62,
+        "technology": 54.0,
+        "manpower_pool": 85.0,
+        "standing_army": 15.0
+      },
+      "ai_profile": {
+        "aggression": 0.32,
+        "risk_aversion": 0.52,
+        "trade_bias": 0.44
+      }
+    },
+    {
+      "id": "HRE_MAI",
+      "name": "Archbishopric of Mainz",
+      "display_name": "美因茨大主教领",
+      "regime_id": "theocracy",
+      "regime_class": "theocracy",
+      "tier": "minor",
+      "is_hre_emperor": false,
+      "hre_member": "member",
+      "initial_metrics": {
+        "economy": 48.0,
+        "military": 34.0,
+        "society": 52.0,
+        "diplomacy": 56.0
+      },
+      "military_profile": {
+        "discipline": 0.4,
+        "morale": 0.55,
+        "technology": 50.0,
+        "manpower_pool": 30.0,
+        "standing_army": 5.0
+      },
+      "ai_profile": {
+        "aggression": 0.15,
+        "risk_aversion": 0.7,
+        "trade_bias": 0.3
+      }
+    },
+    {
+      "id": "HRE_TRI",
+      "name": "Archbishopric of Trier",
+      "display_name": "特里尔大主教领",
+      "regime_id": "theocracy",
+      "regime_class": "theocracy",
+      "tier": "minor",
+      "is_hre_emperor": false,
+      "hre_member": "member",
+      "initial_metrics": {
+        "economy": 46.0,
+        "military": 32.0,
+        "society": 50.0,
+        "diplomacy": 54.0
+      },
+      "military_profile": {
+        "discipline": 0.4,
+        "morale": 0.54,
+        "technology": 48.0,
+        "manpower_pool": 26.0,
+        "standing_army": 4.0
+      },
+      "ai_profile": {
+        "aggression": 0.14,
+        "risk_aversion": 0.72,
+        "trade_bias": 0.3
+      }
+    },
+    {
+      "id": "HRE_COL",
+      "name": "Archbishopric of Cologne",
+      "display_name": "科隆大主教领",
+      "regime_id": "theocracy",
+      "regime_class": "theocracy",
+      "tier": "minor",
+      "is_hre_emperor": false,
+      "hre_member": "member",
+      "initial_metrics": {
+        "economy": 50.0,
+        "military": 34.0,
+        "society": 52.0,
+        "diplomacy": 54.0
+      },
+      "military_profile": {
+        "discipline": 0.42,
+        "morale": 0.56,
+        "technology": 50.0,
+        "manpower_pool": 30.0,
+        "standing_army": 5.0
+      },
+      "ai_profile": {
+        "aggression": 0.16,
+        "risk_aversion": 0.7,
+        "trade_bias": 0.34
+      }
+    },
+    {
+      "id": "HRE_AUT",
+      "name": "Duchy of Austria",
+      "display_name": "奥地利公国",
+      "regime_id": "absolutist",
+      "regime_class": "absolutist",
+      "tier": "major",
+      "is_hre_emperor": false,
+      "hre_member": "member",
+      "initial_metrics": {
+        "economy": 62.0,
+        "military": 60.0,
+        "society": 54.0,
+        "diplomacy": 56.0
+      },
+      "military_profile": {
+        "discipline": 0.65,
+        "morale": 0.66,
+        "technology": 58.0,
+        "manpower_pool": 160.0,
+        "standing_army": 30.0
+      },
+      "ai_profile": {
+        "aggression": 0.38,
+        "risk_aversion": 0.48,
+        "trade_bias": 0.38
+      }
+    },
+    {
+      "id": "HRE_BAV",
+      "name": "Duchy of Bavaria",
+      "display_name": "巴伐利亚公国",
+      "regime_id": "absolutist",
+      "regime_class": "absolutist",
+      "tier": "major",
+      "is_hre_emperor": false,
+      "hre_member": "member",
+      "initial_metrics": {
+        "economy": 58.0,
+        "military": 55.0,
+        "society": 52.0,
+        "diplomacy": 52.0
+      },
+      "military_profile": {
+        "discipline": 0.62,
+        "morale": 0.64,
+        "technology": 55.0,
+        "manpower_pool": 130.0,
+        "standing_army": 24.0
+      },
+      "ai_profile": {
+        "aggression": 0.36,
+        "risk_aversion": 0.5,
+        "trade_bias": 0.38
+      }
+    },
+    {
+      "id": "HRE_WUR",
+      "name": "County of Wurttemberg",
+      "display_name": "符腾堡伯爵领",
+      "regime_id": "absolutist",
+      "regime_class": "absolutist",
+      "tier": "minor",
+      "is_hre_emperor": false,
+      "hre_member": "member",
+      "initial_metrics": {
+        "economy": 50.0,
+        "military": 46.0,
+        "society": 48.0,
+        "diplomacy": 46.0
+      },
+      "military_profile": {
+        "discipline": 0.56,
+        "morale": 0.6,
+        "technology": 52.0,
+        "manpower_pool": 60.0,
+        "standing_army": 10.0
+      },
+      "ai_profile": {
+        "aggression": 0.28,
+        "risk_aversion": 0.56,
+        "trade_bias": 0.4
+      }
+    },
+    {
+      "id": "HRE_HES",
+      "name": "Landgraviate of Hesse",
+      "display_name": "黑森方伯领",
+      "regime_id": "absolutist",
+      "regime_class": "absolutist",
+      "tier": "minor",
+      "is_hre_emperor": false,
+      "hre_member": "member",
+      "initial_metrics": {
+        "economy": 50.0,
+        "military": 47.0,
+        "society": 48.0,
+        "diplomacy": 47.0
+      },
+      "military_profile": {
+        "discipline": 0.58,
+        "morale": 0.6,
+        "technology": 52.0,
+        "manpower_pool": 65.0,
+        "standing_army": 11.0
+      },
+      "ai_profile": {
+        "aggression": 0.3,
+        "risk_aversion": 0.54,
+        "trade_bias": 0.4
+      }
+    },
+    {
+      "id": "HRE_SAV",
+      "name": "County of Savoy",
+      "display_name": "萨伏依伯爵领",
+      "regime_id": "absolutist",
+      "regime_class": "absolutist",
+      "tier": "minor",
+      "is_hre_emperor": false,
+      "hre_member": "member",
+      "initial_metrics": {
+        "economy": 54.0,
+        "military": 48.0,
+        "society": 50.0,
+        "diplomacy": 50.0
+      },
+      "military_profile": {
+        "discipline": 0.6,
+        "morale": 0.6,
+        "technology": 54.0,
+        "manpower_pool": 70.0,
+        "standing_army": 13.0
+      },
+      "ai_profile": {
+        "aggression": 0.34,
+        "risk_aversion": 0.52,
+        "trade_bias": 0.42
+      }
+    },
+    {
+      "id": "HRE_SAL",
+      "name": "Archbishopric of Salzburg",
+      "display_name": "萨尔茨堡大主教领",
+      "regime_id": "theocracy",
+      "regime_class": "theocracy",
+      "tier": "minor",
+      "is_hre_emperor": false,
+      "hre_member": "member",
+      "initial_metrics": {
+        "economy": 48.0,
+        "military": 33.0,
+        "society": 52.0,
+        "diplomacy": 52.0
+      },
+      "military_profile": {
+        "discipline": 0.4,
+        "morale": 0.55,
+        "technology": 50.0,
+        "manpower_pool": 28.0,
+        "standing_army": 4.0
+      },
+      "ai_profile": {
+        "aggression": 0.14,
+        "risk_aversion": 0.7,
+        "trade_bias": 0.3
+      }
+    },
+    {
+      "id": "HRE_WRZ",
+      "name": "Prince-Bishopric of Wurzburg",
+      "display_name": "维尔茨堡主教领",
+      "regime_id": "theocracy",
+      "regime_class": "theocracy",
+      "tier": "minor",
+      "is_hre_emperor": false,
+      "hre_member": "member",
+      "initial_metrics": {
+        "economy": 46.0,
+        "military": 32.0,
+        "society": 50.0,
+        "diplomacy": 50.0
+      },
+      "military_profile": {
+        "discipline": 0.4,
+        "morale": 0.54,
+        "technology": 48.0,
+        "manpower_pool": 24.0,
+        "standing_army": 4.0
+      },
+      "ai_profile": {
+        "aggression": 0.14,
+        "risk_aversion": 0.7,
+        "trade_bias": 0.3
+      }
+    },
+    {
+      "id": "HRE_MUN",
+      "name": "Prince-Bishopric of Munster",
+      "display_name": "明斯特主教领",
+      "regime_id": "theocracy",
+      "regime_class": "theocracy",
+      "tier": "minor",
+      "is_hre_emperor": false,
+      "hre_member": "member",
+      "initial_metrics": {
+        "economy": 47.0,
+        "military": 32.0,
+        "society": 50.0,
+        "diplomacy": 50.0
+      },
+      "military_profile": {
+        "discipline": 0.4,
+        "morale": 0.54,
+        "technology": 48.0,
+        "manpower_pool": 24.0,
+        "standing_army": 4.0
+      },
+      "ai_profile": {
+        "aggression": 0.14,
+        "risk_aversion": 0.7,
+        "trade_bias": 0.32
+      }
+    },
+    {
+      "id": "HRE_UTR",
+      "name": "Prince-Bishopric of Utrecht",
+      "display_name": "乌得勒支主教领",
+      "regime_id": "theocracy",
+      "regime_class": "theocracy",
+      "tier": "minor",
+      "is_hre_emperor": false,
+      "hre_member": "member",
+      "initial_metrics": {
+        "economy": 48.0,
+        "military": 33.0,
+        "society": 50.0,
+        "diplomacy": 52.0
+      },
+      "military_profile": {
+        "discipline": 0.4,
+        "morale": 0.54,
+        "technology": 48.0,
+        "manpower_pool": 24.0,
+        "standing_army": 4.0
+      },
+      "ai_profile": {
+        "aggression": 0.14,
+        "risk_aversion": 0.7,
+        "trade_bias": 0.36
+      }
+    },
+    {
+      "id": "HRE_BRE",
+      "name": "Archbishopric of Bremen",
+      "display_name": "不来梅大主教领",
+      "regime_id": "theocracy",
+      "regime_class": "theocracy",
+      "tier": "minor",
+      "is_hre_emperor": false,
+      "hre_member": "member",
+      "initial_metrics": {
+        "economy": 48.0,
+        "military": 33.0,
+        "society": 50.0,
+        "diplomacy": 52.0
+      },
+      "military_profile": {
+        "discipline": 0.4,
+        "morale": 0.54,
+        "technology": 48.0,
+        "manpower_pool": 25.0,
+        "standing_army": 4.0
+      },
+      "ai_profile": {
+        "aggression": 0.14,
+        "risk_aversion": 0.7,
+        "trade_bias": 0.38
+      }
+    },
+    {
+      "id": "HRE_MINOR",
+      "name": "Imperial Estates and Free Cities",
+      "display_name": "神罗中小诸侯与自由市联席",
+      "regime_id": "federative",
+      "regime_class": "federative",
+      "tier": "background",
+      "is_hre_emperor": false,
+      "hre_member": "member",
+      "initial_metrics": {
+        "economy": 52.0,
+        "military": 42.0,
+        "society": 50.0,
+        "diplomacy": 48.0
+      },
+      "military_profile": {
+        "discipline": 0.48,
+        "morale": 0.58,
+        "technology": 50.0,
+        "manpower_pool": 150.0,
+        "standing_army": 16.0
+      },
+      "ai_profile": {
+        "aggression": 0.2,
+        "risk_aversion": 0.66,
+        "trade_bias": 0.52
+      }
+    }
+  ],
+  "hre_system": {
+    "emperor": "HRE_BOH",
+    "electors": [
+      "HRE_BOH",
+      "HRE_BRA",
+      "HRE_SAX",
+      "HRE_PAL",
+      "HRE_MAI",
+      "HRE_TRI",
+      "HRE_COL"
+    ],
+    "emperor_candidates": [
+      "HRE_BOH",
+      "HRE_AUT"
+    ],
+    "austria_dynastic_merge": true
+  },
+  "background_countries": [
+    {
+      "id": "BYZ",
+      "name": "Byzantine Empire",
+      "display_name": "拜占庭帝国",
+      "regime_id": "absolutist",
+      "regime_class": "absolutist",
+      "tier": "background",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 46.0,
+        "military": 44.0,
+        "society": 50.0,
+        "diplomacy": 48.0
+      },
+      "military_profile": {
+        "discipline": 0.58,
+        "morale": 0.6,
+        "technology": 54.0,
+        "manpower_pool": 60.0,
+        "standing_army": 18.0
+      },
+      "ai_profile": {
+        "aggression": 0.3,
+        "risk_aversion": 0.62,
+        "trade_bias": 0.45
+      }
+    },
+    {
+      "id": "MAM",
+      "name": "Mamluk Sultanate",
+      "display_name": "马穆鲁克苏丹国",
+      "regime_id": "absolutist",
+      "regime_class": "absolutist",
+      "tier": "background",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 58.0,
+        "military": 62.0,
+        "society": 50.0,
+        "diplomacy": 50.0
+      },
+      "military_profile": {
+        "discipline": 0.62,
+        "morale": 0.66,
+        "technology": 54.0,
+        "manpower_pool": 180.0,
+        "standing_army": 50.0
+      },
+      "ai_profile": {
+        "aggression": 0.42,
+        "risk_aversion": 0.5,
+        "trade_bias": 0.55
+      }
+    },
+    {
+      "id": "FRANCE",
+      "name": "Kingdom of France",
+      "display_name": "法兰西王国",
+      "regime_id": "absolutist",
+      "regime_class": "absolutist",
+      "tier": "background",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 62.0,
+        "military": 66.0,
+        "society": 52.0,
+        "diplomacy": 54.0
+      },
+      "military_profile": {
+        "discipline": 0.66,
+        "morale": 0.68,
+        "technology": 58.0,
+        "manpower_pool": 300.0,
+        "standing_army": 60.0
+      },
+      "ai_profile": {
+        "aggression": 0.5,
+        "risk_aversion": 0.42,
+        "trade_bias": 0.4
+      }
+    },
+    {
+      "id": "CASTIL",
+      "name": "Crown of Castile",
+      "display_name": "卡斯蒂利亚王冠",
+      "regime_id": "absolutist",
+      "regime_class": "absolutist",
+      "tier": "background",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 58.0,
+        "military": 58.0,
+        "society": 50.0,
+        "diplomacy": 50.0
+      },
+      "military_profile": {
+        "discipline": 0.64,
+        "morale": 0.66,
+        "technology": 56.0,
+        "manpower_pool": 220.0,
+        "standing_army": 45.0
+      },
+      "ai_profile": {
+        "aggression": 0.44,
+        "risk_aversion": 0.46,
+        "trade_bias": 0.5
+      }
+    },
+    {
+      "id": "POLAND",
+      "name": "Kingdom of Poland",
+      "display_name": "波兰王国",
+      "regime_id": "constitutional_monarchy",
+      "regime_class": "constitutional_monarchy",
+      "tier": "background",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 56.0,
+        "military": 58.0,
+        "society": 50.0,
+        "diplomacy": 52.0
+      },
+      "military_profile": {
+        "discipline": 0.6,
+        "morale": 0.64,
+        "technology": 54.0,
+        "manpower_pool": 200.0,
+        "standing_army": 40.0
+      },
+      "ai_profile": {
+        "aggression": 0.38,
+        "risk_aversion": 0.5,
+        "trade_bias": 0.48
+      }
+    },
+    {
+      "id": "BOSNIA",
+      "name": "Kingdom of Bosnia",
+      "display_name": "波斯尼亚王国",
+      "regime_id": "absolutist",
+      "regime_class": "absolutist",
+      "tier": "background",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 44.0,
+        "military": 44.0,
+        "society": 44.0,
+        "diplomacy": 42.0
+      },
+      "military_profile": {
+        "discipline": 0.56,
+        "morale": 0.6,
+        "technology": 48.0,
+        "manpower_pool": 45.0,
+        "standing_army": 10.0
+      },
+      "ai_profile": {
+        "aggression": 0.34,
+        "risk_aversion": 0.56,
+        "trade_bias": 0.35
+      }
+    },
+    {
+      "id": "CYPRUS",
+      "name": "Kingdom of Cyprus",
+      "display_name": "塞浦路斯王国",
+      "regime_id": "absolutist",
+      "regime_class": "absolutist",
+      "tier": "background",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 46.0,
+        "military": 38.0,
+        "society": 46.0,
+        "diplomacy": 46.0
+      },
+      "military_profile": {
+        "discipline": 0.54,
+        "morale": 0.58,
+        "technology": 52.0,
+        "manpower_pool": 18.0,
+        "standing_army": 4.0
+      },
+      "ai_profile": {
+        "aggression": 0.24,
+        "risk_aversion": 0.62,
+        "trade_bias": 0.62
+      }
+    },
+    {
+      "id": "SICILY",
+      "name": "Kingdom of Sicily",
+      "display_name": "西西里王国",
+      "regime_id": "absolutist",
+      "regime_class": "absolutist",
+      "tier": "background",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 50.0,
+        "military": 44.0,
+        "society": 48.0,
+        "diplomacy": 46.0
+      },
+      "military_profile": {
+        "discipline": 0.58,
+        "morale": 0.6,
+        "technology": 54.0,
+        "manpower_pool": 55.0,
+        "standing_army": 12.0
+      },
+      "ai_profile": {
+        "aggression": 0.3,
+        "risk_aversion": 0.56,
+        "trade_bias": 0.55
+      }
+    },
+    {
+      "id": "SARDIN",
+      "name": "Judicate of Arborea",
+      "display_name": "阿尔博雷亚裁判区",
+      "regime_id": "federative",
+      "regime_class": "federative",
+      "tier": "background",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 38.0,
+        "military": 32.0,
+        "society": 42.0,
+        "diplomacy": 38.0
+      },
+      "military_profile": {
+        "discipline": 0.44,
+        "morale": 0.52,
+        "technology": 46.0,
+        "manpower_pool": 16.0,
+        "standing_army": 3.0
+      },
+      "ai_profile": {
+        "aggression": 0.22,
+        "risk_aversion": 0.66,
+        "trade_bias": 0.45
+      }
+    },
+    {
+      "id": "CORSIC",
+      "name": "Corsican Communes",
+      "display_name": "科西嘉公社",
+      "regime_id": "federative",
+      "regime_class": "federative",
+      "tier": "background",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 36.0,
+        "military": 30.0,
+        "society": 42.0,
+        "diplomacy": 36.0
+      },
+      "military_profile": {
+        "discipline": 0.42,
+        "morale": 0.52,
+        "technology": 44.0,
+        "manpower_pool": 14.0,
+        "standing_army": 3.0
+      },
+      "ai_profile": {
+        "aggression": 0.2,
+        "risk_aversion": 0.68,
+        "trade_bias": 0.42
+      }
+    },
+    {
+      "id": "BEYLIK",
+      "name": "Anatolian Beyliks",
+      "display_name": "安纳托利亚诸贝伊国",
+      "regime_id": "federative",
+      "regime_class": "federative",
+      "tier": "background",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 48.0,
+        "military": 50.0,
+        "society": 44.0,
+        "diplomacy": 40.0
+      },
+      "military_profile": {
+        "discipline": 0.56,
+        "morale": 0.62,
+        "technology": 50.0,
+        "manpower_pool": 70.0,
+        "standing_army": 18.0
+      },
+      "ai_profile": {
+        "aggression": 0.48,
+        "risk_aversion": 0.52,
+        "trade_bias": 0.45
+      }
+    },
+    {
+      "id": "PORTUG",
+      "name": "Kingdom of Portugal",
+      "display_name": "葡萄牙王国",
+      "regime_id": "absolutist",
+      "regime_class": "absolutist",
+      "tier": "background",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 54.0,
+        "military": 50.0,
+        "society": 48.0,
+        "diplomacy": 52.0
+      },
+      "military_profile": {
+        "discipline": 0.62,
+        "morale": 0.64,
+        "technology": 58.0,
+        "manpower_pool": 60.0,
+        "standing_army": 14.0
+      },
+      "ai_profile": {
+        "aggression": 0.4,
+        "risk_aversion": 0.5,
+        "trade_bias": 0.72
+      }
+    }
+  ],
+  "initial_relations": {
+    "ARAGN": {
+      "CASTIL": -45.0,
+      "FRANCE": -10.0,
+      "GEN": -25.0,
+      "HRE_AUT": 0.0,
+      "HRE_BOH": 5.0,
+      "HUN": 0.0,
+      "MIL": 5.0,
+      "OTT": -35.0,
+      "PAP": 30.0,
+      "SARDIN": 10.0,
+      "SICILY": 5.0,
+      "VEN": -5.0
+    },
+    "BEYLIK": {
+      "OTT": -30.0
+    },
+    "BOSNIA": {
+      "HUN": -20.0
+    },
+    "BYZ": {
+      "GEN": -30.0,
+      "MAM": -65.0,
+      "OTT": -80.0,
+      "POLAND": 5.0,
+      "VEN": 10.0
+    },
+    "CASTIL": {
+      "ARAGN": -45.0,
+      "FRANCE": 0.0,
+      "PORTUG": -50.0
+    },
+    "CORSIC": {
+      "GEN": 25.0
+    },
+    "CYPRUS": {
+      "GEN": 15.0,
+      "VEN": 20.0
+    },
+    "FRANCE": {
+      "ARAGN": -10.0,
+      "CASTIL": 0.0
+    },
+    "GEN": {
+      "ARAGN": -25.0,
+      "BYZ": -30.0,
+      "CORSIC": 25.0,
+      "CYPRUS": 15.0,
+      "HRE_AUT": 5.0,
+      "HRE_BOH": 10.0,
+      "HUN": 0.0,
+      "MIL": -55.0,
+      "OTT": -20.0,
+      "PAP": 10.0,
+      "VEN": -45.0
+    },
+    "HRE_AUT": {
+      "ARAGN": 0.0,
+      "GEN": 5.0,
+      "HRE_BOH": 25.0,
+      "HUN": 45.0,
+      "MIL": 10.0,
+      "OTT": 15.0,
+      "PAP": 20.0,
+      "VEN": 15.0
+    },
+    "HRE_BOH": {
+      "ARAGN": 5.0,
+      "GEN": 10.0,
+      "HRE_AUT": 25.0,
+      "HUN": 30.0,
+      "MIL": 15.0,
+      "OTT": -20.0,
+      "PAP": 10.0,
+      "POLAND": 15.0,
+      "VEN": 20.0
+    },
+    "HUN": {
+      "ARAGN": 0.0,
+      "BOSNIA": -20.0,
+      "GEN": 0.0,
+      "HRE_AUT": 45.0,
+      "HRE_BOH": 30.0,
+      "MIL": 10.0,
+      "OTT": -70.0,
+      "PAP": 25.0,
+      "POLAND": 30.0,
+      "VEN": 10.0
+    },
+    "MAM": {
+      "BYZ": -65.0,
+      "OTT": -55.0
+    },
+    "MIL": {
+      "ARAGN": 5.0,
+      "GEN": -55.0,
+      "HRE_AUT": 10.0,
+      "HRE_BOH": 15.0,
+      "HUN": 10.0,
+      "OTT": -30.0,
+      "PAP": 5.0,
+      "VEN": 15.0
+    },
+    "OTT": {
+      "ARAGN": -35.0,
+      "BEYLIK": -30.0,
+      "BYZ": -80.0,
+      "GEN": -20.0,
+      "HRE_AUT": 15.0,
+      "HRE_BOH": -20.0,
+      "HUN": -70.0,
+      "MAM": -55.0,
+      "MIL": -30.0,
+      "PAP": -60.0,
+      "VEN": -5.0
+    },
+    "PAP": {
+      "ARAGN": 30.0,
+      "GEN": 10.0,
+      "HRE_AUT": 20.0,
+      "HRE_BOH": 10.0,
+      "HUN": 25.0,
+      "MIL": 5.0,
+      "OTT": -60.0,
+      "VEN": 35.0
+    },
+    "POLAND": {
+      "BYZ": 5.0,
+      "HRE_BOH": 15.0,
+      "HUN": 30.0
+    },
+    "PORTUG": {
+      "CASTIL": -50.0
+    },
+    "SARDIN": {
+      "ARAGN": 10.0
+    },
+    "SICILY": {
+      "ARAGN": 5.0,
+      "VEN": 5.0
+    },
+    "VEN": {
+      "ARAGN": -5.0,
+      "BYZ": 10.0,
+      "CYPRUS": 20.0,
+      "GEN": -45.0,
+      "HRE_AUT": 15.0,
+      "HRE_BOH": 20.0,
+      "HUN": 10.0,
+      "MIL": 15.0,
+      "OTT": -5.0,
+      "PAP": 35.0,
+      "SICILY": 5.0
+    }
+  },
+  "initial_treaties": [
+    {
+      "type": "trade",
+      "parties": [
+        "VEN",
+        "GEN"
+      ],
+      "start_year": 1340,
+      "name": "Levant Staple Charter"
+    },
+    {
+      "type": "alliance",
+      "parties": [
+        "VEN",
+        "BYZ"
+      ],
+      "start_year": 1345,
+      "name": "Bosporus Commerce Pact"
+    },
+    {
+      "type": "non_aggression",
+      "parties": [
+        "HRE_BOH",
+        "HRE_AUT"
+      ],
+      "start_year": 1330,
+      "name": "Privilegium Maius Accord"
+    },
+    {
+      "type": "peace",
+      "parties": [
+        "OTT",
+        "BYZ"
+      ],
+      "start_year": 1347,
+      "name": "Bosphorus Armistice"
+    },
+    {
+      "type": "alliance",
+      "parties": [
+        "HUN",
+        "HRE_BOH"
+      ],
+      "start_year": 1335,
+      "name": "Visegrad Compact"
+    },
+    {
+      "type": "trade",
+      "parties": [
+        "ARAGN",
+        "SICILY"
+      ],
+      "start_year": 1340,
+      "name": "Catalan Consulate Charter"
+    },
+    {
+      "type": "trade",
+      "parties": [
+        "VEN",
+        "MIL"
+      ],
+      "start_year": 1346,
+      "name": "Lombard Silk Convention"
+    }
+  ]
+}

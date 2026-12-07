@@ -1,0 +1,592 @@
+{
+  "era_id": "era1_ancient",
+  "player_country": "ATH",
+  "major_countries": [
+    {
+      "id": "ATH",
+      "name": "Athens",
+      "display_name": "雅典",
+      "regime_id": "direct_democracy",
+      "regime_class": "direct_democracy",
+      "tier": "major",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 62.0,
+        "military": 66.0,
+        "society": 56.0,
+        "diplomacy": 50.0
+      },
+      "military_profile": {
+        "discipline": 0.62,
+        "morale": 0.72,
+        "technology": 62.0,
+        "manpower_pool": 45.0,
+        "standing_army": 18.0
+      },
+      "ai_profile": {
+        "aggression": 0.35,
+        "risk_aversion": 0.55,
+        "trade_bias": 0.62
+      }
+    },
+    {
+      "id": "SPA",
+      "name": "Sparta",
+      "display_name": "斯巴达",
+      "regime_id": "absolutist",
+      "regime_class": "absolutist",
+      "tier": "major",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 58.0,
+        "military": 74.0,
+        "society": 52.0,
+        "diplomacy": 44.0
+      },
+      "military_profile": {
+        "discipline": 0.8,
+        "morale": 0.75,
+        "technology": 55.0,
+        "manpower_pool": 60.0,
+        "standing_army": 30.0
+      },
+      "ai_profile": {
+        "aggression": 0.55,
+        "risk_aversion": 0.35,
+        "trade_bias": 0.2
+      }
+    },
+    {
+      "id": "PER",
+      "name": "Achaemenid Empire",
+      "display_name": "波斯帝国",
+      "regime_id": "absolutist",
+      "regime_class": "absolutist",
+      "tier": "major",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 74.0,
+        "military": 80.0,
+        "society": 58.0,
+        "diplomacy": 62.0
+      },
+      "military_profile": {
+        "discipline": 0.55,
+        "morale": 0.6,
+        "technology": 50.0,
+        "manpower_pool": 320.0,
+        "standing_army": 120.0
+      },
+      "ai_profile": {
+        "aggression": 0.5,
+        "risk_aversion": 0.45,
+        "trade_bias": 0.45
+      }
+    },
+    {
+      "id": "COR",
+      "name": "Corinth",
+      "display_name": "科林斯",
+      "regime_id": "mercantile_oligarchy",
+      "regime_class": "mercantile_oligarchy",
+      "tier": "major",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 60.0,
+        "military": 54.0,
+        "society": 50.0,
+        "diplomacy": 46.0
+      },
+      "military_profile": {
+        "discipline": 0.72,
+        "morale": 0.68,
+        "technology": 54.0,
+        "manpower_pool": 22.0,
+        "standing_army": 9.0
+      },
+      "ai_profile": {
+        "aggression": 0.3,
+        "risk_aversion": 0.6,
+        "trade_bias": 0.72
+      }
+    },
+    {
+      "id": "THE",
+      "name": "Thebes",
+      "display_name": "底比斯",
+      "regime_id": "mercantile_oligarchy",
+      "regime_class": "mercantile_oligarchy",
+      "tier": "major",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 56.0,
+        "military": 58.0,
+        "society": 48.0,
+        "diplomacy": 44.0
+      },
+      "military_profile": {
+        "discipline": 0.7,
+        "morale": 0.7,
+        "technology": 53.0,
+        "manpower_pool": 30.0,
+        "standing_army": 12.0
+      },
+      "ai_profile": {
+        "aggression": 0.42,
+        "risk_aversion": 0.5,
+        "trade_bias": 0.4
+      }
+    },
+    {
+      "id": "SYR",
+      "name": "Syracuse",
+      "display_name": "叙拉古",
+      "regime_id": "absolutist",
+      "regime_class": "absolutist",
+      "tier": "major",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 58.0,
+        "military": 52.0,
+        "society": 46.0,
+        "diplomacy": 40.0
+      },
+      "military_profile": {
+        "discipline": 0.66,
+        "morale": 0.64,
+        "technology": 52.0,
+        "manpower_pool": 35.0,
+        "standing_army": 14.0
+      },
+      "ai_profile": {
+        "aggression": 0.45,
+        "risk_aversion": 0.55,
+        "trade_bias": 0.5
+      }
+    },
+    {
+      "id": "MAC",
+      "name": "Kingdom of Macedon",
+      "display_name": "马其顿王国",
+      "regime_id": "absolutist",
+      "regime_class": "absolutist",
+      "tier": "major",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 52.0,
+        "military": 62.0,
+        "society": 44.0,
+        "diplomacy": 42.0
+      },
+      "military_profile": {
+        "discipline": 0.74,
+        "morale": 0.7,
+        "technology": 50.0,
+        "manpower_pool": 70.0,
+        "standing_army": 26.0
+      },
+      "ai_profile": {
+        "aggression": 0.62,
+        "risk_aversion": 0.4,
+        "trade_bias": 0.25
+      }
+    },
+    {
+      "id": "CAR",
+      "name": "Carthage",
+      "display_name": "迦太基",
+      "regime_id": "mercantile_oligarchy",
+      "regime_class": "mercantile_oligarchy",
+      "tier": "major",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 78.0,
+        "military": 58.0,
+        "society": 50.0,
+        "diplomacy": 52.0
+      },
+      "military_profile": {
+        "discipline": 0.6,
+        "morale": 0.62,
+        "technology": 56.0,
+        "manpower_pool": 90.0,
+        "standing_army": 40.0
+      },
+      "ai_profile": {
+        "aggression": 0.38,
+        "risk_aversion": 0.58,
+        "trade_bias": 0.85
+      }
+    }
+  ],
+  "background_countries": [
+    {
+      "id": "ROMANR",
+      "name": "Roman Republic",
+      "display_name": "罗马共和国",
+      "regime_id": "mercantile_oligarchy",
+      "regime_class": "mercantile_oligarchy",
+      "tier": "minor",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 52.0,
+        "military": 50.0,
+        "society": 46.0,
+        "diplomacy": 44.0
+      },
+      "military_profile": {
+        "discipline": 0.7,
+        "morale": 0.68,
+        "technology": 50.0,
+        "manpower_pool": 55.0,
+        "standing_army": 22.0
+      },
+      "ai_profile": {
+        "aggression": 0.58,
+        "risk_aversion": 0.45,
+        "trade_bias": 0.35
+      }
+    },
+    {
+      "id": "ETRURI",
+      "name": "Etruscan League",
+      "display_name": "伊特鲁里亚联盟",
+      "regime_id": "federative",
+      "regime_class": "federative",
+      "tier": "background",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 44.0,
+        "military": 40.0,
+        "society": 42.0,
+        "diplomacy": 40.0
+      },
+      "military_profile": {
+        "discipline": 0.52,
+        "morale": 0.55,
+        "technology": 44.0,
+        "manpower_pool": 25.0,
+        "standing_army": 10.0
+      },
+      "ai_profile": {
+        "aggression": 0.28,
+        "risk_aversion": 0.62,
+        "trade_bias": 0.45
+      }
+    },
+    {
+      "id": "GREEKC",
+      "name": "Greek Colonies",
+      "display_name": "希腊殖民城邦",
+      "regime_id": "federative",
+      "regime_class": "federative",
+      "tier": "background",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 56.0,
+        "military": 42.0,
+        "society": 44.0,
+        "diplomacy": 46.0
+      },
+      "military_profile": {
+        "discipline": 0.48,
+        "morale": 0.52,
+        "technology": 50.0,
+        "manpower_pool": 30.0,
+        "standing_army": 8.0
+      },
+      "ai_profile": {
+        "aggression": 0.22,
+        "risk_aversion": 0.66,
+        "trade_bias": 0.72
+      }
+    },
+    {
+      "id": "GRC",
+      "name": "Hellenic Leagues",
+      "display_name": "希腊本土同盟",
+      "regime_id": "federative",
+      "regime_class": "federative",
+      "tier": "background",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 52.0,
+        "military": 48.0,
+        "society": 46.0,
+        "diplomacy": 48.0
+      },
+      "military_profile": {
+        "discipline": 0.58,
+        "morale": 0.6,
+        "technology": 48.0,
+        "manpower_pool": 35.0,
+        "standing_army": 12.0
+      },
+      "ai_profile": {
+        "aggression": 0.3,
+        "risk_aversion": 0.6,
+        "trade_bias": 0.5
+      }
+    },
+    {
+      "id": "SAMNIT",
+      "name": "Samnites",
+      "display_name": "萨莫奈人",
+      "regime_id": "federative",
+      "regime_class": "federative",
+      "tier": "background",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 40.0,
+        "military": 46.0,
+        "society": 38.0,
+        "diplomacy": 32.0
+      },
+      "military_profile": {
+        "discipline": 0.62,
+        "morale": 0.66,
+        "technology": 40.0,
+        "manpower_pool": 28.0,
+        "standing_army": 11.0
+      },
+      "ai_profile": {
+        "aggression": 0.62,
+        "risk_aversion": 0.4,
+        "trade_bias": 0.2
+      }
+    },
+    {
+      "id": "BOII",
+      "name": "Boii",
+      "display_name": "波伊人",
+      "regime_id": "absolutist",
+      "regime_class": "absolutist",
+      "tier": "background",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 36.0,
+        "military": 38.0,
+        "society": 34.0,
+        "diplomacy": 30.0
+      },
+      "military_profile": {
+        "discipline": 0.5,
+        "morale": 0.58,
+        "technology": 34.0,
+        "manpower_pool": 18.0,
+        "standing_army": 7.0
+      },
+      "ai_profile": {
+        "aggression": 0.56,
+        "risk_aversion": 0.48,
+        "trade_bias": 0.22
+      }
+    },
+    {
+      "id": "SABINI",
+      "name": "Sabines",
+      "display_name": "萨宾人",
+      "regime_id": "federative",
+      "regime_class": "federative",
+      "tier": "background",
+      "is_hre_emperor": false,
+      "hre_member": "none",
+      "initial_metrics": {
+        "economy": 34.0,
+        "military": 36.0,
+        "society": 36.0,
+        "diplomacy": 34.0
+      },
+      "military_profile": {
+        "discipline": 0.46,
+        "morale": 0.54,
+        "technology": 34.0,
+        "manpower_pool": 14.0,
+        "standing_army": 6.0
+      },
+      "ai_profile": {
+        "aggression": 0.35,
+        "risk_aversion": 0.58,
+        "trade_bias": 0.3
+      }
+    }
+  ],
+  "initial_relations": {
+    "ATH": {
+      "CAR": -5.0,
+      "COR": -30.0,
+      "MAC": 5.0,
+      "PER": 10.0,
+      "ROMANR": 5.0,
+      "SPA": -65.0,
+      "SYR": -10.0,
+      "THE": -20.0
+    },
+    "BOII": {
+      "ROMANR": -35.0
+    },
+    "CAR": {
+      "ATH": -5.0,
+      "COR": -45.0,
+      "GREEKC": -35.0,
+      "MAC": -20.0,
+      "PER": -30.0,
+      "ROMANR": -50.0,
+      "SPA": -10.0,
+      "SYR": -60.0,
+      "THE": -15.0
+    },
+    "COR": {
+      "ATH": -30.0,
+      "CAR": -45.0,
+      "MAC": 10.0,
+      "PER": -35.0,
+      "SPA": 25.0,
+      "SYR": 20.0,
+      "THE": -25.0
+    },
+    "ETRURI": {
+      "ROMANR": 15.0
+    },
+    "GRC": {
+      "MAC": -30.0
+    },
+    "GREEKC": {
+      "CAR": -35.0,
+      "PER": -20.0
+    },
+    "MAC": {
+      "ATH": 5.0,
+      "CAR": -20.0,
+      "COR": 10.0,
+      "GRC": -30.0,
+      "PER": 20.0,
+      "SPA": -15.0,
+      "SYR": 10.0,
+      "THE": -20.0
+    },
+    "PER": {
+      "ATH": 10.0,
+      "CAR": -30.0,
+      "COR": -35.0,
+      "GREEKC": -20.0,
+      "MAC": 20.0,
+      "SPA": -40.0,
+      "SYR": 15.0,
+      "THE": -25.0
+    },
+    "ROMANR": {
+      "ATH": 5.0,
+      "BOII": -35.0,
+      "CAR": -50.0,
+      "ETRURI": 15.0,
+      "SABINI": -10.0,
+      "SAMNIT": -55.0,
+      "SPA": 0.0
+    },
+    "SABINI": {
+      "ROMANR": -10.0
+    },
+    "SAMNIT": {
+      "ROMANR": -55.0
+    },
+    "SPA": {
+      "ATH": -65.0,
+      "CAR": -10.0,
+      "COR": 25.0,
+      "MAC": -15.0,
+      "PER": -40.0,
+      "ROMANR": 0.0,
+      "SYR": 0.0,
+      "THE": -55.0
+    },
+    "SYR": {
+      "ATH": -10.0,
+      "CAR": -60.0,
+      "COR": 20.0,
+      "MAC": 10.0,
+      "PER": 15.0,
+      "SPA": 0.0,
+      "THE": 5.0
+    },
+    "THE": {
+      "ATH": -20.0,
+      "CAR": -15.0,
+      "COR": -25.0,
+      "MAC": -20.0,
+      "PER": -25.0,
+      "SPA": -55.0,
+      "SYR": 5.0
+    }
+  },
+  "initial_treaties": [
+    {
+      "type": "peace",
+      "parties": [
+        "ATH",
+        "PER"
+      ],
+      "start_year": -449,
+      "name": "Callias Peace"
+    },
+    {
+      "type": "alliance",
+      "parties": [
+        "SPA",
+        "COR"
+      ],
+      "start_year": -431,
+      "name": "Peloponnesian League"
+    },
+    {
+      "type": "alliance",
+      "parties": [
+        "ATH",
+        "THE"
+      ],
+      "start_year": -431,
+      "name": "Delian League Accession"
+    },
+    {
+      "type": "trade",
+      "parties": [
+        "ATH",
+        "SYR"
+      ],
+      "start_year": -433,
+      "name": "Sicilian Grain Compact"
+    },
+    {
+      "type": "non_aggression",
+      "parties": [
+        "CAR",
+        "SYR"
+      ],
+      "start_year": -435,
+      "name": "Western Greek Truce"
+    },
+    {
+      "type": "non_aggression",
+      "parties": [
+        "PER",
+        "MAC"
+      ],
+      "start_year": -440,
+      "name": "Strymon Frontier Accord"
+    }
+  ]
+}
