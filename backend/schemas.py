@@ -45,6 +45,87 @@ class ResponseModel(BaseModel):
     model_config = ConfigDict(extra="allow")
 
 
+class CountryState(ResponseModel):
+    """v2 多政体国家状态：四剧本开局均可用，v1 单政体逻辑继续兼容。"""
+
+    id: str
+    name: str
+    display_name: str
+    regime_id: str
+    regime_class: Literal[
+        "direct_democracy",
+        "mercantile_oligarchy",
+        "constitutional_monarchy",
+        "presidential_market",
+        "theocracy",
+        "absolutist",
+        "federative",
+    ]
+    tier: Literal["major", "minor", "background", "non_territorial", "aggregate"]
+    is_hre_emperor: bool = False
+    hre_member: Literal["none", "member", "de_jure"] = "none"
+    capital_province: str | None = None
+    metrics: dict[str, float] = Field(default_factory=dict)
+    stability: float = 0.0
+    reputation: float = 50.0
+    manpower_pool: float = 0.0
+    standing_army: float = 0.0
+    discipline: float = 0.55
+    morale: float = 0.65
+    technology: float = 50.0
+    treasury: float = 0.0
+    provinces: list[str] = Field(default_factory=list)
+    ai_profile: dict[str, float] = Field(default_factory=dict)
+
+
+class Province(ResponseModel):
+    """v2 省级行政区（Phase 1 只读，Phase 2 才开放开发/占领推演）。"""
+
+    id: str
+    name: str
+    display_name: str
+    owner_id: str
+    controller_id: str
+    core_ids: list[str] = Field(default_factory=list)
+    manpower: float
+    production: float
+    development: float
+    terrain: Literal[
+        "plains",
+        "hills",
+        "mountains",
+        "marsh",
+        "forest",
+        "desert",
+        "coast",
+        "ocean",
+    ] = "plains"
+    fort_level: int = 0
+    unrest: float = 0.0
+    adjacency: list[str] = Field(default_factory=list)
+    # MapLibre 标准 [lng, lat]：与 v1 GeoJSON centroid 的 [lat, lng] 顺序相反。
+    label_anchor: list[float] = Field(default_factory=list)
+    # —— Phase 2 预留字段（Phase 1 恒为默认值） ——
+    dev_investment_progress: float = 0.0
+    occupation_progress: float = 0.0
+    peace_treaty_hooks: list[str] = Field(default_factory=list)
+    building_slots: int = 0
+
+
+class CallToArmsResult(ResponseModel):
+    """war_call_ally 号召盟友的逐国结算结果。"""
+
+    ally: str
+    accepted: bool
+    relation_delta: float
+    accept_prob: float = 0.0
+    p_min: float = 0.0
+    reason: str = ""
+    alliance_broken: bool = False
+    refuser_stability_delta: float = 0.0
+    refuser_reputation_delta: float = 0.0
+
+
 class SliderDef(ResponseModel):
     key: str
     label: str
@@ -324,6 +405,13 @@ class RegimeActResponse(ResponseModel):
     active_wars: list[ActiveWar] = Field(default_factory=list)
     world_dispatches: list[WorldDispatch] = Field(default_factory=list)
     diplomacy_availability: dict[str, dict[str, ActionAvailability]] = Field(default_factory=dict)
+    # —— v2 架构升级向后兼容字段 ——
+    stability: float = 0.0
+    stability_score: float = 50.0
+    stability_tier: str = "常态"
+    reputation: float = 50.0
+    countries: dict[str, CountryState] = Field(default_factory=dict)
+    call_results: list[CallToArmsResult] = Field(default_factory=list)
 
 
 class EraStartRequest(RequestModel):
@@ -358,6 +446,13 @@ class EraStartResponse(ResponseModel):
     minor_states: dict[str, MinorPolityState] = Field(default_factory=dict)
     crisis_countdown: CrisisCountdown = Field(default_factory=CrisisCountdown)
     regime_state: RegimeState | None = None
+    # —— v2 架构升级向后兼容字段 ——
+    stability: float = 0.0
+    stability_score: float = 50.0
+    stability_tier: str = "常态"
+    reputation: float = 50.0
+    countries: dict[str, CountryState] = Field(default_factory=dict)
+    call_results: list[CallToArmsResult] = Field(default_factory=list)
 
 
 class CabinetPrediction(ResponseModel):
@@ -393,12 +488,21 @@ class TurnPreviewResponse(ResponseModel):
     projected_deltas: dict[str, float] = Field(default_factory=dict)
     bayes_crisis_prob: float = 0.0
     model_status: dict[str, Any] = Field(default_factory=dict)
+    # —— v2 架构升级向后兼容字段 ——
+    stability: float = 0.0
+    stability_score: float = 50.0
+    stability_tier: str = "常态"
+    reputation: float = 50.0
+    countries: dict[str, CountryState] = Field(default_factory=dict)
+    call_results: list[CallToArmsResult] = Field(default_factory=list)
 
 
 class DiplomacyActRequest(RequestModel):
     target_country: str
     action: DiplomacyAction
     peace_terms: list[str] | None = None
+    # v2：号召盟友指定名单（None 表示沿用 v1 全部盟友依次结算）
+    ally_ids: list[str] | None = None
 
 
 class WarResult(ResponseModel):
@@ -436,6 +540,13 @@ class DiplomacyActResponse(ResponseModel):
     minor_states: dict[str, MinorPolityState] = Field(default_factory=dict)
     crisis_countdown: CrisisCountdown = Field(default_factory=CrisisCountdown)
     regime_state: RegimeState | None = None
+    # —— v2 架构升级向后兼容字段 ——
+    stability: float = 0.0
+    stability_score: float = 50.0
+    stability_tier: str = "常态"
+    reputation: float = 50.0
+    countries: dict[str, CountryState] = Field(default_factory=dict)
+    call_results: list[CallToArmsResult] = Field(default_factory=list)
 
 
 class TurnNextRequest(RequestModel):
@@ -471,6 +582,13 @@ class TurnNextResponse(ResponseModel):
     minor_states: dict[str, MinorPolityState] = Field(default_factory=dict)
     crisis_countdown: CrisisCountdown = Field(default_factory=CrisisCountdown)
     regime_state: RegimeState | None = None
+    # —— v2 架构升级向后兼容字段 ——
+    stability: float = 0.0
+    stability_score: float = 50.0
+    stability_tier: str = "常态"
+    reputation: float = 50.0
+    countries: dict[str, CountryState] = Field(default_factory=dict)
+    call_results: list[CallToArmsResult] = Field(default_factory=list)
 
 
 class LdaProjection(ResponseModel):

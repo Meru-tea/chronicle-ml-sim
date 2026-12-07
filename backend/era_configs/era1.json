@@ -1301,5 +1301,77 @@
       ],
       "dataset_source": "ml_pipeline/data/era1 带危机标签的历史切片"
     }
-  ]
+  ],
+  "feature_flags": {
+    "stability": true,
+    "province_readonly": true,
+    "multi_country": false,
+    "call_to_arms_v2": true
+  },
+  "stability_init": 0.0,
+  "min_stability": -1.0,
+  "stability_kappa": {
+    "navy_defense": 0.0,
+    "agriculture_infra": 0.18,
+    "civic_admin": 0.22,
+    "league_tribute": -0.26
+  },
+  "stability_alpha": {
+    "economy": 0.35,
+    "military": 0.2,
+    "society": 0.45,
+    "diplomacy": 0.3
+  },
+  "reputation_init": 50.0,
+  "background_system": {
+    "bg_density": 0.35,
+    "bg_influence_weight": 0.15,
+    "bg_count_target": [
+      6,
+      9
+    ],
+    "systemic_kappa": {
+      "economy": -0.6,
+      "military": -0.2,
+      "society": -0.5,
+      "diplomacy": -1.0
+    }
+  },
+  "military_profile": {
+    "ATH": {
+      "discipline": 0.62,
+      "morale": 0.72,
+      "technology": 62.0,
+      "manpower_pool": 45.0,
+      "standing_army": 18.0
+    },
+    "SPA": {
+      "discipline": 0.8,
+      "morale": 0.75,
+      "technology": 55.0,
+      "manpower_pool": 60.0,
+      "standing_army": 30.0
+    },
+    "PER": {
+      "discipline": 0.55,
+      "morale": 0.6,
+      "technology": 50.0,
+      "manpower_pool": 320.0,
+      "standing_army": 120.0
+    },
+    "COR": {
+      "discipline": 0.72,
+      "morale": 0.68,
+      "technology": 54.0,
+      "manpower_pool": 22.0,
+      "standing_army": 9.0
+    },
+    "THE": {
+      "discipline": 0.7,
+      "morale": 0.7,
+      "technology": 53.0,
+      "manpower_pool": 30.0,
+      "standing_army": 12.0
+    }
+  }
 }

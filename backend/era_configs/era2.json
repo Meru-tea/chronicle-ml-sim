@@ -144,7 +144,7 @@
         {"max": 100, "label": "繁盛", "tone": "accent"}
       ],
       "defeat_threshold": 20,
-      "victory_threshold": 20,
+      "victory_threshold": 30,
       "meaning": "兵工厂与桨帆船队支撑的海上投射力，决定威尼斯能否打破热那亚封锁并保护商路。",
       "drivers": "受舰队武装与学术、海外商队投资影响，由 SVR 回归、RBF SVC 决算与 macro_regressor 推演。"
     },
@@ -1134,7 +1134,7 @@
     },
     "victory_min_state_metrics": {
       "economy": 65,
-      "military": 20,
+      "military": 30,
       "society": 40,
       "diplomacy": 25
     },
@@ -1301,5 +1301,77 @@
       ],
       "dataset_source": "ml_pipeline/data/era2 带危机标签的历史切片"
     }
-  ]
+  ],
+  "feature_flags": {
+    "stability": true,
+    "province_readonly": true,
+    "multi_country": false,
+    "call_to_arms_v2": true
+  },
+  "stability_init": 0.0,
+  "min_stability": -1.5,
+  "stability_kappa": {
+    "overseas_trade": 0.1,
+    "public_health": 0.28,
+    "guild_tax": -0.24,
+    "fleet_academy": 0.0
+  },
+  "stability_alpha": {
+    "economy": 0.4,
+    "military": 0.15,
+    "society": 0.5,
+    "diplomacy": 0.45
+  },
+  "reputation_init": 50.0,
+  "background_system": {
+    "bg_density": 0.55,
+    "bg_influence_weight": 0.3,
+    "bg_count_target": [
+      10,
+      14
+    ],
+    "systemic_kappa": {
+      "economy": -1.0,
+      "military": -0.3,
+      "society": -0.7,
+      "diplomacy": -1.4
+    }
+  },
+  "military_profile": {
+    "VEN": {
+      "discipline": 0.66,
+      "morale": 0.7,
+      "technology": 66.0,
+      "manpower_pool": 45.0,
+      "standing_army": 20.0
+    },
+    "OTT": {
+      "discipline": 0.72,
+      "morale": 0.82,
+      "technology": 58.0,
+      "manpower_pool": 260.0,
+      "standing_army": 85.0
+    },
+    "GEN": {
+      "discipline": 0.64,
+      "morale": 0.66,
+      "technology": 68.0,
+      "manpower_pool": 40.0,
+      "standing_army": 17.0
+    },
+    "HRE": {
+      "discipline": 0.58,
+      "morale": 0.62,
+      "technology": 56.0,
+      "manpower_pool": 420.0,
+      "standing_army": 60.0
+    },
+    "PAP": {
+      "discipline": 0.5,
+      "morale": 0.64,
+      "technology": 54.0,
+      "manpower_pool": 30.0,
+      "standing_army": 8.0
+    }
+  }
 }
