@@ -168,12 +168,21 @@ overlay 只保留主菜单 / 图鉴 / 终局复盘 / 教程 / 事件卡。
 
 ### 4.2 外交覆盖
 
-| 时代 | 政体数 | 领土政体 | 有外交可用性 |
-|---|---|---|---|
-| era1 | 82 | 82 | 82 |
-| era2 | 150 | 150 | 150 |
-| era3 | 128 | 128 | 128 |
-| era4 | 192 | 191 | 191 |
+| 时代 | 政体数 | 领土政体 | 有外交可用性 | 地图政体条目 |
+|---|---|---|---|---|
+| era1 | 82 | 82 | 82 | 83 |
+| era2 | 150 | 150 | 150 | 153 |
+| era3 | 128 | 128 | 128 | 128 |
+| era4 | 25 | 24 | 24 | 27 |
+
+**era4 的范围更正**：本文档早期版本写「era4 192 政体 / 191 领土」，实测不成立
+（`GET /api/polities` 与 `map_states` 都会 500 或只有 25 条）。era4 的底图
+`world_1994.geojson` 有 234 个国家，但**只有 21 个拥有省份**
+（`data/maps/era4/provinces.index.json` 的 distinct `owner_id`），政体注册表因此只到
+21 + 玩家/IMF/EUU/ASE/RUS 等，合计 25（其中 IMF 为 `organization`，EUU 为
+`aggregate`，故领土政体 24）。**其余 213 个底图国家无省份、不在注册表、不可外交**——
+这与 Q1「每一个国家都可以外交」在本时代只对**有领土的政体**成立。若要补齐，
+需为 era4 重建 200+ 个国家的省份归属（数据工程，非本轮范围），已记入 §5。
 
 ### 4.3 平衡不变量
 
@@ -184,6 +193,10 @@ overlay 只保留主菜单 / 图鉴 / 终局复盘 / 教程 / 事件卡。
 
 - `pytest -q`：分组全量 **707 passed / 0 failed**，见 §6.1。
 - `run.py --check-only`：退出 0。
+- **打包产物**：`pyinstaller --noconfirm ChronicleML.spec` → `dist/ChronicleML/ChronicleML.exe --check-only`
+  退出 0；四时代 `fallback_mode=false` / `model_status=trained`；
+  `CHRONICLE_MODEL_BUNDLE=v3` 时 era3 为 `rbf_svm_calibrated`、其余 `lanchester_prior`；
+  四时代 `/api/polities` + 推进回合端到端通过。见 §6.4。
 - 零外链：`frontend/**`（`vendor/` 除外）无 `http://` / `https://` / 协议相对 URL。
 - `tokens.css` 恰好 5 个 `@font-face`。
 - 全部 `frontend/js/**/*.js` 通过 `node --check`。
@@ -197,6 +210,10 @@ overlay 只保留主菜单 / 图鉴 / 终局复盘 / 教程 / 事件卡。
 3. 概率校准（`CalibratedClassifierCV` / Brier / ECE）只对 `war_outcome` v3 做了，`war_risk` / `stacking` 仍无校准。
 4. 省份 Phase 2 建设与局部占领 UI（`feature_flags.phase2_enabled` 仍为 `false`）。
 5. 和谈多轮还价、盟国分赃。
+6. **era4 外交覆盖只有 24 个领土政体**（见 §4.2 更正）：`world_1994.geojson` 有 234 个国家，
+   但省份只归属 21 个，其余 213 个无省份、不在 `state.polities`、不可外交。
+   Q1「每一个国家都可以外交」在 era4 只对有领土的政体成立。补齐需为 200+ 国家
+   重建省份归属（数据工程，未在本轮范围）。era1/2/3 覆盖完整（82/150/128）。
 
 ---
 
@@ -249,3 +266,33 @@ overlay 只保留主菜单 / 图鉴 / 终局复盘 / 教程 / 事件卡。
   `province_overrides` 与占领全量释放；推高战分期间垫高社会/外交/经济，隔离多线 AI 施压
   与 GMM 异常惩罚造成的指标归零（与战争闭环无关）。
 
+### 6.4 打包验收（`dist/ChronicleML`，2026-12-08 22:5x 重打）
+
+| 检查 | 命令 | 结果 |
+|---|---|---|
+| 交付定义 §8.2 | `ChronicleML.exe --check-only` | 退出 **0** |
+| 真实 bundle | `/api/models/guide` → `model_status` | 四时代 `fallback_mode=false`、`status=trained` |
+| v3 灰度 | `CHRONICLE_MODEL_BUNDLE=v3` | era3 `rbf_svm_calibrated`；era1/2/4 `lanchester_prior` |
+| 接口冒烟 | 四时代 `start_era` → `next_turn` → `GET /api/polities` | 全通过 |
+| 资源白名单 | `_internal/` 下 `frontend` / `era_configs` / `models/*.joblib` / `data/maps` | 齐备 |
+
+打包期修掉 2 个缺陷（提交 `94305ffbe2`）：
+
+1. **产物静默降级**：`ChronicleML.spec` 的 `hiddenimports` 只列了 3 个 sklearn 模块。
+   joblib 反序列化按类名导入，PyInstaller 静态分析看不到 → 四时代全部
+   `invalid_bundle` + `fallback_mode=true`，退化为启发式模型，而 `--check-only`
+   只查 HTTP 200 仍然退出 0（CODE_REVIEW P1-F4 的现场复现）。
+   首次报错 `ModuleNotFoundError: No module named 'sklearn.impute'`，补 impute 后又
+   依次暴露 `sklearn.ensemble._forest` / `_stacking` / `sklearn.calibration`。
+   修法：按 `models/era*/*.joblib` 字节级扫描 + `find_spec` 过滤，补全 41 个模块；
+   并新增 `test_launcher.py::test_spec_hiddenimports_cover_every_module_referenced_by_model_joblibs`
+   把「spec 必须覆盖模型引用的每个模块」变成不变量，防止新增模型类时再次静默退化。
+2. **era4 `GET /api/polities` 稳定 500**：`get_polities` 对不在 `state.neighbors`
+   里的政体直接 `neighbor.get(...)`；`neighbors` 只含领土政体，era4 的 IMF / EUU
+   不在其中 → `AttributeError`。era1/2/3 的政体恰好都在 `neighbors` 里，因此从未暴露。
+   修法：`(neighbor or {})`；新增四时代回归测试
+   `test_backend_core.py::test_polities_endpoints_cover_every_polity`。
+
+> 说明：`--check-only` **不等于**打包可用。它只校验 `/` 与 `/api/models/guide`
+> 返回 200；bundle 缺失、模块缺失都会静默 fallback 并照样返回 200。
+> 验收时必须额外断言 `fallback_mode is False`。
