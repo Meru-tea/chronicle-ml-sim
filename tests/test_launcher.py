@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import ast
+import shutil
 import socket
+import subprocess
 import sys
 from pathlib import Path
 
@@ -178,3 +180,39 @@ def test_spec_hiddenimports_cover_every_module_referenced_by_model_joblibs():
         "spec hiddenimports 遗漏模型运行时需要的模块（打包后会静默 fallback）："
         f"{sorted(referenced - hidden)}"
     )
+
+
+def test_frontend_js_parses_as_es_modules():
+    """前端每个 .js 必须能被当作 ES 模块解析。
+
+    回归：`frontend/js/game.js` 曾在对象字面量后面残留一段孤儿三元表达式
+    （`};` 之后接 `? brewingSituations : …`），浏览器报
+    `Uncaught SyntaxError: Unexpected token '?'`，整个模块图加载失败，
+    `boot()` 从不执行 —— 界面停在「等待剧本」，无主菜单、无地图 canvas。
+
+    注意 `node --check <file>.js` **检不出来**：Node 对含 `export` 的文件按 ESM
+    处理时会静默放行语法错误（实测 exit 0）。必须用 `--input-type=module`。
+    """
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node 不可用，跳过前端语法门禁")
+
+    files = sorted((ROOT / "frontend" / "js").rglob("*.js"))
+    assert files, "frontend/js 下没有找到任何 .js"
+
+    broken: list[str] = []
+    for path in files:
+        proc = subprocess.run(
+            [node, "--input-type=module", "--check"],
+            input=path.read_text(encoding="utf-8"),
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+        if proc.returncode != 0:
+            detail = " / ".join(
+                line.strip() for line in proc.stderr.strip().splitlines()[:3] if line.strip()
+            )
+            broken.append(f"{path.relative_to(ROOT)}: {detail}")
+
+    assert not broken, "前端 ES 模块语法错误：\n" + "\n".join(broken)

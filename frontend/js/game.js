@@ -82,6 +82,11 @@ export function extractV2State(data, fallback = store.game) {
   const provinceOverrides = data?.province_overrides;
   const featureFlags = data?.feature_flags;
   const brewingSituations = data?.brewing_situations;
+  const subjects = data?.subjects;
+  const colonies = data?.colonies;
+  const wars = data?.wars;
+  const subjectIncome = data?.subject_income;
+  const peaceConference = data?.peace_conference;
   return {
     stability: Number.isFinite(stability) ? clamp(stability, -3, 3) : num(base.stability, V2_DEFAULTS.stability),
     stabilityScore: Number.isFinite(score) ? clamp(score, 0, 100) : num(base.stabilityScore, V2_DEFAULTS.stabilityScore),
@@ -113,9 +118,6 @@ export function extractV2State(data, fallback = store.game) {
     peaceConference: peaceConference === undefined
       ? (base.peaceConference ?? null)
       : (peaceConference && typeof peaceConference === 'object' ? peaceConference : null),
-  };
-      ? brewingSituations
-      : (Array.isArray(base.brewingSituations) ? base.brewingSituations : V2_DEFAULTS.brewingSituations),
   };
 }
 
