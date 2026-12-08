@@ -6533,9 +6533,15 @@ class SimulationEngine:
                     "truce_until_turn": int(
                         neighbor.get("truce_until_turn", 0) or 0
                     ) if neighbor else int(self._truce_until_turn(state, code_s) or 0),
-                    "war_risk": round(float(neighbor.get("war_risk", 0.5) or 0.5), 3),
+                    # `state.neighbors` 只含**领土**政体；非领土组织（era4 的 IMF / EUU）
+                    # 与聚合体不在其中，`neighbor` 为 None。旧实现直接在 `war_risk` /
+                    # `svm_win_rate` 上调 `neighbor.get(...)`，era4 的
+                    # `GET /api/polities` 因此稳定 500。
+                    "war_risk": round(
+                        float((neighbor or {}).get("war_risk", 0.5) or 0.5), 3
+                    ),
                     "svm_win_rate": round(
-                        float(neighbor.get("svm_win_rate", 0.5) or 0.5), 4
+                        float((neighbor or {}).get("svm_win_rate", 0.5) or 0.5), 4
                     ),
                     "centroid": list(
                         polity.get("centroid") or (neighbor or {}).get("centroid") or [0.0, 0.0]

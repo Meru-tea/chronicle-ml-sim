@@ -136,5 +136,45 @@ def test_spec_hiddenimports_cover_uvicorn_sklearn_webview():
         "sklearn.neighbors._partition_nodes",
         "sklearn.tree._utils",
         "scipy.special._cdflib",
+        # 纯 Python 子包：只在 joblib 反序列化时按类名导入，静态分析看不到。
+        # 漏掉任何一个，打包产物的 bundle 都会 `invalid_bundle` 并静默 fallback，
+        # 而 `--check-only` 只查 HTTP 200 仍然退出 0（CODE_REVIEW P1-F4）。
+        "sklearn.impute",
+        "sklearn.mixture",
+        "sklearn.neural_network",
+        "sklearn.calibration",
     }
     assert required <= hidden
+
+
+def test_spec_hiddenimports_cover_every_module_referenced_by_model_joblibs():
+    """spec 的 hiddenimports 必须覆盖 `models/era*/*.joblib` 里出现的每个模块。
+
+    这条不变量守的是「打包后静默退化」：joblib 反序列化按类名导入模块，
+    PyInstaller 静态分析看不到。漏一个就 `invalid_bundle` + `fallback_mode=true`，
+    而 `--check-only` 只校验 HTTP 200，仍然退出 0（CODE_REVIEW P1-F4）。
+    """
+    import importlib.util
+    import re
+
+    _, namespace = _execute_spec()
+    hidden = set(namespace["a"].kwargs["hiddenimports"])
+
+    pattern = re.compile(rb"(?:sklearn|scipy)\.[A-Za-z0-9_.]{1,80}")
+    candidates: set[str] = set()
+    for path in sorted((ROOT / "models").glob("era*/*.joblib")):
+        for match in pattern.finditer(path.read_bytes()):
+            parts = match.group(0).decode("ascii", "ignore").rstrip(".").split(".")
+            for end in range(len(parts), 1, -1):
+                candidates.add(".".join(parts[:end]))
+
+    referenced = {
+        name
+        for name in candidates
+        if importlib.util.find_spec(name) is not None
+    }
+    assert referenced, "未见任何 sklearn/scipy 模块引用，joblib 扫描可能失效"
+    assert referenced <= hidden, (
+        "spec hiddenimports 遗漏模型运行时需要的模块（打包后会静默 fallback）："
+        f"{sorted(referenced - hidden)}"
+    )

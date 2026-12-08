@@ -607,3 +607,36 @@ def test_engine_consumes_real_gateway(trained_bundle):
     preview = engine.preview_turn(ERA_ID, {})
     assert preview["model_status"]["fallback_mode"] is False
     assert preview["model_status"]["metrics_available"] is True
+
+
+ALL_ERAS = ["era1_ancient", "era2_renaissance", "era3_imperial", "era4_modern"]
+
+
+@pytest.mark.parametrize("era_id", ALL_ERAS)
+def test_polities_endpoints_cover_every_polity(client: TestClient, era_id: str):
+    """`/api/polities` 必须对四个时代都返回 200，且覆盖注册表里的每个政体。
+
+    回归：`get_polities` 曾对不在 `state.neighbors` 里的政体直接调
+    `neighbor.get(...)`。`neighbors` 只含**领土**政体，era4 的 IMF / EUU 等
+    非领土组织不在其中 → `AttributeError` → `GET /api/polities` 稳定 500
+    （其余三个时代因为政体恰好全在 neighbors 里而侥幸通过）。
+    """
+    start = client.post("/api/era/start", json={"era_id": era_id}).json()
+    response = client.get("/api/polities")
+    assert response.status_code == 200, response.text
+    body = response.json()
+    codes = {p["code"] for p in body["polities"]}
+    assert codes == set(api_engine.state.polities), f"{era_id} 政体集合不一致"
+    assert len(codes) > 1
+
+    non_territorial = [p["code"] for p in body["polities"] if not p["is_territorial"]]
+    if non_territorial:
+        # 非领土政体必须在详情端点也能取到，且不因缺少 neighbor 条目报错
+        detail = client.get(f"/api/polities/{non_territorial[0]}")
+        assert detail.status_code == 200, detail.text
+        assert detail.json()["polity"]["is_territorial"] is False
+    # 每个政体都带外交可用性口径（领土政体必有，非领土可为空）
+    for polity in body["polities"]:
+        assert isinstance(polity["action_availability"], dict)
+        if polity["is_territorial"]:
+            assert polity["action_availability"], f"{era_id}/{polity['code']} 缺少外交可用性"
