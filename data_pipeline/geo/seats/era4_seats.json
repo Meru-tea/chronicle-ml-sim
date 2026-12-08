@@ -1,0 +1,8357 @@
+{
+ "era_id": "era4_modern",
+ "generated_by": "data_pipeline/geo/build_provinces_era4.py",
+ "admin_source": "data/raw/ne_10m_admin_1.geojson",
+ "base_map": "data/maps/world_1994.geojson",
+ "area_scale_deg2": 5.1438,
+ "target": 360,
+ "planned_total": 360,
+ "seats": [
+  {
+   "code": "KOR-GYEONGGI",
+   "name_zh": "京畿道",
+   "name_en": "Gyeonggi",
+   "admin_name": "Gyeonggi",
+   "owner": "KOR",
+   "region": "韩国",
+   "lng": 127.028,
+   "lat": 37.263,
+   "seat": "水原",
+   "extra": {
+    "units": [
+     "KOR-2498",
+     "KOR-2497",
+     "KOR-2495"
+    ],
+    "piece_of": null,
+    "manual": true
+   },
+   "development": 95,
+   "production": 84,
+   "manpower": 64,
+   "terrain": "plains",
+   "fort_level": 2,
+   "historical_note": "1997 年大韩民国的金融与财阀中枢：首尔都会区集中全国约 1/4 人口与三星、现代、LG 总部，韩宝、起亚等大财团相继破产，1997-11-21 政府向 IMF 申请救助；仁川为西海岸门户港，1997-07-01 香港回归后东北亚金融格局重构。"
+  },
+  {
+   "code": "KOR-GANGWON",
+   "name_zh": "江原道",
+   "name_en": "Gangwon",
+   "admin_name": "Gangwon",
+   "owner": "KOR",
+   "region": "韩国",
+   "lng": 127.73,
+   "lat": 37.881,
+   "seat": "春川",
+   "extra": {
+    "units": [
+     "KOR-2496"
+    ],
+    "piece_of": null,
+    "manual": true
+   },
+   "development": 46,
+   "production": 38,
+   "manpower": 40,
+   "terrain": "mountains",
+   "fort_level": 0,
+   "historical_note": "太白山脉纵贯南北，雪岳山为国立公园度假胜地；旌善、太白煤田自 1980 年代末起持续衰落，春川、原州为机械与食品工业中心。"
+  },
+  {
+   "code": "KOR-CHUNGCHEONG",
+   "name_zh": "忠清道",
+   "name_en": "Chungcheong",
+   "admin_name": "Daejeon",
+   "owner": "KOR",
+   "region": "韩国",
+   "lng": 127.384,
+   "lat": 36.351,
+   "seat": "大田",
+   "extra": {
+    "units": [
+     "KOR-2502",
+     "KOR-2494",
+     "KOR-2503",
+     "KOR-5129"
+    ],
+    "piece_of": null,
+    "manual": true
+   },
+   "development": 62,
+   "production": 56,
+   "manpower": 46,
+   "terrain": "plains",
+   "fort_level": 1,
+   "historical_note": "忠清北道 + 忠清南道合并省：大田广域市为大德研究开发特区（韩国『科学技术之都』），清州、天安为新兴产业带，锦江与牙山湾平原为粮食基地，鸡龙台驻扎韩国三军本部。"
+  },
+  {
+   "code": "KOR-JEOLLA",
+   "name_zh": "全罗道",
+   "name_en": "Jeolla",
+   "admin_name": "South Jeolla",
+   "owner": "KOR",
+   "region": "韩国",
+   "lng": 126.853,
+   "lat": 35.16,
+   "seat": "光州",
+   "extra": {
+    "units": [
+     "KOR-2499",
+     "KOR-2506",
+     "KOR-2500"
+    ],
+    "piece_of": null,
+    "manual": true
+   },
+   "development": 52,
+   "production": 46,
+   "manpower": 44,
+   "terrain": "plains",
+   "fort_level": 0,
+   "historical_note": "全罗北道 + 全罗南道合并省：西南粮仓（湖南平原为韩国水稻主产区），光阳制铁所与丽水炼油基地、群山出口工业区；1997 年光州工业圈仍在消化『地域差别』的政治遗产。"
+  },
+  {
+   "code": "KOR-GYEONGSANG",
+   "name_zh": "庆尚道",
+   "name_en": "Gyeongsang",
+   "admin_name": "North Gyeongsang",
+   "owner": "KOR",
+   "region": "韩国",
+   "lng": 128.601,
+   "lat": 35.871,
+   "seat": "大邱",
+   "extra": {
+    "units": [
+     "KOR-2509",
+     "KOR-2505",
+     "KOR-2507",
+     "KOR-2508",
+     "KOR-2504"
+    ],
+    "piece_of": null,
+    "manual": true
+   },
+   "development": 74,
+   "production": 96,
+   "manpower": 60,
+   "terrain": "hills",
+   "fort_level": 1,
+   "historical_note": "庆尚北道 + 庆尚南道合并省（含釜山/大邱/蔚山/浦项）：东南工业走廊——蔚山现代重工为世界最大造船厂，浦项制铁（POSCO）、龟尾电子工业区、大邱纤维纺织业、釜山港为韩国出口引擎；1997 年末出口下滑、造船订单锐减，危机重创重化工业带。"
+  },
+  {
+   "code": "KOR-JEJU",
+   "name_zh": "济州道",
+   "name_en": "Jeju",
+   "admin_name": "Jeju",
+   "owner": "KOR",
+   "region": "韩国",
+   "lng": 126.531,
+   "lat": 33.499,
+   "seat": "济州",
+   "extra": {
+    "units": [
+     "KOR-2510"
+    ],
+    "piece_of": null,
+    "manual": true
+   },
+   "development": 44,
+   "production": 36,
+   "manpower": 30,
+   "terrain": "coast",
+   "fort_level": 0,
+   "historical_note": "济州岛：韩国最大岛屿（2006 年设特别自治道），1997 年以柑橘、渔业与观光业为支柱，汉拿山（1947 米）为韩国最高峰。"
+  },
+  {
+   "code": "PRK-PYONGAN",
+   "name_zh": "平安道",
+   "name_en": "Pyeongan",
+   "admin_name": "P'yongan-namdo",
+   "owner": "PRK",
+   "region": "朝鲜",
+   "lng": 125.75,
+   "lat": 39.03,
+   "seat": "平壤",
+   "extra": {
+    "units": [
+     "PRK-3305",
+     "PRK-3312",
+     "PRK-3313"
+    ],
+    "piece_of": null,
+    "manual": true
+   },
+   "development": 28,
+   "production": 26,
+   "manpower": 34,
+   "terrain": "plains",
+   "fort_level": 2,
+   "historical_note": "朝鲜民主主义人民共和国首都圈（平安南道 + 平安北道 + 平壤直辖市）：1994 年金日成逝世后由金正日『先军政治』接班，1997-10 就任朝鲜劳动党总书记；粮食危机（苦难行军）持续，南浦港为对外贸易窗口，平壤集中军需与轻工业。"
+  },
+  {
+   "code": "PRK-HWANGHAE",
+   "name_zh": "黄海道",
+   "name_en": "Hwanghae",
+   "admin_name": "Hwanghae-namdo",
+   "owner": "PRK",
+   "region": "朝鲜",
+   "lng": 125.91,
+   "lat": 38.02,
+   "seat": "海州",
+   "extra": {
+    "units": [
+     "PRK-3304",
+     "PRK-3303"
+    ],
+    "piece_of": null,
+    "manual": true
+   },
+   "development": 14,
+   "production": 13,
+   "manpower": 18,
+   "terrain": "plains",
+   "fort_level": 0,
+   "historical_note": "黄海南北道：西海岸粮仓与黄海钢铁联合企业所（松林制铁），开城位于最南端、朝韩军事分界线（38 度线）近旁；1997 年海州港粮食援助卸货点。"
+  },
+  {
+   "code": "PRK-KANGWON",
+   "name_zh": "江原道",
+   "name_en": "Kangwon",
+   "admin_name": "Kangwŏn-do",
+   "owner": "PRK",
+   "region": "朝鲜",
+   "lng": 127.44,
+   "lat": 39.16,
+   "seat": "元山",
+   "extra": {
+    "units": [
+     "PRK-3308"
+    ],
+    "piece_of": null,
+    "manual": true
+   },
+   "development": 12,
+   "production": 11,
+   "manpower": 15,
+   "terrain": "mountains",
+   "fort_level": 0,
+   "historical_note": "朝鲜江原道：元山港为东海岸军港与粮食基地，金刚山旅游区（1998 年才对外开放）；太白山脉北段与朝鲜东部海岸平原。"
+  },
+  {
+   "code": "PRK-CHAGANG",
+   "name_zh": "慈江道",
+   "name_en": "Chagang",
+   "admin_name": "Chagang-do",
+   "owner": "PRK",
+   "region": "朝鲜",
+   "lng": 126.92,
+   "lat": 40.98,
+   "seat": "江界",
+   "extra": {
+    "units": [
+     "PRK-3310"
+    ],
+    "piece_of": null,
+    "manual": true
+   },
+   "development": 10,
+   "production": 10,
+   "manpower": 14,
+   "terrain": "mountains",
+   "fort_level": 0,
+   "historical_note": "慈江道：鸭绿江中游军需工业与林区，江界为军需工厂集中地，与中国吉林省接壤；山地占比逾九成。"
+  },
+  {
+   "code": "PRK-RYANGGANG",
+   "name_zh": "两江道",
+   "name_en": "Ryanggang",
+   "admin_name": "Ryanggang",
+   "owner": "PRK",
+   "region": "朝鲜",
+   "lng": 128.19,
+   "lat": 41.24,
+   "seat": "惠山",
+   "extra": {
+    "units": [
+     "PRK-3314"
+    ],
+    "piece_of": null,
+    "manual": true
+   },
+   "development": 9,
+   "production": 9,
+   "manpower": 13,
+   "terrain": "mountains",
+   "fort_level": 0,
+   "historical_note": "两江道：白头山（长白山）天池与惠山青年铜矿，1990 年代饥荒最严重的地区之一，中朝边境茂山铁矿（对岸）为对华贸易要道。"
+  },
+  {
+   "code": "PRK-HAMGYONG",
+   "name_zh": "咸镜道",
+   "name_en": "Hamgyong",
+   "admin_name": "Hamgyŏng-bukto",
+   "owner": "PRK",
+   "region": "朝鲜",
+   "lng": 129.43,
+   "lat": 42.92,
+   "seat": "清津",
+   "extra": {
+    "units": [
+     "PRK-3307",
+     "PRK-3311",
+     "PRK-5495"
+    ],
+    "piece_of": null,
+    "manual": true
+   },
+   "development": 15,
+   "production": 14,
+   "manpower": 18,
+   "terrain": "mountains",
+   "fort_level": 0,
+   "historical_note": "咸镜南北道 + 罗先直辖市：清津为金策制铁所与化工基地，1990 年代重工业几近崩溃、饥荒重灾区；罗先（罗津-先锋）1991 年设自由经济贸易地带；兴南肥料/维尼纶联合企业在咸镜南道。"
+  },
+  {
+   "code": "AFGHANS01",
+   "name_zh": "赫拉特省",
+   "name_en": "Herat",
+   "admin_name": "Hirat",
+   "owner": "AFGHAN",
+   "region": "阿富汗",
+   "lng": 61.8522,
+   "lat": 34.3694,
+   "seat": "赫拉特省",
+   "terrain": "desert",
+   "extra": {
+    "units": [
+     "AFG-1742"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "AFGHANS02",
+   "name_zh": "赫尔曼德省",
+   "name_en": "Helmand",
+   "admin_name": "Hilmand",
+   "owner": "AFGHAN",
+   "region": "阿富汗",
+   "lng": 63.8346,
+   "lat": 30.2642,
+   "seat": "赫尔曼德省",
+   "terrain": "desert",
+   "extra": {
+    "units": [
+     "AFG-1750",
+     "AFG-1752"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "AFGHANS03",
+   "name_zh": "坎大哈省",
+   "name_en": "Kandahar",
+   "admin_name": "Kandahar",
+   "owner": "AFGHAN",
+   "region": "阿富汗",
+   "lng": 65.5663,
+   "lat": 31.1906,
+   "seat": "坎大哈省",
+   "terrain": "mountains",
+   "extra": {
+    "units": [
+     "AFG-1754"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "AFGHANS04",
+   "name_zh": "法拉省",
+   "name_en": "Farah",
+   "admin_name": "Farah",
+   "owner": "AFGHAN",
+   "region": "阿富汗",
+   "lng": 61.4466,
+   "lat": 32.3263,
+   "seat": "法拉省",
+   "terrain": "desert",
+   "extra": {
+    "units": [
+     "AFG-1749"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "AFGHANS05",
+   "name_zh": "巴达赫尚省",
+   "name_en": "Badakhshan",
+   "admin_name": "Badakhshan",
+   "owner": "AFGHAN",
+   "region": "阿富汗",
+   "lng": 70.7823,
+   "lat": 36.9004,
+   "seat": "巴达赫尚省",
+   "terrain": "mountains",
+   "extra": {
+    "units": [
+     "AFG-1760",
+     "AFG-1765",
+     "AFG-1761"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "AFGHANS06",
+   "name_zh": "尼姆鲁兹省",
+   "name_en": "Nimruz",
+   "admin_name": "Nimroz",
+   "owner": "AFGHAN",
+   "region": "阿富汗",
+   "lng": 62.5015,
+   "lat": 31.258,
+   "seat": "尼姆鲁兹省",
+   "terrain": "desert",
+   "extra": {
+    "units": [
+     "AFG-1751"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "AFGHANS07",
+   "name_zh": "古尔省",
+   "name_en": "Ghōr",
+   "admin_name": "Ghor",
+   "owner": "AFGHAN",
+   "region": "阿富汗",
+   "lng": 64.7636,
+   "lat": 33.9218,
+   "seat": "古尔省",
+   "terrain": "desert",
+   "extra": {
+    "units": [
+     "AFG-1745",
+     "AFG-1747"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "AFGHANS08",
+   "name_zh": "加兹尼省",
+   "name_en": "Ghazni",
+   "admin_name": "Ghazni",
+   "owner": "AFGHAN",
+   "region": "阿富汗",
+   "lng": 67.8689,
+   "lat": 33.4208,
+   "seat": "加兹尼省",
+   "terrain": "mountains",
+   "extra": {
+    "units": [
+     "AFG-1759",
+     "AFG-1757",
+     "AFG-1768",
+     "AFG-1743",
+     "AFG-1772"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "AFGHANS09",
+   "name_zh": "巴德吉斯省",
+   "name_en": "Badghis",
+   "admin_name": "Badghis",
+   "owner": "AFGHAN",
+   "region": "阿富汗",
+   "lng": 63.5631,
+   "lat": 35.1527,
+   "seat": "巴德吉斯省",
+   "terrain": "desert",
+   "extra": {
+    "units": [
+     "AFG-1741"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "AFGHANS10",
+   "name_zh": "巴格兰省",
+   "name_en": "Baghlan",
+   "admin_name": "Baghlan",
+   "owner": "AFGHAN",
+   "region": "阿富汗",
+   "lng": 68.9511,
+   "lat": 35.869,
+   "seat": "巴格兰省",
+   "terrain": "mountains",
+   "extra": {
+    "units": [
+     "AFG-1744",
+     "AFG-1748",
+     "AFG-1766",
+     "AFG-1773"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "AFGHANS11",
+   "name_zh": "乌鲁兹甘省",
+   "name_en": "Urozgan",
+   "admin_name": "Uruzgan",
+   "owner": "AFGHAN",
+   "region": "阿富汗",
+   "lng": 66.0756,
+   "lat": 33.7719,
+   "seat": "乌鲁兹甘省",
+   "terrain": "mountains",
+   "extra": {
+    "units": [
+     "AFG-1762",
+     "AFG-1764",
+     "AFG-1758",
+     "AFG-3413",
+     "AFG-1769",
+     "AFG-1767",
+     "AFG-1770",
+     "AFG-1771",
+     "AFG-1774",
+     "AFG-1753"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "AFGHANS12",
+   "name_zh": "扎布尔省",
+   "name_en": "Zabul",
+   "admin_name": "Zabul",
+   "owner": "AFGHAN",
+   "region": "阿富汗",
+   "lng": 67.0878,
+   "lat": 32.2947,
+   "seat": "扎布尔省",
+   "terrain": "mountains",
+   "extra": {
+    "units": [
+     "AFG-1755"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "AFGHANS13",
+   "name_zh": "朱兹詹省",
+   "name_en": "Jowzjan",
+   "admin_name": "Jawzjan",
+   "owner": "AFGHAN",
+   "region": "阿富汗",
+   "lng": 65.9145,
+   "lat": 36.9786,
+   "seat": "朱兹詹省",
+   "terrain": "mountains",
+   "extra": {
+    "units": [
+     "AFG-1746"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "AFGHANS14",
+   "name_zh": "昆都士省",
+   "name_en": "Kunduz",
+   "admin_name": "Kunduz",
+   "owner": "AFGHAN",
+   "region": "阿富汗",
+   "lng": 68.8516,
+   "lat": 36.8843,
+   "seat": "昆都士省",
+   "terrain": "mountains",
+   "extra": {
+    "units": [
+     "AFG-1763"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "BANGLAS01",
+   "name_zh": "达卡专区",
+   "name_en": "Dhaka",
+   "admin_name": "Dhaka",
+   "owner": "BANGLA",
+   "region": "孟加拉国",
+   "lng": 90.432,
+   "lat": 24.4878,
+   "seat": "达卡专区",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "BGD-2476",
+     "BGD-1806",
+     "BGD-2432"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "BANGLAS02",
+   "name_zh": "拉杰沙希县",
+   "name_en": "Rajshahi",
+   "admin_name": "Rajshahi",
+   "owner": "BANGLA",
+   "region": "孟加拉国",
+   "lng": 89.1853,
+   "lat": 24.6472,
+   "seat": "拉杰沙希县",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "BGD-5492",
+     "BGD-3255"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "BANGLAS03",
+   "name_zh": "锡尔赫特专区",
+   "name_en": "Sylhet",
+   "admin_name": "Sylhet",
+   "owner": "BANGLA",
+   "region": "孟加拉国",
+   "lng": 91.6588,
+   "lat": 24.6897,
+   "seat": "锡尔赫特专区",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "BGD-2488"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "BANGLAS04",
+   "name_zh": "巴里萨尔专区",
+   "name_en": "Barisal",
+   "admin_name": "Barisal",
+   "owner": "BANGLA",
+   "region": "孟加拉国",
+   "lng": 90.223,
+   "lat": 22.5782,
+   "seat": "巴里萨尔专区",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "BGD-2475"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "BURMAS01",
+   "name_zh": "掸邦西南部",
+   "name_en": "Shan State (SW)",
+   "admin_name": "Shan",
+   "owner": "BURMA",
+   "region": "缅甸",
+   "lng": 96.6895,
+   "lat": 19.8187,
+   "seat": "掸邦西南部",
+   "terrain": "forest",
+   "extra": {
+    "units": [],
+    "piece_of": "MMR-3277",
+    "manual": false
+   }
+  },
+  {
+   "code": "BURMAS02",
+   "name_zh": "掸邦西北部",
+   "name_en": "Shan State (NW)",
+   "admin_name": "Shan",
+   "owner": "BURMA",
+   "region": "缅甸",
+   "lng": 97.7499,
+   "lat": 21.9396,
+   "seat": "掸邦西北部",
+   "terrain": "forest",
+   "extra": {
+    "units": [],
+    "piece_of": "MMR-3277",
+    "manual": false
+   }
+  },
+  {
+   "code": "BURMAS03",
+   "name_zh": "掸邦东南部",
+   "name_en": "Shan State (SE)",
+   "admin_name": "Shan",
+   "owner": "BURMA",
+   "region": "缅甸",
+   "lng": 99.8708,
+   "lat": 20.8791,
+   "seat": "掸邦东南部",
+   "terrain": "forest",
+   "extra": {
+    "units": [],
+    "piece_of": "MMR-3277",
+    "manual": false
+   }
+  },
+  {
+   "code": "BURMAS04",
+   "name_zh": "实皆省",
+   "name_en": "Sagaing",
+   "admin_name": "Sagaing",
+   "owner": "BURMA",
+   "region": "缅甸",
+   "lng": 95.0032,
+   "lat": 23.0864,
+   "seat": "实皆省",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "MMR-3302"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "BURMAS05",
+   "name_zh": "克钦邦",
+   "name_en": "Kachin State",
+   "admin_name": "Kachin",
+   "owner": "BURMA",
+   "region": "缅甸",
+   "lng": 97.1594,
+   "lat": 26.0104,
+   "seat": "克钦邦",
+   "terrain": "mountains",
+   "extra": {
+    "units": [
+     "MMR-3296"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "BURMAS06",
+   "name_zh": "马圭省",
+   "name_en": "Magway",
+   "admin_name": "Magway",
+   "owner": "BURMA",
+   "region": "缅甸",
+   "lng": 95.0667,
+   "lat": 19.8374,
+   "seat": "马圭省",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "MMR-3276"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "BURMAS07",
+   "name_zh": "钦邦",
+   "name_en": "Chin State",
+   "admin_name": "Chin",
+   "owner": "BURMA",
+   "region": "缅甸",
+   "lng": 93.4333,
+   "lat": 21.5847,
+   "seat": "钦邦",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "MMR-3273",
+     "MMR-3274"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "BURMAS08",
+   "name_zh": "曼德勒省",
+   "name_en": "Mandalay",
+   "admin_name": "Mandalay",
+   "owner": "BURMA",
+   "region": "缅甸",
+   "lng": 95.766,
+   "lat": 21.1736,
+   "seat": "曼德勒省",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "MMR-3268",
+     "MMR-3267"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "BURMAS09",
+   "name_zh": "德林达依",
+   "name_en": "Tanintharyi",
+   "admin_name": "Tanintharyi",
+   "owner": "BURMA",
+   "region": "缅甸",
+   "lng": 99.0819,
+   "lat": 12.1739,
+   "seat": "德林达依",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "MMR-3266",
+     "MMR-3270",
+     "MMR-3279"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "BURMAS10",
+   "name_zh": "伊洛瓦底省",
+   "name_en": "Ayeyarwady",
+   "admin_name": "Ayeyarwady",
+   "owner": "BURMA",
+   "region": "缅甸",
+   "lng": 95.2702,
+   "lat": 16.7925,
+   "seat": "伊洛瓦底省",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "MMR-3275",
+     "MMR-3269"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "BURMAS11",
+   "name_zh": "克耶邦",
+   "name_en": "Kayah State",
+   "admin_name": "Kayah",
+   "owner": "BURMA",
+   "region": "缅甸",
+   "lng": 97.3351,
+   "lat": 19.2801,
+   "seat": "克耶邦",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "MMR-2473"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "CAMBODS01",
+   "name_zh": "暹粒省",
+   "name_en": "Siem Reap",
+   "admin_name": "Siemréab",
+   "owner": "CAMBOD",
+   "region": "柬埔寨",
+   "lng": 103.9652,
+   "lat": 13.6542,
+   "seat": "暹粒省",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "KHM-1784",
+     "KHM-1791",
+     "KHM-1781",
+     "KHM-1779",
+     "KHM-1780",
+     "KHM-1788",
+     "KHM-1789"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "CAMBODS02",
+   "name_zh": "蒙多基里省",
+   "name_en": "Mondulkiri",
+   "admin_name": "Môndól Kiri",
+   "owner": "CAMBOD",
+   "region": "柬埔寨",
+   "lng": 107.0637,
+   "lat": 12.7265,
+   "seat": "蒙多基里省",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "KHM-1795",
+     "KHM-1794",
+     "KHM-1793",
+     "KHM-1792"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "CAMBODS03",
+   "name_zh": "马德望省",
+   "name_en": "Battambang",
+   "admin_name": "Batdâmbâng",
+   "owner": "CAMBOD",
+   "region": "柬埔寨",
+   "lng": 103.1783,
+   "lat": 12.9992,
+   "seat": "马德望省",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "KHM-1782",
+     "KHM-1777",
+     "KHM-1778",
+     "KHM-1783"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "CAMBODS04",
+   "name_zh": "磅士卑省",
+   "name_en": "Kam",
+   "admin_name": "Kâmpóng Spœ",
+   "owner": "CAMBOD",
+   "region": "柬埔寨",
+   "lng": 104.3658,
+   "lat": 11.4899,
+   "seat": "磅士卑省",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "KHM-1801",
+     "KHM-1790",
+     "KHM-1786",
+     "KHM-1802",
+     "KHM-1797",
+     "KHM-1800",
+     "KHM-1798",
+     "KHM-1785",
+     "KHM-1787"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "CHNS01",
+   "name_zh": "新疆维吾尔西南部",
+   "name_en": "Xinjiang (SW)",
+   "admin_name": "Xinjiang",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 74.7047,
+   "lat": 39.852,
+   "seat": "新疆维吾尔西南部",
+   "terrain": "plains",
+   "extra": {
+    "units": [],
+    "piece_of": "CHN-1756",
+    "manual": false
+   }
+  },
+  {
+   "code": "CHNS02",
+   "name_zh": "新疆维吾尔西南部·2",
+   "name_en": "Xinjiang (SW)",
+   "admin_name": "Xinjiang",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 79.1143,
+   "lat": 39.852,
+   "seat": "新疆维吾尔西南部·2",
+   "terrain": "plains",
+   "extra": {
+    "units": [],
+    "piece_of": "CHN-1756",
+    "manual": false
+   }
+  },
+  {
+   "code": "CHNS03",
+   "name_zh": "新疆维吾尔西南部·3",
+   "name_en": "Xinjiang (SW)",
+   "admin_name": "Xinjiang",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 81.3192,
+   "lat": 35.4424,
+   "seat": "新疆维吾尔西南部·3",
+   "terrain": "plains",
+   "extra": {
+    "units": [],
+    "piece_of": "CHN-1756",
+    "manual": false
+   }
+  },
+  {
+   "code": "CHNS04",
+   "name_zh": "新疆维吾尔西北部",
+   "name_en": "Xinjiang (NW)",
+   "admin_name": "Xinjiang",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 81.3192,
+   "lat": 44.2617,
+   "seat": "新疆维吾尔西北部",
+   "terrain": "plains",
+   "extra": {
+    "units": [],
+    "piece_of": "CHN-1756",
+    "manual": false
+   }
+  },
+  {
+   "code": "CHNS05",
+   "name_zh": "新疆维吾尔东北部",
+   "name_en": "Xinjiang (NE)",
+   "admin_name": "Xinjiang",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 85.9235,
+   "lat": 41.3027,
+   "seat": "新疆维吾尔东北部",
+   "terrain": "plains",
+   "extra": {
+    "units": [],
+    "piece_of": "CHN-1756",
+    "manual": false
+   }
+  },
+  {
+   "code": "CHNS06",
+   "name_zh": "新疆维吾尔东北部·2",
+   "name_en": "Xinjiang (NE)",
+   "admin_name": "Xinjiang",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 87.9337,
+   "lat": 48.6714,
+   "seat": "新疆维吾尔东北部·2",
+   "terrain": "plains",
+   "extra": {
+    "units": [],
+    "piece_of": "CHN-1756",
+    "manual": false
+   }
+  },
+  {
+   "code": "CHNS07",
+   "name_zh": "新疆维吾尔东南部",
+   "name_en": "Xinjiang (SE)",
+   "admin_name": "Xinjiang",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 90.1385,
+   "lat": 37.6472,
+   "seat": "新疆维吾尔东南部",
+   "terrain": "plains",
+   "extra": {
+    "units": [],
+    "piece_of": "CHN-1756",
+    "manual": false
+   }
+  },
+  {
+   "code": "CHNS08",
+   "name_zh": "新疆维吾尔东北部·3",
+   "name_en": "Xinjiang (NE)",
+   "admin_name": "Xinjiang",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 90.1385,
+   "lat": 44.2617,
+   "seat": "新疆维吾尔东北部·3",
+   "terrain": "plains",
+   "extra": {
+    "units": [],
+    "piece_of": "CHN-1756",
+    "manual": false
+   }
+  },
+  {
+   "code": "CHNS09",
+   "name_zh": "新疆维吾尔东北部·4",
+   "name_en": "Xinjiang (NE)",
+   "admin_name": "Xinjiang",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 94.5482,
+   "lat": 44.2617,
+   "seat": "新疆维吾尔东北部·4",
+   "terrain": "plains",
+   "extra": {
+    "units": [],
+    "piece_of": "CHN-1756",
+    "manual": false
+   }
+  },
+  {
+   "code": "CHNS10",
+   "name_zh": "内蒙古西南部",
+   "name_en": "Inner Mongolia (SW)",
+   "admin_name": "Inner Mongol",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 98.2634,
+   "lat": 40.6125,
+   "seat": "内蒙古西南部",
+   "terrain": "plains",
+   "extra": {
+    "units": [],
+    "piece_of": "CHN-1838",
+    "manual": false
+   }
+  },
+  {
+   "code": "CHNS11",
+   "name_zh": "内蒙古西南部·2",
+   "name_en": "Inner Mongolia (SW)",
+   "admin_name": "Inner Mongol",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 102.5541,
+   "lat": 40.6125,
+   "seat": "内蒙古西南部·2",
+   "terrain": "plains",
+   "extra": {
+    "units": [],
+    "piece_of": "CHN-1838",
+    "manual": false
+   }
+  },
+  {
+   "code": "CHNS12",
+   "name_zh": "内蒙古西南部·3",
+   "name_en": "Inner Mongolia (SW)",
+   "admin_name": "Inner Mongol",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 106.8449,
+   "lat": 38.4671,
+   "seat": "内蒙古西南部·3",
+   "terrain": "plains",
+   "extra": {
+    "units": [],
+    "piece_of": "CHN-1838",
+    "manual": false
+   }
+  },
+  {
+   "code": "CHNS13",
+   "name_zh": "内蒙古西南部·4",
+   "name_en": "Inner Mongolia (SW)",
+   "admin_name": "Inner Mongol",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 113.2811,
+   "lat": 42.7579,
+   "seat": "内蒙古西南部·4",
+   "terrain": "plains",
+   "extra": {
+    "units": [],
+    "piece_of": "CHN-1838",
+    "manual": false
+   }
+  },
+  {
+   "code": "CHNS14",
+   "name_zh": "内蒙古东北部",
+   "name_en": "Inner Mongolia (NE)",
+   "admin_name": "Inner Mongol",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 117.5718,
+   "lat": 49.194,
+   "seat": "内蒙古东北部",
+   "terrain": "plains",
+   "extra": {
+    "units": [],
+    "piece_of": "CHN-1838",
+    "manual": false
+   }
+  },
+  {
+   "code": "CHNS15",
+   "name_zh": "内蒙古东南部",
+   "name_en": "Inner Mongolia (SE)",
+   "admin_name": "Inner Mongol",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 121.8626,
+   "lat": 42.7579,
+   "seat": "内蒙古东南部",
+   "terrain": "plains",
+   "extra": {
+    "units": [],
+    "piece_of": "CHN-1838",
+    "manual": false
+   }
+  },
+  {
+   "code": "CHNS16",
+   "name_zh": "内蒙古东北部·2",
+   "name_en": "Inner Mongolia (NE)",
+   "admin_name": "Inner Mongol",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 124.008,
+   "lat": 49.194,
+   "seat": "内蒙古东北部·2",
+   "terrain": "plains",
+   "extra": {
+    "units": [],
+    "piece_of": "CHN-1838",
+    "manual": false
+   }
+  },
+  {
+   "code": "CHNS17",
+   "name_zh": "西藏西南部",
+   "name_en": "Tibet (SW)",
+   "admin_name": "Xizang",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 81.5561,
+   "lat": 30.4876,
+   "seat": "西藏西南部",
+   "terrain": "mountains",
+   "extra": {
+    "units": [],
+    "piece_of": "CHN-1662",
+    "manual": false
+   }
+  },
+  {
+   "code": "CHNS18",
+   "name_zh": "西藏西北部",
+   "name_en": "Tibet (NW)",
+   "admin_name": "Xizang",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 83.6729,
+   "lat": 34.7211,
+   "seat": "西藏西北部",
+   "terrain": "mountains",
+   "extra": {
+    "units": [],
+    "piece_of": "CHN-1662",
+    "manual": false
+   }
+  },
+  {
+   "code": "CHNS19",
+   "name_zh": "西藏西南部·2",
+   "name_en": "Tibet (SW)",
+   "admin_name": "Xizang",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 85.7897,
+   "lat": 28.3708,
+   "seat": "西藏西南部·2",
+   "terrain": "mountains",
+   "extra": {
+    "units": [],
+    "piece_of": "CHN-1662",
+    "manual": false
+   }
+  },
+  {
+   "code": "CHNS20",
+   "name_zh": "西藏西北部·2",
+   "name_en": "Tibet (NW)",
+   "admin_name": "Xizang",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 87.9065,
+   "lat": 32.6043,
+   "seat": "西藏西北部·2",
+   "terrain": "mountains",
+   "extra": {
+    "units": [],
+    "piece_of": "CHN-1662",
+    "manual": false
+   }
+  },
+  {
+   "code": "CHNS21",
+   "name_zh": "西藏东南部",
+   "name_en": "Tibet (SE)",
+   "admin_name": "Xizang",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 92.14,
+   "lat": 28.3708,
+   "seat": "西藏东南部",
+   "terrain": "mountains",
+   "extra": {
+    "units": [],
+    "piece_of": "CHN-1662",
+    "manual": false
+   }
+  },
+  {
+   "code": "CHNS22",
+   "name_zh": "西藏东南部·2",
+   "name_en": "Tibet (SE)",
+   "admin_name": "Xizang",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 98.4904,
+   "lat": 28.3708,
+   "seat": "西藏东南部·2",
+   "terrain": "mountains",
+   "extra": {
+    "units": [],
+    "piece_of": "CHN-1662",
+    "manual": false
+   }
+  },
+  {
+   "code": "CHNS23",
+   "name_zh": "青海西南部",
+   "name_en": "Qinghai (SW)",
+   "admin_name": "Qinghai",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 90.49,
+   "lat": 34.6994,
+   "seat": "青海西南部",
+   "terrain": "mountains",
+   "extra": {
+    "units": [],
+    "piece_of": "CHN-1151",
+    "manual": false
+   }
+  },
+  {
+   "code": "CHNS24",
+   "name_zh": "青海西北部",
+   "name_en": "Qinghai (NW)",
+   "admin_name": "Qinghai",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 92.5998,
+   "lat": 38.919,
+   "seat": "青海西北部",
+   "terrain": "mountains",
+   "extra": {
+    "units": [],
+    "piece_of": "CHN-1151",
+    "manual": false
+   }
+  },
+  {
+   "code": "CHNS25",
+   "name_zh": "青海东南部",
+   "name_en": "Qinghai (SE)",
+   "admin_name": "Qinghai",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 96.8194,
+   "lat": 34.6994,
+   "seat": "青海东南部",
+   "terrain": "mountains",
+   "extra": {
+    "units": [],
+    "piece_of": "CHN-1151",
+    "manual": false
+   }
+  },
+  {
+   "code": "CHNS26",
+   "name_zh": "青海东北部",
+   "name_en": "Qinghai (NE)",
+   "admin_name": "Qinghai",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 101.039,
+   "lat": 36.8092,
+   "seat": "青海东北部",
+   "terrain": "mountains",
+   "extra": {
+    "units": [],
+    "piece_of": "CHN-1151",
+    "manual": false
+   }
+  },
+  {
+   "code": "CHNS27",
+   "name_zh": "黑龙江西北部",
+   "name_en": "Heilongjiang (NW)",
+   "admin_name": "Heilongjiang",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 122.2318,
+   "lat": 53.0165,
+   "seat": "黑龙江西北部",
+   "terrain": "plains",
+   "extra": {
+    "units": [],
+    "piece_of": "CHN-1839",
+    "manual": false
+   }
+  },
+  {
+   "code": "CHNS28",
+   "name_zh": "黑龙江东南部",
+   "name_en": "Heilongjiang (SE)",
+   "admin_name": "Heilongjiang",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 128.4946,
+   "lat": 47.0063,
+   "seat": "黑龙江东南部",
+   "terrain": "plains",
+   "extra": {
+    "units": [],
+    "piece_of": "CHN-1839",
+    "manual": false
+   }
+  },
+  {
+   "code": "CHNS29",
+   "name_zh": "黑龙江东南部·2",
+   "name_en": "Heilongjiang (SE)",
+   "admin_name": "Heilongjiang",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 132.8805,
+   "lat": 46.6273,
+   "seat": "黑龙江东南部·2",
+   "terrain": "plains",
+   "extra": {
+    "units": [],
+    "piece_of": "CHN-1839",
+    "manual": false
+   }
+  },
+  {
+   "code": "CHNS30",
+   "name_zh": "四川西南部",
+   "name_en": "Sichuan (SW)",
+   "admin_name": "Sichuan",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 101.8555,
+   "lat": 30.2381,
+   "seat": "四川西南部",
+   "terrain": "mountains",
+   "extra": {
+    "units": [],
+    "piece_of": "CHN-1809",
+    "manual": false
+   }
+  },
+  {
+   "code": "CHNS31",
+   "name_zh": "四川东北部",
+   "name_en": "Sichuan (NE)",
+   "admin_name": "Sichuan",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 108.1093,
+   "lat": 32.0062,
+   "seat": "四川东北部",
+   "terrain": "mountains",
+   "extra": {
+    "units": [],
+    "piece_of": "CHN-1809",
+    "manual": false
+   }
+  },
+  {
+   "code": "CHNS32",
+   "name_zh": "甘肃西北部",
+   "name_en": "Gansu (NW)",
+   "admin_name": "Gansu",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 100.7406,
+   "lat": 38.2916,
+   "seat": "甘肃西北部",
+   "terrain": "mountains",
+   "extra": {
+    "units": [],
+    "piece_of": "CHN-1150",
+    "manual": false
+   }
+  },
+  {
+   "code": "CHNS33",
+   "name_zh": "甘肃东南部",
+   "name_en": "Gansu (SE)",
+   "admin_name": "Gansu",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 107.5772,
+   "lat": 36.0127,
+   "seat": "甘肃东南部",
+   "terrain": "mountains",
+   "extra": {
+    "units": [],
+    "piece_of": "CHN-1150",
+    "manual": false
+   }
+  },
+  {
+   "code": "CHNS34",
+   "name_zh": "云南西南部",
+   "name_en": "Yunnan (SW)",
+   "admin_name": "Yunnan",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 100.9954,
+   "lat": 24.293,
+   "seat": "云南西南部",
+   "terrain": "mountains",
+   "extra": {
+    "units": [],
+    "piece_of": "CHN-1810",
+    "manual": false
+   }
+  },
+  {
+   "code": "CHNS35",
+   "name_zh": "云南东南部",
+   "name_en": "Yunnan (SE)",
+   "admin_name": "Yunnan",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 104.7787,
+   "lat": 24.2488,
+   "seat": "云南东南部",
+   "terrain": "mountains",
+   "extra": {
+    "units": [],
+    "piece_of": "CHN-1810",
+    "manual": false
+   }
+  },
+  {
+   "code": "CHNS36",
+   "name_zh": "吉林省",
+   "name_en": "Jilin",
+   "admin_name": "Jilin",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 126.4981,
+   "lat": 43.2231,
+   "seat": "吉林省",
+   "terrain": "mountains",
+   "extra": {
+    "units": [
+     "CHN-1828"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "CHNS37",
+   "name_zh": "广西壮族自治区",
+   "name_en": "Guangxi",
+   "admin_name": "Guangxi",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 109.242,
+   "lat": 23.6297,
+   "seat": "广西壮族自治区",
+   "terrain": "hills",
+   "extra": {
+    "units": [
+     "CHN-1152"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "CHNS38",
+   "name_zh": "陕西省",
+   "name_en": "Shaanxi",
+   "admin_name": "Shaanxi",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 108.1857,
+   "lat": 33.6664,
+   "seat": "陕西省",
+   "terrain": "hills",
+   "extra": {
+    "units": [
+     "CHN-1804"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "CHNS39",
+   "name_zh": "河北省",
+   "name_en": "Hebei",
+   "admin_name": "Hebei",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 115.3184,
+   "lat": 38.3577,
+   "seat": "河北省",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "CHN-1811",
+     "CHN-1816",
+     "CHN-1155"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "CHNS40",
+   "name_zh": "湖南省",
+   "name_en": "Hunan",
+   "admin_name": "Hunan",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 111.2395,
+   "lat": 28.1218,
+   "seat": "湖南省",
+   "terrain": "hills",
+   "extra": {
+    "units": [
+     "CHN-1808"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "CHNS41",
+   "name_zh": "湖北省",
+   "name_en": "Hubei",
+   "admin_name": "Hubei",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 112.5293,
+   "lat": 31.0526,
+   "seat": "湖北省",
+   "terrain": "hills",
+   "extra": {
+    "units": [
+     "CHN-1807"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "CHNS42",
+   "name_zh": "河南省",
+   "name_en": "Henan",
+   "admin_name": "Henan",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 113.6394,
+   "lat": 33.9252,
+   "seat": "河南省",
+   "terrain": "hills",
+   "extra": {
+    "units": [
+     "CHN-1812"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "CHNS43",
+   "name_zh": "山西省",
+   "name_en": "Shanxi",
+   "admin_name": "Shanxi",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 112.2509,
+   "lat": 37.5729,
+   "seat": "山西省",
+   "terrain": "hills",
+   "extra": {
+    "units": [
+     "CHN-1805"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "CHNS44",
+   "name_zh": "贵州省",
+   "name_en": "Guizhou",
+   "admin_name": "Guizhou",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 107.4088,
+   "lat": 26.9445,
+   "seat": "贵州省",
+   "terrain": "hills",
+   "extra": {
+    "units": [
+     "CHN-1154",
+     "CHN-1153"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "CHNS45",
+   "name_zh": "辽宁省",
+   "name_en": "Liaoning",
+   "admin_name": "Liaoning",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 123.6398,
+   "lat": 41.4143,
+   "seat": "辽宁省",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "CHN-1813"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "CHNS46",
+   "name_zh": "山东省",
+   "name_en": "Shandong",
+   "admin_name": "Shandong",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 117.7375,
+   "lat": 36.2699,
+   "seat": "山东省",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "CHN-1814"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "CHNS47",
+   "name_zh": "广东省",
+   "name_en": "Guangdong",
+   "admin_name": "Guangdong",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 112.952,
+   "lat": 23.9604,
+   "seat": "广东省",
+   "terrain": "hills",
+   "extra": {
+    "units": [
+     "HKG-5168",
+     "CHN-1180",
+     "HKG-5170",
+     "HKG-5156",
+     "HKG-5153",
+     "HKG-5154",
+     "HKG-5155",
+     "HKG-5165",
+     "HKG-5169",
+     "HKG-5163",
+     "HKG-5162",
+     "HKG-5161",
+     "HKG-5158",
+     "HKG-5157",
+     "HKG-5159",
+     "HKG-5164",
+     "HKG-5166",
+     "HKG-5167",
+     "HKG-5160"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "CHNS48",
+   "name_zh": "江西省",
+   "name_en": "Jiangxi",
+   "admin_name": "Jiangxi",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 115.7058,
+   "lat": 28.1307,
+   "seat": "江西省",
+   "terrain": "hills",
+   "extra": {
+    "units": [
+     "CHN-1817"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "CHNS49",
+   "name_zh": "安徽省",
+   "name_en": "Anhui",
+   "admin_name": "Anhui",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 117.309,
+   "lat": 31.2012,
+   "seat": "安徽省",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "CHN-1819",
+     "CHN-1818",
+     "CHN-1179"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "CHNS50",
+   "name_zh": "福建省",
+   "name_en": "Fujian",
+   "admin_name": "Fujian",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 117.8133,
+   "lat": 25.9749,
+   "seat": "福建省",
+   "terrain": "hills",
+   "extra": {
+    "units": [
+     "CHN-1178",
+     "CHN-1820",
+     "TWN-3415"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "CHNS51",
+   "name_zh": "宁夏回族自治区",
+   "name_en": "Ningxia",
+   "admin_name": "Ningxia",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 105.9217,
+   "lat": 37.1141,
+   "seat": "宁夏回族自治区",
+   "terrain": "hills",
+   "extra": {
+    "units": [
+     "CHN-1803"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "CHNS52",
+   "name_zh": "海南省",
+   "name_en": "Hainan",
+   "admin_name": "Hainan",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 109.7305,
+   "lat": 19.1475,
+   "seat": "海南省",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "CHN-1775"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "CHNS53",
+   "name_zh": "加萨宗",
+   "name_en": "Gasa",
+   "admin_name": "Gasa",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 89.9568,
+   "lat": 28.0783,
+   "seat": "加萨宗",
+   "terrain": "mountains",
+   "extra": {
+    "units": [
+     "BTN-2484",
+     "BTN-2483",
+     "BTN-2480",
+     "BTN-2435",
+     "BTN-2439",
+     "BTN-2436",
+     "BTN-2437"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "CHNS54",
+   "name_zh": "花莲县",
+   "name_en": "Hualien",
+   "admin_name": "Hualien",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 121.2328,
+   "lat": 23.3767,
+   "seat": "花莲县",
+   "terrain": "hills",
+   "extra": {
+    "units": [
+     "TWN-1168",
+     "TWN-1162",
+     "TWN-1161",
+     "TWN-1165",
+     "TWN-1174",
+     "TWN-1169",
+     "TWN-1176",
+     "TWN-1170",
+     "TWN-1160",
+     "TWN-1156",
+     "TWN-1158",
+     "TWN-1177",
+     "TWN-1172",
+     "TWN-1163",
+     "TWN-1167",
+     "TWN-1164",
+     "TWN-1173",
+     "TWN-1166",
+     "TWN-1171"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "INDIAS01",
+   "name_zh": "拉贾斯坦邦西北部",
+   "name_en": "Rajasthan (NW)",
+   "admin_name": "Rajasthan",
+   "owner": "INDIA",
+   "region": "印度",
+   "lng": 70.0885,
+   "lat": 27.3998,
+   "seat": "拉贾斯坦邦西北部",
+   "terrain": "mountains",
+   "extra": {
+    "units": [],
+    "piece_of": "IND-3250",
+    "manual": false
+   }
+  },
+  {
+   "code": "INDIAS02",
+   "name_zh": "拉贾斯坦邦西南部",
+   "name_en": "Rajasthan (SW)",
+   "admin_name": "Rajasthan",
+   "owner": "INDIA",
+   "region": "印度",
+   "lng": 71.3353,
+   "lat": 24.9062,
+   "seat": "拉贾斯坦邦西南部",
+   "terrain": "mountains",
+   "extra": {
+    "units": [],
+    "piece_of": "IND-3250",
+    "manual": false
+   }
+  },
+  {
+   "code": "INDIAS03",
+   "name_zh": "拉贾斯坦邦西南部·2",
+   "name_en": "Rajasthan (SW)",
+   "admin_name": "Rajasthan",
+   "owner": "INDIA",
+   "region": "印度",
+   "lng": 73.8289,
+   "lat": 23.6595,
+   "seat": "拉贾斯坦邦西南部·2",
+   "terrain": "mountains",
+   "extra": {
+    "units": [],
+    "piece_of": "IND-3250",
+    "manual": false
+   }
+  },
+  {
+   "code": "INDIAS04",
+   "name_zh": "拉贾斯坦邦西北部·2",
+   "name_en": "Rajasthan (NW)",
+   "admin_name": "Rajasthan",
+   "owner": "INDIA",
+   "region": "印度",
+   "lng": 73.8289,
+   "lat": 29.8934,
+   "seat": "拉贾斯坦邦西北部·2",
+   "terrain": "mountains",
+   "extra": {
+    "units": [],
+    "piece_of": "IND-3250",
+    "manual": false
+   }
+  },
+  {
+   "code": "INDIAS05",
+   "name_zh": "拉贾斯坦邦东北部",
+   "name_en": "Rajasthan (NE)",
+   "admin_name": "Rajasthan",
+   "owner": "INDIA",
+   "region": "印度",
+   "lng": 73.903,
+   "lat": 26.9674,
+   "seat": "拉贾斯坦邦东北部",
+   "terrain": "mountains",
+   "extra": {
+    "units": [],
+    "piece_of": "IND-3250",
+    "manual": false
+   }
+  },
+  {
+   "code": "INDIAS06",
+   "name_zh": "中央邦西南部",
+   "name_en": "Madhya Pradesh (SW)",
+   "admin_name": "Madhya Pradesh",
+   "owner": "INDIA",
+   "region": "印度",
+   "lng": 74.6106,
+   "lat": 22.8296,
+   "seat": "中央邦西南部",
+   "terrain": "plains",
+   "extra": {
+    "units": [],
+    "piece_of": "IND-3261",
+    "manual": false
+   }
+  },
+  {
+   "code": "INDIAS07",
+   "name_zh": "中央邦西南部·2",
+   "name_en": "Madhya Pradesh (SW)",
+   "admin_name": "Madhya Pradesh",
+   "owner": "INDIA",
+   "region": "印度",
+   "lng": 76.9504,
+   "lat": 21.6598,
+   "seat": "中央邦西南部·2",
+   "terrain": "plains",
+   "extra": {
+    "units": [],
+    "piece_of": "IND-3261",
+    "manual": false
+   }
+  },
+  {
+   "code": "INDIAS08",
+   "name_zh": "中央邦西北部",
+   "name_en": "Madhya Pradesh (NW)",
+   "admin_name": "Madhya Pradesh",
+   "owner": "INDIA",
+   "region": "印度",
+   "lng": 78.1203,
+   "lat": 23.9995,
+   "seat": "中央邦西北部",
+   "terrain": "plains",
+   "extra": {
+    "units": [],
+    "piece_of": "IND-3261",
+    "manual": false
+   }
+  },
+  {
+   "code": "INDIAS09",
+   "name_zh": "中央邦东南部",
+   "name_en": "Madhya Pradesh (SE)",
+   "admin_name": "Madhya Pradesh",
+   "owner": "INDIA",
+   "region": "印度",
+   "lng": 80.4601,
+   "lat": 21.6598,
+   "seat": "中央邦东南部",
+   "terrain": "plains",
+   "extra": {
+    "units": [],
+    "piece_of": "IND-3261",
+    "manual": false
+   }
+  },
+  {
+   "code": "INDIAS10",
+   "name_zh": "中央邦东北部",
+   "name_en": "Madhya Pradesh (NE)",
+   "admin_name": "Madhya Pradesh",
+   "owner": "INDIA",
+   "region": "印度",
+   "lng": 82.7998,
+   "lat": 23.9995,
+   "seat": "中央邦东北部",
+   "terrain": "plains",
+   "extra": {
+    "units": [],
+    "piece_of": "IND-3261",
+    "manual": false
+   }
+  },
+  {
+   "code": "INDIAS11",
+   "name_zh": "马哈拉施特拉邦西南部",
+   "name_en": "Maharashtra (SW)",
+   "admin_name": "Maharashtra",
+   "owner": "INDIA",
+   "region": "印度",
+   "lng": 73.2913,
+   "lat": 17.5399,
+   "seat": "马哈拉施特拉邦西南部",
+   "terrain": "hills",
+   "extra": {
+    "units": [],
+    "piece_of": "IND-2447",
+    "manual": false
+   }
+  },
+  {
+   "code": "INDIAS12",
+   "name_zh": "马哈拉施特拉邦西北部",
+   "name_en": "Maharashtra (NW)",
+   "admin_name": "Maharashtra",
+   "owner": "INDIA",
+   "region": "印度",
+   "lng": 74.5755,
+   "lat": 21.3926,
+   "seat": "马哈拉施特拉邦西北部",
+   "terrain": "hills",
+   "extra": {
+    "units": [],
+    "piece_of": "IND-2447",
+    "manual": false
+   }
+  },
+  {
+   "code": "INDIAS13",
+   "name_zh": "马哈拉施特拉邦西南部·2",
+   "name_en": "Maharashtra (SW)",
+   "admin_name": "Maharashtra",
+   "owner": "INDIA",
+   "region": "印度",
+   "lng": 75.8597,
+   "lat": 18.8241,
+   "seat": "马哈拉施特拉邦西南部·2",
+   "terrain": "hills",
+   "extra": {
+    "units": [],
+    "piece_of": "IND-2447",
+    "manual": false
+   }
+  },
+  {
+   "code": "INDIAS14",
+   "name_zh": "马哈拉施特拉邦东北部",
+   "name_en": "Maharashtra (NE)",
+   "admin_name": "Maharashtra",
+   "owner": "INDIA",
+   "region": "印度",
+   "lng": 79.7124,
+   "lat": 21.3926,
+   "seat": "马哈拉施特拉邦东北部",
+   "terrain": "hills",
+   "extra": {
+    "units": [],
+    "piece_of": "IND-2447",
+    "manual": false
+   }
+  },
+  {
+   "code": "INDIAS15",
+   "name_zh": "北方邦西北部",
+   "name_en": "Uttar Pradesh (NW)",
+   "admin_name": "Uttar Pradesh",
+   "owner": "INDIA",
+   "region": "印度",
+   "lng": 77.6424,
+   "lat": 30.3383,
+   "seat": "北方邦西北部",
+   "terrain": "mountains",
+   "extra": {
+    "units": [],
+    "piece_of": "IND-3253",
+    "manual": false
+   }
+  },
+  {
+   "code": "INDIAS16",
+   "name_zh": "北方邦西南部",
+   "name_en": "Uttar Pradesh (SW)",
+   "admin_name": "Uttar Pradesh",
+   "owner": "INDIA",
+   "region": "印度",
+   "lng": 78.8107,
+   "lat": 24.4964,
+   "seat": "北方邦西南部",
+   "terrain": "mountains",
+   "extra": {
+    "units": [],
+    "piece_of": "IND-3253",
+    "manual": false
+   }
+  },
+  {
+   "code": "INDIAS17",
+   "name_zh": "北方邦西南部·2",
+   "name_en": "Uttar Pradesh (SW)",
+   "admin_name": "Uttar Pradesh",
+   "owner": "INDIA",
+   "region": "印度",
+   "lng": 80.4886,
+   "lat": 26.8842,
+   "seat": "北方邦西南部·2",
+   "terrain": "mountains",
+   "extra": {
+    "units": [],
+    "piece_of": "IND-3253",
+    "manual": false
+   }
+  },
+  {
+   "code": "INDIAS18",
+   "name_zh": "北方邦东南部",
+   "name_en": "Uttar Pradesh (SE)",
+   "admin_name": "Uttar Pradesh",
+   "owner": "INDIA",
+   "region": "印度",
+   "lng": 83.4843,
+   "lat": 25.6648,
+   "seat": "北方邦东南部",
+   "terrain": "mountains",
+   "extra": {
+    "units": [],
+    "piece_of": "IND-3253",
+    "manual": false
+   }
+  },
+  {
+   "code": "INDIAS19",
+   "name_zh": "古吉拉特邦西南部",
+   "name_en": "Gujarat (SW)",
+   "admin_name": "Gujarat",
+   "owner": "INDIA",
+   "region": "印度",
+   "lng": 69.887,
+   "lat": 21.8162,
+   "seat": "古吉拉特邦西南部",
+   "terrain": "plains",
+   "extra": {
+    "units": [],
+    "piece_of": "IND-3264",
+    "manual": false
+   }
+  },
+  {
+   "code": "INDIAS20",
+   "name_zh": "古吉拉特邦西北部",
+   "name_en": "Gujarat (NW)",
+   "admin_name": "Gujarat",
+   "owner": "INDIA",
+   "region": "印度",
+   "lng": 71.0493,
+   "lat": 22.9786,
+   "seat": "古吉拉特邦西北部",
+   "terrain": "plains",
+   "extra": {
+    "units": [],
+    "piece_of": "IND-3264",
+    "manual": false
+   }
+  },
+  {
+   "code": "INDIAS21",
+   "name_zh": "古吉拉特邦东南部",
+   "name_en": "Gujarat (SE)",
+   "admin_name": "Gujarat",
+   "owner": "INDIA",
+   "region": "印度",
+   "lng": 73.3741,
+   "lat": 21.8162,
+   "seat": "古吉拉特邦东南部",
+   "terrain": "plains",
+   "extra": {
+    "units": [],
+    "piece_of": "IND-3264",
+    "manual": false
+   }
+  },
+  {
+   "code": "INDIAS22",
+   "name_zh": "卡纳塔克邦西南部",
+   "name_en": "Karnataka (SW)",
+   "admin_name": "Karnataka",
+   "owner": "INDIA",
+   "region": "印度",
+   "lng": 75.829,
+   "lat": 14.522,
+   "seat": "卡纳塔克邦西南部",
+   "terrain": "hills",
+   "extra": {
+    "units": [],
+    "piece_of": "IND-2446",
+    "manual": false
+   }
+  },
+  {
+   "code": "INDIAS23",
+   "name_zh": "卡纳塔克邦东南部",
+   "name_en": "Karnataka (SE)",
+   "admin_name": "Karnataka",
+   "owner": "INDIA",
+   "region": "印度",
+   "lng": 76.9875,
+   "lat": 12.2049,
+   "seat": "卡纳塔克邦东南部",
+   "terrain": "hills",
+   "extra": {
+    "units": [],
+    "piece_of": "IND-2446",
+    "manual": false
+   }
+  },
+  {
+   "code": "INDIAS24",
+   "name_zh": "卡纳塔克邦东北部",
+   "name_en": "Karnataka (NE)",
+   "admin_name": "Karnataka",
+   "owner": "INDIA",
+   "region": "印度",
+   "lng": 76.9875,
+   "lat": 17.9976,
+   "seat": "卡纳塔克邦东北部",
+   "terrain": "hills",
+   "extra": {
+    "units": [],
+    "piece_of": "IND-2446",
+    "manual": false
+   }
+  },
+  {
+   "code": "INDIAS25",
+   "name_zh": "安得拉邦西南部",
+   "name_en": "Andhra Pradesh (SW)",
+   "admin_name": "Andhra Pradesh",
+   "owner": "INDIA",
+   "region": "印度",
+   "lng": 78.8444,
+   "lat": 14.8097,
+   "seat": "安得拉邦西南部",
+   "terrain": "hills",
+   "extra": {
+    "units": [],
+    "piece_of": "IND-2441",
+    "manual": false
+   }
+  },
+  {
+   "code": "INDIAS26",
+   "name_zh": "安得拉邦东北部",
+   "name_en": "Andhra Pradesh (NE)",
+   "admin_name": "Andhra Pradesh",
+   "owner": "INDIA",
+   "region": "印度",
+   "lng": 80.9412,
+   "lat": 15.7793,
+   "seat": "安得拉邦东北部",
+   "terrain": "hills",
+   "extra": {
+    "units": [],
+    "piece_of": "IND-2441",
+    "manual": false
+   }
+  },
+  {
+   "code": "INDIAS27",
+   "name_zh": "奥里萨邦西南部",
+   "name_en": "Odisha (SW)",
+   "admin_name": "Odisha",
+   "owner": "INDIA",
+   "region": "印度",
+   "lng": 82.042,
+   "lat": 18.4355,
+   "seat": "奥里萨邦西南部",
+   "terrain": "plains",
+   "extra": {
+    "units": [],
+    "piece_of": "IND-2444",
+    "manual": false
+   }
+  },
+  {
+   "code": "INDIAS28",
+   "name_zh": "奥里萨邦东北部",
+   "name_en": "Odisha (NE)",
+   "admin_name": "Odisha",
+   "owner": "INDIA",
+   "region": "印度",
+   "lng": 84.5842,
+   "lat": 20.8786,
+   "seat": "奥里萨邦东北部",
+   "terrain": "plains",
+   "extra": {
+    "units": [],
+    "piece_of": "IND-2444",
+    "manual": false
+   }
+  },
+  {
+   "code": "INDIAS29",
+   "name_zh": "恰蒂斯加尔邦西南部",
+   "name_en": "Chhattisgarh (SW)",
+   "admin_name": "Chhattisgarh",
+   "owner": "INDIA",
+   "region": "印度",
+   "lng": 80.8662,
+   "lat": 18.3818,
+   "seat": "恰蒂斯加尔邦西南部",
+   "terrain": "plains",
+   "extra": {
+    "units": [],
+    "piece_of": "IND-3260",
+    "manual": false
+   }
+  },
+  {
+   "code": "INDIAS30",
+   "name_zh": "恰蒂斯加尔邦东南部",
+   "name_en": "Chhattisgarh (SE)",
+   "admin_name": "Chhattisgarh",
+   "owner": "INDIA",
+   "region": "印度",
+   "lng": 82.0757,
+   "lat": 20.8009,
+   "seat": "恰蒂斯加尔邦东南部",
+   "terrain": "plains",
+   "extra": {
+    "units": [],
+    "piece_of": "IND-3260",
+    "manual": false
+   }
+  },
+  {
+   "code": "INDIAS31",
+   "name_zh": "泰米尔纳德邦西南部",
+   "name_en": "Tamil Nadu (SW)",
+   "admin_name": "Tamil Nadu",
+   "owner": "INDIA",
+   "region": "印度",
+   "lng": 78.2732,
+   "lat": 10.9172,
+   "seat": "泰米尔纳德邦西南部",
+   "terrain": "plains",
+   "extra": {
+    "units": [],
+    "piece_of": "IND-3263",
+    "manual": false
+   }
+  },
+  {
+   "code": "INDIAS32",
+   "name_zh": "泰米尔纳德邦东北部",
+   "name_en": "Tamil Nadu (NE)",
+   "admin_name": "Tamil Nadu",
+   "owner": "INDIA",
+   "region": "印度",
+   "lng": 80.2866,
+   "lat": 13.5118,
+   "seat": "泰米尔纳德邦东北部",
+   "terrain": "plains",
+   "extra": {
+    "units": [],
+    "piece_of": "IND-3263",
+    "manual": false
+   }
+  },
+  {
+   "code": "INDIAS33",
+   "name_zh": "特伦甘纳邦",
+   "name_en": "Telangana",
+   "admin_name": "Telangana",
+   "owner": "INDIA",
+   "region": "印度",
+   "lng": 78.9868,
+   "lat": 17.8737,
+   "seat": "特伦甘纳邦",
+   "terrain": "hills",
+   "extra": {
+    "units": [
+     "IND-20011"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "INDIAS34",
+   "name_zh": "比哈尔邦",
+   "name_en": "Bihar",
+   "admin_name": "Bihar",
+   "owner": "INDIA",
+   "region": "印度",
+   "lng": 85.5443,
+   "lat": 25.6814,
+   "seat": "比哈尔邦",
+   "terrain": "mountains",
+   "extra": {
+    "units": [
+     "IND-3258"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "INDIAS35",
+   "name_zh": "西孟加拉邦",
+   "name_en": "West Bengal",
+   "admin_name": "West Bengal",
+   "owner": "INDIA",
+   "region": "印度",
+   "lng": 87.8051,
+   "lat": 23.2521,
+   "seat": "西孟加拉邦",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "IND-3257"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "INDIAS36",
+   "name_zh": "阿鲁纳恰尔邦",
+   "name_en": "Arunachal Pradesh",
+   "admin_name": "Arunachal Pradesh",
+   "owner": "INDIA",
+   "region": "印度",
+   "lng": 94.7747,
+   "lat": 28.456,
+   "seat": "阿鲁纳恰尔邦",
+   "terrain": "mountains",
+   "extra": {
+    "units": [
+     "IND-3299"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "INDIAS37",
+   "name_zh": "阿萨姆邦",
+   "name_en": "Assam",
+   "admin_name": "Assam",
+   "owner": "INDIA",
+   "region": "印度",
+   "lng": 93.0373,
+   "lat": 26.2272,
+   "seat": "阿萨姆邦",
+   "terrain": "mountains",
+   "extra": {
+    "units": [
+     "IND-2477",
+     "BTN-2493"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "INDIAS38",
+   "name_zh": "贾坎德邦",
+   "name_en": "Jharkhand",
+   "admin_name": "Jharkhand",
+   "owner": "INDIA",
+   "region": "印度",
+   "lng": 84.9813,
+   "lat": 23.5079,
+   "seat": "贾坎德邦",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "IND-3256"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "INDIAS39",
+   "name_zh": "拉达克",
+   "name_en": "Ladakh",
+   "admin_name": "Ladakh",
+   "owner": "INDIA",
+   "region": "印度",
+   "lng": 77.449,
+   "lat": 34.0211,
+   "seat": "拉达克",
+   "terrain": "mountains",
+   "extra": {
+    "units": [
+     "IND-20012"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "INDIAS40",
+   "name_zh": "喜马偕尔邦",
+   "name_en": "Himachal Pradesh",
+   "admin_name": "Himachal Pradesh",
+   "owner": "INDIA",
+   "region": "印度",
+   "lng": 77.3056,
+   "lat": 31.9076,
+   "seat": "喜马偕尔邦",
+   "terrain": "mountains",
+   "extra": {
+    "units": [
+     "IND-2429",
+     "IND-2427"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "INDIAS41",
+   "name_zh": "北阿坎德邦",
+   "name_en": "Uttarakhand",
+   "admin_name": "Uttarakhand",
+   "owner": "INDIA",
+   "region": "印度",
+   "lng": 79.4522,
+   "lat": 30.0908,
+   "seat": "北阿坎德邦",
+   "terrain": "mountains",
+   "extra": {
+    "units": [
+     "IND-3254",
+     "NPL-1129",
+     "NPL-1124"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "INDIAS42",
+   "name_zh": "旁遮普邦",
+   "name_en": "Punjab",
+   "admin_name": "Punjab",
+   "owner": "INDIA",
+   "region": "印度",
+   "lng": 75.4902,
+   "lat": 30.7327,
+   "seat": "旁遮普邦",
+   "terrain": "mountains",
+   "extra": {
+    "units": [
+     "IND-3249"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "INDIAS43",
+   "name_zh": "查谟-克什米尔邦",
+   "name_en": "Jammu and Kashmir",
+   "admin_name": "Jammu and Kashmir",
+   "owner": "INDIA",
+   "region": "印度",
+   "lng": 75.0199,
+   "lat": 33.5869,
+   "seat": "查谟-克什米尔邦",
+   "terrain": "mountains",
+   "extra": {
+    "units": [
+     "IND-2431"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "INDIAS44",
+   "name_zh": "哈里亚纳邦",
+   "name_en": "Haryana",
+   "admin_name": "Haryana",
+   "owner": "INDIA",
+   "region": "印度",
+   "lng": 76.2468,
+   "lat": 29.0537,
+   "seat": "哈里亚纳邦",
+   "terrain": "mountains",
+   "extra": {
+    "units": [
+     "IND-2428",
+     "IND-2430"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "INDIAS45",
+   "name_zh": "喀拉拉邦",
+   "name_en": "Kerala",
+   "admin_name": "Kerala",
+   "owner": "INDIA",
+   "region": "印度",
+   "lng": 76.8132,
+   "lat": 9.8114,
+   "seat": "喀拉拉邦",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "IND-2442",
+     "IND-3262"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "INDIAS46",
+   "name_zh": "梅加拉亚邦",
+   "name_en": "Meghalaya",
+   "admin_name": "Meghalaya",
+   "owner": "INDIA",
+   "region": "印度",
+   "lng": 91.7876,
+   "lat": 25.5584,
+   "seat": "梅加拉亚邦",
+   "terrain": "mountains",
+   "extra": {
+    "units": [
+     "IND-2489"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "INDIAS47",
+   "name_zh": "曼尼普尔邦",
+   "name_en": "Manipur",
+   "admin_name": "Manipur",
+   "owner": "INDIA",
+   "region": "印度",
+   "lng": 93.7755,
+   "lat": 24.624,
+   "seat": "曼尼普尔邦",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "IND-2479",
+     "IND-2478",
+     "IND-3300",
+     "IND-3301"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "INDIAS48",
+   "name_zh": "拉布蒂专区",
+   "name_en": "Rapti Zone",
+   "admin_name": "Rapti",
+   "owner": "INDIA",
+   "region": "印度",
+   "lng": 82.5415,
+   "lat": 28.2331,
+   "seat": "拉布蒂专区",
+   "terrain": "mountains",
+   "extra": {
+    "units": [
+     "NPL-1131",
+     "NPL-1133",
+     "NPL-1134",
+     "NPL-1132",
+     "NPL-1127",
+     "NPL-373"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "INDIAS49",
+   "name_zh": "马哈卡利专区",
+   "name_en": "Mahakali Zone",
+   "admin_name": "Mahakali",
+   "owner": "INDIA",
+   "region": "印度",
+   "lng": 80.527,
+   "lat": 29.4057,
+   "seat": "马哈卡利专区",
+   "terrain": "mountains",
+   "extra": {
+    "units": [
+     "NPL-1128"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "INDIAS50",
+   "name_zh": "锡金邦",
+   "name_en": "Sikkim",
+   "admin_name": "Sikkim",
+   "owner": "INDIA",
+   "region": "印度",
+   "lng": 88.4086,
+   "lat": 27.4918,
+   "seat": "锡金邦",
+   "terrain": "mountains",
+   "extra": {
+    "units": [
+     "IND-3259",
+     "BTN-2438"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "INDIAS51",
+   "name_zh": "果阿邦",
+   "name_en": "Goa",
+   "admin_name": "Goa",
+   "owner": "INDIA",
+   "region": "印度",
+   "lng": 74.0864,
+   "lat": 15.2724,
+   "seat": "果阿邦",
+   "terrain": "hills",
+   "extra": {
+    "units": [
+     "IND-3265"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "INDIAS52",
+   "name_zh": "盖勒普吉",
+   "name_en": "Geylegphug",
+   "admin_name": "Geylegphug",
+   "owner": "INDIA",
+   "region": "印度",
+   "lng": 90.4662,
+   "lat": 26.9957,
+   "seat": "盖勒普吉",
+   "terrain": "mountains",
+   "extra": {
+    "units": [
+     "BTN-2482"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "INDIAS53",
+   "name_zh": "萨姆德鲁琼卡尔宗",
+   "name_en": "Samdrup Jongkhar",
+   "admin_name": "Samdrup Jongkhar",
+   "owner": "INDIA",
+   "region": "印度",
+   "lng": 91.8801,
+   "lat": 27.0163,
+   "seat": "萨姆德鲁琼卡尔宗",
+   "terrain": "mountains",
+   "extra": {
+    "units": [
+     "BTN-2492"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "INDIAS54",
+   "name_zh": "達德拉-納加爾哈維利和達曼-第烏",
+   "name_en": "Dadra and Nagar Haveli and Daman and Diu",
+   "admin_name": "Dadra and Nagar Haveli and Daman and Diu",
+   "owner": "INDIA",
+   "region": "印度",
+   "lng": 72.9857,
+   "lat": 20.2063,
+   "seat": "達德拉-納加爾哈維利和達曼-第烏",
+   "terrain": "coast",
+   "extra": {
+    "units": [
+     "IND-2445"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "INDONES01",
+   "name_zh": "巴布亚西北部",
+   "name_en": "Papua (NW)",
+   "admin_name": "Papua",
+   "owner": "INDONE",
+   "region": "印度尼西亚",
+   "lng": 134.8804,
+   "lat": -1.0171,
+   "seat": "巴布亚西北部",
+   "terrain": "forest",
+   "extra": {
+    "units": [],
+    "piece_of": "IDN-558",
+    "manual": false
+   }
+  },
+  {
+   "code": "INDONES02",
+   "name_zh": "巴布亚西北部·2",
+   "name_en": "Papua (NW)",
+   "admin_name": "Papua",
+   "owner": "INDONE",
+   "region": "印度尼西亚",
+   "lng": 136.1781,
+   "lat": -1.7554,
+   "seat": "巴布亚西北部·2",
+   "terrain": "forest",
+   "extra": {
+    "units": [],
+    "piece_of": "IDN-558",
+    "manual": false
+   }
+  },
+  {
+   "code": "INDONES03",
+   "name_zh": "巴布亚东南部",
+   "name_en": "Papua (SE)",
+   "admin_name": "Papua",
+   "owner": "INDONE",
+   "region": "印度尼西亚",
+   "lng": 138.7294,
+   "lat": -6.8188,
+   "seat": "巴布亚东南部",
+   "terrain": "forest",
+   "extra": {
+    "units": [],
+    "piece_of": "IDN-558",
+    "manual": false
+   }
+  },
+  {
+   "code": "INDONES04",
+   "name_zh": "巴布亚东南部·2",
+   "name_en": "Papua (SE)",
+   "admin_name": "Papua",
+   "owner": "INDONE",
+   "region": "印度尼西亚",
+   "lng": 138.7408,
+   "lat": -8.2935,
+   "seat": "巴布亚东南部·2",
+   "terrain": "forest",
+   "extra": {
+    "units": [],
+    "piece_of": "IDN-558",
+    "manual": false
+   }
+  },
+  {
+   "code": "INDONES05",
+   "name_zh": "巴布亚东北部",
+   "name_en": "Papua (NE)",
+   "admin_name": "Papua",
+   "owner": "INDONE",
+   "region": "印度尼西亚",
+   "lng": 139.1974,
+   "lat": -4.0323,
+   "seat": "巴布亚东北部",
+   "terrain": "forest",
+   "extra": {
+    "units": [],
+    "piece_of": "IDN-558",
+    "manual": false
+   }
+  },
+  {
+   "code": "INDONES06",
+   "name_zh": "东加里曼丹西北部",
+   "name_en": "East Kalimantan (NW)",
+   "admin_name": "Kalimantan Timur",
+   "owner": "INDONE",
+   "region": "印度尼西亚",
+   "lng": 116.3281,
+   "lat": 1.479,
+   "seat": "东加里曼丹西北部",
+   "terrain": "forest",
+   "extra": {
+    "units": [],
+    "piece_of": "IDN-1185",
+    "manual": false
+   }
+  },
+  {
+   "code": "INDONES07",
+   "name_zh": "东加里曼丹东北部",
+   "name_en": "East Kalimantan (NE)",
+   "admin_name": "Kalimantan Timur",
+   "owner": "INDONE",
+   "region": "印度尼西亚",
+   "lng": 117.8662,
+   "lat": 4.0941,
+   "seat": "东加里曼丹东北部",
+   "terrain": "forest",
+   "extra": {
+    "units": [],
+    "piece_of": "IDN-1185",
+    "manual": false
+   }
+  },
+  {
+   "code": "INDONES08",
+   "name_zh": "东加里曼丹东北部·2",
+   "name_en": "East Kalimantan (NE)",
+   "admin_name": "Kalimantan Timur",
+   "owner": "INDONE",
+   "region": "印度尼西亚",
+   "lng": 118.5847,
+   "lat": 2.2525,
+   "seat": "东加里曼丹东北部·2",
+   "terrain": "forest",
+   "extra": {
+    "units": [],
+    "piece_of": "IDN-1185",
+    "manual": false
+   }
+  },
+  {
+   "code": "INDONES09",
+   "name_zh": "中加里曼丹西南部",
+   "name_en": "Central Kalimantan (SW)",
+   "admin_name": "Kalimantan Tengah",
+   "owner": "INDONE",
+   "region": "印度尼西亚",
+   "lng": 111.3757,
+   "lat": -1.706,
+   "seat": "中加里曼丹西南部",
+   "terrain": "forest",
+   "extra": {
+    "units": [],
+    "piece_of": "IDN-1931",
+    "manual": false
+   }
+  },
+  {
+   "code": "INDONES10",
+   "name_zh": "中加里曼丹东南部",
+   "name_en": "Central Kalimantan (SE)",
+   "admin_name": "Kalimantan Tengah",
+   "owner": "INDONE",
+   "region": "印度尼西亚",
+   "lng": 113.6709,
+   "lat": -1.7858,
+   "seat": "中加里曼丹东南部",
+   "terrain": "forest",
+   "extra": {
+    "units": [],
+    "piece_of": "IDN-1931",
+    "manual": false
+   }
+  },
+  {
+   "code": "INDONES11",
+   "name_zh": "西加里曼丹西南部",
+   "name_en": "West Kalimantan (SW)",
+   "admin_name": "Kalimantan Barat",
+   "owner": "INDONE",
+   "region": "印度尼西亚",
+   "lng": 108.7246,
+   "lat": -1.705,
+   "seat": "西加里曼丹西南部",
+   "terrain": "forest",
+   "extra": {
+    "units": [],
+    "piece_of": "IDN-1228",
+    "manual": false
+   }
+  },
+  {
+   "code": "INDONES12",
+   "name_zh": "西加里曼丹西南部·2",
+   "name_en": "West Kalimantan (SW)",
+   "admin_name": "Kalimantan Barat",
+   "owner": "INDONE",
+   "region": "印度尼西亚",
+   "lng": 110.7531,
+   "lat": -0.2844,
+   "seat": "西加里曼丹西南部·2",
+   "terrain": "forest",
+   "extra": {
+    "units": [],
+    "piece_of": "IDN-1228",
+    "manual": false
+   }
+  },
+  {
+   "code": "INDONES13",
+   "name_zh": "西巴布亞省",
+   "name_en": "West Papua",
+   "admin_name": "Papua Barat",
+   "owner": "INDONE",
+   "region": "印度尼西亚",
+   "lng": 132.8257,
+   "lat": -1.3698,
+   "seat": "西巴布亞省",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "IDN-1933"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "INDONES14",
+   "name_zh": "廖内省",
+   "name_en": "Riau",
+   "admin_name": "Riau",
+   "owner": "INDONE",
+   "region": "印度尼西亚",
+   "lng": 101.3954,
+   "lat": 0.8263,
+   "seat": "廖内省",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "IDN-492"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "INDONES15",
+   "name_zh": "南苏门答腊省",
+   "name_en": "South Sumatra",
+   "admin_name": "Sumatera Selatan",
+   "owner": "INDONE",
+   "region": "印度尼西亚",
+   "lng": 103.9636,
+   "lat": -3.5221,
+   "seat": "南苏门答腊省",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "IDN-1230"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "INDONES16",
+   "name_zh": "北苏门答腊省",
+   "name_en": "North Sumatra",
+   "admin_name": "Sumatera Utara",
+   "owner": "INDONE",
+   "region": "印度尼西亚",
+   "lng": 98.9134,
+   "lat": 2.6914,
+   "seat": "北苏门答腊省",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "IDN-381"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "INDONES17",
+   "name_zh": "中苏拉威西省",
+   "name_en": "Central Sulawesi",
+   "admin_name": "Sulawesi Tengah",
+   "owner": "INDONE",
+   "region": "印度尼西亚",
+   "lng": 120.141,
+   "lat": -1.3908,
+   "seat": "中苏拉威西省",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "IDN-557",
+     "IDN-1237"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "INDONES18",
+   "name_zh": "亚齐",
+   "name_en": "Aceh",
+   "admin_name": "Aceh",
+   "owner": "INDONE",
+   "region": "印度尼西亚",
+   "lng": 97.2408,
+   "lat": 4.3685,
+   "seat": "亚齐",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "IDN-1136"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "INDONES19",
+   "name_zh": "占碑省",
+   "name_en": "Jambi",
+   "admin_name": "Jambi",
+   "owner": "INDONE",
+   "region": "印度尼西亚",
+   "lng": 102.3488,
+   "lat": -1.811,
+   "seat": "占碑省",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "IDN-1930",
+     "IDN-1225"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "INDONES20",
+   "name_zh": "东爪哇省",
+   "name_en": "East Java",
+   "admin_name": "Jawa Timur",
+   "owner": "INDONE",
+   "region": "印度尼西亚",
+   "lng": 112.0876,
+   "lat": -7.6192,
+   "seat": "东爪哇省",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "IDN-1233",
+     "IDN-1232"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "INDONES21",
+   "name_zh": "东努沙登加拉省",
+   "name_en": "East Nusa Tenggara",
+   "admin_name": "Nusa Tenggara Timur",
+   "owner": "INDONE",
+   "region": "印度尼西亚",
+   "lng": 120.3529,
+   "lat": -8.5366,
+   "seat": "东努沙登加拉省",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "IDN-1235",
+     "TLS-543",
+     "TLS-547",
+     "TLS-548",
+     "IDN-555",
+     "TLS-545",
+     "TLS-551",
+     "TLS-550",
+     "TLS-552",
+     "TLS-553",
+     "TLS-546",
+     "TLS-544"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "INDONES22",
+   "name_zh": "南苏拉威西省",
+   "name_en": "South Sulawesi",
+   "admin_name": "Sulawesi Selatan",
+   "owner": "INDONE",
+   "region": "印度尼西亚",
+   "lng": 120.2155,
+   "lat": -2.37,
+   "seat": "南苏拉威西省",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "IDN-1236"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "INDONES23",
+   "name_zh": "马鲁古省",
+   "name_en": "Maluku",
+   "admin_name": "Maluku",
+   "owner": "INDONE",
+   "region": "印度尼西亚",
+   "lng": 130.2635,
+   "lat": -3.2712,
+   "seat": "马鲁古省",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "IDN-554"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "INDONES24",
+   "name_zh": "西苏门答腊省",
+   "name_en": "West Sumatra",
+   "admin_name": "Sumatera Barat",
+   "owner": "INDONE",
+   "region": "印度尼西亚",
+   "lng": 101.055,
+   "lat": -1.2107,
+   "seat": "西苏门答腊省",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "IDN-539"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "INDONES25",
+   "name_zh": "南加里曼丹省",
+   "name_en": "South Kalimantan",
+   "admin_name": "Kalimantan Selatan",
+   "owner": "INDONE",
+   "region": "印度尼西亚",
+   "lng": 115.3923,
+   "lat": -3.0669,
+   "seat": "南加里曼丹省",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "IDN-1234"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "INDONES26",
+   "name_zh": "西爪哇省",
+   "name_en": "West Java",
+   "admin_name": "Jawa Barat",
+   "owner": "INDONE",
+   "region": "印度尼西亚",
+   "lng": 107.9158,
+   "lat": -6.9796,
+   "seat": "西爪哇省",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "IDN-1224",
+     "IDN-1223",
+     "IDN-1227",
+     "IDN-540"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "INDONES27",
+   "name_zh": "东南苏拉威西省",
+   "name_en": "Southeast Sulawesi",
+   "admin_name": "Sulawesi Tenggara",
+   "owner": "INDONE",
+   "region": "印度尼西亚",
+   "lng": 121.6842,
+   "lat": -3.5146,
+   "seat": "东南苏拉威西省",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "IDN-556"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "INDONES28",
+   "name_zh": "楠榜省",
+   "name_en": "Lampung",
+   "admin_name": "Lampung",
+   "owner": "INDONE",
+   "region": "印度尼西亚",
+   "lng": 105.1994,
+   "lat": -4.795,
+   "seat": "楠榜省",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "IDN-1226",
+     "IDN-1229"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "INDONES29",
+   "name_zh": "北马鲁古省",
+   "name_en": "North Maluku",
+   "admin_name": "Maluku Utara",
+   "owner": "INDONE",
+   "region": "印度尼西亚",
+   "lng": 128.4531,
+   "lat": 1.2433,
+   "seat": "北马鲁古省",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "IDN-538"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "INDONES30",
+   "name_zh": "邦加-勿里洞省",
+   "name_en": "Bangka Belitung Islands",
+   "admin_name": "Bangka-Belitung",
+   "owner": "INDONE",
+   "region": "印度尼西亚",
+   "lng": 106.1605,
+   "lat": -2.6105,
+   "seat": "邦加-勿里洞省",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "IDN-1231"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "INDONES31",
+   "name_zh": "北苏拉威西省",
+   "name_en": "North Sulawesi",
+   "admin_name": "Sulawesi Utara",
+   "owner": "INDONE",
+   "region": "印度尼西亚",
+   "lng": 124.2362,
+   "lat": 0.6733,
+   "seat": "北苏拉威西省",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "IDN-1837",
+     "IDN-513"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "INDONES32",
+   "name_zh": "埃尔梅拉县",
+   "name_en": "Ermera",
+   "admin_name": "Ermera",
+   "owner": "INDONE",
+   "region": "印度尼西亚",
+   "lng": 125.3819,
+   "lat": -8.8682,
+   "seat": "埃尔梅拉县",
+   "terrain": "coast",
+   "extra": {
+    "units": [
+     "TLS-542",
+     "TLS-549"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "JPNS01",
+   "name_zh": "北海西南部",
+   "name_en": "Hokkaidō (SW)",
+   "admin_name": "Hokkaidō",
+   "owner": "JPN",
+   "region": "日本",
+   "lng": 139.3521,
+   "lat": 41.5116,
+   "seat": "北海西南部",
+   "terrain": "mountains",
+   "extra": {
+    "units": [],
+    "piece_of": "JPN-1847",
+    "manual": false
+   }
+  },
+  {
+   "code": "JPNS02",
+   "name_zh": "北海东北部",
+   "name_en": "Hokkaidō (NE)",
+   "admin_name": "Hokkaidō",
+   "owner": "JPN",
+   "region": "日本",
+   "lng": 142.7075,
+   "lat": 43.4407,
+   "seat": "北海东北部",
+   "terrain": "mountains",
+   "extra": {
+    "units": [],
+    "piece_of": "JPN-1847",
+    "manual": false
+   }
+  },
+  {
+   "code": "JPNS03",
+   "name_zh": "岩手县",
+   "name_en": "Iwate Prefecture",
+   "admin_name": "Iwate",
+   "owner": "JPN",
+   "region": "日本",
+   "lng": 141.3841,
+   "lat": 39.5827,
+   "seat": "岩手县",
+   "terrain": "mountains",
+   "extra": {
+    "units": [
+     "JPN-1868",
+     "JPN-1862",
+     "JPN-1863",
+     "JPN-1865",
+     "JPN-1864"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "JPNS04",
+   "name_zh": "长野县",
+   "name_en": "Nagano Prefecture",
+   "admin_name": "Nagano",
+   "owner": "JPN",
+   "region": "日本",
+   "lng": 138.0301,
+   "lat": 36.2217,
+   "seat": "长野县",
+   "terrain": "mountains",
+   "extra": {
+    "units": [
+     "JPN-1867",
+     "JPN-1845",
+     "JPN-1843",
+     "JPN-3503",
+     "JPN-1844",
+     "JPN-1859",
+     "JPN-1841"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "JPNS05",
+   "name_zh": "兵库县",
+   "name_en": "Hyōgo Prefecture",
+   "admin_name": "Hyōgo",
+   "owner": "JPN",
+   "region": "日本",
+   "lng": 134.7431,
+   "lat": 35.0699,
+   "seat": "兵库县",
+   "terrain": "mountains",
+   "extra": {
+    "units": [
+     "JPN-1835",
+     "JPN-1831",
+     "JPN-1832",
+     "JPN-1834",
+     "JPN-1824",
+     "JPN-1826",
+     "JPN-1849",
+     "JPN-1822",
+     "JPN-1821"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "JPNS06",
+   "name_zh": "宫城县",
+   "name_en": "Miyagi Prefecture",
+   "admin_name": "Miyagi",
+   "owner": "JPN",
+   "region": "日本",
+   "lng": 140.8893,
+   "lat": 38.5925,
+   "seat": "宫城县",
+   "terrain": "mountains",
+   "extra": {
+    "units": [
+     "JPN-1866"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "JPNS07",
+   "name_zh": "鹿儿岛县",
+   "name_en": "Kagoshima Prefecture",
+   "admin_name": "Kagoshima",
+   "owner": "JPN",
+   "region": "日本",
+   "lng": 130.4673,
+   "lat": 31.8767,
+   "seat": "鹿儿岛县",
+   "terrain": "mountains",
+   "extra": {
+    "units": [
+     "JPN-3501",
+     "JPN-1829",
+     "JPN-1827",
+     "JPN-3500",
+     "JPN-1830"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "JPNS08",
+   "name_zh": "茨城县",
+   "name_en": "Ibaraki Prefecture",
+   "admin_name": "Ibaraki",
+   "owner": "JPN",
+   "region": "日本",
+   "lng": 140.2508,
+   "lat": 36.1271,
+   "seat": "茨城县",
+   "terrain": "mountains",
+   "extra": {
+    "units": [
+     "JPN-1856",
+     "JPN-1855",
+     "JPN-1860",
+     "JPN-1857",
+     "JPN-1858",
+     "JPN-1861"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "JPNS09",
+   "name_zh": "爱知县",
+   "name_en": "Aichi Prefecture",
+   "admin_name": "Aichi",
+   "owner": "JPN",
+   "region": "日本",
+   "lng": 137.2572,
+   "lat": 35.0345,
+   "seat": "爱知县",
+   "terrain": "mountains",
+   "extra": {
+    "units": [
+     "JPN-1840"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "JPNS10",
+   "name_zh": "京都府",
+   "name_en": "Kyōto Prefecture",
+   "admin_name": "Kyōto",
+   "owner": "JPN",
+   "region": "日本",
+   "lng": 135.5919,
+   "lat": 35.147,
+   "seat": "京都府",
+   "terrain": "mountains",
+   "extra": {
+    "units": [
+     "JPN-1850",
+     "JPN-1848",
+     "JPN-1842",
+     "JPN-1846",
+     "JPN-1854",
+     "JPN-1852",
+     "JPN-1853",
+     "JPN-1851"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "JPNS11",
+   "name_zh": "德岛县",
+   "name_en": "Tokushima Prefecture",
+   "admin_name": "Tokushima",
+   "owner": "JPN",
+   "region": "日本",
+   "lng": 134.2728,
+   "lat": 33.8949,
+   "seat": "德岛县",
+   "terrain": "mountains",
+   "extra": {
+    "units": [
+     "JPN-1836",
+     "JPN-1833"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "JPNS12",
+   "name_zh": "鸟取县",
+   "name_en": "Tottori Prefecture",
+   "admin_name": "Tottori",
+   "owner": "JPN",
+   "region": "日本",
+   "lng": 134.2779,
+   "lat": 35.3739,
+   "seat": "鸟取县",
+   "terrain": "mountains",
+   "extra": {
+    "units": [
+     "JPN-1825"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "KAZAKHS01",
+   "name_zh": "卡拉干达西南部",
+   "name_en": "Karaganda (SW)",
+   "admin_name": "Qaraghandy",
+   "owner": "KAZAKH",
+   "region": "哈萨克斯坦",
+   "lng": 65.357,
+   "lat": 46.8385,
+   "seat": "卡拉干达西南部",
+   "terrain": "plains",
+   "extra": {
+    "units": [],
+    "piece_of": "KAZ-3203",
+    "manual": false
+   }
+  },
+  {
+   "code": "KAZAKHS02",
+   "name_zh": "卡拉干达西北部",
+   "name_en": "Karaganda (NW)",
+   "admin_name": "Qaraghandy",
+   "owner": "KAZAKH",
+   "region": "哈萨克斯坦",
+   "lng": 70.7665,
+   "lat": 48.6416,
+   "seat": "卡拉干达西北部",
+   "terrain": "plains",
+   "extra": {
+    "units": [],
+    "piece_of": "KAZ-3203",
+    "manual": false
+   }
+  },
+  {
+   "code": "KAZAKHS03",
+   "name_zh": "卡拉干达东北部",
+   "name_en": "Karaganda (NE)",
+   "admin_name": "Qaraghandy",
+   "owner": "KAZAKH",
+   "region": "哈萨克斯坦",
+   "lng": 74.3729,
+   "lat": 50.4448,
+   "seat": "卡拉干达东北部",
+   "terrain": "plains",
+   "extra": {
+    "units": [],
+    "piece_of": "KAZ-3203",
+    "manual": false
+   }
+  },
+  {
+   "code": "KAZAKHS04",
+   "name_zh": "卡拉干达东南部",
+   "name_en": "Karaganda (SE)",
+   "admin_name": "Qaraghandy",
+   "owner": "KAZAKH",
+   "region": "哈萨克斯坦",
+   "lng": 76.176,
+   "lat": 46.8385,
+   "seat": "卡拉干达东南部",
+   "terrain": "plains",
+   "extra": {
+    "units": [],
+    "piece_of": "KAZ-3203",
+    "manual": false
+   }
+  },
+  {
+   "code": "KAZAKHS05",
+   "name_zh": "阿克托贝西北部",
+   "name_en": "Aktobe (NW)",
+   "admin_name": "Aqtöbe",
+   "owner": "KAZAKH",
+   "region": "哈萨克斯坦",
+   "lng": 54.5466,
+   "lat": 49.54,
+   "seat": "阿克托贝西北部",
+   "terrain": "plains",
+   "extra": {
+    "units": [],
+    "piece_of": "KAZ-3195",
+    "manual": false
+   }
+  },
+  {
+   "code": "KAZAKHS06",
+   "name_zh": "阿克托贝西南部",
+   "name_en": "Aktobe (SW)",
+   "admin_name": "Aqtöbe",
+   "owner": "KAZAKH",
+   "region": "哈萨克斯坦",
+   "lng": 57.9035,
+   "lat": 48.378,
+   "seat": "阿克托贝西南部",
+   "terrain": "plains",
+   "extra": {
+    "units": [],
+    "piece_of": "KAZ-3195",
+    "manual": false
+   }
+  },
+  {
+   "code": "KAZAKHS07",
+   "name_zh": "阿克托贝东南部",
+   "name_en": "Aktobe (SE)",
+   "admin_name": "Aqtöbe",
+   "owner": "KAZAKH",
+   "region": "哈萨克斯坦",
+   "lng": 63.3027,
+   "lat": 47.7887,
+   "seat": "阿克托贝东南部",
+   "terrain": "plains",
+   "extra": {
+    "units": [],
+    "piece_of": "KAZ-3195",
+    "manual": false
+   }
+  },
+  {
+   "code": "KAZAKHS08",
+   "name_zh": "东哈萨克斯坦西南部",
+   "name_en": "East Kazakhstan (SW)",
+   "admin_name": "East Kazakhstan",
+   "owner": "KAZAKH",
+   "region": "哈萨克斯坦",
+   "lng": 81.46,
+   "lat": 48.6226,
+   "seat": "东哈萨克斯坦西南部",
+   "terrain": "plains",
+   "extra": {
+    "units": [],
+    "piece_of": "KAZ-3206",
+    "manual": false
+   }
+  },
+  {
+   "code": "KAZAKHS09",
+   "name_zh": "东哈萨克斯坦东南部",
+   "name_en": "East Kazakhstan (SE)",
+   "admin_name": "East Kazakhstan",
+   "owner": "KAZAKH",
+   "region": "哈萨克斯坦",
+   "lng": 85.9412,
+   "lat": 48.6521,
+   "seat": "东哈萨克斯坦东南部",
+   "terrain": "plains",
+   "extra": {
+    "units": [],
+    "piece_of": "KAZ-3206",
+    "manual": false
+   }
+  },
+  {
+   "code": "KAZAKHS10",
+   "name_zh": "库斯塔奈西南部",
+   "name_en": "Kostanay (SW)",
+   "admin_name": "Qostanay",
+   "owner": "KAZAKH",
+   "region": "哈萨克斯坦",
+   "lng": 62.6937,
+   "lat": 49.0533,
+   "seat": "库斯塔奈西南部",
+   "terrain": "plains",
+   "extra": {
+    "units": [],
+    "piece_of": "KAZ-3196",
+    "manual": false
+   }
+  },
+  {
+   "code": "KAZAKHS11",
+   "name_zh": "库斯塔奈西北部",
+   "name_en": "Kostanay (NW)",
+   "admin_name": "Qostanay",
+   "owner": "KAZAKH",
+   "region": "哈萨克斯坦",
+   "lng": 63.6972,
+   "lat": 52.1753,
+   "seat": "库斯塔奈西北部",
+   "terrain": "plains",
+   "extra": {
+    "units": [],
+    "piece_of": "KAZ-3196",
+    "manual": false
+   }
+  },
+  {
+   "code": "KAZAKHS12",
+   "name_zh": "克孜勒奥尔达西南部",
+   "name_en": "Kyzylorda (SW)",
+   "admin_name": "Qyzylorda",
+   "owner": "KAZAKH",
+   "region": "哈萨克斯坦",
+   "lng": 63.4942,
+   "lat": 45.0331,
+   "seat": "克孜勒奥尔达西南部",
+   "terrain": "desert",
+   "extra": {
+    "units": [],
+    "piece_of": "KAZ-3197",
+    "manual": false
+   }
+  },
+  {
+   "code": "KAZAKHS13",
+   "name_zh": "克孜勒奥尔达东南部",
+   "name_en": "Kyzylorda (SE)",
+   "admin_name": "Qyzylorda",
+   "owner": "KAZAKH",
+   "region": "哈萨克斯坦",
+   "lng": 67.0678,
+   "lat": 43.2463,
+   "seat": "克孜勒奥尔达东南部",
+   "terrain": "desert",
+   "extra": {
+    "units": [],
+    "piece_of": "KAZ-3197",
+    "manual": false
+   }
+  },
+  {
+   "code": "KAZAKHS14",
+   "name_zh": "阿拉木图西南部",
+   "name_en": "Almaty (SW)",
+   "admin_name": "Almaty",
+   "owner": "KAZAKH",
+   "region": "哈萨克斯坦",
+   "lng": 74.7027,
+   "lat": 44.8579,
+   "seat": "阿拉木图西南部",
+   "terrain": "mountains",
+   "extra": {
+    "units": [],
+    "piece_of": "KAZ-3207",
+    "manual": false
+   }
+  },
+  {
+   "code": "KAZAKHS15",
+   "name_zh": "阿拉木图东南部",
+   "name_en": "Almaty (SE)",
+   "admin_name": "Almaty",
+   "owner": "KAZAKH",
+   "region": "哈萨克斯坦",
+   "lng": 78.0288,
+   "lat": 44.9062,
+   "seat": "阿拉木图东南部",
+   "terrain": "mountains",
+   "extra": {
+    "units": [],
+    "piece_of": "KAZ-3207",
+    "manual": false
+   }
+  },
+  {
+   "code": "KAZAKHS16",
+   "name_zh": "西哈萨克斯坦州",
+   "name_en": "West Kazakhstan",
+   "admin_name": "West Kazakhstan",
+   "owner": "KAZAKH",
+   "region": "哈萨克斯坦",
+   "lng": 51.0351,
+   "lat": 50.0613,
+   "seat": "西哈萨克斯坦州",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "KAZ-3201"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "KAZAKHS17",
+   "name_zh": "阿克莫拉州",
+   "name_en": "Akmola",
+   "admin_name": "Aqmola",
+   "owner": "KAZAKH",
+   "region": "哈萨克斯坦",
+   "lng": 69.9296,
+   "lat": 51.8287,
+   "seat": "阿克莫拉州",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "KAZ-3202"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "KAZAKHS18",
+   "name_zh": "曼格斯套州",
+   "name_en": "Mangystau",
+   "admin_name": "Mangghystau",
+   "owner": "KAZAKH",
+   "region": "哈萨克斯坦",
+   "lng": 54.2955,
+   "lat": 44.0153,
+   "seat": "曼格斯套州",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "KAZ-3236"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "KAZAKHS19",
+   "name_zh": "卡拉卡尔帕克斯坦自治共和国",
+   "name_en": "Karakalpakstan",
+   "admin_name": "Karakalpakstan",
+   "owner": "KAZAKH",
+   "region": "哈萨克斯坦",
+   "lng": 57.4032,
+   "lat": 43.8622,
+   "seat": "卡拉卡尔帕克斯坦自治共和国",
+   "terrain": "desert",
+   "extra": {
+    "units": [
+     "UZB-356"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "KAZAKHS20",
+   "name_zh": "巴甫洛达尔州",
+   "name_en": "Pavlodar",
+   "admin_name": "Pavlodar",
+   "owner": "KAZAKH",
+   "region": "哈萨克斯坦",
+   "lng": 75.9919,
+   "lat": 52.1822,
+   "seat": "巴甫洛达尔州",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "KAZ-3205"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "KAZAKHS21",
+   "name_zh": "江布尔州",
+   "name_en": "Jambyl",
+   "admin_name": "Zhambyl",
+   "owner": "KAZAKH",
+   "region": "哈萨克斯坦",
+   "lng": 72.4436,
+   "lat": 44.3483,
+   "seat": "江布尔州",
+   "terrain": "desert",
+   "extra": {
+    "units": [
+     "KAZ-3252",
+     "KGZ-1116"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "KAZAKHS22",
+   "name_zh": "北哈萨克斯坦州",
+   "name_en": "North Kazakhstan",
+   "admin_name": "North Kazakhstan",
+   "owner": "KAZAKH",
+   "region": "哈萨克斯坦",
+   "lng": 67.475,
+   "lat": 53.6807,
+   "seat": "北哈萨克斯坦州",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "KAZ-3204"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "KAZAKHS23",
+   "name_zh": "阿特劳州",
+   "name_en": "Atyrau",
+   "admin_name": "Atyrau",
+   "owner": "KAZAKH",
+   "region": "哈萨克斯坦",
+   "lng": 53.8765,
+   "lat": 47.6272,
+   "seat": "阿特劳州",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "KAZ-3198"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "KAZAKHS24",
+   "name_zh": "南哈萨克斯坦州",
+   "name_en": "Turkistan",
+   "admin_name": "South Kazakhstan",
+   "owner": "KAZAKH",
+   "region": "哈萨克斯坦",
+   "lng": 68.8508,
+   "lat": 42.5208,
+   "seat": "南哈萨克斯坦州",
+   "terrain": "desert",
+   "extra": {
+    "units": [
+     "KGZ-1121",
+     "KAZ-3251",
+     "UZB-372",
+     "UZB-371",
+     "UZB-4828"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "KAZAKHS25",
+   "name_zh": "拜科努尔",
+   "name_en": "Baikonur",
+   "admin_name": "Baykonur lease in Qyzylorda",
+   "owner": "KAZAKH",
+   "region": "哈萨克斯坦",
+   "lng": 63.3839,
+   "lat": 45.9825,
+   "seat": "拜科努尔",
+   "terrain": "desert",
+   "extra": {
+    "units": [
+     "KAB+00?"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "KAZAKHS26",
+   "name_zh": "努尔苏丹",
+   "name_en": "Nur-Sultan",
+   "admin_name": "Astana",
+   "owner": "KAZAKH",
+   "region": "哈萨克斯坦",
+   "lng": 71.4398,
+   "lat": 51.1515,
+   "seat": "努尔苏丹",
+   "terrain": "coast",
+   "extra": {
+    "units": [
+     "KAZ-4830"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "KAZAKHS27",
+   "name_zh": "阿拉木图",
+   "name_en": "Almaty",
+   "admin_name": "Almaty City",
+   "owner": "KAZAKH",
+   "region": "哈萨克斯坦",
+   "lng": 76.9351,
+   "lat": 43.2827,
+   "seat": "阿拉木图",
+   "terrain": "coast",
+   "extra": {
+    "units": [
+     "KAZ-4829"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "LAOSS01",
+   "name_zh": "沙湾拿吉省",
+   "name_en": "Savannakhet",
+   "admin_name": "Savannakhét",
+   "owner": "LAOS",
+   "region": "老挝",
+   "lng": 105.709,
+   "lat": 16.5027,
+   "seat": "沙湾拿吉省",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "LAO-3292",
+     "LAO-3293",
+     "LAO-3282",
+     "LAO-3283",
+     "LAO-3286"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "LAOSS02",
+   "name_zh": "万象省",
+   "name_en": "Vientiane",
+   "admin_name": "Vientiane",
+   "owner": "LAOS",
+   "region": "老挝",
+   "lng": 102.3122,
+   "lat": 18.8673,
+   "seat": "万象省",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "LAO-3290",
+     "LAO-3284",
+     "LAO-3289",
+     "LAO-3288"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "LAOSS03",
+   "name_zh": "沙耶武里省",
+   "name_en": "Sainyabuli",
+   "admin_name": "Xaignabouri",
+   "owner": "LAOS",
+   "region": "老挝",
+   "lng": 101.5211,
+   "lat": 19.3424,
+   "seat": "沙耶武里省",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "LAO-3291",
+     "LAO-3272",
+     "LAO-3271",
+     "LAO-3278"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "LAOSS04",
+   "name_zh": "占巴塞省",
+   "name_en": "Champasak",
+   "admin_name": "Champasak",
+   "owner": "LAOS",
+   "region": "老挝",
+   "lng": 105.8433,
+   "lat": 14.6818,
+   "seat": "占巴塞省",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "LAO-3281",
+     "LAO-3280",
+     "LAO-3295",
+     "LAO-3294"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "MALAYSS01",
+   "name_zh": "砂拉越西北部",
+   "name_en": "Sarawak (NW)",
+   "admin_name": "Sarawak",
+   "owner": "MALAYS",
+   "region": "马来西亚",
+   "lng": 111.3415,
+   "lat": 2.6916,
+   "seat": "砂拉越西北部",
+   "terrain": "forest",
+   "extra": {
+    "units": [],
+    "piece_of": "MYS-1187",
+    "manual": false
+   }
+  },
+  {
+   "code": "MALAYSS02",
+   "name_zh": "砂拉越东南部",
+   "name_en": "Sarawak (SE)",
+   "admin_name": "Sarawak",
+   "owner": "MALAYS",
+   "region": "马来西亚",
+   "lng": 113.7668,
+   "lat": 2.4627,
+   "seat": "砂拉越东南部",
+   "terrain": "forest",
+   "extra": {
+    "units": [],
+    "piece_of": "MYS-1187",
+    "manual": false
+   }
+  },
+  {
+   "code": "MALAYSS03",
+   "name_zh": "沙巴",
+   "name_en": "Sabah",
+   "admin_name": "Sabah",
+   "owner": "MALAYS",
+   "region": "马来西亚",
+   "lng": 116.7665,
+   "lat": 5.2797,
+   "seat": "沙巴",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "MYS-1186"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "MALAYSS04",
+   "name_zh": "彭亨",
+   "name_en": "Pahang",
+   "admin_name": "Pahang",
+   "owner": "MALAYS",
+   "region": "马来西亚",
+   "lng": 102.295,
+   "lat": 4.0106,
+   "seat": "彭亨",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "MYS-1140",
+     "MYS-1137",
+     "MYS-1143",
+     "MYS-1147",
+     "MYS-4831"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "MALAYSS05",
+   "name_zh": "吉兰丹",
+   "name_en": "Kelantan",
+   "admin_name": "Kelantan",
+   "owner": "MALAYS",
+   "region": "马来西亚",
+   "lng": 102.0441,
+   "lat": 5.1307,
+   "seat": "吉兰丹",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "MYS-1144",
+     "MYS-1149"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "MALAYSS06",
+   "name_zh": "雪兰莪",
+   "name_en": "Selangor",
+   "admin_name": "Selangor",
+   "owner": "MALAYS",
+   "region": "马来西亚",
+   "lng": 101.507,
+   "lat": 3.4261,
+   "seat": "雪兰莪",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "MYS-1148",
+     "MYS-1146",
+     "MYS-1145",
+     "MYS-4832"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "MALAYSS07",
+   "name_zh": "马来奕县",
+   "name_en": "Belait",
+   "admin_name": "Belait",
+   "owner": "MALAYS",
+   "region": "马来西亚",
+   "lng": 114.4464,
+   "lat": 4.4385,
+   "seat": "马来奕县",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "BRN-1181"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "MALAYSS08",
+   "name_zh": "淡布隆县",
+   "name_en": "Temburong",
+   "admin_name": "Temburong",
+   "owner": "MALAYS",
+   "region": "马来西亚",
+   "lng": 115.1461,
+   "lat": 4.6576,
+   "seat": "淡布隆县",
+   "terrain": "coast",
+   "extra": {
+    "units": [
+     "BRN-1183"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "MALAYSS09",
+   "name_zh": "槟城",
+   "name_en": "Penang",
+   "admin_name": "Pulau Pinang",
+   "owner": "MALAYS",
+   "region": "马来西亚",
+   "lng": 100.4633,
+   "lat": 5.3937,
+   "seat": "槟城",
+   "terrain": "coast",
+   "extra": {
+    "units": [
+     "MYS-1139"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "MALAYSS10",
+   "name_zh": "玻璃市",
+   "name_en": "Perlis",
+   "admin_name": "Perlis",
+   "owner": "MALAYS",
+   "region": "马来西亚",
+   "lng": 100.2455,
+   "lat": 6.4912,
+   "seat": "玻璃市",
+   "terrain": "coast",
+   "extra": {
+    "units": [
+     "MYS-1141"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "MALAYSS11",
+   "name_zh": "西北",
+   "name_en": "North West",
+   "admin_name": "North West",
+   "owner": "MALAYS",
+   "region": "马来西亚",
+   "lng": 103.8006,
+   "lat": 1.3984,
+   "seat": "西北",
+   "terrain": "coast",
+   "extra": {
+    "units": [
+     "SGP-4873"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "MALAYSS12",
+   "name_zh": "纳闽",
+   "name_en": "Labuan",
+   "admin_name": "Labuan",
+   "owner": "MALAYS",
+   "region": "马来西亚",
+   "lng": 115.2174,
+   "lat": 5.318,
+   "seat": "纳闽",
+   "terrain": "coast",
+   "extra": {
+    "units": [
+     "MYS-4833"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "MONGOLS01",
+   "name_zh": "南戈壁东北部",
+   "name_en": "Ömnögovi (NE)",
+   "admin_name": "Ömnögovi",
+   "owner": "MONGOL",
+   "region": "蒙古",
+   "lng": 104.235,
+   "lat": 43.3328,
+   "seat": "南戈壁东北部",
+   "terrain": "plains",
+   "extra": {
+    "units": [],
+    "piece_of": "MNG-3298",
+    "manual": false
+   }
+  },
+  {
+   "code": "MONGOLS02",
+   "name_zh": "南戈壁东北部·2",
+   "name_en": "Ömnögovi (NE)",
+   "admin_name": "Ömnögovi",
+   "owner": "MONGOL",
+   "region": "蒙古",
+   "lng": 107.8231,
+   "lat": 43.8641,
+   "seat": "南戈壁东北部·2",
+   "terrain": "plains",
+   "extra": {
+    "units": [],
+    "piece_of": "MNG-3298",
+    "manual": false
+   }
+  },
+  {
+   "code": "MONGOLS03",
+   "name_zh": "戈壁阿尔泰西北部",
+   "name_en": "Govi-Altai (NW)",
+   "admin_name": "Govi-Altay",
+   "owner": "MONGOL",
+   "region": "蒙古",
+   "lng": 93.7919,
+   "lat": 46.303,
+   "seat": "戈壁阿尔泰西北部",
+   "terrain": "desert",
+   "extra": {
+    "units": [],
+    "piece_of": "MNG-3319",
+    "manual": false
+   }
+  },
+  {
+   "code": "MONGOLS04",
+   "name_zh": "戈壁阿尔泰东南部",
+   "name_en": "Govi-Altai (SE)",
+   "admin_name": "Govi-Altay",
+   "owner": "MONGOL",
+   "region": "蒙古",
+   "lng": 96.6376,
+   "lat": 45.1402,
+   "seat": "戈壁阿尔泰东南部",
+   "terrain": "desert",
+   "extra": {
+    "units": [],
+    "piece_of": "MNG-3319",
+    "manual": false
+   }
+  },
+  {
+   "code": "MONGOLS05",
+   "name_zh": "东方东北部",
+   "name_en": "Dornod (NE)",
+   "admin_name": "Dornod",
+   "owner": "MONGOL",
+   "region": "蒙古",
+   "lng": 115.5303,
+   "lat": 48.3403,
+   "seat": "东方东北部",
+   "terrain": "plains",
+   "extra": {
+    "units": [],
+    "piece_of": "MNG-3332",
+    "manual": false
+   }
+  },
+  {
+   "code": "MONGOLS06",
+   "name_zh": "东方东南部",
+   "name_en": "Dornod (SE)",
+   "admin_name": "Dornod",
+   "owner": "MONGOL",
+   "region": "蒙古",
+   "lng": 119.6149,
+   "lat": 46.9788,
+   "seat": "东方东南部",
+   "terrain": "plains",
+   "extra": {
+    "units": [],
+    "piece_of": "MNG-3332",
+    "manual": false
+   }
+  },
+  {
+   "code": "MONGOLS07",
+   "name_zh": "巴彦洪戈尔省",
+   "name_en": "Bayankhongor",
+   "admin_name": "Bayanhongor",
+   "owner": "MONGOL",
+   "region": "蒙古",
+   "lng": 99.8016,
+   "lat": 45.7392,
+   "seat": "巴彦洪戈尔省",
+   "terrain": "desert",
+   "extra": {
+    "units": [
+     "MNG-3317"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "MONGOLS08",
+   "name_zh": "东戈壁省",
+   "name_en": "Dornogovi",
+   "admin_name": "Dornogovi",
+   "owner": "MONGOL",
+   "region": "蒙古",
+   "lng": 109.9254,
+   "lat": 44.3537,
+   "seat": "东戈壁省",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "MNG-3297"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "MONGOLS09",
+   "name_zh": "库苏古尔省",
+   "name_en": "Khövsgöl",
+   "admin_name": "Hövsgöl",
+   "owner": "MONGOL",
+   "region": "蒙古",
+   "lng": 99.8147,
+   "lat": 50.3394,
+   "seat": "库苏古尔省",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "MNG-3321"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "MONGOLS10",
+   "name_zh": "扎布汗省",
+   "name_en": "Zavkhan",
+   "admin_name": "Dzavhan",
+   "owner": "MONGOL",
+   "region": "蒙古",
+   "lng": 97.005,
+   "lat": 48.0743,
+   "seat": "扎布汗省",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "MNG-3318"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "MONGOLS11",
+   "name_zh": "肯特省",
+   "name_en": "Khentii",
+   "admin_name": "Hentiy",
+   "owner": "MONGOL",
+   "region": "蒙古",
+   "lng": 110.4584,
+   "lat": 47.8744,
+   "seat": "肯特省",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "MNG-3315",
+     "MNG-3330"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "MONGOLS12",
+   "name_zh": "苏赫巴托尔省",
+   "name_en": "Sükhbaatar",
+   "admin_name": "Sühbaatar",
+   "owner": "MONGOL",
+   "region": "蒙古",
+   "lng": 113.2183,
+   "lat": 46.1965,
+   "seat": "苏赫巴托尔省",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "MNG-3333"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "MONGOLS13",
+   "name_zh": "科布多省",
+   "name_en": "Khovd",
+   "admin_name": "Hovd",
+   "owner": "MONGOL",
+   "region": "蒙古",
+   "lng": 92.3303,
+   "lat": 47.6298,
+   "seat": "科布多省",
+   "terrain": "desert",
+   "extra": {
+    "units": [
+     "MNG-3320"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "MONGOLS14",
+   "name_zh": "中央省",
+   "name_en": "Töv",
+   "admin_name": "Töv",
+   "owner": "MONGOL",
+   "region": "蒙古",
+   "lng": 105.6363,
+   "lat": 47.6017,
+   "seat": "中央省",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "MNG-3328",
+     "MNG-3329",
+     "MNG-3324",
+     "MNG-3331"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "MONGOLS15",
+   "name_zh": "中戈壁省",
+   "name_en": "Dundgovi",
+   "admin_name": "Dundgovi",
+   "owner": "MONGOL",
+   "region": "蒙古",
+   "lng": 106.3603,
+   "lat": 45.4369,
+   "seat": "中戈壁省",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "MNG-3325"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "MONGOLS16",
+   "name_zh": "乌布苏省",
+   "name_en": "Uvs",
+   "admin_name": "Uvs",
+   "owner": "MONGOL",
+   "region": "蒙古",
+   "lng": 92.6544,
+   "lat": 49.6441,
+   "seat": "乌布苏省",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "MNG-3322"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "MONGOLS17",
+   "name_zh": "前杭爱省",
+   "name_en": "Övörkhangai",
+   "admin_name": "Övörhangay",
+   "owner": "MONGOL",
+   "region": "蒙古",
+   "lng": 102.4954,
+   "lat": 45.6556,
+   "seat": "前杭爱省",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "MNG-3327"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "MONGOLS18",
+   "name_zh": "后杭爱省",
+   "name_en": "Arkhangai",
+   "admin_name": "Arhangay",
+   "owner": "MONGOL",
+   "region": "蒙古",
+   "lng": 101.3343,
+   "lat": 47.9158,
+   "seat": "后杭爱省",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "MNG-3316"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "MONGOLS19",
+   "name_zh": "布尔干省",
+   "name_en": "Bulgan",
+   "admin_name": "Bulgan",
+   "owner": "MONGOL",
+   "region": "蒙古",
+   "lng": 103.1545,
+   "lat": 48.9293,
+   "seat": "布尔干省",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "MNG-3323"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "MONGOLS20",
+   "name_zh": "巴彦乌列盖省",
+   "name_en": "Bayan-Ölgii",
+   "admin_name": "Bayan-Ölgiy",
+   "owner": "MONGOL",
+   "region": "蒙古",
+   "lng": 89.8343,
+   "lat": 48.8455,
+   "seat": "巴彦乌列盖省",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "MNG-3208"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "MONGOLS21",
+   "name_zh": "色楞格省",
+   "name_en": "Selenge",
+   "admin_name": "Selenge",
+   "owner": "MONGOL",
+   "region": "蒙古",
+   "lng": 105.2562,
+   "lat": 49.3765,
+   "seat": "色楞格省",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "MNG-3326"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "PAKISTS01",
+   "name_zh": "俾路支西北部",
+   "name_en": "Balochistan (NW)",
+   "admin_name": "Baluchistan",
+   "owner": "PAKIST",
+   "region": "巴基斯坦",
+   "lng": 61.6614,
+   "lat": 28.9773,
+   "seat": "俾路支西北部",
+   "terrain": "mountains",
+   "extra": {
+    "units": [],
+    "piece_of": "PAK-1108",
+    "manual": false
+   }
+  },
+  {
+   "code": "PAKISTS02",
+   "name_zh": "俾路支西南部",
+   "name_en": "Balochistan (SW)",
+   "admin_name": "Baluchistan",
+   "owner": "PAKIST",
+   "region": "巴基斯坦",
+   "lng": 63.2956,
+   "lat": 25.7091,
+   "seat": "俾路支西南部",
+   "terrain": "mountains",
+   "extra": {
+    "units": [],
+    "piece_of": "PAK-1108",
+    "manual": false
+   }
+  },
+  {
+   "code": "PAKISTS03",
+   "name_zh": "俾路支东北部",
+   "name_en": "Balochistan (NE)",
+   "admin_name": "Baluchistan",
+   "owner": "PAKIST",
+   "region": "巴基斯坦",
+   "lng": 66.5638,
+   "lat": 28.9773,
+   "seat": "俾路支东北部",
+   "terrain": "mountains",
+   "extra": {
+    "units": [],
+    "piece_of": "PAK-1108",
+    "manual": false
+   }
+  },
+  {
+   "code": "PAKISTS04",
+   "name_zh": "旁遮普西南部",
+   "name_en": "Punjab (SW)",
+   "admin_name": "Punjab",
+   "owner": "PAKIST",
+   "region": "巴基斯坦",
+   "lng": 70.108,
+   "lat": 28.4766,
+   "seat": "旁遮普西南部",
+   "terrain": "mountains",
+   "extra": {
+    "units": [],
+    "piece_of": "PAK-1113",
+    "manual": false
+   }
+  },
+  {
+   "code": "PAKISTS05",
+   "name_zh": "旁遮普西北部",
+   "name_en": "Punjab (NW)",
+   "admin_name": "Punjab",
+   "owner": "PAKIST",
+   "region": "巴基斯坦",
+   "lng": 71.6582,
+   "lat": 31.577,
+   "seat": "旁遮普西北部",
+   "terrain": "mountains",
+   "extra": {
+    "units": [],
+    "piece_of": "PAK-1113",
+    "manual": false
+   }
+  },
+  {
+   "code": "PAKISTS06",
+   "name_zh": "信德省",
+   "name_en": "Sindh",
+   "admin_name": "Sind",
+   "owner": "PAKIST",
+   "region": "巴基斯坦",
+   "lng": 68.7504,
+   "lat": 25.6536,
+   "seat": "信德省",
+   "terrain": "mountains",
+   "extra": {
+    "units": [
+     "PAK-1114"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "PAKISTS07",
+   "name_zh": "开伯尔-普什图省",
+   "name_en": "Khyber Pakhtunkhwa",
+   "admin_name": "K.P.",
+   "owner": "PAKIST",
+   "region": "巴基斯坦",
+   "lng": 72.6591,
+   "lat": 34.964,
+   "seat": "开伯尔-普什图省",
+   "terrain": "mountains",
+   "extra": {
+    "units": [
+     "PAK-1123",
+     "PAK-1112",
+     "PAK-1109",
+     "PAK-1110"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "PAKISTS08",
+   "name_zh": "吉尔吉特－巴尔蒂斯坦",
+   "name_en": "Gilgit-Baltistan",
+   "admin_name": "Northern Areas",
+   "owner": "PAKIST",
+   "region": "巴基斯坦",
+   "lng": 74.8708,
+   "lat": 35.9712,
+   "seat": "吉尔吉特－巴尔蒂斯坦",
+   "terrain": "mountains",
+   "extra": {
+    "units": [
+     "PAK-1111",
+     "KAS+00?"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "PHILIPS01",
+   "name_zh": "巴拉望省",
+   "name_en": "Palawan",
+   "admin_name": "Palawan",
+   "owner": "PHILIP",
+   "region": "菲律宾",
+   "lng": 117.9203,
+   "lat": 9.038,
+   "seat": "巴拉望省",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "PHL-2534",
+     "PHL-5533"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "PHILIPS02",
+   "name_zh": "伊莎贝拉省",
+   "name_en": "Isabela",
+   "admin_name": "Isabela",
+   "owner": "PHILIP",
+   "region": "菲律宾",
+   "lng": 122.0086,
+   "lat": 16.9558,
+   "seat": "伊莎贝拉省",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "PHL-2549",
+     "PHL-2572",
+     "PHL-2538",
+     "PHL-5560",
+     "PHL-2564",
+     "PHL-5540",
+     "PHL-2560",
+     "PHL-2562",
+     "PHL-2547",
+     "PHL-2545",
+     "PHL-2550",
+     "PHL-2557",
+     "PHL-5537",
+     "PHL-2553",
+     "PHL-2546",
+     "PHL-4931",
+     "PHL-2542",
+     "PHL-5536"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "PHILIPS03",
+   "name_zh": "布基农省",
+   "name_en": "Bukidnon",
+   "admin_name": "Bukidnon",
+   "owner": "PHILIP",
+   "region": "菲律宾",
+   "lng": 125.0237,
+   "lat": 7.9302,
+   "seat": "布基农省",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "PHL-2591",
+     "PHL-2593",
+     "PHL-2594",
+     "PHL-2587",
+     "PHL-2595",
+     "PHL-5531",
+     "PHL-5530",
+     "PHL-2574",
+     "PHL-2576",
+     "PHL-2580",
+     "PHL-2598",
+     "PHL-2596",
+     "PHL-2592",
+     "PHL-2597",
+     "PHL-2588",
+     "PHL-2589",
+     "PHL-2579",
+     "PHL-2599"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "PHILIPS04",
+   "name_zh": "西黑人省",
+   "name_en": "Negros Occidental",
+   "admin_name": "Negros Occidental",
+   "owner": "PHILIP",
+   "region": "菲律宾",
+   "lng": 123.2954,
+   "lat": 10.7224,
+   "seat": "西黑人省",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "PHL-5525",
+     "PHL-2518",
+     "PHL-2516",
+     "PHL-2525",
+     "PHL-2526",
+     "PHL-2529",
+     "PHL-2528"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "PHILIPS05",
+   "name_zh": "北三宝颜省",
+   "name_en": "Zamboanga del Norte",
+   "admin_name": "Zamboanga del Norte",
+   "owner": "PHILIP",
+   "region": "菲律宾",
+   "lng": 123.3948,
+   "lat": 8.3915,
+   "seat": "北三宝颜省",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "PHL-2521",
+     "PHL-2573",
+     "PHL-2522",
+     "PHL-2523",
+     "PHL-2520",
+     "PHL-4932"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "PHILIPS06",
+   "name_zh": "西民都洛",
+   "name_en": "Occidental Mindoro",
+   "admin_name": "Mindoro Occidental",
+   "owner": "PHILIP",
+   "region": "菲律宾",
+   "lng": 121.0071,
+   "lat": 12.8889,
+   "seat": "西民都洛",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "PHL-2571",
+     "PHL-2570"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "PHILIPS07",
+   "name_zh": "萨马",
+   "name_en": "Samar",
+   "admin_name": "Samar",
+   "owner": "PHILIP",
+   "region": "菲律宾",
+   "lng": 124.9323,
+   "lat": 12.0553,
+   "seat": "萨马",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "PHL-2583",
+     "PHL-2582",
+     "PHL-2584",
+     "PHL-2536",
+     "PHL-2541",
+     "PHL-2586"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "PHILIPS08",
+   "name_zh": "丹辘省",
+   "name_en": "Tarlac",
+   "admin_name": "Tarlac",
+   "owner": "PHILIP",
+   "region": "菲律宾",
+   "lng": 120.4904,
+   "lat": 15.4811,
+   "seat": "丹辘省",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "PHL-2563",
+     "PHL-5556",
+     "PHL-5555",
+     "PHL-5554",
+     "PHL-5543",
+     "PHL-5544",
+     "PHL-2565",
+     "PHL-2558",
+     "PHL-2555",
+     "PHL-5557",
+     "PHL-5545",
+     "PHL-5546",
+     "PHL-5547",
+     "PHL-5549",
+     "PHL-2566",
+     "PHL-2567",
+     "PHL-5558",
+     "PHL-5550",
+     "PHL-5552",
+     "PHL-2556",
+     "PHL-5538",
+     "PHL-5553",
+     "PHL-5559",
+     "PHL-5542",
+     "PHL-5551"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "PHILIPS09",
+   "name_zh": "季里诺省",
+   "name_en": "Quirino",
+   "admin_name": "Quirino",
+   "owner": "PHILIP",
+   "region": "菲律宾",
+   "lng": 121.5981,
+   "lat": 16.2936,
+   "seat": "季里诺省",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "PHL-2561",
+     "PHL-2548",
+     "PHL-2554",
+     "PHL-2559",
+     "PHL-2551",
+     "PHL-2552",
+     "PHL-5539"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "PHILIPS10",
+   "name_zh": "北甘马粦",
+   "name_en": "Camarines Norte",
+   "admin_name": "Camarines Norte",
+   "owner": "PHILIP",
+   "region": "菲律宾",
+   "lng": 122.7716,
+   "lat": 14.1583,
+   "seat": "北甘马粦",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "PHL-2537"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "PHILIPS11",
+   "name_zh": "达沃区",
+   "name_en": "Davao",
+   "admin_name": "Davao",
+   "owner": "PHILIP",
+   "region": "菲律宾",
+   "lng": 125.368,
+   "lat": 7.351,
+   "seat": "达沃区",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "PHL-5528"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "PHILIPS12",
+   "name_zh": "三投斯将军市",
+   "name_en": "General Santos",
+   "admin_name": "General Santos",
+   "owner": "PHILIP",
+   "region": "菲律宾",
+   "lng": 125.1827,
+   "lat": 6.2231,
+   "seat": "三投斯将军市",
+   "terrain": "coast",
+   "extra": {
+    "units": [
+     "PHL-5529"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "PHILIPS13",
+   "name_zh": "武端",
+   "name_en": "Butuan",
+   "admin_name": "Butuan",
+   "owner": "PHILIP",
+   "region": "菲律宾",
+   "lng": 125.5628,
+   "lat": 8.9107,
+   "seat": "武端",
+   "terrain": "coast",
+   "extra": {
+    "units": [
+     "PHL-5532"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "PHILIPS14",
+   "name_zh": "哥打巴托省",
+   "name_en": "Cotabato",
+   "admin_name": "Cotabato",
+   "owner": "PHILIP",
+   "region": "菲律宾",
+   "lng": 124.2495,
+   "lat": 7.2285,
+   "seat": "哥打巴托省",
+   "terrain": "coast",
+   "extra": {
+    "units": [
+     "PHL-5527"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "PHILIPS15",
+   "name_zh": "达古潘",
+   "name_en": "Dagupan",
+   "admin_name": "Dagupan",
+   "owner": "PHILIP",
+   "region": "菲律宾",
+   "lng": 120.3345,
+   "lat": 16.0231,
+   "seat": "达古潘",
+   "terrain": "coast",
+   "extra": {
+    "units": [
+     "PHL-5541"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS01",
+   "name_zh": "萨哈西北部",
+   "name_en": "Sakha Republic (NW)",
+   "admin_name": "Sakha (Yakutia)",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 112.3443,
+   "lat": 74.3273,
+   "seat": "萨哈西北部",
+   "terrain": "forest",
+   "extra": {
+    "units": [],
+    "piece_of": "RUS-2612",
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS02",
+   "name_zh": "萨哈西北部·2",
+   "name_en": "Sakha Republic (NW)",
+   "admin_name": "Sakha (Yakutia)",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 119.9565,
+   "lat": 73.101,
+   "seat": "萨哈西北部·2",
+   "terrain": "forest",
+   "extra": {
+    "units": [],
+    "piece_of": "RUS-2612",
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS03",
+   "name_zh": "萨哈西北部·3",
+   "name_en": "Sakha Republic (NW)",
+   "admin_name": "Sakha (Yakutia)",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 124.4102,
+   "lat": 73.8899,
+   "seat": "萨哈西北部·3",
+   "terrain": "forest",
+   "extra": {
+    "units": [],
+    "piece_of": "RUS-2612",
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS04",
+   "name_zh": "萨哈西南部",
+   "name_en": "Sakha Republic (SW)",
+   "admin_name": "Sakha (Yakutia)",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 125.1344,
+   "lat": 64.3751,
+   "seat": "萨哈西南部",
+   "terrain": "forest",
+   "extra": {
+    "units": [],
+    "piece_of": "RUS-2612",
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS05",
+   "name_zh": "萨哈西北部·4",
+   "name_en": "Sakha Republic (NW)",
+   "admin_name": "Sakha (Yakutia)",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 129.2066,
+   "lat": 72.8429,
+   "seat": "萨哈西北部·4",
+   "terrain": "forest",
+   "extra": {
+    "units": [],
+    "piece_of": "RUS-2612",
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS06",
+   "name_zh": "萨哈东北部",
+   "name_en": "Sakha Republic (NE)",
+   "admin_name": "Sakha (Yakutia)",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 135.7656,
+   "lat": 75.5594,
+   "seat": "萨哈东北部",
+   "terrain": "forest",
+   "extra": {
+    "units": [],
+    "piece_of": "RUS-2612",
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS07",
+   "name_zh": "萨哈东北部·2",
+   "name_en": "Sakha Republic (NE)",
+   "admin_name": "Sakha (Yakutia)",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 142.0296,
+   "lat": 73.5837,
+   "seat": "萨哈东北部·2",
+   "terrain": "forest",
+   "extra": {
+    "units": [],
+    "piece_of": "RUS-2612",
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS08",
+   "name_zh": "萨哈东北部·3",
+   "name_en": "Sakha Republic (NE)",
+   "admin_name": "Sakha (Yakutia)",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 148.1857,
+   "lat": 75.1153,
+   "seat": "萨哈东北部·3",
+   "terrain": "forest",
+   "extra": {
+    "units": [],
+    "piece_of": "RUS-2612",
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS09",
+   "name_zh": "萨哈东北部·4",
+   "name_en": "Sakha Republic (NE)",
+   "admin_name": "Sakha (Yakutia)",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 152.7701,
+   "lat": 76.1346,
+   "seat": "萨哈东北部·4",
+   "terrain": "forest",
+   "extra": {
+    "units": [],
+    "piece_of": "RUS-2612",
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS10",
+   "name_zh": "萨哈东北部·5",
+   "name_en": "Sakha Republic (NE)",
+   "admin_name": "Sakha (Yakutia)",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 162.3805,
+   "lat": 70.6581,
+   "seat": "萨哈东北部·5",
+   "terrain": "forest",
+   "extra": {
+    "units": [],
+    "piece_of": "RUS-2612",
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS11",
+   "name_zh": "克拉斯诺亚尔斯克西北部",
+   "name_en": "Krasnoyarsk Krai (NW)",
+   "admin_name": "Krasnoyarsk",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 76.7593,
+   "lat": 79.5454,
+   "seat": "克拉斯诺亚尔斯克西北部",
+   "terrain": "forest",
+   "extra": {
+    "units": [],
+    "piece_of": "RUS-2603",
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS12",
+   "name_zh": "克拉斯诺亚尔斯克西北部·2",
+   "name_en": "Krasnoyarsk Krai (NW)",
+   "admin_name": "Krasnoyarsk",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 83.2948,
+   "lat": 70.723,
+   "seat": "克拉斯诺亚尔斯克西北部·2",
+   "terrain": "forest",
+   "extra": {
+    "units": [],
+    "piece_of": "RUS-2603",
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS13",
+   "name_zh": "克拉斯诺亚尔斯克西北部·3",
+   "name_en": "Krasnoyarsk Krai (NW)",
+   "admin_name": "Krasnoyarsk",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 91.108,
+   "lat": 81.1291,
+   "seat": "克拉斯诺亚尔斯克西北部·3",
+   "terrain": "forest",
+   "extra": {
+    "units": [],
+    "piece_of": "RUS-2603",
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS14",
+   "name_zh": "克拉斯诺亚尔斯克西南部",
+   "name_en": "Krasnoyarsk Krai (SW)",
+   "admin_name": "Krasnoyarsk",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 95.0093,
+   "lat": 66.6102,
+   "seat": "克拉斯诺亚尔斯克西南部",
+   "terrain": "forest",
+   "extra": {
+    "units": [],
+    "piece_of": "RUS-2603",
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS15",
+   "name_zh": "克拉斯诺亚尔斯克西北部·4",
+   "name_en": "Krasnoyarsk Krai (NW)",
+   "admin_name": "Krasnoyarsk",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 95.7999,
+   "lat": 76.2341,
+   "seat": "克拉斯诺亚尔斯克西北部·4",
+   "terrain": "forest",
+   "extra": {
+    "units": [],
+    "piece_of": "RUS-2603",
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS16",
+   "name_zh": "克拉斯诺亚尔斯克东北部",
+   "name_en": "Krasnoyarsk Krai (NE)",
+   "admin_name": "Krasnoyarsk",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 101.9517,
+   "lat": 78.6702,
+   "seat": "克拉斯诺亚尔斯克东北部",
+   "terrain": "forest",
+   "extra": {
+    "units": [],
+    "piece_of": "RUS-2603",
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS17",
+   "name_zh": "克拉斯诺亚尔斯克东北部·2",
+   "name_en": "Krasnoyarsk Krai (NE)",
+   "admin_name": "Krasnoyarsk",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 107.5113,
+   "lat": 77.298,
+   "seat": "克拉斯诺亚尔斯克东北部·2",
+   "terrain": "forest",
+   "extra": {
+    "units": [],
+    "piece_of": "RUS-2603",
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS18",
+   "name_zh": "克拉斯诺亚尔斯克东北部·3",
+   "name_en": "Krasnoyarsk Krai (NE)",
+   "admin_name": "Krasnoyarsk",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 113.2256,
+   "lat": 76.4018,
+   "seat": "克拉斯诺亚尔斯克东北部·3",
+   "terrain": "forest",
+   "extra": {
+    "units": [],
+    "piece_of": "RUS-2603",
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS19",
+   "name_zh": "楚科奇西北部",
+   "name_en": "Chukotka Autonomous Okrug (NW)",
+   "admin_name": "Chukchi Autonomous Okrug",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": -179.0662,
+   "lat": 71.269,
+   "seat": "楚科奇西北部",
+   "terrain": "forest",
+   "extra": {
+    "units": [],
+    "piece_of": "RUS-2321",
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS20",
+   "name_zh": "楚科奇东北部",
+   "name_en": "Chukotka Autonomous Okrug (NE)",
+   "admin_name": "Chukchi Autonomous Okrug",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 168.6092,
+   "lat": 69.8026,
+   "seat": "楚科奇东北部",
+   "terrain": "forest",
+   "extra": {
+    "units": [],
+    "piece_of": "RUS-2321",
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS21",
+   "name_zh": "亚马尔-涅涅茨西北部",
+   "name_en": "Yamalo-Nenets Autonomous Okrug (NW)",
+   "admin_name": "Yamal-Nenets",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 66.5515,
+   "lat": 70.9214,
+   "seat": "亚马尔-涅涅茨西北部",
+   "terrain": "forest",
+   "extra": {
+    "units": [],
+    "piece_of": "RUS-2382",
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS22",
+   "name_zh": "亚马尔-涅涅茨东南部",
+   "name_en": "Yamalo-Nenets Autonomous Okrug (SE)",
+   "admin_name": "Yamal-Nenets",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 78.3624,
+   "lat": 65.0675,
+   "seat": "亚马尔-涅涅茨东南部",
+   "terrain": "forest",
+   "extra": {
+    "units": [],
+    "piece_of": "RUS-2382",
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS23",
+   "name_zh": "伊爾庫茨克西南部",
+   "name_en": "Irkutsk (SW)",
+   "admin_name": "Irkutsk",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 105.1203,
+   "lat": 56.8122,
+   "seat": "伊爾庫茨克西南部",
+   "terrain": "forest",
+   "extra": {
+    "units": [],
+    "piece_of": "RUS-2602",
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS24",
+   "name_zh": "伊爾庫茨克东南部",
+   "name_en": "Irkutsk (SE)",
+   "admin_name": "Irkutsk",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 116.4809,
+   "lat": 56.8122,
+   "seat": "伊爾庫茨克东南部",
+   "terrain": "forest",
+   "extra": {
+    "units": [],
+    "piece_of": "RUS-2602",
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS25",
+   "name_zh": "哈巴罗夫斯克西南部",
+   "name_en": "Khabarovsk Krai (SW)",
+   "admin_name": "Khabarovsk",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 136.8566,
+   "lat": 50.8544,
+   "seat": "哈巴罗夫斯克西南部",
+   "terrain": "forest",
+   "extra": {
+    "units": [],
+    "piece_of": "RUS-2614",
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS26",
+   "name_zh": "哈巴罗夫斯克西北部",
+   "name_en": "Khabarovsk Krai (NW)",
+   "admin_name": "Khabarovsk",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 136.9853,
+   "lat": 54.9992,
+   "seat": "哈巴罗夫斯克西北部",
+   "terrain": "forest",
+   "extra": {
+    "units": [],
+    "piece_of": "RUS-2614",
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS27",
+   "name_zh": "汉特-曼西自治区",
+   "name_en": "Khanty-Mansi Autonomous Okrug",
+   "admin_name": "Khanty-Mansiy",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 66.4399,
+   "lat": 61.5718,
+   "seat": "汉特-曼西自治区",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "RUS-2396"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS28",
+   "name_zh": "阿尔汉格尔斯克州",
+   "name_en": "Arkhangelsk",
+   "admin_name": "Arkhangel'sk",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 42.8878,
+   "lat": 63.4571,
+   "seat": "阿尔汉格尔斯克州",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "RUS-2354"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS29",
+   "name_zh": "马加丹州",
+   "name_en": "Magadan",
+   "admin_name": "Maga Buryatdan",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 152.6042,
+   "lat": 61.8503,
+   "seat": "马加丹州",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "RUS-2615"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS30",
+   "name_zh": "科米共和国",
+   "name_en": "Komi Republic",
+   "admin_name": "Komi",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 54.2896,
+   "lat": 63.9769,
+   "seat": "科米共和国",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "RUS-2383"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS31",
+   "name_zh": "堪察加邊疆區",
+   "name_en": "Kamchatka Krai",
+   "admin_name": "Kamchatka",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 158.0417,
+   "lat": 55.2604,
+   "seat": "堪察加邊疆區",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "RUS-3468"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS32",
+   "name_zh": "外贝加尔边疆区",
+   "name_en": "Zabaykalsky Krai",
+   "admin_name": "Chita",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 117.4484,
+   "lat": 52.2183,
+   "seat": "外贝加尔边疆区",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "RUS-2610"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS33",
+   "name_zh": "阿穆尔州",
+   "name_en": "Amur",
+   "admin_name": "Amur",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 128.9738,
+   "lat": 52.2342,
+   "seat": "阿穆尔州",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "RUS-2609",
+     "RUS-2613"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS34",
+   "name_zh": "托木斯克州",
+   "name_en": "Tomsk",
+   "admin_name": "Tomsk",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 81.9781,
+   "lat": 58.4485,
+   "seat": "托木斯克州",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "RUS-2398",
+     "RUS-2167"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS35",
+   "name_zh": "布里亚特共和国",
+   "name_en": "Republic of Buryatia",
+   "admin_name": "Buryat",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 111.3656,
+   "lat": 54.4943,
+   "seat": "布里亚特共和国",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "RUS-2606",
+     "RUS-2605"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS36",
+   "name_zh": "涅涅茨自治区",
+   "name_en": "Nenets Autonomous Okrug",
+   "admin_name": "Nenets",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 62.13,
+   "lat": 68.5426,
+   "seat": "涅涅茨自治区",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "RUS-2381"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS37",
+   "name_zh": "卡累利阿共和国",
+   "name_en": "Karelia",
+   "admin_name": "Karelia",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 33.4659,
+   "lat": 63.1318,
+   "seat": "卡累利阿共和国",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "RUS-2333",
+     "RUS-2353",
+     "FIN-3179",
+     "FIN-3190"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS38",
+   "name_zh": "斯维尔德洛夫斯克州",
+   "name_en": "Sverdlovsk",
+   "admin_name": "Sverdlovsk",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 61.6771,
+   "lat": 58.6184,
+   "seat": "斯维尔德洛夫斯克州",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "RUS-2379",
+     "RUS-2386",
+     "RUS-3200"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS39",
+   "name_zh": "新西伯利亚州",
+   "name_en": "Novosibirsk",
+   "admin_name": "Novosibirsk",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 78.3922,
+   "lat": 55.3718,
+   "seat": "新西伯利亚州",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "RUS-2397",
+     "RUS-2403",
+     "RUS-2399"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS40",
+   "name_zh": "沃洛格达州",
+   "name_en": "Vologda",
+   "admin_name": "Vologda",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 37.0016,
+   "lat": 60.1938,
+   "seat": "沃洛格达州",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "RUS-2336",
+     "RUS-2360",
+     "RUS-2359",
+     "RUS-2358",
+     "RUS-2384"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS41",
+   "name_zh": "巴什科尔托斯坦共和国",
+   "name_en": "Bashkortostan",
+   "admin_name": "Bashkortostan",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 55.55,
+   "lat": 54.7159,
+   "seat": "巴什科尔托斯坦共和国",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "RUS-2391",
+     "RUS-2393",
+     "RUS-2369",
+     "RUS-2378",
+     "RUS-2394"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS42",
+   "name_zh": "滨海边疆区",
+   "name_en": "Primorsky Krai",
+   "admin_name": "Primor'ye",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 135.0028,
+   "lat": 45.4417,
+   "seat": "滨海边疆区",
+   "terrain": "mountains",
+   "extra": {
+    "units": [
+     "RUS-2611"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS43",
+   "name_zh": "科麦罗沃州",
+   "name_en": "Kemerovo",
+   "admin_name": "Kemerovo",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 86.9838,
+   "lat": 55.1254,
+   "seat": "科麦罗沃州",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "RUS-2400",
+     "RUS-2401",
+     "RUS-2402"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS44",
+   "name_zh": "罗斯托夫州",
+   "name_en": "Rostov",
+   "admin_name": "Rostov",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 40.9433,
+   "lat": 47.5645,
+   "seat": "罗斯托夫州",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "RUS-2371",
+     "GEO-3015",
+     "RUS-2416",
+     "RUS-2417",
+     "AZE-1730",
+     "RUS-2377",
+     "RUS-2367",
+     "RUS-2388",
+     "RUS-2390",
+     "RUS-2375",
+     "RUS-2373",
+     "RUS-2374",
+     "RUS-2306"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS45",
+   "name_zh": "下诺夫哥罗德州",
+   "name_en": "Nizhny Novgorod",
+   "admin_name": "Nizhegorod",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 44.4398,
+   "lat": 56.0056,
+   "seat": "下诺夫哥罗德州",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "RUS-2335",
+     "LVA-5742",
+     "LVA-5746",
+     "RUS-2343",
+     "RUS-2342",
+     "RUS-2362",
+     "RUS-2372",
+     "RUS-2361",
+     "RUS-2356",
+     "RUS-2376",
+     "RUS-2357",
+     "RUS-2389",
+     "RUS-2334",
+     "RUS-2364"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS46",
+   "name_zh": "萨哈林州",
+   "name_en": "Sakhalin",
+   "admin_name": "Sakhalin",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 142.9814,
+   "lat": 50.1799,
+   "seat": "萨哈林州",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "RUS-2616"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS47",
+   "name_zh": "库尔干州",
+   "name_en": "Kurgan",
+   "admin_name": "Kurgan",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 64.0222,
+   "lat": 55.4032,
+   "seat": "库尔干州",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "RUS-2380"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS48",
+   "name_zh": "萨马拉州",
+   "name_en": "Samara",
+   "admin_name": "Samara",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 50.6097,
+   "lat": 53.0295,
+   "seat": "萨马拉州",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "RUS-2395",
+     "RUS-2392"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS49",
+   "name_zh": "乌德穆尔特共和国",
+   "name_en": "Udmurt Republic",
+   "admin_name": "Udmurt",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 53.0399,
+   "lat": 57.4833,
+   "seat": "乌德穆尔特共和国",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "RUS-2387"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS50",
+   "name_zh": "别尔哥罗德州",
+   "name_en": "Belgorod",
+   "admin_name": "Belgorod",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 37.8891,
+   "lat": 50.7955,
+   "seat": "别尔哥罗德州",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "RUS-2370",
+     "UKR-329"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS51",
+   "name_zh": "伊万诺沃州",
+   "name_en": "Ivanovo",
+   "admin_name": "Ivanovo",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 42.2908,
+   "lat": 57.0199,
+   "seat": "伊万诺沃州",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "RUS-2355"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS52",
+   "name_zh": "图拉州",
+   "name_en": "Tula",
+   "admin_name": "Tula",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 37.8304,
+   "lat": 53.9881,
+   "seat": "图拉州",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "RUS-2363",
+     "RUS-2366",
+     "RUS-2368"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS53",
+   "name_zh": "马里埃尔共和国",
+   "name_en": "Mari El Republic",
+   "admin_name": "Mariy-El",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 48.3192,
+   "lat": 56.4771,
+   "seat": "马里埃尔共和国",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "RUS-2385"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS54",
+   "name_zh": "加里宁格勒州",
+   "name_en": "Kaliningrad",
+   "admin_name": "Kaliningrad",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 21.5871,
+   "lat": 54.7722,
+   "seat": "加里宁格勒州",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "RUS-2324"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS55",
+   "name_zh": "卡拉恰伊-切尔克斯共和国",
+   "name_en": "Karachay-Cherkess Republic",
+   "admin_name": "Karachay-Cherkess",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 41.9318,
+   "lat": 43.715,
+   "seat": "卡拉恰伊-切尔克斯共和国",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "RUS-2280",
+     "RUS-2304",
+     "RUS-2305",
+     "RUS-2303",
+     "GEO-3034",
+     "RUS-2279"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS56",
+   "name_zh": "东维鲁县",
+   "name_en": "Ida-Viru",
+   "admin_name": "Ida-Viru",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 27.323,
+   "lat": 59.1433,
+   "seat": "东维鲁县",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "EST-1655"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS57",
+   "name_zh": "塔尔图县",
+   "name_en": "Tartu",
+   "admin_name": "Tartu",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 27.2884,
+   "lat": 58.4683,
+   "seat": "塔尔图县",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "EST-2347",
+     "EST-1659"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS58",
+   "name_zh": "莫斯科",
+   "name_en": "Moscow",
+   "admin_name": "Moskva",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 37.5771,
+   "lat": 55.7227,
+   "seat": "莫斯科",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "RUS-2365"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS59",
+   "name_zh": "圣彼得堡",
+   "name_en": "Saint Petersburg",
+   "admin_name": "City of St. Petersburg",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 30.3432,
+   "lat": 59.7833,
+   "seat": "圣彼得堡",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "RUS-2337"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS60",
+   "name_zh": "库萨雷区",
+   "name_en": "Qusar",
+   "admin_name": "Qusar",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 48.1171,
+   "lat": 41.3747,
+   "seat": "库萨雷区",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "AZE-1729"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "RUSS61",
+   "name_zh": "卡爾薩瓦自治市",
+   "name_en": "Kārsava",
+   "admin_name": "Karsavas",
+   "owner": "RUS",
+   "region": "俄罗斯",
+   "lng": 27.5706,
+   "lat": 56.7589,
+   "seat": "卡爾薩瓦自治市",
+   "terrain": "coast",
+   "extra": {
+    "units": [
+     "LVA-5743",
+     "LVA-5744",
+     "LVA-5745"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "SERBIAS01",
+   "name_zh": "蒂米什县",
+   "name_en": "Timiș",
+   "admin_name": "Timis",
+   "owner": "SERBIA",
+   "region": "南斯拉夫",
+   "lng": 21.1865,
+   "lat": 45.6365,
+   "seat": "蒂米什县",
+   "terrain": "hills",
+   "extra": {
+    "units": [
+     "ROU-280",
+     "SRB-125",
+     "SRB-844",
+     "SRB-834",
+     "SRB-1505",
+     "SRB-281",
+     "SRB-838",
+     "BIH-4805",
+     "SRB-1059",
+     "ROU-124",
+     "SRB-1061",
+     "SRB-1060",
+     "SRB-279",
+     "SRB-836",
+     "SRB-830",
+     "SRB-829"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "SERBIAS02",
+   "name_zh": "斯库台州",
+   "name_en": "Shkodër",
+   "admin_name": "Shkodër",
+   "owner": "SERBIA",
+   "region": "南斯拉夫",
+   "lng": 19.5963,
+   "lat": 42.181,
+   "seat": "斯库台州",
+   "terrain": "hills",
+   "extra": {
+    "units": [
+     "ALB-1502",
+     "KOS-5889",
+     "KOS-5890",
+     "KOS-5909",
+     "KOS-5908",
+     "KOS-5904",
+     "KOS-5905",
+     "MKD-2926",
+     "KOS-5915",
+     "MKD-2948",
+     "MKD-2963",
+     "KOS-5914",
+     "MKD-2957",
+     "MKD-2958",
+     "MKD-2960",
+     "MKD-2959",
+     "SRB-841",
+     "MKD-2906",
+     "MKD-2910",
+     "SRB-121",
+     "BGR-2245",
+     "SRB-843",
+     "MNE-1506",
+     "KOS-5893",
+     "SRB-833",
+     "SRB-835",
+     "KOS-5901",
+     "KOS-5897",
+     "KOS-5892",
+     "KOS-5887",
+     "KOS-5902",
+     "KOS-5907",
+     "MNE-1501",
+     "KOS-5886",
+     "MNE-1509",
+     "MNE-1503",
+     "MNE-1516",
+     "MNE-1510",
+     "MNE-1520",
+     "MNE-1515",
+     "MNE-1514",
+     "MNE-1507",
+     "ALB-1498",
+     "MNE-1508",
+     "MNE-1517",
+     "MNE-1496",
+     "MNE-1497",
+     "SRB-831",
+     "MNE-1499",
+     "MNE-1518",
+     "SRB-832",
+     "SRB-839",
+     "SRB-837",
+     "MNE-1513",
+     "MNE-1500",
+     "MNE-1519",
+     "MNE-1512",
+     "MNE-1511",
+     "KOS-5891",
+     "KOS-5896",
+     "KOS-5888",
+     "KOS-5894",
+     "KOS-5899",
+     "KOS-5911",
+     "KOS-5910",
+     "KOS-5913",
+     "KOS-5906",
+     "KOS-5900",
+     "KOS-5898",
+     "KOS-5903",
+     "KOS-5912",
+     "KOS-5895"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "SERBIAS03",
+   "name_zh": "西巴奇卡州",
+   "name_en": "West Bačka",
+   "admin_name": "Zapadno-Backi",
+   "owner": "SERBIA",
+   "region": "南斯拉夫",
+   "lng": 19.1866,
+   "lat": 45.7222,
+   "seat": "西巴奇卡州",
+   "terrain": "hills",
+   "extra": {
+    "units": [
+     "SRB-274",
+     "SRB-273",
+     "SRB-275",
+     "HRV-1605",
+     "BIH-4804"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "THAILAS01",
+   "name_zh": "清迈府",
+   "name_en": "Chiang Mai",
+   "admin_name": "Chiang Mai",
+   "owner": "THAILA",
+   "region": "泰国",
+   "lng": 98.9672,
+   "lat": 19.3424,
+   "seat": "清迈府",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "THA-390",
+     "THA-374",
+     "THA-404",
+     "THA-399",
+     "THA-397"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "THAILAS02",
+   "name_zh": "那空叻差是玛府",
+   "name_en": "Nakhon Ratchasima",
+   "admin_name": "Nakhon Ratchasima",
+   "owner": "THAILA",
+   "region": "泰国",
+   "lng": 101.9481,
+   "lat": 14.8876,
+   "seat": "那空叻差是玛府",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "THA-396",
+     "THA-438",
+     "THA-441",
+     "THA-409",
+     "THA-448",
+     "THA-402",
+     "THA-437"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "THAILAS03",
+   "name_zh": "乌汶府",
+   "name_en": "Ubon Ratchathani",
+   "admin_name": "Ubon Ratchathani",
+   "owner": "THAILA",
+   "region": "泰国",
+   "lng": 105.09,
+   "lat": 15.1403,
+   "seat": "乌汶府",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "THA-443",
+     "THA-425",
+     "THA-426",
+     "THA-433",
+     "THA-436",
+     "THA-432",
+     "THA-447",
+     "THA-439",
+     "THA-442"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "THAILAS04",
+   "name_zh": "素叻府",
+   "name_en": "Surat Thani",
+   "admin_name": "Surat Thani",
+   "owner": "THAILA",
+   "region": "泰国",
+   "lng": 98.9183,
+   "lat": 9.0352,
+   "seat": "素叻府",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "THA-386",
+     "THA-388",
+     "THA-493",
+     "THA-420",
+     "THA-419",
+     "THA-421",
+     "THA-375",
+     "THA-379",
+     "THA-378",
+     "THA-382",
+     "THA-387",
+     "THA-376",
+     "THA-380",
+     "THA-424",
+     "THA-423"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "THAILAS05",
+   "name_zh": "南邦府",
+   "name_en": "Lampang",
+   "admin_name": "Lampang",
+   "owner": "THAILA",
+   "region": "泰国",
+   "lng": 99.7108,
+   "lat": 18.6576,
+   "seat": "南邦府",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "THA-389",
+     "THA-394",
+     "THA-393",
+     "THA-398",
+     "THA-445",
+     "THA-446",
+     "THA-449",
+     "THA-391",
+     "THA-395",
+     "THA-392"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "THAILAS06",
+   "name_zh": "那空沙旺府",
+   "name_en": "Nakhon Sawan",
+   "admin_name": "Nakhon Sawan",
+   "owner": "THAILA",
+   "region": "泰国",
+   "lng": 100.4283,
+   "lat": 15.5964,
+   "seat": "那空沙旺府",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "THA-416",
+     "THA-422",
+     "THA-431",
+     "THA-430",
+     "THA-434",
+     "THA-403",
+     "THA-414",
+     "THA-407",
+     "THA-406",
+     "THA-415",
+     "THA-413",
+     "THA-405",
+     "THA-408",
+     "THA-412",
+     "THA-417",
+     "THA-418",
+     "THA-400",
+     "THA-411",
+     "THA-401",
+     "THA-410"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "THAILAS07",
+   "name_zh": "那空拍侬府",
+   "name_en": "Nakhon Phanom",
+   "admin_name": "Nakhon Phanom",
+   "owner": "THAILA",
+   "region": "泰国",
+   "lng": 104.2588,
+   "lat": 17.6075,
+   "seat": "那空拍侬府",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "THA-5499",
+     "THA-472",
+     "THA-473",
+     "THA-427",
+     "THA-428"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "THAILAS08",
+   "name_zh": "马哈沙拉堪府",
+   "name_en": "Maha Sarakham",
+   "admin_name": "Maha Sarakham",
+   "owner": "THAILA",
+   "region": "泰国",
+   "lng": 103.1982,
+   "lat": 15.9935,
+   "seat": "马哈沙拉堪府",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "THA-440"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "THAILAS09",
+   "name_zh": "博他仑府",
+   "name_en": "Phatthalung",
+   "admin_name": "Phatthalung",
+   "owner": "THAILA",
+   "region": "泰国",
+   "lng": 99.9918,
+   "lat": 7.5929,
+   "seat": "博他仑府",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "THA-385",
+     "THA-383"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "THAILAS10",
+   "name_zh": "达叻府",
+   "name_en": "Trat",
+   "admin_name": "Trat",
+   "owner": "THAILA",
+   "region": "泰国",
+   "lng": 102.5487,
+   "lat": 12.3979,
+   "seat": "达叻府",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "THA-435"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "THAILAS11",
+   "name_zh": "北大年府",
+   "name_en": "Pattani",
+   "admin_name": "Pattani",
+   "owner": "THAILA",
+   "region": "泰国",
+   "lng": 101.4449,
+   "lat": 6.7287,
+   "seat": "北大年府",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "THA-494"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "THAILAS12",
+   "name_zh": "普吉府",
+   "name_en": "Phuket",
+   "admin_name": "Phuket",
+   "owner": "THAILA",
+   "region": "泰国",
+   "lng": 98.3535,
+   "lat": 8.0274,
+   "seat": "普吉府",
+   "terrain": "coast",
+   "extra": {
+    "units": [
+     "THA-377"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "USAS01",
+   "name_zh": "阿拉斯加西南部",
+   "name_en": "Alaska (SW)",
+   "admin_name": "Alaska",
+   "owner": "USA",
+   "region": "美国",
+   "lng": -179.1026,
+   "lat": 51.2557,
+   "seat": "阿拉斯加西南部",
+   "terrain": "forest",
+   "extra": {
+    "units": [],
+    "piece_of": "USA-3563",
+    "manual": false
+   }
+  },
+  {
+   "code": "USAS02",
+   "name_zh": "阿拉斯加西南部·2",
+   "name_en": "Alaska (SW)",
+   "admin_name": "Alaska",
+   "owner": "USA",
+   "region": "美国",
+   "lng": -170.3313,
+   "lat": 63.5069,
+   "seat": "阿拉斯加西南部·2",
+   "terrain": "forest",
+   "extra": {
+    "units": [],
+    "piece_of": "USA-3563",
+    "manual": false
+   }
+  },
+  {
+   "code": "USAS03",
+   "name_zh": "阿拉斯加西南部·3",
+   "name_en": "Alaska (SW)",
+   "admin_name": "Alaska",
+   "owner": "USA",
+   "region": "美国",
+   "lng": -170.1252,
+   "lat": 52.755,
+   "seat": "阿拉斯加西南部·3",
+   "terrain": "forest",
+   "extra": {
+    "units": [],
+    "piece_of": "USA-3563",
+    "manual": false
+   }
+  },
+  {
+   "code": "USAS04",
+   "name_zh": "阿拉斯加西北部",
+   "name_en": "Alaska (NW)",
+   "admin_name": "Alaska",
+   "owner": "USA",
+   "region": "美国",
+   "lng": -163.1788,
+   "lat": 69.5757,
+   "seat": "阿拉斯加西北部",
+   "terrain": "forest",
+   "extra": {
+    "units": [],
+    "piece_of": "USA-3563",
+    "manual": false
+   }
+  },
+  {
+   "code": "USAS05",
+   "name_zh": "阿拉斯加西南部·4",
+   "name_en": "Alaska (SW)",
+   "admin_name": "Alaska",
+   "owner": "USA",
+   "region": "美国",
+   "lng": -161.3648,
+   "lat": 55.1991,
+   "seat": "阿拉斯加西南部·4",
+   "terrain": "forest",
+   "extra": {
+    "units": [],
+    "piece_of": "USA-3563",
+    "manual": false
+   }
+  },
+  {
+   "code": "USAS06",
+   "name_zh": "阿拉斯加西北部·2",
+   "name_en": "Alaska (NW)",
+   "admin_name": "Alaska",
+   "owner": "USA",
+   "region": "美国",
+   "lng": -154.8983,
+   "lat": 65.402,
+   "seat": "阿拉斯加西北部·2",
+   "terrain": "forest",
+   "extra": {
+    "units": [],
+    "piece_of": "USA-3563",
+    "manual": false
+   }
+  },
+  {
+   "code": "USAS07",
+   "name_zh": "阿拉斯加西南部·5",
+   "name_en": "Alaska (SW)",
+   "admin_name": "Alaska",
+   "owner": "USA",
+   "region": "美国",
+   "lng": -153.854,
+   "lat": 57.4808,
+   "seat": "阿拉斯加西南部·5",
+   "terrain": "forest",
+   "extra": {
+    "units": [],
+    "piece_of": "USA-3563",
+    "manual": false
+   }
+  },
+  {
+   "code": "USAS08",
+   "name_zh": "阿拉斯加东北部",
+   "name_en": "Alaska (NE)",
+   "admin_name": "Alaska",
+   "owner": "USA",
+   "region": "美国",
+   "lng": -149.0587,
+   "lat": 70.5038,
+   "seat": "阿拉斯加东北部",
+   "terrain": "forest",
+   "extra": {
+    "units": [],
+    "piece_of": "USA-3563",
+    "manual": false
+   }
+  },
+  {
+   "code": "USAS09",
+   "name_zh": "阿拉斯加东南部",
+   "name_en": "Alaska (SE)",
+   "admin_name": "Alaska",
+   "owner": "USA",
+   "region": "美国",
+   "lng": -146.3283,
+   "lat": 59.4328,
+   "seat": "阿拉斯加东南部",
+   "terrain": "forest",
+   "extra": {
+    "units": [],
+    "piece_of": "USA-3563",
+    "manual": false
+   }
+  },
+  {
+   "code": "USAS10",
+   "name_zh": "阿拉斯加东北部·2",
+   "name_en": "Alaska (NE)",
+   "admin_name": "Alaska",
+   "owner": "USA",
+   "region": "美国",
+   "lng": -141.8102,
+   "lat": 69.8158,
+   "seat": "阿拉斯加东北部·2",
+   "terrain": "forest",
+   "extra": {
+    "units": [],
+    "piece_of": "USA-3563",
+    "manual": false
+   }
+  },
+  {
+   "code": "USAS11",
+   "name_zh": "阿拉斯加东南部·2",
+   "name_en": "Alaska (SE)",
+   "admin_name": "Alaska",
+   "owner": "USA",
+   "region": "美国",
+   "lng": -131.2109,
+   "lat": 55.0775,
+   "seat": "阿拉斯加东南部·2",
+   "terrain": "forest",
+   "extra": {
+    "units": [],
+    "piece_of": "USA-3563",
+    "manual": false
+   }
+  },
+  {
+   "code": "USAS12",
+   "name_zh": "阿拉斯加东南部·3",
+   "name_en": "Alaska (SE)",
+   "admin_name": "Alaska",
+   "owner": "USA",
+   "region": "美国",
+   "lng": 179.6352,
+   "lat": 51.9531,
+   "seat": "阿拉斯加东南部·3",
+   "terrain": "forest",
+   "extra": {
+    "units": [],
+    "piece_of": "USA-3563",
+    "manual": false
+   }
+  },
+  {
+   "code": "USAS13",
+   "name_zh": "得克萨斯东南部",
+   "name_en": "Texas (SE)",
+   "admin_name": "Texas",
+   "owner": "USA",
+   "region": "美国",
+   "lng": -98.4643,
+   "lat": 31.0114,
+   "seat": "得克萨斯东南部",
+   "terrain": "plains",
+   "extra": {
+    "units": [],
+    "piece_of": "USA-3536",
+    "manual": false
+   }
+  },
+  {
+   "code": "USAS14",
+   "name_zh": "得克萨斯东南部·2",
+   "name_en": "Texas (SE)",
+   "admin_name": "Texas",
+   "owner": "USA",
+   "region": "美国",
+   "lng": -97.3763,
+   "lat": 26.8323,
+   "seat": "得克萨斯东南部·2",
+   "terrain": "plains",
+   "extra": {
+    "units": [],
+    "piece_of": "USA-3536",
+    "manual": false
+   }
+  },
+  {
+   "code": "USAS15",
+   "name_zh": "得克萨斯东南部·3",
+   "name_en": "Texas (SE)",
+   "admin_name": "Texas",
+   "owner": "USA",
+   "region": "美国",
+   "lng": -94.8041,
+   "lat": 29.3163,
+   "seat": "得克萨斯东南部·3",
+   "terrain": "plains",
+   "extra": {
+    "units": [],
+    "piece_of": "USA-3536",
+    "manual": false
+   }
+  },
+  {
+   "code": "USAS16",
+   "name_zh": "蒙大拿西北部",
+   "name_en": "Montana (NW)",
+   "admin_name": "Montana",
+   "owner": "USA",
+   "region": "美国",
+   "lng": -110.1242,
+   "lat": 47.9318,
+   "seat": "蒙大拿西北部",
+   "terrain": "mountains",
+   "extra": {
+    "units": [],
+    "piece_of": "USA-3515",
+    "manual": false
+   }
+  },
+  {
+   "code": "USAS17",
+   "name_zh": "蒙大拿东南部",
+   "name_en": "Montana (SE)",
+   "admin_name": "Montana",
+   "owner": "USA",
+   "region": "美国",
+   "lng": -105.3843,
+   "lat": 45.5619,
+   "seat": "蒙大拿东南部",
+   "terrain": "mountains",
+   "extra": {
+    "units": [],
+    "piece_of": "USA-3515",
+    "manual": false
+   }
+  },
+  {
+   "code": "USAS18",
+   "name_zh": "加利福尼亚西北部",
+   "name_en": "California (NW)",
+   "admin_name": "California",
+   "owner": "USA",
+   "region": "美国",
+   "lng": -121.9171,
+   "lat": 40.0793,
+   "seat": "加利福尼亚西北部",
+   "terrain": "plains",
+   "extra": {
+    "units": [],
+    "piece_of": "USA-3521",
+    "manual": false
+   }
+  },
+  {
+   "code": "USAS19",
+   "name_zh": "加利福尼亚西南部",
+   "name_en": "California (SW)",
+   "admin_name": "California",
+   "owner": "USA",
+   "region": "美国",
+   "lng": -119.7658,
+   "lat": 34.0061,
+   "seat": "加利福尼亚西南部",
+   "terrain": "plains",
+   "extra": {
+    "units": [],
+    "piece_of": "USA-3521",
+    "manual": false
+   }
+  },
+  {
+   "code": "USAS20",
+   "name_zh": "新墨西哥州",
+   "name_en": "New Mexico",
+   "admin_name": "New Mexico",
+   "owner": "USA",
+   "region": "美国",
+   "lng": -106.3841,
+   "lat": 34.5002,
+   "seat": "新墨西哥州",
+   "terrain": "mountains",
+   "extra": {
+    "units": [
+     "USA-3524"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "USAS21",
+   "name_zh": "内华达州",
+   "name_en": "Nevada",
+   "admin_name": "Nevada",
+   "owner": "USA",
+   "region": "美国",
+   "lng": -116.4953,
+   "lat": 39.5472,
+   "seat": "内华达州",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "USA-3523"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "USAS22",
+   "name_zh": "亚利桑那州",
+   "name_en": "Arizona",
+   "admin_name": "Arizona",
+   "owner": "USA",
+   "region": "美国",
+   "lng": -111.5847,
+   "lat": 34.4473,
+   "seat": "亚利桑那州",
+   "terrain": "mountains",
+   "extra": {
+    "units": [
+     "USA-3520"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "USAS23",
+   "name_zh": "密歇根州",
+   "name_en": "Michigan",
+   "admin_name": "Michigan",
+   "owner": "USA",
+   "region": "美国",
+   "lng": -84.6078,
+   "lat": 43.8782,
+   "seat": "密歇根州",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "USA-3562"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "USAS24",
+   "name_zh": "俄勒冈州",
+   "name_en": "Oregon",
+   "admin_name": "Oregon",
+   "owner": "USA",
+   "region": "美国",
+   "lng": -119.145,
+   "lat": 43.971,
+   "seat": "俄勒冈州",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "USA-3525"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "USAS25",
+   "name_zh": "科罗拉多州",
+   "name_en": "Colorado",
+   "admin_name": "Colorado",
+   "owner": "USA",
+   "region": "美国",
+   "lng": -107.0465,
+   "lat": 38.9998,
+   "seat": "科罗拉多州",
+   "terrain": "mountains",
+   "extra": {
+    "units": [
+     "USA-3522"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "USAS26",
+   "name_zh": "怀俄明州",
+   "name_en": "Wyoming",
+   "admin_name": "Wyoming",
+   "owner": "USA",
+   "region": "美国",
+   "lng": -106.0553,
+   "lat": 43.0,
+   "seat": "怀俄明州",
+   "terrain": "mountains",
+   "extra": {
+    "units": [
+     "USA-3527"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "USAS27",
+   "name_zh": "明尼苏达州",
+   "name_en": "Minnesota",
+   "admin_name": "Minnesota",
+   "owner": "USA",
+   "region": "美国",
+   "lng": -94.6361,
+   "lat": 46.6953,
+   "seat": "明尼苏达州",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "USA-3514"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "USAS28",
+   "name_zh": "爱达荷州",
+   "name_en": "Idaho",
+   "admin_name": "Idaho",
+   "owner": "USA",
+   "region": "美国",
+   "lng": -115.0957,
+   "lat": 43.8229,
+   "seat": "爱达荷州",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "USA-3518"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "USAS29",
+   "name_zh": "犹他州",
+   "name_en": "Utah",
+   "admin_name": "Utah",
+   "owner": "USA",
+   "region": "美国",
+   "lng": -111.9449,
+   "lat": 39.0995,
+   "seat": "犹他州",
+   "terrain": "mountains",
+   "extra": {
+    "units": [
+     "USA-3526"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "USAS30",
+   "name_zh": "奇瓦瓦州",
+   "name_en": "Chihuahua",
+   "admin_name": "Chihuahua",
+   "owner": "USA",
+   "region": "美国",
+   "lng": -106.5144,
+   "lat": 28.9095,
+   "seat": "奇瓦瓦州",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "MEX-2709"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "USAS31",
+   "name_zh": "南达科他州",
+   "name_en": "South Dakota",
+   "admin_name": "South Dakota",
+   "owner": "USA",
+   "region": "美国",
+   "lng": -97.972,
+   "lat": 44.4269,
+   "seat": "南达科他州",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "USA-3534"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "USAS32",
+   "name_zh": "堪萨斯州",
+   "name_en": "Kansas",
+   "admin_name": "Kansas",
+   "owner": "USA",
+   "region": "美国",
+   "lng": -98.3319,
+   "lat": 38.5,
+   "seat": "堪萨斯州",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "USA-3530"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "USAS33",
+   "name_zh": "北达科他州",
+   "name_en": "North Dakota",
+   "admin_name": "North Dakota",
+   "owner": "USA",
+   "region": "美国",
+   "lng": -100.302,
+   "lat": 47.4672,
+   "seat": "北达科他州",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "USA-3516"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "USAS34",
+   "name_zh": "內布拉斯加州",
+   "name_en": "Nebraska",
+   "admin_name": "Nebraska",
+   "owner": "USA",
+   "region": "美国",
+   "lng": -99.6855,
+   "lat": 41.5002,
+   "seat": "內布拉斯加州",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "USA-3532"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "USAS35",
+   "name_zh": "华盛顿州",
+   "name_en": "Washington",
+   "admin_name": "Washington",
+   "owner": "USA",
+   "region": "美国",
+   "lng": -120.5727,
+   "lat": 47.36,
+   "seat": "华盛顿州",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "USA-3519"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "USAS36",
+   "name_zh": "威斯康星州",
+   "name_en": "Wisconsin",
+   "admin_name": "Wisconsin",
+   "owner": "USA",
+   "region": "美国",
+   "lng": -89.5177,
+   "lat": 44.3371,
+   "seat": "威斯康星州",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "USA-3553"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "USAS37",
+   "name_zh": "密苏里州",
+   "name_en": "Missouri",
+   "admin_name": "Missouri",
+   "owner": "USA",
+   "region": "美国",
+   "lng": -92.725,
+   "lat": 38.3998,
+   "seat": "密苏里州",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "USA-3531"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "USAS38",
+   "name_zh": "俄克拉荷马州",
+   "name_en": "Oklahoma",
+   "admin_name": "Oklahoma",
+   "owner": "USA",
+   "region": "美国",
+   "lng": -96.2534,
+   "lat": 35.4323,
+   "seat": "俄克拉荷马州",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "USA-3533"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "USAS39",
+   "name_zh": "伊利诺伊州",
+   "name_en": "Illinois",
+   "admin_name": "Illinois",
+   "owner": "USA",
+   "region": "美国",
+   "lng": -89.2419,
+   "lat": 40.3022,
+   "seat": "伊利诺伊州",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "USA-3546",
+     "USA-3548"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "USAS40",
+   "name_zh": "艾奥瓦州",
+   "name_en": "Iowa",
+   "admin_name": "Iowa",
+   "owner": "USA",
+   "region": "美国",
+   "lng": -94.1188,
+   "lat": 42.0354,
+   "seat": "艾奥瓦州",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "USA-3529"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "USAS41",
+   "name_zh": "纽约州",
+   "name_en": "New York",
+   "admin_name": "New York",
+   "owner": "USA",
+   "region": "美国",
+   "lng": -74.8569,
+   "lat": 43.3716,
+   "seat": "纽约州",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "USA-3560",
+     "USA-3559",
+     "USA-3539"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "USAS42",
+   "name_zh": "佐治亚州",
+   "name_en": "Georgia",
+   "admin_name": "Georgia",
+   "owner": "USA",
+   "region": "美国",
+   "lng": -83.2253,
+   "lat": 32.2982,
+   "seat": "佐治亚州",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "USA-3542",
+     "USA-3543"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "USAS43",
+   "name_zh": "科阿韦拉州",
+   "name_en": "Coahuila",
+   "admin_name": "Coahuila",
+   "owner": "USA",
+   "region": "美国",
+   "lng": -102.2911,
+   "lat": 27.677,
+   "seat": "科阿韦拉州",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "MEX-2708",
+     "MEX-2716"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "USAS44",
+   "name_zh": "阿肯色州",
+   "name_en": "Arkansas",
+   "admin_name": "Arkansas",
+   "owner": "USA",
+   "region": "美国",
+   "lng": -92.6795,
+   "lat": 34.7602,
+   "seat": "阿肯色州",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "USA-3544",
+     "USA-3528"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "USAS45",
+   "name_zh": "亚拉巴马州",
+   "name_en": "Alabama",
+   "admin_name": "Alabama",
+   "owner": "USA",
+   "region": "美国",
+   "lng": -86.7715,
+   "lat": 32.6121,
+   "seat": "亚拉巴马州",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "USA-3541",
+     "USA-3551"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "USAS46",
+   "name_zh": "北卡罗来纳州",
+   "name_en": "North Carolina",
+   "admin_name": "North Carolina",
+   "owner": "USA",
+   "region": "美国",
+   "lng": -78.4642,
+   "lat": 35.3527,
+   "seat": "北卡罗来纳州",
+   "terrain": "mountains",
+   "extra": {
+    "units": [
+     "USA-3549",
+     "USA-3552",
+     "USA-3556",
+     "USA-3557",
+     "USA-3558"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "USAS47",
+   "name_zh": "俄亥俄州",
+   "name_en": "Ohio",
+   "admin_name": "Ohio",
+   "owner": "USA",
+   "region": "美国",
+   "lng": -83.2854,
+   "lat": 40.2218,
+   "seat": "俄亥俄州",
+   "terrain": "mountains",
+   "extra": {
+    "units": [
+     "USA-3550",
+     "USA-3547"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "USAS48",
+   "name_zh": "路易斯安那州",
+   "name_en": "Louisiana",
+   "admin_name": "Louisiana",
+   "owner": "USA",
+   "region": "美国",
+   "lng": -92.6228,
+   "lat": 31.8708,
+   "seat": "路易斯安那州",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "USA-3535"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "USAS49",
+   "name_zh": "缅因州",
+   "name_en": "Maine",
+   "admin_name": "Maine",
+   "owner": "USA",
+   "region": "美国",
+   "lng": -69.0354,
+   "lat": 45.7632,
+   "seat": "缅因州",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "USA-3540",
+     "USA-3538",
+     "USA-3561",
+     "CAN-684",
+     "USA-3537",
+     "USA-3513"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "USAS50",
+   "name_zh": "南卡罗来纳州",
+   "name_en": "South Carolina",
+   "admin_name": "South Carolina",
+   "owner": "USA",
+   "region": "美国",
+   "lng": -80.6421,
+   "lat": 33.7142,
+   "seat": "南卡罗来纳州",
+   "terrain": "mountains",
+   "extra": {
+    "units": [
+     "USA-3545"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "USAS51",
+   "name_zh": "西維吉尼亞州",
+   "name_en": "West Virginia",
+   "admin_name": "West Virginia",
+   "owner": "USA",
+   "region": "美国",
+   "lng": -80.9087,
+   "lat": 38.4806,
+   "seat": "西維吉尼亞州",
+   "terrain": "mountains",
+   "extra": {
+    "units": [
+     "USA-3554"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "USAS52",
+   "name_zh": "夏威夷州",
+   "name_en": "Hawaii",
+   "admin_name": "Hawaii",
+   "owner": "USA",
+   "region": "美国",
+   "lng": -155.5273,
+   "lat": 19.6431,
+   "seat": "夏威夷州",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "USA-3517"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "USAS53",
+   "name_zh": "特拉华州",
+   "name_en": "Delaware",
+   "admin_name": "Delaware",
+   "owner": "USA",
+   "region": "美国",
+   "lng": -75.4541,
+   "lat": 38.7187,
+   "seat": "特拉华州",
+   "terrain": "mountains",
+   "extra": {
+    "units": [
+     "USA-3555"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "VIETNAS01",
+   "name_zh": "乂安省",
+   "name_en": "Nghệ An",
+   "admin_name": "Nghệ An",
+   "owner": "VIETNA",
+   "region": "越南",
+   "lng": 104.9,
+   "lat": 19.2408,
+   "seat": "乂安省",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "VNM-450",
+     "VNM-455",
+     "VNM-456",
+     "VNM-475",
+     "VNM-5483",
+     "VNM-453"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "VIETNAS02",
+   "name_zh": "嘉莱省",
+   "name_en": "Gia Lai",
+   "admin_name": "Gia Lai",
+   "owner": "VIETNA",
+   "region": "越南",
+   "lng": 108.2306,
+   "lat": 13.8505,
+   "seat": "嘉莱省",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "VNM-486",
+     "VNM-477",
+     "VNM-478",
+     "VNM-487",
+     "VNM-495",
+     "VNM-496",
+     "VNM-491",
+     "VNM-480"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "VIETNAS03",
+   "name_zh": "广平省",
+   "name_en": "Quảng Bình",
+   "admin_name": "Quảng Bình",
+   "owner": "VIETNA",
+   "region": "越南",
+   "lng": 106.0579,
+   "lat": 17.7095,
+   "seat": "广平省",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "VNM-474",
+     "VNM-476",
+     "VNM-489",
+     "VNM-490"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "VIETNAS04",
+   "name_zh": "河江省",
+   "name_en": "Hà Giang",
+   "admin_name": "Hà Giang",
+   "owner": "VIETNA",
+   "region": "越南",
+   "lng": 104.7717,
+   "lat": 22.5561,
+   "seat": "河江省",
+   "terrain": "hills",
+   "extra": {
+    "units": [
+     "VNM-512",
+     "VNM-511",
+     "VNM-454",
+     "VNM-429",
+     "VNM-468",
+     "VNM-471",
+     "VNM-459",
+     "VNM-457",
+     "VNM-458",
+     "VNM-469",
+     "VNM-462",
+     "VNM-451",
+     "VNM-470",
+     "VNM-452",
+     "VNM-460"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "VIETNAS05",
+   "name_zh": "平福省",
+   "name_en": "Bình Phước",
+   "admin_name": "Bình Phước",
+   "owner": "VIETNA",
+   "region": "越南",
+   "lng": 106.8449,
+   "lat": 11.6728,
+   "seat": "平福省",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "VNM-4835",
+     "VNM-484",
+     "VNM-444",
+     "VNM-503",
+     "VNM-500",
+     "VNM-498",
+     "VNM-502",
+     "VNM-508",
+     "VNM-4834",
+     "VNM-501",
+     "VNM-507",
+     "VNM-506",
+     "VNM-505",
+     "VNM-510",
+     "VNM-509",
+     "VNM-504",
+     "VNM-497",
+     "VNM-483",
+     "VNM-499"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "VIETNAS06",
+   "name_zh": "平定省",
+   "name_en": "Bình Định",
+   "admin_name": "Bình Định",
+   "owner": "VIETNA",
+   "region": "越南",
+   "lng": 108.9084,
+   "lat": 14.2088,
+   "seat": "平定省",
+   "terrain": "forest",
+   "extra": {
+    "units": [
+     "VNM-479",
+     "VNM-481",
+     "VNM-482",
+     "VNM-485",
+     "VNM-488"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "VIETNAS07",
+   "name_zh": "永福省",
+   "name_en": "Vĩnh Phúc",
+   "admin_name": "Vĩnh Phúc",
+   "owner": "VIETNA",
+   "region": "越南",
+   "lng": 105.6101,
+   "lat": 21.3136,
+   "seat": "永福省",
+   "terrain": "coast",
+   "extra": {
+    "units": [
+     "VNM-464"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "VIETNAS08",
+   "name_zh": "宁平省",
+   "name_en": "Ninh Bình",
+   "admin_name": "Ninh Bình",
+   "owner": "VIETNA",
+   "region": "越南",
+   "lng": 105.8249,
+   "lat": 20.2942,
+   "seat": "宁平省",
+   "terrain": "coast",
+   "extra": {
+    "units": [
+     "VNM-466",
+     "VNM-461",
+     "VNM-463",
+     "VNM-467"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "VIETNAS09",
+   "name_zh": "海防市",
+   "name_en": "Haiphong",
+   "admin_name": "Hải Phòng",
+   "owner": "VIETNA",
+   "region": "越南",
+   "lng": 106.6182,
+   "lat": 20.8462,
+   "seat": "海防市",
+   "terrain": "coast",
+   "extra": {
+    "units": [
+     "VNM-4600"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  }
+ ]
+}

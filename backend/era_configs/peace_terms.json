@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "era_scope": "all",
+  "currency": "peace_points",
+  "province_cession_min_warscore": 45.0,
+  "notes": "和谈会议单轮积分预算条款表（§5.3）。cost 为积分价，min_warscore 为发起方战分下限。",
+  "terms": [
+    {
+      "id": "war_reparations",
+      "label": "战争赔款",
+      "cost": 20,
+      "min_warscore": 20.0,
+      "kind": "econ",
+      "description": "敌国支付战时赔款：我国经济 +8（按预算占比缩放），敌方国力 -6%。",
+      "effect_summary": "经济 +8 · 敌 cinc ×0.94",
+      "historical_note": "1648 威斯特伐利亚和约后，赔款成为常规停战条款；1871 法兰克福条约对法赔款 50 亿法郎。"
+    },
+    {
+      "id": "force_disarmament",
+      "label": "强迫裁军",
+      "cost": 30,
+      "min_warscore": 30.0,
+      "kind": "military",
+      "description": "强制敌国裁撤军备（国力 -14%），停战延至 6 回合，外交 +6。",
+      "effect_summary": "敌 cinc ×0.86 · 外交 +6 · 停战 6 回合",
+      "historical_note": "1919 凡尔赛条约限定德军 10 万人；1895 下关条约后三国干涉还辽亦属变相裁军。"
+    },
+    {
+      "id": "release_subject",
+      "label": "释放属国",
+      "cost": 25,
+      "min_warscore": 25.0,
+      "kind": "diplomacy",
+      "description": "敌方附庸 / 朝贡国重获独立，外交 +9、社会 +4。",
+      "effect_summary": "敌属国独立 · 外交 +9 · 社会 +4",
+      "historical_note": "1856 巴黎条约迫使俄国放弃对摩尔达维亚与瓦拉几亚的宗主权。"
+    },
+    {
+      "id": "puppet",
+      "label": "傀儡化敌国",
+      "cost": 60,
+      "min_warscore": 45.0,
+      "kind": "diplomacy",
+      "description": "敌国降为附庸（写 state.subjects）；无属国系统时降级为强迫裁军 + 关系 -60。",
+      "effect_summary": "敌国变附庸 · 关系 -60",
+      "historical_note": "1806 莱茵邦联诸邦沦为拿破仑法国的附庸；1939 波希米亚与摩拉维亚成为保护国。"
+    },
+    {
+      "id": "cede_colony",
+      "label": "割让殖民地",
+      "cost": 15,
+      "min_warscore": 30.0,
+      "kind": "territory",
+      "description": "敌方一处殖民领地移交我国（低价条款，视殖民地忠诚度可能保留动荡）。",
+      "effect_summary": "殖民地易主（1 处）",
+      "historical_note": "1763 巴黎条约法国将加拿大与印度商馆让与英国；1898 美西战争后菲律宾易主。"
+    },
+    {
+      "id": "humiliate_concede",
+      "label": "屈辱割地求和",
+      "cost": 0,
+      "min_warscore": -30.0,
+      "kind": "econ",
+      "description": "己方战败时的止损条款：经济 -8、外交 -6、关系 -35，割让 1–2 个边境省。",
+      "effect_summary": "经济 -8 · 外交 -6 · 关系 -35 · 割 1–2 省",
+      "historical_note": "1871 法国割让阿尔萨斯-洛林；1918 布列斯特-立托夫斯克条约俄国割让西部领土。"
+    },
+    {
+      "id": "white_peace",
+      "label": "白色和平",
+      "cost": 0,
+      "min_warscore": 0.0,
+      "kind": "status",
+      "description": "双方立即停火并进入 4 回合停战期（社会 +2），全部战争占领省归还。",
+      "effect_summary": "社会 +2 · 停战 4 回合 · 恢复占领",
+      "historical_note": "1720 海牙和约、1953 朝鲜停战协定均为恢复战前状态的白色和平。"
+    }
+  ]
+}

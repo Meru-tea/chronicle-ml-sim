@@ -12,6 +12,12 @@ bundle 缺失或损坏时启用，并在 :meth:`metadata` / 每个响应中明�
   ``bundle_v2.joblib``（含 4 个玩法特征：stability / reputation / technology /
   manpower_ratio）；v2 缺失或损坏时**自动安全回退** v1，绝不抛错崩溃；
 * ``metadata()`` 返回实际生效的 ``model_bundle`` 与 ``feature_schema_version``。
+
+v3（M1 战力重训）：配置 ``model_bundle = "v3"`` 或 ``CHRONICLE_MODEL_BUNDLE=v3`` 时
+优先加载 ``bundle_v3.joblib``。该 bundle 只替换 ``war_outcome_model``：era3 用
+``rbf_svm_calibrated``（12 维省份聚合特征 + 兰彻斯特混合），其余时代无权威战争胜负
+标签，方法为 ``lanchester_prior``；六维 NCP 权重由 ``metrics.json: ncp_weights`` 提供。
+v3 缺失或损坏时沿 ``v3 → v2 → v1`` 安全回退。
 """
 
 from __future__ import annotations
@@ -39,7 +45,7 @@ V2_EXTRA_FEATURE_DEFAULTS = {
 }
 V2_EXTRA_FEATURES = tuple(V2_EXTRA_FEATURE_DEFAULTS)
 MODEL_BUNDLE_ENV = "CHRONICLE_MODEL_BUNDLE"
-BUNDLE_FAMILIES = ("v1", "v2")
+BUNDLE_FAMILIES = ("v1", "v2", "v3")
 
 REQUIRED_BUNDLE_KEYS = (
     "era_id",
@@ -68,7 +74,11 @@ def resolve_model_bundle_choice(config: dict[str, Any] | None = None) -> str:
     env_value = str(os.environ.get(MODEL_BUNDLE_ENV, "") or "").strip().lower()
     configured = str((config or {}).get("model_bundle", "v1") or "v1").strip().lower()
     choice = env_value or configured
-    return "v2" if choice in ("v2", "2") else "v1"
+    if choice in ("v3", "3"):
+        return "v3"
+    if choice in ("v2", "2"):
+        return "v2"
+    return "v1"
 
 
 def default_feature_value(name: str) -> float:
@@ -143,13 +153,23 @@ class ModelGateway:
         self.bundle_selection_note: str | None = None
         self.v1_bundle_path = self._resolve_artifact(era_id, "bundle.joblib")
         self.v2_bundle_path = self._resolve_artifact(era_id, "bundle_v2.joblib")
+        self.v3_bundle_path = self._resolve_artifact(era_id, "bundle_v3.joblib")
         self.bundle_path = self._select_bundle_path()
         self.metrics_path = self._resolve_artifact(era_id, "metrics.json")
         self._fallback_reference_cache: list[dict[str, Any]] | None = None
         self._load()
 
     def _select_bundle_path(self) -> Path:
-        """按灰度开关选择实际加载路径；v2 缺失时安全回退 v1。"""
+        """按灰度开关选择实际加载路径；请求的家族缺失时安全回退 v1。"""
+        if self.requested_bundle == "v3":
+            if self.v3_bundle_path.exists():
+                return self.v3_bundle_path
+            self.bundle_selection_note = (
+                "请求 v3，但 bundle_v3.joblib 缺失；已安全回退下一可用家族"
+            )
+            if self.v2_bundle_path.exists():
+                return self.v2_bundle_path
+            return self.v1_bundle_path
         if self.requested_bundle != "v2":
             return self.v1_bundle_path
         if self.v2_bundle_path.exists():
@@ -161,7 +181,7 @@ class ModelGateway:
 
     @property
     def model_bundle(self) -> str:
-        """实际生效的 bundle 家族：``"v1"`` 或 ``"v2"``。"""
+        """实际生效的 bundle 家族：``"v1"`` / ``"v2"`` / ``"v3"``。"""
         return self.bundle_family
 
     @property
@@ -186,12 +206,9 @@ class ModelGateway:
         attempts: list[Path] = []
         if self.bundle_path.exists():
             attempts.append(self.bundle_path)
-        if (
-            self.requested_bundle == "v2"
-            and self.v1_bundle_path.exists()
-            and self.v1_bundle_path != self.bundle_path
-        ):
-            attempts.append(self.v1_bundle_path)
+        for fallback in (self.v3_bundle_path, self.v2_bundle_path, self.v1_bundle_path):
+            if fallback.exists() and fallback not in attempts:
+                attempts.append(fallback)
         if not attempts:
             self.fallback_mode = True
             self.model_status = "untrained"
@@ -208,8 +225,11 @@ class ModelGateway:
                 missing = [key for key in REQUIRED_BUNDLE_KEYS if key not in bundle]
                 if missing:
                     raise KeyError(f"bundle 缺少契约键：{', '.join(missing)}")
-                family = "v2" if str(bundle.get("model_bundle", "v1")).lower() == "v2" else "v1"
-                schema = int(bundle.get("feature_schema_version", 2 if family == "v2" else 1))
+                declared = str(bundle.get("model_bundle", "v1")).lower()
+                family = declared if declared in BUNDLE_FAMILIES else "v1"
+                schema = int(
+                    bundle.get("feature_schema_version", 3 if family == "v3" else 2 if family == "v2" else 1)
+                )
                 self.bundle = bundle
                 self.bundle_family = family
                 self.feature_schema_version = schema
@@ -257,6 +277,10 @@ class ModelGateway:
             "requested_model_bundle": self.requested_bundle,
             "bundle_v2_available": self.v2_bundle_path.exists(),
             "bundle_v2_path": str(self.v2_bundle_path),
+            "bundle_v3_available": self.v3_bundle_path.exists(),
+            "bundle_v3_path": str(self.v3_bundle_path),
+            "war_outcome_method": (self.bundle or {}).get("war_outcome_method"),
+            "ncp_weights": list((self.bundle or {}).get("ncp_weights") or []),
             "bundle_selection_note": self.bundle_selection_note,
             "v2_extra_features": self.v2_extra_feature_names,
             "gmm_calibration": (self.bundle or {}).get("gmm_calibration"),
@@ -482,6 +506,8 @@ class ModelGateway:
                 "method": "heuristic_fallback",
                 "features": {"strength_diff": diff, "strength_ratio": ratio},
             }
+        if self.bundle_family == "v3":
+            return self._predict_war_outcome_v3(player_strength, enemy_strength, diff, ratio)
         model = self.bundle["war_outcome_model"]
         classes = list(getattr(model, "classes_", [0, 1]))
         idx1 = classes.index(1) if 1 in classes else -1
@@ -509,6 +535,101 @@ class ModelGateway:
                 "raw_svm_proba": round(p_fwd, 4),
             },
         }
+
+    # --------------------------------------------------- war outcome (v3 M1)
+    def _predict_war_outcome_v3(
+        self,
+        player_strength: float,
+        enemy_strength: float,
+        diff: float,
+        ratio: float,
+    ) -> dict[str, Any]:
+        """v3 分支：12 维省份聚合特征 + 兰彻斯特混合（训练期同一特征入口）。
+
+        特征由 :func:`ml_pipeline.combat_features.combat_feature_vector` 的
+        「标量中性」模式生成，与训练期的中性行同分布；模型概率先反对称化再与
+        兰彻斯特先验按 bundle 中的 ``lanchester_calibration`` 混合。era1/2/4 无
+        权威战争胜负标签（bundle 内 ``war_outcome_model`` 为 ``None``），直接返回先验。
+        """
+        bundle = self.bundle or {}
+        calibration = dict(bundle.get("lanchester_calibration") or {})
+        model_weight = float(calibration.get("model_weight", 0.0))
+        prior = _sigmoid(5.6 * (ratio - 0.5) + 4.5 * diff)
+        model = bundle.get("war_outcome_model")
+        payload: dict[str, Any] = {
+            "strength_diff": round(diff, 6),
+            "strength_ratio": round(ratio, 6),
+            "cinc_self": round(player_strength, 6),
+            "cinc_enemy": round(enemy_strength, 6),
+            "lanchester_prior": round(prior, 4),
+            "model_weight": round(model_weight, 4),
+            "fusion": str(calibration.get("fusion", "prior_anchor_additive")),
+        }
+        if model is None or model_weight <= 0.0:
+            raw_win = prior
+            method = "lanchester_prior"
+        else:
+            forward = self._combat_vector(player_strength, enemy_strength)
+            backward = self._combat_vector(enemy_strength, player_strength)
+            if forward is None or backward is None:
+                raw_win = prior
+                method = "lanchester_prior"
+            else:
+                symmetric = self._symmetric_proba(model, forward, backward)
+                # 与训练期一致：先验为锚点，分类器只做有界加性修正
+                raw_win = _clamp(prior + model_weight * (symmetric - 0.5), 0.02, 0.98)
+                payload["model_proba"] = round(symmetric, 4)
+                method = "rbf_svm_calibrated"
+        # 与 v1 相同的最小单调守卫：实力占优一方不会被小样本核概率岛反超
+        if diff < -1e-4:
+            win = min(0.48, max(0.05, raw_win))
+        elif diff > 1e-4:
+            win = max(0.52, min(0.95, raw_win))
+        else:
+            win = 0.50
+        payload["raw_win"] = round(raw_win, 4)
+        return {
+            "attacker_win_rate": round(win, 4),
+            "defender_win_rate": round(1.0 - win, 4),
+            "method": method,
+            "features": payload,
+        }
+
+    def _combat_vector(self, player_strength: float, enemy_strength: float) -> np.ndarray | None:
+        """按 bundle 的标度/权重生成 v3 特征行（失败时返回 ``None``，不影响可玩性）。"""
+        bundle = self.bundle or {}
+        try:
+            from ml_pipeline.combat_features import CombatScaling, combat_feature_vector
+
+            scaling_payload = dict(bundle.get("combat_scaling") or {})
+            scaling = CombatScaling(**scaling_payload)
+            weights = tuple(float(value) for value in bundle.get("ncp_weights") or ())
+            names = [str(name) for name in bundle.get("combat_feature_names") or ()]
+            if not names or len(weights) != 6:
+                return None
+            features = combat_feature_vector(
+                None,
+                None,
+                cinc_self=player_strength,
+                cinc_enemy=enemy_strength,
+                era_id=self.era_id,
+                weights=weights,
+                scaling=scaling,
+            )
+            return np.array([[float(features[name]) for name in names]], dtype=float)
+        except Exception:  # 打包缺失或 bundle 字段异常：回退纯先验
+            return None
+
+    @staticmethod
+    def _symmetric_proba(
+        model: Any, forward: np.ndarray, backward: np.ndarray
+    ) -> float:
+        """反对称化：``0.5 + 0.5 * (p(自我,对手) - p(对手,自我))``，消除镜像行不对称。"""
+        classes = list(getattr(model, "classes_", [0, 1]))
+        index1 = classes.index(1) if 1 in classes else -1
+        p_forward = float(model.predict_proba(forward)[0][index1])
+        p_backward = float(model.predict_proba(backward)[0][index1])
+        return _clamp(0.5 + 0.5 * (p_forward - p_backward))
 
     # ------------------------------------------------------------------ xray
     def predict_lda_scalar(

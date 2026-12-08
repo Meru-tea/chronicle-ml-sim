@@ -21,11 +21,16 @@ const NON_PERSISTED_UI = new Set([
   'pendingEventAfterTutorial',
   'selectedProvince',
   'testOccupationMode',
+  'dockSub',                    // 当前左栏子页 id（刷新回顶层）
+  'dockStack',                  // 左栏钻取栈 [{id,title,tab,wide,params}]（刷新回顶层）
 ]);
 
 function emptyUi() {
   return {
-    dockTab: 'domestic',          // domestic | intel | xray
+    dockTab: 'domestic',          // domestic | regime | diplomacy | military | intel | xray
+    dockSub: null,                // 当前子页 id：province / country / subjects / colony / peace
+    dockStack: [],                // 面包屑数组（不落盘）
+    dockWide: false,              // 宽模式（外交 / 和谈子页）：--dock-wide-w
     dockCollapsed: false,
     mapMode: 'political',
     hudHidden: false,             // 观图模式
@@ -72,6 +77,12 @@ function emptyGame() {
     dispatchHistory: [],
     territoryOverrides: {},
     minorStates: {},
+    /* 属国 / 殖民地 / 泛化战争 / 和谈会议：后端 B2/B3 下发的序列化列表，前端缺省为空 */
+    subjects: [],
+    colonies: [],
+    wars: [],
+    subjectIncome: null,          // subject_income 汇总（economy / military / diplomacy / per_subject）
+    peaceConference: null,
     crisisCountdown: null,
     regimeState: null,
     regimeBusy: false,

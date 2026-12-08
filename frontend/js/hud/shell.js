@@ -9,10 +9,20 @@ import { escapeHtml, num, clamp, riskText, yearShort } from '../format.js';
 import { renderFlagSvg } from '../flags.js';
 import { LAYER_MODES, layerGroupLabel } from '../i18n.js';
 import { store, subscribe, WARTIME_ACTIONS, availabilityFor } from '../state.js';
+import { renderMilitaryOverviewHtml } from './military_summary.js';
+import {
+  DOCK_TABS,
+  isDockTab,
+  currentDockPage,
+  renderDockSubView,
+  bindDockNav,
+  clearDockPages,
+} from './docknav.js';
 
 const $ = (selector) => document.querySelector(selector);
 
-const TABS = ['domestic', 'regime', 'intel', 'xray'];
+/** 顶层页签 id（顺序与 index.html 按钮顺序一致）；唯一真相源是 docknav.DOCK_TABS。 */
+const TABS = DOCK_TABS.map((tab) => tab.id);
 
 let selectedWarCode = '';
 let dispatchCollapsed = false;
@@ -112,23 +122,32 @@ export function renderLegend() {
 }
 
 function applyDock() {
-  const { dockTab, dockCollapsed, hudHidden } = store.ui;
+  const { dockTab, dockCollapsed, hudHidden, dockWide } = store.ui;
+  const page = currentDockPage();
+  /* 子页激活时顶层页签仍高亮其所属 tab，但面板区让位给 #dock-subview。 */
+  const activeTab = page ? page.tab : dockTab;
   document.body.classList.toggle('dock-collapsed', dockCollapsed);
   document.body.classList.toggle('hud-hidden', hudHidden);
+  document.body.classList.toggle('dock-wide', Boolean(dockWide));
+  document.body.classList.toggle('dock-sub-open', Boolean(page));
 
   for (const tab of TABS) {
     const button = document.querySelector(`.dock-tab[data-tab="${tab}"]`);
     const panel = document.querySelector(`.dock-panel[data-panel="${tab}"]`);
-    const active = tab === dockTab;
+    const active = tab === activeTab;
     if (button) {
       button.classList.toggle('is-active', active);
       button.setAttribute('aria-selected', String(active));
     }
     if (panel) {
-      panel.classList.toggle('is-active', active);
-      panel.hidden = !active;
+      const show = !page && tab === dockTab;
+      panel.classList.toggle('is-active', show);
+      panel.hidden = !show;
     }
   }
+
+  renderDockSubView();
+  renderMilitaryDockPanel();
 
   const isOpen = !dockCollapsed;
   const collapse = $('#dock-collapse');
@@ -146,9 +165,38 @@ function applyDock() {
   // 面板展开或切换页签后触发重绘，保证 ECharts 在左侧宽幅侧栏中按最新尺寸渲染。
   if (isOpen && !hudHidden) {
     window.requestAnimationFrame(() => {
-      document.dispatchEvent(new CustomEvent('dock:visible', { detail: { tab: dockTab } }));
+      document.dispatchEvent(new CustomEvent('dock:visible', {
+        detail: { tab: activeTab, sub: page ? page.id : null },
+      }));
     });
   }
+}
+
+/* ------------------------------------------------ 军事页（占位 + 战力总览） */
+
+const MILITARY_PLACEHOLDER = `
+  <div class="panel-head"><h2>战线与战事</h2></div>
+  <p class="dock-placeholder-note">战争清单、宣战目标与和谈会议（谈判页）由后续代理接入：
+  本页保留 <code>#military-panel-root</code> 槽位，直接在其中渲染即可。</p>`;
+
+/** 军事页：复用内政页的综合军力卡，附战争列表占位。 */
+export function renderMilitaryDockPanel() {
+  const root = $('#military-panel-root');
+  if (!root) return;
+  if (!store.game.eraId) {
+    root.innerHTML = '<p class="empty-note">载入时代剧本后显示战力总览与战线清单。</p>';
+    return;
+  }
+  const wars = Array.isArray(store.game.activeWars) ? store.game.activeWars : [];
+  const warsHtml = wars.length
+    ? `<ul class="dock-war-list">${wars.map((war) => {
+      const code = String(war.enemy_code || '');
+      const score = Number(war.warscore);
+      return `<li class="dock-war-row"><span class="dwr-name">⚔ ${escapeHtml(war.enemy_name || code)}</span>`
+        + `<span class="dwr-score">战分 ${Number.isFinite(score) ? (score >= 0 ? '+' : '') + Math.round(score) : '—'}%</span></li>`;
+    }).join('')}</ul>`
+    : MILITARY_PLACEHOLDER;
+  root.innerHTML = `${renderMilitaryOverviewHtml(store.game)}${warsHtml}`;
 }
 
 export function selectLayer(mode) {
@@ -159,13 +207,25 @@ export function selectLayer(mode) {
 }
 
 export function selectDockTab(tab) {
-  if (!TABS.includes(tab)) return;
-  store.setUi({ dockTab: tab, dockCollapsed: false });
+  if (!isDockTab(tab)) return;
+  /* 顶层页签点击 = 回到顶层，清空钻取栈 */
+  clearDockPages();
+  store.setUi({
+    dockTab: tab,
+    dockCollapsed: false,
+    dockWide: tab === 'diplomacy',
+  });
 }
 
 export function openDockTab(tab) {
-  if (!TABS.includes(tab)) return;
-  store.setUi({ dockTab: tab, dockCollapsed: false, hudHidden: false });
+  if (!isDockTab(tab)) return;
+  clearDockPages();
+  store.setUi({
+    dockTab: tab,
+    dockCollapsed: false,
+    hudHidden: false,
+    dockWide: tab === 'diplomacy',
+  });
 }
 
 export function toggleDock() {
@@ -373,7 +433,10 @@ export function bindShell() {
   $('#dock')?.addEventListener('transitionend', (event) => {
     if (event.target !== event.currentTarget || event.propertyName !== 'transform') return;
     if (!store.ui.dockCollapsed && !store.ui.hudHidden) {
-      document.dispatchEvent(new CustomEvent('dock:visible', { detail: { tab: store.ui.dockTab } }));
+      const page = currentDockPage();
+      document.dispatchEvent(new CustomEvent('dock:visible', {
+        detail: { tab: page ? page.tab : store.ui.dockTab, sub: page ? page.id : null },
+      }));
     }
     window.dispatchEvent(new CustomEvent('dock:settled', { detail: { collapsed: store.ui.dockCollapsed } }));
   });
@@ -439,16 +502,16 @@ export function bindShell() {
     }
   });
 
-  subscribe(['ui.dockTab', 'ui.dockCollapsed', 'ui.hudHidden'], applyDock);
-  subscribe(['ui.mapMode'], renderLayerButtons);
-  subscribe(['ui.legendOpen'], renderLegend);
-  subscribe(['mapStates', 'eraId', 'activeWars', 'territoryOverrides'], renderLegend);
-  subscribe(
-    ['activeWars', 'diplomacyPoints', 'diplomacyAvailability', 'nextLocked', 'gameOver', 'eraId', 'ui.diplomacyBusy'],
-    renderWartimeBar,
-  );
   subscribe(['worldDispatches', 'eraId', 'gameOver'], onDispatchesUpdated);
+  /* 两级导航：子页路由 / 页签 / 折叠 / 宽模式改动都要重算坞布局 */
+  subscribe(
+    ['ui.dockTab', 'ui.dockSub', 'ui.dockStack', 'ui.dockWide', 'ui.dockCollapsed', 'ui.hudHidden'],
+    applyDock,
+  );
+  subscribe(['countries', 'activeWars', 'eraId', 'gameOver'], renderMilitaryDockPanel);
+  subscribe(['countries', 'activeWars', 'eraId', 'gameOver'], renderMilitaryDockPanel);
 
+  bindDockNav(document);
   renderLayerButtons();
   applyDock();
   renderWartimeBar();

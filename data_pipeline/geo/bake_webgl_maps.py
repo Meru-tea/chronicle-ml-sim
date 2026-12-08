@@ -1188,11 +1188,10 @@ def build_meta(
     province_entries: list[dict[str, Any]] = []
     for record in records:
         props = record.properties
+        # 显示名一律取 provinces.index.json 的真实历史地名。
+        # 不再套用 ERA2_HISTORICAL_NAMES（按旧 province_id 硬编码，新数据下会错配），
+        # 也不再剥离「省 N」后缀——占位符已在数据层根除。
         display_name = str(props.get("display_name") or props.get("name") or record.province_id)
-        if era_key == "era2":
-            display_name = ERA2_HISTORICAL_NAMES.get(record.province_id, display_name)
-        else:
-            display_name = _strip_placeholder(display_name)
         province_entries.append(
             {
                 "idx": record.idx,
@@ -1214,6 +1213,13 @@ def build_meta(
                 ],
                 "area_px": int(record.area_px),
                 "adjacency": [str(item) for item in (props.get("adjacency") or [])],
+                # v3 新增：真实地名与殖民地标记（见 docs/REDESIGN_CONTRACT_v3.md §2.2）
+                "name": str(props.get("name") or display_name),
+                "region": str(props.get("region") or ""),
+                "seat": str(props.get("seat") or display_name),
+                "historical_note": str(props.get("historical_note") or ""),
+                "is_colonial": bool(props.get("is_colonial", False)),
+                "colonial_owner": props.get("colonial_owner"),
             }
         )
 
@@ -1270,6 +1276,9 @@ def build_meta(
                 hre_props or country_id == "HRE" or country_id.startswith("HRE_")
             ),
             "is_hre_emperor": bool(hre_props.get("is_hre_emperor")) if hre_props else False,
+            "is_colony_owner": any(
+                bool(record.properties.get("is_colonial", False)) for record in members
+            ),
             "province_indices": [record.idx for record in members],
             "label_anchors": anchors,
         }

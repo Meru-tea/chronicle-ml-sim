@@ -1,0 +1,121 @@
+{
+  "_note": "era1 前431 雅典开局属国名册。史料依据：修昔底德《伯罗奔尼撒战争史》1.96-99（提洛同盟贡金与成员）、1.94（同盟金库迁往雅典）、2.13（雅典屯垦区与海外领地）。简化：把提洛同盟成员统一建模为「朝贡国」（纳贡、军事独立），雅典屯垦区（cleruchy）建模为「殖民地」（不参与外交、只产出）。利姆诺斯/因布罗斯/斯库罗斯为雅典 cleruchy 属实；优卑亚与赫勒斯滂为同盟成员与屯垦混合，此处按屯垦区处理。",
+  "era_id": "era1_ancient",
+  "subjects": [
+    {
+      "code": "CHIOS",
+      "display_name": "希俄斯",
+      "type": "tributary",
+      "loyalty": 62.0,
+      "tribute_rate": 40.0,
+      "regions": ["希俄斯", "Chios"],
+      "historical_note": "提洛同盟成员，萨摩斯战争后仍保有舰队自治，前431 为雅典最可靠的海上盟邦之一。"
+    },
+    {
+      "code": "LESBOS",
+      "display_name": "莱斯博斯",
+      "type": "tributary",
+      "loyalty": 48.0,
+      "tribute_rate": 45.0,
+      "regions": ["莱斯博斯", "Lesbos", "米蒂利尼", "Mytilene"],
+      "historical_note": "提洛同盟成员，前428 米蒂利尼叛乱（前4 年）被雅典镇压并重罚，是同盟裂痕的典型。"
+    },
+    {
+      "code": "SAMOS",
+      "display_name": "萨摩斯",
+      "type": "tributary",
+      "loyalty": 40.0,
+      "tribute_rate": 50.0,
+      "regions": ["萨摩斯", "Samos"],
+      "historical_note": "前440-439 萨摩斯战争后被强制并入同盟并缴纳重贡，前431 时忠诚度偏低。"
+    },
+    {
+      "code": "CHALKIS",
+      "display_name": "卡尔基斯",
+      "type": "tributary",
+      "loyalty": 55.0,
+      "tribute_rate": 35.0,
+      "regions": ["卡尔基斯", "Chalkis", "Chalcis"],
+      "historical_note": "优卑亚岛最大城邦，前445 优卑亚叛乱后被雅典没收土地并设为屯垦区。"
+    },
+    {
+      "code": "NAXOS",
+      "display_name": "纳克索斯",
+      "type": "tributary",
+      "loyalty": 50.0,
+      "tribute_rate": 40.0,
+      "regions": ["纳克索斯", "Naxos"],
+      "historical_note": "提洛同盟早期成员，前466 试图脱离被雅典围困并镇压，是同盟强制的第一例。"
+    },
+    {
+      "code": "ANDROS",
+      "display_name": "安德罗斯",
+      "type": "tributary",
+      "loyalty": 58.0,
+      "tribute_rate": 30.0,
+      "regions": ["安德罗斯", "Andros"],
+      "historical_note": "基克拉泽斯群岛成员，前480 希波战争后加入提洛同盟。"
+    },
+    {
+      "code": "CORCYRA",
+      "display_name": "科基拉",
+      "type": "tributary",
+      "loyalty": 44.0,
+      "tribute_rate": 35.0,
+      "regions": ["科基拉", "Corcyra", "Corfu"],
+      "historical_note": "前433 科基拉与科林斯争端中倒向雅典并加入同盟，是伯罗奔尼撒战争的关键导火索。"
+    }
+  ],
+  "colonies": [
+    {
+      "colony_id": "ATH_LEMNOS",
+      "display_name": "利姆诺斯",
+      "region": "利姆诺斯",
+      "owner": "ATH",
+      "regions": ["利姆诺斯", "Lemnos"],
+      "loyalty": 60.0,
+      "investment": 30.0,
+      "historical_note": "雅典 cleruchy（屯垦区），前510 左右被雅典占领并安置公民，前431 为雅典在北爱琴海的军事据点。"
+    },
+    {
+      "colony_id": "ATH_IMBROS",
+      "display_name": "因布罗斯",
+      "region": "因布罗斯",
+      "owner": "ATH",
+      "regions": ["因布罗斯", "Imbros"],
+      "loyalty": 58.0,
+      "investment": 25.0,
+      "historical_note": "雅典 cleruchy，与利姆诺斯同为赫勒斯滂海峡方向的屯垦据点。"
+    },
+    {
+      "colony_id": "ATH_SKYROS",
+      "display_name": "斯库罗斯",
+      "region": "斯库罗斯",
+      "owner": "ATH",
+      "regions": ["斯库罗斯", "Skyros"],
+      "loyalty": 55.0,
+      "investment": 20.0,
+      "historical_note": "前475 雅典占领斯库罗斯并迁入殖民者，传说安置了忒修斯遗骨。"
+    },
+    {
+      "colony_id": "ATH_EUBOEA",
+      "display_name": "优卑亚屯垦区",
+      "region": "优卑亚",
+      "owner": "ATH",
+      "regions": ["优卑亚", "Euboea", "埃雷特里亚", "Eretria"],
+      "loyalty": 42.0,
+      "investment": 35.0,
+      "historical_note": "前445 优卑亚叛乱被镇压后，雅典没收土地并向卡尔基斯与埃雷特里亚派驻屯垦者。"
+    },
+    {
+      "colony_id": "ATH_HELLESPONT",
+      "display_name": "赫勒斯滂",
+      "region": "赫勒斯滂",
+      "owner": "ATH",
+      "regions": ["赫勒斯滂", "Hellespont", "塞斯托斯", "Sestos", "拜占庭", "Byzantium"],
+      "loyalty": 46.0,
+      "investment": 28.0,
+      "historical_note": "雅典在赫勒斯滂海峡的据点群，控制黑海粮道（corn route）是雅典的生命线。"
+    }
+  ]
+}

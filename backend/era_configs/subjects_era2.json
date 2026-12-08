@@ -1,0 +1,57 @@
+{
+  "_note": "era2 1348 威尼斯开局属国名册。史料依据：威尼斯共和国海上领地（Stato da Mar）在 1348 年的构成——克里特（1204 起）、达尔马提亚沿海（扎拉 1202 起）、摩东-科龙（1207 起）、内格罗蓬特（1205 起）。帕多瓦/维罗纳/弗留利在 1348 **不属**威尼斯（帕多瓦为独立公社、维罗纳属斯卡拉家族、弗留利属阿奎莱亚宗主教领），因此不列。拉古萨（Ragusa）1348 为名义上属匈牙利、实际自治的商业城邦，按「朝贡国」建模。已知简化：威尼斯本土（Veneto）不作为殖民地。",
+  "era_id": "era2_renaissance",
+  "subjects": [
+    {
+      "code": "RAGUSA",
+      "display_name": "拉古萨",
+      "type": "tributary",
+      "loyalty": 55.0,
+      "tribute_rate": 20.0,
+      "regions": ["拉古萨", "Ragusa", "杜布罗夫尼克", "Dubrovnik"],
+      "historical_note": "1348 年名义上属匈牙利王国、实际自治的海上商业城邦，与威尼斯既竞争又合作。"
+    }
+  ],
+  "colonies": [
+    {
+      "colony_id": "VEN_CRETE",
+      "display_name": "克里特",
+      "region": "克里特",
+      "owner": "VEN",
+      "regions": ["克里特", "Crete", "干地亚", "Candia"],
+      "loyalty": 48.0,
+      "investment": 35.0,
+      "historical_note": "1204 第四次十字军后归属威尼斯，是 Stato da Mar 的核心与最富庶的海外领地；1348 年仍稳定。"
+    },
+    {
+      "colony_id": "VEN_DALMATIA",
+      "display_name": "达尔马提亚",
+      "region": "达尔马提亚",
+      "owner": "VEN",
+      "regions": ["达尔马提亚", "Dalmatia", "扎拉", "Zara", "斯普利特", "Split"],
+      "loyalty": 52.0,
+      "investment": 30.0,
+      "historical_note": "1202 起威尼斯控制扎拉等达尔马提亚沿海城市，是亚得里亚海东岸的港口链。"
+    },
+    {
+      "colony_id": "VEN_MODON_CORON",
+      "display_name": "摩东-科龙",
+      "region": "摩东-科龙",
+      "owner": "VEN",
+      "regions": ["摩东", "Modon", "科龙", "Coron", "麦索尼", "Methoni", "科罗尼", "Koroni"],
+      "loyalty": 45.0,
+      "investment": 25.0,
+      "historical_note": "1207 起归属威尼斯，伯罗奔尼撒西南端的「威尼斯之眼」，是通往黎凡特的补给站。"
+    },
+    {
+      "colony_id": "VEN_NEGROPONTE",
+      "display_name": "内格罗蓬特",
+      "region": "内格罗蓬特",
+      "owner": "VEN",
+      "regions": ["内格罗蓬特", "Negroponte", "优卑亚", "Euboea", "哈尔基斯", "Chalcis"],
+      "loyalty": 50.0,
+      "investment": 28.0,
+      "historical_note": "1205 起为威尼斯的封地（Negroponte），控制优卑亚岛与爱琴海北航道。"
+    }
+  ]
+}

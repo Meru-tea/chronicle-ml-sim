@@ -1081,5 +1081,247 @@
     "density_drop": true,
     "crisis_alert_rise": true,
     "interpretation": "1997–1998 窗口内触发预警的年份：[1997, 1998]；1997 危机概率突破 1992–1996 峰值、1998 GMM 对数似然跌破阈值，模型在 IMF 救助前捕捉到危机累积。"
+  },
+  "war_outcome_model_v3": {
+    "era_id": "era4_modern",
+    "era_short": "era4",
+    "generated_at": "2026-12-08T06:47:45+00:00",
+    "contract": "docs/REDESIGN_CONTRACT_v3.md §6",
+    "model_bundle": "v3",
+    "feature_schema_version": 3,
+    "label_semantics": {
+      "column": "war_win",
+      "authentic_war_label": false,
+      "note": "era4 `war_win` 实测为宏观健康度标签（2259/2491 非空、均值≈0.67），不是战争胜负 → 不训练分类器。",
+      "training_rows": 0,
+      "unique_events": 0
+    },
+    "data_source": "national labels + map-derived province shares",
+    "province_source": "data/maps/era4/provinces.index.json",
+    "panel_source": "era4.csv",
+    "combat_feature_names": [
+      "core_manpower_diff",
+      "manpower_ratio",
+      "occupied_ratio_self",
+      "occupied_ratio_enemy",
+      "terrain_factor_diff",
+      "fort_diff",
+      "supply_diff",
+      "development_diff",
+      "subject_troops_diff",
+      "colonial_supply_diff",
+      "cinc_diff",
+      "cinc_ratio"
+    ],
+    "combat_scaling": {
+      "army_unit": 10.0,
+      "cp3_k": 2.092753830133167,
+      "prod_k": 31.7,
+      "manpower_k": 35.474999999999994,
+      "dev_scale": 39.59249999999999
+    },
+    "feature_quantiles": {
+      "core_manpower_diff": {
+        "q01": -881.885557,
+        "q99": 881.885557
+      },
+      "manpower_ratio": {
+        "q01": 0.014386,
+        "q99": 0.985614
+      },
+      "occupied_ratio_self": {
+        "q01": 0.0,
+        "q99": 0.0
+      },
+      "occupied_ratio_enemy": {
+        "q01": 0.0,
+        "q99": 0.0
+      },
+      "terrain_factor_diff": {
+        "q01": -0.090449,
+        "q99": 0.090449
+      },
+      "fort_diff": {
+        "q01": -0.629798,
+        "q99": 0.629798
+      },
+      "supply_diff": {
+        "q01": -0.120783,
+        "q99": 0.120783
+      },
+      "development_diff": {
+        "q01": -23.627714,
+        "q99": 23.627714
+      },
+      "subject_troops_diff": {
+        "q01": 0.0,
+        "q99": 0.0
+      },
+      "colonial_supply_diff": {
+        "q01": 0.0,
+        "q99": 0.0
+      },
+      "cinc_diff": {
+        "q01": -0.28,
+        "q99": 0.28
+      },
+      "cinc_ratio": {
+        "q01": 0.0625,
+        "q99": 0.9375
+      }
+    },
+    "runtime_guard": {
+      "empirical_quantiles_widened_to_runtime_grid": true,
+      "runtime_strength_grid": [
+        0.02,
+        0.048,
+        0.076,
+        0.104,
+        0.132,
+        0.16,
+        0.188,
+        0.216,
+        0.244,
+        0.272,
+        0.3
+      ],
+      "n_feature_rows": 464
+    },
+    "method": "lanchester_prior",
+    "classifier": {
+      "enabled": false,
+      "method": "lanchester_prior",
+      "reason": "no_authentic_war_label",
+      "lanchester_calibration": {
+        "anchor": "lanchester_prior",
+        "prior_weight": 1.0,
+        "model_weight": 0.0,
+        "fit_scope": "none",
+        "fusion": "prior_anchor_additive",
+        "note": "era4 `war_win` 实测为宏观健康度标签（2259/2491 非空、均值≈0.67），不是战争胜负 → 不训练分类器。"
+      }
+    },
+    "lanchester_calibration": {
+      "anchor": "lanchester_prior",
+      "prior_weight": 1.0,
+      "model_weight": 0.0,
+      "fit_scope": "none",
+      "fusion": "prior_anchor_additive",
+      "note": "era4 `war_win` 实测为宏观健康度标签（2259/2491 非空、均值≈0.67），不是战争胜负 → 不训练分类器。"
+    },
+    "ncp_weights": {
+      "weights": [
+        0.275796,
+        0.243008,
+        0.154973,
+        0.134005,
+        0.117217,
+        0.075
+      ],
+      "source": "era3_search_blend_prior",
+      "transfer": {
+        "base_era3_weights": [
+          0.311593,
+          0.266016,
+          0.169947,
+          0.108011,
+          0.094433,
+          0.05
+        ],
+        "blend": {
+          "era3_searched": 0.5,
+          "era_prior": 0.5
+        },
+        "era_prior_weights": [
+          0.24,
+          0.22,
+          0.14,
+          0.16,
+          0.14,
+          0.1
+        ],
+        "reason": "该时代无真实战争胜负标签，无法独立搜索；取 era3 约束搜索解与本地领域先验的 50/50 混合"
+      }
+    },
+    "splits": {
+      "train_years": [
+        1970,
+        1971,
+        1972,
+        1973,
+        1974,
+        1975,
+        1976,
+        1977,
+        1978,
+        1979,
+        1980,
+        1981,
+        1982,
+        1983,
+        1984,
+        1985,
+        1986,
+        1987,
+        1988,
+        1989,
+        1990,
+        1991,
+        1992,
+        1993,
+        1994,
+        1995,
+        1996,
+        1997,
+        1998,
+        1999,
+        2000,
+        2001,
+        2002,
+        2003,
+        2004,
+        2005,
+        2006
+      ],
+      "val_years": [
+        2007,
+        2008,
+        2009,
+        2010,
+        2011,
+        2012,
+        2013,
+        2014
+      ],
+      "test_years": [
+        2015,
+        2016,
+        2017,
+        2018,
+        2019,
+        2020,
+        2021,
+        2022
+      ],
+      "fractions": [
+        0.7,
+        0.15,
+        0.15
+      ]
+    }
+  },
+  "ncp_weights": {
+    "weights": [
+      0.275796,
+      0.243008,
+      0.154973,
+      0.134005,
+      0.117217,
+      0.075
+    ],
+    "era_id": "era4_modern",
+    "source": "era3_search_blend_prior",
+    "generated_at": "2026-12-08T06:47:45+00:00",
+    "consumer": "backend.military.ncp_weights"
   }
 }

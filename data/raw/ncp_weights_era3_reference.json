@@ -1,0 +1,11 @@
+{
+  "weights": [
+    0.311593,
+    0.266016,
+    0.169947,
+    0.108011,
+    0.094433,
+    0.05
+  ],
+  "source": "ml_pipeline.train_combat_v3.search_ncp_weights"
+}

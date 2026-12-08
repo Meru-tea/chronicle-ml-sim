@@ -2,7 +2,8 @@
    index.js — EraMap 门面（100% 兼容旧 Leaflet 版接口 + 省级扩展）
 
    旧契约（main.js / game.js / hud/* 依赖）：
-     constructor(containerId, { onSelectCountry, onSelectProvince, onHoverProvince })
+     constructor(containerId, { onSelectCountry, onSelectProvince, onHoverProvince,
+                               onContextProvince })
      this.map.on(ev, fn) / off(ev, fn)          ← 兼容 map.map.on('move', reanchor)
      async load(urlOrEra, { center, zoom, eraId })
      setPlayerName / setStates / setMode / refreshTheme / getLegend
@@ -121,7 +122,9 @@ function normalizeCode(code) {
 /* ------------------------------------------------------------------ 主体 */
 
 export class EraMap {
-  constructor(containerId, { onSelectCountry, onSelectProvince, onHoverProvince } = {}) {
+  constructor(containerId, {
+    onSelectCountry, onSelectProvince, onHoverProvince, onContextProvince,
+  } = {}) {
     this.containerId = containerId;
     this.container = typeof containerId === 'string'
       ? document.getElementById(containerId)
@@ -131,6 +134,10 @@ export class EraMap {
     this.onSelectCountry = typeof onSelectCountry === 'function' ? onSelectCountry : null;
     this.onSelectProvince = typeof onSelectProvince === 'function' ? onSelectProvince : null;
     this.onHoverProvince = typeof onHoverProvince === 'function' ? onHoverProvince : null;
+    /* 右键省份回调（默认空实现）：main.js 用来路由到「国家外交」子页 */
+    this.onContextProvince = typeof onContextProvince === 'function' ? onContextProvince : null;
+    /* 双击 / 右键后抑制随后补发的 click，避免省份页闪一下 */
+    this._suppressClickUntil = 0;
 
     this.mode = 'political';
     this.playerCode = null;
@@ -207,6 +214,7 @@ export class EraMap {
     });
     this.renderer.on('click', (payload) => this._handleClick(payload));
     this.renderer.on('dblclick', (payload) => this._handleDblClick(payload));
+    this.renderer.on('contextmenu', (payload) => this._handleContextMenu(payload));
     this.renderer.on('dragstart', () => this.renderer.stage.classList.add('is-dragging'));
     this.renderer.on('dragend', () => this.renderer.stage.classList.remove('is-dragging'));
     this.renderer.on('contextrestored', () => this.renderer.requestRender());
@@ -611,6 +619,8 @@ export class EraMap {
   }
 
   _handleClick(payload) {
+    /* 双击会在 dblclick 之后再补一次 click，350ms 内直接忽略，避免「双击=外交」又被省份页抢走。 */
+    if (Date.now() < this._suppressClickUntil) return;
     const hit = this._pickPayload(payload);
     if (!hit || !hit.province) {
       this.selectProvince(null);
@@ -627,11 +637,22 @@ export class EraMap {
     if (ownerCode && ownerCode !== this.playerCode) this.onSelectCountry?.(ownerCode);
   }
 
+  /** 右键省份 → onContextProvince(province, { ownerCode, event })；默认空实现。 */
+  _handleContextMenu(payload) {
+    const hit = this._pickPayload(payload);
+    if (!hit || !hit.province) return;
+    const ownerCode = this.lut.ownerOf(hit.province);
+    this._suppressClickUntil = Date.now() + 350;
+    this.onContextProvince?.(hit.province, { ownerCode, event: payload.event });
+  }
+
   _handleDblClick(payload) {
     const hit = this._pickPayload(payload);
     if (!hit || !hit.province) return;
     const ownerCode = this.lut.ownerOf(hit.province);
     if (!ownerCode || ownerCode === this.playerCode) return;
+    /* 抑制双击后紧跟的 click，避免先闪一下省份页 */
+    this._suppressClickUntil = Date.now() + 350;
     this.onSelectCountry?.(ownerCode);
   }
 

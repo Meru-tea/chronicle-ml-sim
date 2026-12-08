@@ -1,0 +1,84 @@
+{
+  "_note": "era3 1905 德意志帝国开局属国名册。史料依据：德意志殖民帝国（Schutzgebiete）在 1905 年的构成——德属东非（1885）、德属西南非洲（1884）、喀麦隆（1884）、多哥兰（1884）、德属新几内亚（1884）、德属萨摩亚（1900）、胶州湾租借地（1898，Kiantschou）。德意志在 1905 年**没有**欧洲附庸（奥地利-匈牙利是同盟而非附庸）。已知简化：德属东非/西南非洲/喀麦隆/多哥兰的边界按 1914 年德国殖民当局控制范围近似，与今日坦桑尼亚/纳米比亚/喀麦隆/多哥重合但不完全一致；胶州湾在 1914 底图中缺失，需 D2 手工补多边形。",
+  "era_id": "era3_imperial",
+  "subjects": [],
+  "colonies": [
+    {
+      "colony_id": "DEU_GERMAN_EAST_AFRICA",
+      "display_name": "德属东非",
+      "region": "德属东非",
+      "owner": "DEU",
+      "regions": ["德属东非", "German East Africa", "坦桑尼亚", "Tanzania"],
+      "loyalty": 42.0,
+      "investment": 25.0,
+      "unrest": 30.0,
+      "historical_note": "1885 年德国取得东非保护地，1905 年爆发马吉马吉起义（Maji Maji），是德属殖民地中治理成本最高的一块。"
+    },
+    {
+      "colony_id": "DEU_GERMAN_SOUTHWEST_AFRICA",
+      "display_name": "德属西南非洲",
+      "region": "德属西南非洲",
+      "owner": "DEU",
+      "regions": ["德属西南非洲", "German South-West Africa", "纳米比亚", "Namibia"],
+      "loyalty": 38.0,
+      "investment": 20.0,
+      "unrest": 35.0,
+      "historical_note": "1884 年德国宣布保护，1904-1908 年赫雷罗与纳马人大起义被镇压，是德属殖民地中最惨烈的一场。"
+    },
+    {
+      "colony_id": "DEU_KAMERUN",
+      "display_name": "喀麦隆",
+      "region": "喀麦隆",
+      "owner": "DEU",
+      "regions": ["喀麦隆", "德属喀麦隆", "Kamerun", "Cameroon"],
+      "loyalty": 50.0,
+      "investment": 30.0,
+      "unrest": 18.0,
+      "historical_note": "1884 年德国与当地酋长签约取得保护地，1890 年代内陆征服战争持续到 1905 年。"
+    },
+    {
+      "colony_id": "DEU_TOGOLAND",
+      "display_name": "多哥兰",
+      "region": "多哥兰",
+      "owner": "DEU",
+      "regions": ["多哥兰", "Togoland", "多哥", "Togo"],
+      "loyalty": 62.0,
+      "investment": 35.0,
+      "unrest": 10.0,
+      "historical_note": "1884 年德国取得的西非小块保护地，因基础设施投入与贸易被视为德国殖民地的「模范」，1914 年被英法瓜分。"
+    },
+    {
+      "colony_id": "DEU_NEW_GUINEA",
+      "display_name": "德属新几内亚",
+      "region": "德属新几内亚",
+      "owner": "DEU",
+      "regions": ["德属新几内亚", "German New Guinea", "巴布亚新几内亚", "Papua New Guinea"],
+      "loyalty": 45.0,
+      "investment": 18.0,
+      "unrest": 22.0,
+      "historical_note": "1884 年德国宣布新几内亚北部为保护地，含俾斯麦群岛与所罗门群岛北部。"
+    },
+    {
+      "colony_id": "DEU_SAMOA",
+      "display_name": "德属萨摩亚",
+      "region": "德属萨摩亚",
+      "owner": "DEU",
+      "regions": ["德属萨摩亚", "German Samoa", "萨摩亚", "Samoa"],
+      "loyalty": 55.0,
+      "investment": 22.0,
+      "unrest": 15.0,
+      "historical_note": "1900 年三国条约（柏林条约）确认德国取得萨摩亚西部（乌波卢与萨瓦伊），美国取得东部。"
+    },
+    {
+      "colony_id": "DEU_KIAUTSCHOU",
+      "display_name": "胶州湾",
+      "region": "胶州湾",
+      "owner": "DEU",
+      "regions": ["胶州湾", "胶州湾租借地", "Kiautschou", "Kiaochow", "青岛", "Tsingtau", "Qingdao"],
+      "loyalty": 60.0,
+      "investment": 45.0,
+      "unrest": 8.0,
+      "historical_note": "1898 年德国强租胶州湾 99 年并建青岛港，是德国在远东的唯一据点与海军东亚分舰队基地。1914 底图缺失此地块，需手工补多边形（约 120.3°E–120.5°E，36.0°N–36.3°N）。"
+    }
+  ]
+}

@@ -550,9 +550,10 @@
     inset 0 0 0 1px color-mix(in srgb, var(--accent) 16%, transparent);
   transform: translate3d(0, 0, 0);
   opacity: 1;
-  will-change: transform, opacity;
+  will-change: transform, opacity, width;
   transition:
     transform 360ms var(--ease-drawer),
+    width 360ms var(--ease-drawer),
     opacity 240ms ease;
 }
 

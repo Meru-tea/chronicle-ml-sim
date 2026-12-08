@@ -63,6 +63,8 @@ def test_config_files_follow_era3_schema():
         assert set(config["feature_labels"]) == set(expected_features)
         assert set(config["feature_mapping"]) == set(expected_features)
         assert len(config["historical_baseline"]) == config["era_meta"]["total_turns"]
+        # v3 §3.2：配置层 `neighbors` 仍是开局核心外交圈（AI 敌意节奏用），
+        # 但运行时 `state.neighbors` 投影为全部领土政体。核心圈固定 4 个。
         assert len(config["neighbors"]) == 4
         assert len(config["historical_events"]) == 3
         assert all(event.get("is_historical") for event in config["historical_events"])
@@ -99,10 +101,15 @@ def test_full_api_flow_for_every_era(client: TestClient, era_id: str):
     assert body["year"] == meta["start_year"]
     assert body["current_turn"] == 1
     assert set(body["state_metrics"]) == set(METRICS)
-    assert len(body["neighbors"]) == 4
-    assert set(body["map_states"]) >= {config["player_country"], *(
-        neighbor["code"] for neighbor in config["neighbors"]
-    )}
+    # v3 §3.2：运行时 `neighbors` 是全部领土政体投影，必须覆盖核心外交圈。
+    runtime_codes = {n["code"] for n in body["neighbors"]}
+    core_codes = {neighbor["code"] for neighbor in config["neighbors"]}
+    assert core_codes <= runtime_codes
+    assert config["player_country"] in runtime_codes
+    assert len(body["neighbors"]) >= len(core_codes)
+    # 全民外交：每个领土政体都有可用性
+    assert set(body["diplomacy_availability"]) >= runtime_codes
+    assert set(body["map_states"]) >= {config["player_country"], *core_codes}
 
     preview = client.post("/api/turn/preview", json={"era_id": era_id, "sliders": {}})
     assert preview.status_code == 200, preview.text

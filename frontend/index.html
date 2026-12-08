@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="styles/overlays.css">
   <link rel="stylesheet" href="styles/map-webgl.css">
   <link rel="stylesheet" href="styles/hud-upgrade.css">
+  <link rel="stylesheet" href="styles/dock-nav.css">
   <link rel="stylesheet" href="styles/era1.css">
   <link rel="stylesheet" href="styles/era2.css">
   <link rel="stylesheet" href="styles/era3.css">
@@ -108,8 +109,8 @@
             <path d="M10 3v14M4 7h12M6 7l-2.5 5h5L6 7zm8 0l-2.5 5h5L14 7zM7 17h6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
           </svg>
           <span class="dock-tab-copy">
-            <span class="dock-tab-name">内政政策</span>
-            <span class="dock-tab-hint">预算与轨迹</span>
+            <span class="dock-tab-name">内政</span>
+            <span class="dock-tab-hint">预算与政策</span>
           </span>
         </button>
         <button class="dock-tab" type="button" role="tab" id="tab-regime"
@@ -118,8 +119,29 @@
             <path d="M3.5 16h13M5 16V8.5M10 16V8.5M15 16V8.5M3 8.5L10 3.5l7 5H3z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
           </svg>
           <span class="dock-tab-copy">
-            <span class="dock-tab-name">政体中枢<i id="regime-tab-dot" class="regime-tab-dot" hidden></i></span>
+            <span class="dock-tab-name">政体<i id="regime-tab-dot" class="regime-tab-dot" hidden></i></span>
             <span class="dock-tab-hint">制度与决议</span>
+          </span>
+        </button>
+        <button class="dock-tab" type="button" role="tab" id="tab-diplomacy"
+                aria-selected="false" aria-controls="panel-diplomacy" data-tab="diplomacy">
+          <svg class="dock-tab-icon" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+            <path d="M3 5.5h14v9H3z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+            <path d="M3 6l7 4.5L17 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+          </svg>
+          <span class="dock-tab-copy">
+            <span class="dock-tab-name">外交</span>
+            <span class="dock-tab-hint">邦交与战和</span>
+          </span>
+        </button>
+        <button class="dock-tab" type="button" role="tab" id="tab-military"
+                aria-selected="false" aria-controls="panel-military" data-tab="military">
+          <svg class="dock-tab-icon" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+            <path d="M4 16l9-9M12.5 3.5l4 4-2.5 2.5-4-4zM3.5 13.5l3 3-2 1.5-1.5-1.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+          </svg>
+          <span class="dock-tab-copy">
+            <span class="dock-tab-name">军事</span>
+            <span class="dock-tab-hint">战力与战线</span>
           </span>
         </button>
         <button class="dock-tab" type="button" role="tab" id="tab-intel"
@@ -129,7 +151,7 @@
             <circle cx="10" cy="10" r="2.2" fill="none" stroke="currentColor" stroke-width="1.5"/>
           </svg>
           <span class="dock-tab-copy">
-            <span class="dock-tab-name">政局情报</span>
+            <span class="dock-tab-name">情报</span>
             <span class="dock-tab-hint">邻国与编年</span>
           </span>
         </button>
@@ -140,14 +162,17 @@
             <circle cx="10" cy="4" r="1.1" fill="currentColor"/>
           </svg>
           <span class="dock-tab-copy">
-            <span class="dock-tab-name">算法透视</span>
+            <span class="dock-tab-name">透视</span>
             <span class="dock-tab-hint">模型与归因</span>
           </span>
         </button>
       </div>
 
       <div class="dock-body">
-        <!-- 内政：政策条 + 分段预算 + 下回合预测 + 史实双轨折线 -->
+        <!-- 子页返回条 + 子页挂载点（省份 / 国家外交 / 属国 / 殖民地 / 和谈） -->
+        <div id="dock-back" class="dock-back" role="navigation" aria-label="左栏返回" hidden></div>
+        <div id="dock-subview" class="dock-subview" aria-live="polite" hidden></div>
+
         <div class="dock-panel is-active" id="panel-domestic" role="tabpanel"
              aria-labelledby="tab-domestic" data-panel="domestic">
           <div id="stability-rep-bar" class="stability-rep-bar" aria-label="国家稳定度与外交声誉"></div>
@@ -184,6 +209,26 @@
               <div id="mini-chart-tabs" class="mini-tabs" role="group" aria-label="折线指标"></div>
             </div>
             <div class="chart-box chart-box-mini" id="chart-mini-track"></div>
+          </div>
+        </div>
+
+        <!-- 外交：顶层宿主。country / subjects / colony / peace 子页由 F2 注册到 #dock-subview；
+             旧版外交卡 overlay（hud/diplomacy.js）保留为回退。 -->
+        <div class="dock-panel" id="panel-diplomacy" role="tabpanel"
+             aria-labelledby="tab-diplomacy" data-panel="diplomacy" hidden>
+          <div id="diplomacy-panel-root" class="dock-placeholder">
+            <div class="panel-head"><h2>外交</h2></div>
+            <p class="dock-placeholder-note">国家外交（country）、属国（subjects）、殖民地（colony）
+            与和谈（peace）子页已注册到 <code>#dock-subview</code>：在地图上左键 / 右键目标国即可打开；
+            战时「停战和谈」会直接跳转和谈子页。</p>
+          </div>
+        </div>
+
+        <!-- 军事：综合战力概览（复用 military_summary） + 战线清单宿主 -->
+        <div class="dock-panel" id="panel-military" role="tabpanel"
+             aria-labelledby="tab-military" data-panel="military" hidden>
+          <div id="military-panel-root" class="military-panel-root">
+            <p class="empty-note">载入时代剧本后显示战力总览与战线清单。</p>
           </div>
         </div>
 

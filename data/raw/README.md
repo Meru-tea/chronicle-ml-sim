@@ -324,3 +324,9 @@ PRT, GRC, IRL, ISR, SAU, ZAF, RUS, UKR, CZE, HUN, CHL, COL, PER, NZL, EGY, NGA, 
 
 1997 年标签 `crisis_onset=1` 正确指向 1998 年的产出骤降 + 通胀飙升；1999 年复苏清晰可见。
 
+### Natural Earth 10m admin-1（era4 省份重建底料）
+
+- 文件：`data/raw/ne_10m_admin_1.geojson`（40.7 MB，Natural Earth 10m Admin 1 – States, Provinces，v5.1.1，4893 个 admin-1 单元，含 `name_zh` 中文名）
+- 来源：https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_admin_1_states_provinces.geojson
+- 下载日期：2026-10-23
+- 用途：`data_pipeline/geo/build_provinces_era4.py` 以 `data/maps/world_1994.geojson` 为掩膜、按 `adm0_a3` 归组 NE 一级行政单元，重建 era4（1997）的 323 个真实行政区省份；韩国 17 个一级单位手工合并为 6 道，朝鲜 11 个单元合并为 6 省。

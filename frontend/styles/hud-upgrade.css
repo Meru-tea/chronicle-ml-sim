@@ -18,24 +18,25 @@
    1. 省级详情浮卡 .province-panel
    ========================================================================== */
 
+/* 省份页已迁入左栏 #dock-subview（F1 两级导航）：不再绝对定位 / 不再自带浮卡外壳，
+   仅作为子页内容容器，宽度与滚动都由 .dock-subview 负责。 */
 .province-panel {
-  position: absolute;
-  right: var(--edge);
-  bottom: calc(var(--layerbar-h) + 30px);
-  z-index: var(--z-float);
-  width: min(320px, calc(100vw - 48px));
-  max-height: min(72vh, 640px);
-  overflow-y: auto;
+  position: static;
+  width: 100%;
+  max-height: none;
+  overflow: visible;
   padding: var(--space-3);
   background: var(--panel-solid);
   border: 1px solid var(--panel-border-strong);
   border-radius: var(--radius);
-  box-shadow: var(--shadow-soft), inset 0 1px 0 var(--accent-soft);
+  box-shadow: inset 0 1px 0 var(--accent-soft);
   color: var(--ink);
   font-family: var(--font-body);
   font-size: var(--fs-body);
   animation: pp-in var(--slow) var(--ease-drawer);
-  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
 }
 
 @keyframes pp-in {
@@ -861,6 +862,45 @@ body[data-era="era2"] .province-panel .pp-occupation {
   background: color-mix(in srgb, var(--danger) 8%, var(--panel-solid));
 }
 
+/* 省份页迁入左栏后自带的补白块：地理 / 史实 / 属国忠诚度（缺字段时整块不渲染） */
+.province-panel .pp-lore {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--panel-border);
+}
+
+.province-panel .pp-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+
+.province-panel .pp-meta-cell {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: var(--fs-small);
+}
+
+.province-panel .pp-meta-label { color: var(--ink-faint); }
+.province-panel .pp-meta-value { color: var(--ink); font-weight: 600; }
+
+.province-panel .pp-note {
+  margin: 0;
+  color: var(--ink-dim);
+  font-size: var(--fs-small);
+  line-height: 1.6;
+  font-style: italic;
+}
+
+.province-panel .pp-tag.pp-colonial {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 42%, transparent);
+  color: var(--ink);
+}
+
 body[data-era="era2"] .topbar-stability-pill {
   border-radius: 0;
   border-style: double;
@@ -880,12 +920,7 @@ body[data-era="era2"] .cta-ally-tendency.is-bad { animation: none; }
    ========================================================================== */
 
 @media (max-width: 900px) {
-  .province-panel {
-    right: 8px;
-    bottom: calc(var(--layerbar-h) + 16px);
-    width: min(280px, calc(100vw - 24px));
-  }
-
+  /* 省份页已迁入左栏，宽度跟随坞（见 dock-nav.css），此处不再覆写定位 */
   .mil-power-card .mpc-grid { grid-template-columns: repeat(2, 1fr); }
   .layer-bar.is-grouped .layer-group-label { display: none; }
   .mil-power-card .mpc-grid { grid-template-columns: repeat(2, 1fr); }

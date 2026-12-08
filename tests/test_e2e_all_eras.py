@@ -168,6 +168,7 @@ def test_frontend_assets_are_offline(client: TestClient):
         "/vendor/echarts.min.js",
         "/styles/map-webgl.css",
         "/styles/hud-upgrade.css",
+        "/styles/dock-nav.css",
         "/js/map/index.js",
         "/js/map/renderer.js",
         "/js/map/shaders.js",
@@ -175,7 +176,10 @@ def test_frontend_assets_are_offline(client: TestClient):
         "/js/map/picker.js",
         "/js/map/labels.js",
         "/js/hud/province.js",
+        "/js/hud/subjects.js",
+        "/js/hud/peace.js",
         "/js/hud/military_summary.js",
+        "/js/hud/docknav.js",
     ):
         response = client.get(path)
         assert response.status_code == 200, f"{path} -> {response.status_code}"

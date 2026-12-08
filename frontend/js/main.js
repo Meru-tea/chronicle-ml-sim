@@ -44,8 +44,16 @@ import {
   toggleHud,
   renderLegend,
 } from './hud/shell.js';
-import { openDiplomacyCard } from './hud/diplomacy.js';
+import { openDiplomacyCard, bindDiplomacyPanel } from './hud/diplomacy.js';
 import { bindProvincePanel, openProvincePanel } from './hud/province.js';
+import { bindSubjectsPanel } from './hud/subjects.js';
+import { bindPeacePanel } from './hud/peace.js';
+import {
+  hasDockPage,
+  pushDockPage,
+  popDockPage,
+  currentDockPage,
+} from './hud/docknav.js';
 import { openEventCard, loadEventArt } from './hud/event.js';
 import { openGuide } from './hud/guide.js';
 import { openMainMenu } from './hud/menu.js';
@@ -55,10 +63,25 @@ import { resizeAllCharts } from './charts.js';
 
 const HUD_REGIONS = ['#topbar', '#layer-bar', '#dock'];
 
+/** 打开某国左栏外交子页（country）；F2 未注册时回退到旧外交卡 overlay。 */
+function openCountryDockPage(code) {
+  if (!code) return;
+  if (hasDockPage('country')) {
+    pushDockPage('country', { code: String(code).toUpperCase() });
+    return;
+  }
+  void openDiplomacyCard(code);
+}
+
 function ensureMap() {
   const map = new EraMap('map', {
-    onSelectCountry: (code) => openDiplomacyCard(code),
+    onSelectCountry: (code) => openCountryDockPage(code),
     onSelectProvince: (province) => openProvincePanel(province),
+    onContextProvince: (province, payload) => {
+      /* 右键省份 → 该省归属国的外交子页 */
+      const code = payload?.ownerCode || province?.owner_id;
+      if (code) openCountryDockPage(code);
+    },
   });
   setMapInstance(map);
   return map;
@@ -131,8 +154,15 @@ function toggleProvinceTestOccupation(provinceId) {
 function bindKeyboard() {
   document.addEventListener('keydown', (event) => {
     if (event.defaultPrevented) return;
-    // Esc 由 overlay.js 统一处理。
-    if (event.key === 'Escape') return;
+    // Esc：先退左栏子页（仅无 overlay 时），再交给 overlay.js 关闭浮层。
+    if (event.key === 'Escape') {
+      if (isOverlayOpen()) return;
+      if (currentDockPage()) {
+        event.preventDefault();
+        popDockPage();
+      }
+      return;
+    }
 
     const tag = (event.target && event.target.tagName) || '';
     const inField = /INPUT|TEXTAREA|SELECT/.test(tag);
@@ -236,18 +266,22 @@ async function boot() {
   });
   bindDomestic();
   bindIntel({
-    onSelectCountry: (code) => openDiplomacyCard(code),
+    onSelectCountry: (code) => openCountryDockPage(code),
     onReopenEvent: () => openEventCard(),
   });
   bindXray();
   bindRegime();
   bindShell();
   bindProvincePanel({
-    onOpenDiplomacy: (code) => openDiplomacyCard(code),
+    onOpenCountry: (code) => openCountryDockPage(code),
     onDevelopInvest: (provinceId) => void runProvinceAction(provinceId, 'develop_invest', '发展投资'),
     onFortify: (provinceId) => void runProvinceAction(provinceId, 'fortify', '修筑堡垒'),
     onToggleTestOccupation: (provinceId) => toggleProvinceTestOccupation(provinceId),
   });
+  bindDiplomacyPanel();   // F2：国家外交子页数据订阅（注册在 diplomacy.js 模块加载时）
+  bindSubjectsPanel();    // F2：属国 / 殖民地子页订阅（注册在 subjects.js 模块加载时）
+  bindPeacePanel();       // F2：和谈子页订阅（注册在 peace.js 模块加载时）
+  bindKeyboard();
   bindKeyboard();
   bindLifecycle(map);
   bindSubscriptions();

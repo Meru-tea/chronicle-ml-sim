@@ -29,6 +29,7 @@ from backend.countries import ERA_BACKGROUND_CONFIG  # noqa: E402
 from backend.engine import EngineError, SimulationEngine  # noqa: E402
 from backend.main import app, engine as api_engine  # noqa: E402
 from backend.minor_country_fsm import compute_background_pressure  # noqa: E402
+from test_gameplay_ml import set_war_frontline, set_war_warscore  # noqa: E402
 
 ERA_IDS = ("era1_ancient", "era2_renaissance", "era3_imperial", "era4_modern")
 EXPECTED_MAJORS = {
@@ -105,10 +106,19 @@ def test_all_eras_bootstrap_expansion_world(client: TestClient) -> None:
         background_aggregate = state.countries[backgrounds[0]["id"]]
         assert "development_total" in background_aggregate
 
-        # 邻国数量不因国家容器扩张而膨胀
+        # v3 §3.2：`state.neighbors` 现在是**全部领土政体**的投影（不再固定 4 个）。
+        # 旧的「邻国数量不因国家容器扩张而膨胀」断言已被决策 Q6（每一个国家都可外交）
+        # 推翻；这里改为断言「核心外交圈 ⊆ 投影」且「每个领土政体都有可用性」。
         neighbor_codes = [str(n["code"]) for n in state.neighbors]
-        assert len(neighbor_codes) == 4, f"{era_id} 邻国数量应为 4，实际 {neighbor_codes}"
-        assert len(set(neighbor_codes)) == 4
+        core_codes = {str(item["code"]) for item in (state.config.get("neighbors") or [])}
+        assert core_codes <= set(neighbor_codes), (
+            f"{era_id} 核心外交圈未全部进入注册表投影：缺 {sorted(core_codes - set(neighbor_codes))}"
+        )
+        assert player in neighbor_codes, f"{era_id} 玩家自身应在注册表投影中"
+        assert len(set(neighbor_codes)) == len(neighbor_codes), f"{era_id} 邻国投影有重复码"
+        assert set(state.diplomacy_availability) >= set(neighbor_codes), (
+            f"{era_id} 存在没有外交可用性的领土政体"
+        )
 
         # map_states 扩展字段
         map_states = body["map_states"]
@@ -206,14 +216,19 @@ def test_background_country_diplomacy_via_code_aliases(client: TestClient) -> No
     override = state.territory_overrides.get("BYZ")
     assert override and override["owner"] == "VEN" and override["status"] == "annexed"
 
-    # 高声望方可结盟（重新开局以避免战争状态干扰）
+    # 高声望方可结盟（重新开局以避免战争状态干扰）。
+    # v3 Q6：语义词码 BYZ 已是注册表领土政体，走主外交路径，且剧本预置了
+    # 1345 年「Bosporus Commerce Pact」（VEN—BYZ 同盟），重复提盟会被
+    # 「已缔结同盟」硬门槛正确拒绝。改用 GeoJSON 别码 BYZANT：它不在
+    # state.neighbors 中，仍路由到背景国 FSM，验证的语义与原目的一致。
+    api_engine.state = None
     api_engine.state = None
     _start(client, "era2_renaissance")
     state = api_engine.state
     state.reputation = 70.0
     state.diplomacy_points = 5
     alliance_response = client.post(
-        "/api/diplomacy/act", json={"target_country": "BYZ", "action": "alliance"}
+        "/api/diplomacy/act", json={"target_country": "BYZANT", "action": "alliance"}
     )
     assert alliance_response.status_code == 200, alliance_response.text
     assert alliance_response.json()["success"] is True
@@ -409,11 +424,23 @@ def test_era4_war_against_prk_supports_all_wartime_actions(client: TestClient) -
     """
     body = _start(client, "era4_modern")
     state = api_engine.state
+    # v3 §3.2 / 决策 Q6：PRK 是领土政体，开局就在注册表投影中，且携带非空可用性。
+    # 旧的「扩充主要国开局不应在初始邻居中」断言已被 Q6 推翻。
     neighbor_codes = [str(n["code"]) for n in state.neighbors]
-    assert "PRK" not in neighbor_codes, "PRK 是扩充主要国，开局不应在初始邻居中"
+    assert "PRK" in neighbor_codes, "PRK 是领土政体，开局就应在 state.neighbors 投影中"
+    prk_view = next(n for n in state.neighbors if str(n["code"]) == "PRK")
+    assert prk_view.get("action_availability"), "PRK 开局就应有非空 action_availability"
     assert "PRK" in state.countries
 
     # 1) 宣战：进入 active_wars，且战时可用性字典完整生成
+    #    v3 §3.3：era4 剧本预置朝鲜停战协定（truce_until_turn=5），停战对玩家
+    #    与 AI 同等生效；本测试验证的是战时指令链路，先解除预置停战。
+    prk_view["truce_until_turn"] = 0
+    prk_view["status"] = "active"
+    prk_entry = state.countries.setdefault("PRK", {})
+    prk_entry["truce_until_turn"] = 0
+    prk_entry["status"] = "active"
+    state.diplomacy_points = 20
     state.diplomacy_points = 20
     war_response = client.post(
         "/api/diplomacy/act", json={"target_country": "PRK", "action": "declare_war"}
@@ -423,10 +450,15 @@ def test_era4_war_against_prk_supports_all_wartime_actions(client: TestClient) -
     assert war_body["success"] is True
     assert "PRK" in state.active_wars
     assert any(w["enemy_code"] == "PRK" for w in war_body["active_wars"])
-    # PRK 被同步为邻居兼容视图：携带完整字段与全部战时动作可用性
+    # PRK 交战状态同步：邻居视图置 at_war；v3 Q6 后 PRK 是注册表政体，
+    # 战力/胜率/争夺省写在 state.wars 权威记录里（不再有合成 cinc）
     prk_neighbor = next(n for n in state.neighbors if str(n["code"]) == "PRK")
     assert str(prk_neighbor["status"]) == "at_war"
-    assert float(prk_neighbor["cinc"]) > 0.0
+    prk_record = next(
+        (w for w in state.wars.values() if isinstance(w, dict) and "PRK" in (w.get("defenders") or []))
+    )
+    assert float(prk_record["svm_win_rate"]["KOR"]) > 0.0
+    assert prk_record.get("contested_territories")
     availability = war_body["diplomacy_availability"]["PRK"]
     for w_action in ("war_offensive", "war_defensive", "war_blockade", "war_flank", "war_guerrilla", "war_mobilize", "sue_peace"):
         assert w_action in availability, f"PRK 缺少 {w_action} 可用性"
@@ -491,7 +523,18 @@ def test_era4_war_against_prk_supports_all_wartime_actions(client: TestClient) -
     assert float(war["frontline"]) >= frontline_after_call
 
     # 8) sue_peace：交战满 2 回合后成功停战，撤出 active_wars 并恢复和平态
+    # 8) sue_peace：交战满 2 回合后成功停战，撤出 active_wars 并恢复和平态。
+    #    v3 §5.2：和谈走积分预算会议，敌方接受度读的是 state.wars 权威记录的
+    #    阶段表（wars.py 的 side_mean），兼容投影上的 turns_at_war 不再参与结算；
+    #    这里把长期消耗（战承方厌战升高、士气低落）写穿到记录以确定性通过接受度。
     war["turns_at_war"] = 2
+    war_record = next(
+        (w for w in state.wars.values() if isinstance(w, dict) and "PRK" in (w.get("defenders") or [])),
+        None,
+    )
+    assert war_record is not None, "对 PRK 的战争应存在 state.wars 权威记录"
+    war_record.setdefault("war_exhaustion", {})["PRK"] = 60.0
+    war_record.setdefault("morale", {})["PRK"] = 40.0
     state.diplomacy_points = 5
     peace_response = client.post(
         "/api/diplomacy/act",
@@ -504,12 +547,14 @@ def test_era4_war_against_prk_supports_all_wartime_actions(client: TestClient) -
     assert peace_body["active_wars"] == []
     assert str(prk_neighbor["status"]) == "truce"
     assert state.countries["PRK"].get("war_with_player") is False
-    assert any(
-        str(t.get("type")) == "truce" and set(t.get("parties") or []) == {"KOR", "PRK"}
-        for t in state.treaties
-    )
+    # v3 §3.3：停战写入注册表（truce_until_turn 有界，玩家与 AI 同等生效），
+    # 不再额外登记 type=='truce' 的条约条目
+    assert int(prk_neighbor.get("truce_until_turn") or 0) > state.current_turn
 
     # 9) 未交战时战时指令不再报「不支持的外交动作」：
+    #    已停战的 PRK 走硬门槛拒绝（200 + success=False）；
+    #    从未宣战的 RUS 同样走门控拒绝（v3 Q6：领土政体全在注册表投影中，
+    #    旧版「合成邻居 400」路径已不存在，但语义仍是明确的「仅限交战」）。
     #    已停战的合成邻居走门控拒绝（200 + success=False）；
     #    从未宣战的扩张国（RUS）给出明确的 400 提示。
     no_war_truce = client.post(
@@ -523,9 +568,11 @@ def test_era4_war_against_prk_supports_all_wartime_actions(client: TestClient) -
     never_war = client.post(
         "/api/diplomacy/act", json={"target_country": "RUS", "action": "war_offensive"}
     )
-    assert never_war.status_code == 400, never_war.text
-    assert "不支持的外交动作" not in never_war.json()["detail"]
-    assert "交战" in never_war.json()["detail"]
+    assert never_war.status_code == 200, never_war.text
+    never_body = never_war.json()
+    assert never_body["success"] is False
+    assert "不支持的外交动作" not in never_body["message"]
+    assert "仅限交战状态" in never_body["message"]
 
 
 def test_era2_war_against_expanded_majors_supports_wartime_actions(
@@ -535,7 +582,10 @@ def test_era2_war_against_expanded_majors_supports_wartime_actions(
     _start(client, "era2_renaissance")
     state = api_engine.state
     assert "MIL" in state.countries and "HRE_BOH" in state.countries
-    assert "MIL" not in [str(n["code"]) for n in state.neighbors]
+    # v3 §3.2 / 决策 Q6：MIL 是领土政体，开局就在注册表投影中，且携带非空可用性。
+    # 旧的「扩充主要国不在初始邻居中」断言已被 Q6 推翻。
+    mil_view = next(n for n in state.neighbors if str(n["code"]) == "MIL")
+    assert mil_view.get("action_availability"), "MIL 开局就应有非空 action_availability"
 
     state.diplomacy_points = 20
     war_response = client.post(
@@ -554,9 +604,11 @@ def test_era2_war_against_expanded_majors_supports_wartime_actions(
     assert mil_war["mobilized"] is True
     assert str(next(n for n in state.neighbors if str(n["code"]) == "MIL")["status"]) == "at_war"
 
-    # 割地型大胜和约：省级 owner_id 划归玩家国并撤除战局
-    mil_war["warscore"] = 60.0
-    mil_war["frontline"] = 60.0
+    # 割地型大胜和约：省级 owner_id 划归玩家国并撤除战局。
+    # v3 §5.2：战分/前线必须写进 state.wars 权威记录（复用 test_gameplay_ml
+    # 的写穿辅助），兼容投影上的直接赋值不再被和谈预算会议读到。
+    set_war_warscore(state, "MIL", 60.0)
+    set_war_frontline(state, "MIL", 60.0)
     player_code = str(state.config["player_country"])
     mil_owned_before = {
         pid for pid, p in state.provinces.items() if str(p.get("owner_id")) == "MIL"

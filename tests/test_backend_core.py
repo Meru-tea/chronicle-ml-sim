@@ -227,8 +227,16 @@ def test_start_era_contract(client: TestClient):
     assert data["year"] == 1905
     assert data["current_turn"] == 1
     assert data["diplomacy_points"] == 3
-    assert len(data["neighbors"]) == 4
-    assert {n["code"] for n in data["neighbors"]} == {"GBR", "FRA", "RUS", "AUT"}
+    # v3 §3.2：`neighbors` 现在是**全部**领土政体的投影（不再只 4 个核心邻国）。
+    neighbor_codes = {n["code"] for n in data["neighbors"]}
+    assert {"GBR", "FRA", "RUS", "AUT"} <= neighbor_codes
+    assert len(data["neighbors"]) >= 4
+    assert "DEU" in neighbor_codes, "玩家自身也在注册表投影中"
+    # 关系降序（注册表投影的排序契约）
+    relations = [float(n["relation"]) for n in data["neighbors"]]
+    assert relations == sorted(relations, reverse=True)
+    # 每个领土政体都必须有可用性计算（全民外交）
+    assert set(data["diplomacy_availability"]) >= neighbor_codes
     assert set(data["state_metrics"]) == set(METRICS)
     meta = data["era_meta"]
     assert meta["skin"] == "era3"
@@ -326,18 +334,55 @@ def test_diplomacy_actions_and_point_limit(client: TestClient):
         "/api/diplomacy/act",
         json={"target_country": "AUT", "action": "trade_pact"},
     )
-    assert trade_aut.json()["success"] is True
-    assert trade_aut.json()["remaining_points"] == 1
+    # v3 §3.2：AUT 开局与玩家有「两国同盟」条约，状态为 allied，
+    # 因此商约被「已有商约或同盟」门槛拒绝且不扣点（历史行为已随注册表改变）。
+    assert trade_aut.status_code == 200, trade_aut.text
+    assert trade_aut.json()["success"] is False
+    assert "已有商约或同盟" in trade_aut.json()["message"]
+    assert trade_aut.json()["remaining_points"] == 2
     deter = client.post(
         "/api/diplomacy/act", json={"target_country": "RUS", "action": "deterrence"}
     )
-    assert deter.json()["remaining_points"] == 0
+    assert deter.json()["remaining_points"] == 1
 
-    exhausted = client.post(
+    # 停战期对玩家生效（§3.3）：RUS 开局与玩家有互不侵犯条约 → 不可宣战。
+    # 宣战需 2 点而此时只剩 1 点，因此先补满点数再验证停战门槛本身。
+    for _ in range(3):
+        client.post("/api/turn/next", json={"sliders": {}, "selected_event_option_id": None})
+    refilled = client.post(
+        "/api/diplomacy/act", json={"target_country": "RUS", "action": "declare_war"}
+    )
+    assert refilled.status_code == 200, refilled.text
+    assert refilled.json()["success"] is False
+    assert "停战" in refilled.json()["message"] or "互不侵犯" in refilled.json()["message"]
+    assert refilled.json()["remaining_points"] >= 3, "停战期宣战不得扣点"
+    assert not any(
+        w["enemy_code"] == "RUS" for w in refilled.json().get("active_wars") or []
+    ), "停战期宣战不得开战"
+
+    # v3 §3.3：外交点数**可累计**（+3/回合，上限 12），不再是每回合清零。
+    # 3 回合不操作后应从 1 点涨到 10 点（1 + 3×3），且停战期内宣战不扣点。
+    assert refilled.json()["remaining_points"] == 10, "停战期宣战不得扣点"
+
+    # 累计上限 12：继续推进 3 回合也不会超过 12
+    for _ in range(3):
+        client.post("/api/turn/next", json={"sliders": {}, "selected_event_option_id": None})
+    capped = client.post(
         "/api/diplomacy/act", json={"target_country": "GBR", "action": "improve_relations"}
     )
-    assert exhausted.status_code == 400
-    assert "外交点数不足" in exhausted.json()["detail"]
+    assert capped.json()["success"] is True
+    assert capped.json()["remaining_points"] == 11, "点数上限 12，遣使修好扣 1"
+
+    # 点数耗尽后返回 400
+    for _ in range(11):
+        client.post(
+            "/api/diplomacy/act", json={"target_country": "GBR", "action": "improve_relations"}
+        )
+    over = client.post(
+        "/api/diplomacy/act", json={"target_country": "GBR", "action": "improve_relations"}
+    )
+    assert over.status_code == 400
+    assert "外交点数不足" in over.json()["detail"]
 
 
 def test_declare_war_settlement(client: TestClient):

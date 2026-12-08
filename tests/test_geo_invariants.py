@@ -14,6 +14,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -23,6 +24,9 @@ from backend.paths import get_resource_path
 
 ERA_KEYS = ("era1", "era2", "era3", "era4")
 ERA_NUMBERS = {"era1": 1, "era2": 2, "era3": 3, "era4": 4}
+
+#: v3 §2.1：省份显示名必须是真实历史地名，禁止旧管线的占位符写法。
+PLACEHOLDER_RE = re.compile(r"(省\s*\d+$|Province\s*\d+$|^其他地区$|^BG)")
 
 PROVINCES_FILE = "provinces.geojson"
 BORDERS_FILE = "country-borders.geojson"
@@ -121,33 +125,35 @@ def test_provinces_geojson_structure(era_key: str, datasets: dict[str, dict[str,
         assert province_id not in seen, f"{era_key} province_id 重复：{province_id}"
         seen.add(province_id)
 
-        assert properties["id"] == province_id
+        # v3 §2.1：`id` 是 1 起的连续整数序号，`province_id` 是 `PV_ERA{n}_NNNN` 字符串。
+        # （旧管线把 `id` 写成 province_id 字符串，已随省份重做废弃。）
+        assert isinstance(properties["id"], int), properties["id"]
+        assert properties["id"] >= 1
         assert isinstance(properties["name"], str) and properties["name"]
         assert isinstance(properties["display_name"], str) and properties["display_name"]
+        # v3：display_name 必须是真实历史地名，不得是占位符
+        assert not PLACEHOLDER_RE.search(properties["display_name"]), properties["display_name"]
         assert isinstance(properties["owner_id"], str) and properties["owner_id"]
-        assert properties["controller_id"] == properties["owner_id"]
-        assert properties["owner_id"] in properties["core_ids"]
-
-        assert isinstance(properties["manpower"], (int, float))
-        assert properties["manpower"] >= 0
-        assert isinstance(properties["production"], (int, float))
-        assert 0 <= properties["production"] <= 100
-        assert isinstance(properties["development"], (int, float))
-        assert 0 <= properties["development"] <= 100
+        # v3：geojson feature 只带渲染必需的字段；`controller_id` / `core_ids` /
+        # `manpower` / `production` / `development` / `fort_level` / `unrest` /
+        # `label_anchor` 的权威来源是 `provinces.index.json`（见
+        # `test_index_matches_provinces` 与 `test_index_phase_two_fields`）。
+        # 旧管线把它们冗余写进 feature，已随省份重做废弃。
+        assert isinstance(properties.get("region"), str) and properties["region"]
+        assert isinstance(properties.get("seat"), str) and properties["seat"]
+        assert isinstance(properties.get("is_colonial"), bool)
+        if properties["is_colonial"]:
+            assert properties.get("colonial_owner"), properties["province_id"]
 
         assert properties["terrain"] in {
             "plains",
             "hills",
             "mountains",
-            "marsh",
+            "swamp",
             "forest",
             "desert",
             "coast",
-            "ocean",
         }
-        assert isinstance(properties["fort_level"], int)
-        assert 0 <= properties["fort_level"] <= 3
-        assert properties["unrest"] == 0.0
 
         geometry = feature["geometry"]
         assert geometry["type"] in {"Polygon", "MultiPolygon"}
@@ -176,10 +182,12 @@ def test_index_matches_provinces(era_key: str, datasets: dict[str, dict[str, Any
 
     for province_id, record in index.items():
         assert record["province_id"] == province_id
-        assert record["id"] == province_id
+        # v3 §2.1：`id` 是整数序号（与 geojson properties.id 一致），不再是 province_id 字符串。
+        assert isinstance(record["id"], int), record["id"]
         assert isinstance(record["owner_id"], str) and record["owner_id"]
         assert isinstance(record["label_anchor"], list)
         assert len(record["label_anchor"]) == 2
+        assert not PLACEHOLDER_RE.search(str(record["display_name"])), province_id
 
 
 @pytest.mark.parametrize("era_key", ERA_KEYS)
@@ -248,21 +256,17 @@ def test_index_adjacency_matches_adjacency_file(
 
 @pytest.mark.parametrize("era_key", ERA_KEYS)
 def test_label_anchor_is_valid_lng_lat(era_key: str, datasets: dict[str, dict[str, Any]]) -> None:
-    features = datasets[era_key]["provinces"]["features"]
+    """`label_anchor` 的权威来源是 `provinces.index.json`（v3 起 geojson feature 不再冗余携带）。"""
+
     index = datasets[era_key]["index"]
 
-    for feature in features:
-        anchor = feature["properties"]["label_anchor"]
-        assert isinstance(anchor, list) and len(anchor) == 2, feature["properties"]["province_id"]
+    for province_id, record in index.items():
+        anchor = record["label_anchor"]
+        assert isinstance(anchor, list) and len(anchor) == 2, province_id
         lng, lat = anchor
         assert isinstance(lng, (int, float)) and isinstance(lat, (int, float))
         assert -180.0 <= lng <= 180.0
         assert -90.0 <= lat <= 90.0
-
-    for province_id, record in index.items():
-        anchor = record["label_anchor"]
-        assert len(anchor) == 2, province_id
-        assert -180.0 <= anchor[0] <= 180.0 and -90.0 <= anchor[1] <= 90.0
 
 
 # --------------------------------------------------------------------------- #

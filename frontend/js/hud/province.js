@@ -1,15 +1,20 @@
 /**
- * hud/province.js — 省级详情浮卡（Phase 1 只读 + Phase 2 完整交互）。
+ * hud/province.js — 省级详情页（左栏 dock 子页，Phase 1 只读 + Phase 2 完整交互）。
  *
- * 非阻塞浮动面板：挂在 #app 内，定位屏幕右下（图层条上方），绝不遮挡顶栏与左侧政务面板。
- * - Phase 1：展示归属 / 控制 / 人力 / 生产力 / 发展度 / 堡垒 / 动荡；
- * - Phase 2：己方控制省开放「投资发展度（经济 -1.5）」与「修筑堡垒（经济 -2.0）」，
- *   敌省 / 沦陷省开放「强攻占领」，实时展示开发投资与围城占领双进度条；
- *   动作完成后即时回写 provinceOverrides / stateMetrics / countries 并刷新地图 LUT；
- * - 测试入口：对当前省即时切换 WebGL 着色器双色斜纹占领预览（window.__eraMap）。
+ * 契约（docs/REDESIGN_CONTRACT_v3.md §7.1 / §7.2）：
+ *  - 省份页是左栏「内政」页签下的钻取子页（id: `province`），不再有右下角浮卡；
+ *  - 内容与动作保持与旧浮卡完全一致：`.pp-head/.pp-name/.pp-tags`、`.pp-ownership`、
+ *    `.pp-occupation`、三项 `.pp-metric`、`.pp-extras`、`.pp-actions`
+ *    （`[data-act="diplomacy"|"test-occupation"]` + Phase-2 `develop/fortify/assault`）；
+ *  - 新增展示字段（缺省整块隐藏，绝不报错）：`region` / `seat` / `historical_note` /
+ *    `is_colonial` + `colonial_owner` / 属国·殖民地忠诚度（读 `store.game.subjects` /
+ *    `store.game.colonies`）；
+ *  - 「开展外交 / 查看国家」→ `pushDockPage('country', { code })`，`country` 子页未注册时
+ *    由 docknav 回退到外交顶层页签；
+ *  - 测试入口保留：`testOccupationMap` 本地开关 + `window.__eraMap.setTestOccupation()`。
  *
  * 纯订阅驱动：ui.selectedProvince / mapStates / countries / provinceOverrides /
- * eraId / gameOver 任一变化自动重绘；按 Esc 或切换剧本时自动收起。
+ * subjects / colonies 任一变化自动重绘当前子页。
  */
 
 import { escapeHtml, num, clamp } from '../format.js';
@@ -17,6 +22,15 @@ import { renderFlagSvg } from '../flags.js';
 import { store, subscribe, isPlayer, displayName } from '../state.js';
 import { api } from '../api.js';
 import { toast } from '../toast.js';
+import {
+  registerDockPage,
+  openDockPage,
+  popDockPage,
+  currentDockPage,
+  refreshDockPage,
+  pushDockPage,
+} from './docknav.js';
+import { openDockTab } from './shell.js';
 
 const TERRAIN_LABEL = {
   plains: '平原',
@@ -29,7 +43,11 @@ const TERRAIN_LABEL = {
   ocean: '外海',
 };
 
-let panelEl = null;
+const SUBJECT_TYPE_LABEL = {
+  vassal: '附庸',
+  tributary: '朝贡国',
+};
+
 let bound = false;
 let unsubscribeAll = null;
 const callbacks = {};
@@ -102,7 +120,7 @@ function devProgressPercent(province) {
 }
 
 /**
- * Phase 2 省份动作（本地直接结算）：调 API → 回写 store → 刷新地图 LUT / 浮卡 / 顶栏。
+ * Phase 2 省份动作（本地直接结算）：调 API → 回写 store → 刷新地图 LUT / 省份页 / 顶栏。
  * 优先使用可选回调 `onAssault`（由 main.js 注入），缺失时直接 `api.provinceAct`。
  */
 async function runProvinceActionLocal(provinceId, action, label) {
@@ -157,7 +175,7 @@ async function runProvinceActionLocal(provinceId, action, label) {
     );
 
     if (data?.message) toast(String(data.message), data?.completed ? 'ok' : 'info', 4200);
-    renderProvincePanel();
+    refreshDockPage();
   } catch {
     /* api.js 已统一提示 */
   }
@@ -180,6 +198,34 @@ function isOccupied(province) {
   const ownerId = String(province?.owner_id || '');
   const controllerId = String(province?.controller_id || ownerId);
   return (controllerId !== ownerId && ownerId !== '') || testOccupationMap.get(provinceIdOf(province)) === true;
+}
+
+/* ------------------------------------------------- 属国 / 殖民地忠诚度匹配 */
+
+/** 该省当前归属的属国（state.subjects 中 code 命中或 provinces 列表命中）。 */
+function subjectFor(province) {
+  const container = store.game.subjects;
+  if (!container || typeof container !== 'object') return null;
+  const owner = codeOf(province?.owner_id);
+  if (owner && container[owner] && typeof container[owner] === 'object') return container[owner];
+  const ids = new Set([provinceIdOf(province), String(province?.province_id || '')].filter(Boolean));
+  for (const entry of Object.values(container)) {
+    if (!entry || typeof entry !== 'object' || !Array.isArray(entry.provinces)) continue;
+    if (entry.provinces.some((item) => ids.has(String(item)))) return entry;
+  }
+  return null;
+}
+
+/** 该省所属殖民地（state.colonies 中 provinces 列表命中）。 */
+function colonyFor(province) {
+  const container = store.game.colonies;
+  if (!container || typeof container !== 'object') return null;
+  const ids = new Set([provinceIdOf(province), String(province?.province_id || '')].filter(Boolean));
+  for (const entry of Object.values(container)) {
+    if (!entry || typeof entry !== 'object' || !Array.isArray(entry.provinces)) continue;
+    if (entry.provinces.some((item) => ids.has(item))) return entry;
+  }
+  return null;
 }
 
 /* -------------------------------------------------------------- HTML 组装 */
@@ -220,6 +266,55 @@ function ownershipRowHtml(province) {
         </span>
       </div>
     </div>`;
+}
+
+/** 地理 / 史实 / 殖民地 / 忠诚度补充信息；无任何字段时整块隐藏。 */
+function loreBlockHtml(province) {
+  const cells = [];
+  const region = String(province?.region || '').trim();
+  const seat = String(province?.seat || '').trim();
+  if (region) cells.push(['大区', region]);
+  if (seat) cells.push(['治所', seat]);
+
+  const colonialOwner = String(province?.colonial_owner || '').trim();
+  if (province?.is_colonial === true) {
+    cells.push(['类型', colonialOwner ? `殖民地 · ${countryName(colonialOwner)}` : '殖民地']);
+  } else if (colonialOwner) {
+    cells.push(['宗主', countryName(colonialOwner)]);
+  }
+
+  const subject = subjectFor(province);
+  if (subject) {
+    const typeLabel = SUBJECT_TYPE_LABEL[String(subject.type || '')] || '属国';
+    const loyalty = num(subject.loyalty, NaN);
+    const name = String(subject.display_name || subject.code || '').trim();
+    cells.push([
+      typeLabel,
+      Number.isFinite(loyalty) ? `${name || '—'} · 忠诚 ${Math.round(clamp(loyalty, 0, 100))}` : (name || '—'),
+    ]);
+  }
+
+  const colony = colonyFor(province);
+  if (colony) {
+    const loyalty = num(colony.loyalty, NaN);
+    const name = String(colony.display_name || colony.colony_id || '').trim();
+    cells.push([
+      '殖民地',
+      Number.isFinite(loyalty) ? `${name || '—'} · 忠诚 ${Math.round(clamp(loyalty, 0, 100))}` : (name || '—'),
+    ]);
+  }
+
+  const note = String(province?.historical_note || '').trim();
+  const cellsHtml = cells.length
+    ? `<div class="pp-meta">${cells.map(([label, value]) => `
+        <span class="pp-meta-cell">
+          <span class="pp-meta-label">${escapeHtml(label)}</span>
+          <b class="pp-meta-value">${escapeHtml(value)}</b>
+        </span>`).join('')}</div>`
+    : '';
+  const noteHtml = note ? `<p class="pp-note">${escapeHtml(note)}</p>` : '';
+  if (!cellsHtml && !noteHtml) return '';
+  return `<div class="pp-lore">${cellsHtml}${noteHtml}</div>`;
 }
 
 function occupationBlockHtml(province) {
@@ -318,9 +413,6 @@ function panelHtml(province) {
   const scale = Math.max(100, manpower, production, development) * 1.0;
   const pct = (value) => (scale > 0 ? (value / scale) * 100 : 0);
 
-  const diplomacyLabel = ownerIsPlayer ? '查看国家（展开内政面板）' : '开展外交';
-  const dipAction = ownerIsPlayer ? 'domestic' : 'diplomacy';
-
   return `
     <header class="pp-head">
       <div class="pp-title-group">
@@ -329,12 +421,14 @@ function panelHtml(province) {
           <span class="pp-tag pp-terrain">${escapeHtml(terrainLabel(province?.terrain))}</span>
           ${isCore ? '<span class="pp-tag pp-core">核心省</span>' : ''}
           ${isOccupied(province) ? '<span class="pp-tag pp-occupied-tag">军事占领中</span>' : ''}
+          ${province?.is_colonial === true ? '<span class="pp-tag pp-colonial">殖民地</span>' : ''}
         </div>
       </div>
       <button type="button" class="pp-close" data-act="close" aria-label="关闭省份详情">×</button>
     </header>
     ${ownershipRowHtml(province)}
     ${occupationBlockHtml(province)}
+    ${loreBlockHtml(province)}
     <div class="pp-metrics">
       ${metricCardHtml('人力（Manpower）', manpower, pct(manpower), 'is-manpower')}
       ${metricCardHtml('生产力（Production）', production, pct(production), 'is-production')}
@@ -345,9 +439,9 @@ function panelHtml(province) {
       <span class="pp-unrest ${unrestToneClass}" title="地方动荡（0–100）">地方动荡 <b>${unrest.toFixed(0)}</b></span>
     </div>
     <div class="pp-actions">
-      <button type="button" class="btn btn-primary pp-btn-diplomacy" data-act="${dipAction}"
+      <button type="button" class="btn btn-primary pp-btn-diplomacy" data-act="diplomacy"
               data-owner-id="${escapeHtml(ownerId)}"
-              title="${ownerIsPlayer ? '展开左侧国家政务面板' : `与 ${countryName(ownerId)} 开展外交`}">
+              title="${ownerIsPlayer ? '返回本国政务面板' : `打开 ${countryName(ownerId)} 的国家外交页`}">
         ${escapeHtml(ownerIsPlayer ? '查看国家' : '开展外交 / 查看国家')}
       </button>
       <button type="button" class="pp-test-occupation${testOn ? ' is-on' : ''}" data-act="test-occupation"
@@ -361,33 +455,26 @@ function panelHtml(province) {
 
 /* ------------------------------------------------------------------ 渲染 */
 
+/** 当前子页是省份页时重绘（数据变化后由订阅触发）。 */
 export function renderProvincePanel() {
-  if (!panelEl) return;
-  const province = store.ui.selectedProvince;
-  if (!province || store.game.gameOver || !store.game.eraId) {
-    panelEl.hidden = true;
-    panelEl.innerHTML = '';
-    return;
-  }
-  panelEl.innerHTML = panelHtml(province);
-  panelEl.hidden = false;
+  if (currentDockPage()?.id !== 'province') return;
+  refreshDockPage();
 }
 
+/**
+ * 左键点省（main.js onSelectProvince）→ 打开左栏省份子页。
+ * `params.province` 仅供路由 / 面包屑使用，渲染始终以 ui.selectedProvince 为准。
+ */
 export function openProvincePanel(province) {
   if (!province || typeof province !== 'object') return;
   store.setUi({ selectedProvince: province });
-  if (panelEl) {
-    renderProvincePanel();
-    panelEl.hidden = panelEl.innerHTML.trim() === '';
-  }
+  openDockPage('province', { province });
 }
 
+/** 关闭省份页：退一层路由（回到顶层页签）并清空选中省。 */
 export function closeProvincePanel() {
+  if (currentDockPage()?.id === 'province') popDockPage();
   if (store.ui.selectedProvince) store.setUi({ selectedProvince: null });
-  if (panelEl) {
-    panelEl.hidden = true;
-    panelEl.innerHTML = '';
-  }
 }
 
 /* ------------------------------------------------------------------ 行为 */
@@ -419,12 +506,13 @@ function handlePanelClick(event) {
     return;
   }
   if (action === 'diplomacy') {
-    if (typeof callbacks.onOpenDiplomacy === 'function' && ownerId && !isPlayer(ownerId)) {
-      callbacks.onOpenDiplomacy(ownerId);
+    if (ownerId && !isPlayer(ownerId)) {
+      /* F2 的 country 子页；未注册时 docknav 回退到外交顶层页签 */
+      if (typeof callbacks.onOpenCountry === 'function') callbacks.onOpenCountry(ownerId);
+      else pushDockPage('country', { code: ownerId });
     } else {
-      /* 玩家本国：展开左侧内政面板（dock domestic 页签） */
-      store.setUi({ dockTab: 'domestic', dockCollapsed: false, hudHidden: false });
-      document.dispatchEvent(new CustomEvent('dock:visible', { detail: { tab: 'domestic' } }));
+      /* 玩家本国：回到内政顶层页签 */
+      openDockTab('domestic');
     }
     return;
   }
@@ -452,11 +540,29 @@ function handlePanelClick(event) {
   }
 }
 
+/* ------------------------------------------------------------------ 注册 */
+
+registerDockPage({
+  id: 'province',
+  tab: 'domestic',
+  title: '省份',
+  render(host) {
+    const province = store.ui.selectedProvince;
+    if (!province) {
+      host.innerHTML = '<p class="empty-note">在地图上左键点击省份，即可在此查看省份详情。</p>';
+      return;
+    }
+    host.innerHTML = `<aside id="province-panel" class="province-panel" aria-label="省份详情">`
+      + `${panelHtml(province)}</aside>`;
+  },
+  onClick: handlePanelClick,
+});
+
 /* ------------------------------------------------------------------ 绑定 */
 
 export function bindProvincePanel(hooks = {}) {
   Object.assign(callbacks, {
-    onOpenDiplomacy: hooks.onOpenDiplomacy || null,
+    onOpenCountry: hooks.onOpenCountry || null,
     onDevelopInvest: hooks.onDevelopInvest || null,
     onFortify: hooks.onFortify || null,
     onToggleTestOccupation: hooks.onToggleTestOccupation || null,
@@ -466,29 +572,18 @@ export function bindProvincePanel(hooks = {}) {
   if (bound) return () => { if (unsubscribeAll) unsubscribeAll(); };
   bound = true;
 
-  if (!panelEl) {
-    panelEl = document.createElement('aside');
-    panelEl.id = 'province-panel';
-    panelEl.className = 'province-panel';
-    panelEl.setAttribute('aria-label', '省份详情');
-    panelEl.hidden = true;
-    $('#app')?.appendChild(panelEl);
-  }
-
-  panelEl.addEventListener('click', handlePanelClick);
-
-  document.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape') return;
-    if (store.ui.selectedProvince) closeProvincePanel();
-  });
-
+  /* Esc 由 main.js 统一处理（先 popDockPage），这里只负责换局 / 终局清理。 */
   const onEraOrOver = () => {
     testOccupationMap.clear();
-    closeProvincePanel();
+    if (currentDockPage()?.id === 'province') popDockPage();
+    if (store.ui.selectedProvince) store.setUi({ selectedProvince: null });
   };
 
   const unsubscribers = [
-    subscribe(['ui.selectedProvince', 'mapStates', 'countries', 'provinceOverrides'], renderProvincePanel),
+    subscribe(
+      ['ui.selectedProvince', 'mapStates', 'countries', 'provinceOverrides', 'subjects', 'colonies'],
+      renderProvincePanel,
+    ),
     subscribe(['eraId', 'gameOver'], onEraOrOver),
   ];
   unsubscribeAll = () => {
@@ -496,6 +591,11 @@ export function bindProvincePanel(hooks = {}) {
     unsubscribeAll = null;
   };
 
-  renderProvincePanel();
+  /* 兼容旧调用点：确保地图容器存在即可（子页容器由 index.html 提供）。 */
+  if (!$('#dock-subview')) {
+    console.warn('[province] 缺少 #dock-subview 容器，省份页无法挂载。');
+  }
   return unsubscribeAll;
 }
+
+export { testOccupationMap };

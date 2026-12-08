@@ -1,0 +1,6 @@
+{
+  "_note": "era4 1997 韩国开局属国名册：韩国没有领土属国或殖民地。IMF 与 EUU 保留为非领土组织（可谈判、不可占领、不可宣战），在 backend/polities.py 中以 kind=\"organization\" / tier=\"aggregate\" 注册，不进入本文件。",
+  "era_id": "era4_modern",
+  "subjects": [],
+  "colonies": []
+}

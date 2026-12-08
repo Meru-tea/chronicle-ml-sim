@@ -1,0 +1,678 @@
+/* ==========================================================================
+   dock-nav.css — F1 左栏两级导航（顶层 6 页签 + 钻取子页）
+   --------------------------------------------------------------------------
+   组件清单：
+     1. .dock-back      子页返回条（#dock-back：返回按钮 + 面包屑 + 提示）
+     2. .dock-back-btn  「‹ 返回」按钮（[data-dock-back]）
+     3. .dock-crumbs / .dock-crumb / .dock-crumb-sep  面包屑（[data-dock-crumb="i"]）
+     4. .dock-sub-hint  当前子页说明文字
+     5. #dock-subview   子页挂载容器（.dock-subview）
+     6. body.dock-wide  宽模式（外交 / 和谈）：--dock-wide-w
+     7. .dock-placeholder / .dock-war-list  外交 / 军事顶层占位块
+     8. body[data-era="era2"]  浅色羊皮纸微调
+
+   约束：只用 tokens.css 变量；不引入外部 URL / 外部字体；图形全为内联 SVG。
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. 子页返回条
+   -------------------------------------------------------------------------- */
+
+.dock-back {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 0 var(--space-2);
+  margin-bottom: var(--space-2);
+  border-bottom: 1px solid var(--panel-border);
+  min-width: 0;
+}
+
+.dock-back[hidden] { display: none !important; }
+
+/* --------------------------------------------------------------------------
+   2. 返回按钮
+   -------------------------------------------------------------------------- */
+
+.dock-back-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px 4px 7px;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  cursor: pointer;
+  transition: background var(--fast), border-color var(--fast), transform var(--fast);
+}
+
+.dock-back-btn:hover,
+.dock-back-btn:focus-visible {
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 48%, transparent);
+}
+
+.dock-back-btn:active { transform: translateX(-1px); }
+
+.dock-back-btn svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  opacity: .85;
+}
+
+/* --------------------------------------------------------------------------
+   3. 面包屑
+   -------------------------------------------------------------------------- */
+
+.dock-crumbs {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow: hidden;
+  font-size: var(--fs-small);
+  color: var(--ink-dim);
+}
+
+.dock-crumb {
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 1px 2px;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  border-radius: var(--radius);
+  max-width: 42%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color var(--fast), background var(--fast);
+}
+
+.dock-crumb:hover,
+.dock-crumb:focus-visible {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.dock-crumb.is-current {
+  color: var(--ink);
+  font-weight: 600;
+  cursor: default;
+  pointer-events: none;
+}
+
+.dock-crumb-sep {
+  flex: none;
+  color: var(--ink-faint);
+  opacity: .8;
+}
+
+/* --------------------------------------------------------------------------
+   4. 子页说明
+   -------------------------------------------------------------------------- */
+
+.dock-sub-hint {
+  flex: none;
+  margin-left: auto;
+  color: var(--ink-faint);
+  font-size: var(--fs-micro);
+  letter-spacing: .04em;
+  white-space: nowrap;
+}
+
+/* --------------------------------------------------------------------------
+   5. 子页容器
+   -------------------------------------------------------------------------- */
+
+.dock-subview {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  animation: dock-sub-in 240ms var(--ease-drawer);
+}
+
+.dock-subview[hidden] { display: none !important; }
+
+@keyframes dock-sub-in {
+  from { opacity: 0; transform: translateX(-8px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+/* 子页打开时隐藏顶层页签面板区（JS 也会同步 hidden，双保险） */
+body.dock-sub-open .dock-panel { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .dock-subview { animation: none; }
+  .dock { transition: none; }
+}
+
+/* --------------------------------------------------------------------------
+   6. 宽模式：外交 / 和谈子页需要更宽的横向空间
+   -------------------------------------------------------------------------- */
+
+body.dock-wide .dock {
+  width: min(var(--dock-wide-w), calc(100vw - 24px));
+}
+
+/* --------------------------------------------------------------------------
+   7. 顶层占位 / 军事页补充
+   -------------------------------------------------------------------------- */
+
+.dock-placeholder {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  font-size: var(--fs-body);
+}
+
+.dock-placeholder-note {
+  margin: 0;
+  color: var(--ink-dim);
+  font-size: var(--fs-small);
+  line-height: 1.7;
+}
+
+.dock-placeholder-note code {
+  padding: 0 4px;
+  background: var(--panel-inset);
+  border-radius: 2px;
+  font-size: var(--fs-micro);
+}
+
+.military-panel-root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 0;
+}
+
+.dock-war-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dock-war-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 6px 10px;
+  background: var(--panel-inset);
+  border: 1px solid var(--panel-border);
+  border-left: 2px solid var(--danger);
+  border-radius: var(--radius);
+  font-size: var(--fs-small);
+}
+
+.dock-war-row .dwr-name { color: var(--ink); }
+.dock-war-row .dwr-score { color: var(--ink-dim); }
+
+/* --------------------------------------------------------------------------
+   8. era2 · 浅色羊皮纸皮肤（与 hud-upgrade.css 的 era2 段保持同风格）
+   -------------------------------------------------------------------------- */
+
+body[data-era="era2"] .dock-back {
+  border-bottom-style: double;
+  border-bottom-width: 3px;
+}
+
+body[data-era="era2"] .dock-back-btn,
+body[data-era="era2"] .dock-war-row {
+  border-style: double;
+  border-width: 3px;
+  border-color: var(--panel-border);
+  background: color-mix(in srgb, var(--accent) 6%, var(--panel-solid));
+}
+
+body[data-era="era2"] .dock-back-btn {
+  border-color: var(--panel-border-strong);
+  color: var(--ink);
+}
+
+body[data-era="era2"] .dock-crumb.is-current { letter-spacing: .02em; }
+
+body[data-era="era2"] .dock-sub-hint { color: var(--ink-faint); }
+
+body[data-era="era2"] .dock-war-row {
+  border-left: 3px double var(--danger);
+}
+
+/* --------------------------------------------------------------------------
+   9. F2 子页：国家外交（country）/ 属国（subjects）/ 殖民地（colony）/ 和谈（peace）
+   -------------------------------------------------------------------------- */
+
+/* --- 9.1 国家外交子页（复用 .diplo-* / .db-* / .cta-* 类，仅补容器样式） --- */
+
+.dock-country { display: flex; flex-direction: column; gap: 12px; }
+
+.cd-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius);
+  background: var(--panel-inset);
+}
+
+.cd-head-main { flex: 1; min-width: 0; }
+
+.cd-name {
+  margin: 0;
+  font-size: var(--fs-title, var(--fs-large));
+  font-family: var(--font-display, var(--font-body));
+  color: var(--ink);
+}
+
+.cd-tags { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 0; }
+
+.cd-tags .subj-type-tag.is-bad { color: var(--danger); border-color: var(--danger); }
+.cd-tags .subj-type-tag.is-truce { color: var(--warning); border-color: var(--warning); }
+
+.cd-relation {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  min-width: 92px;
+}
+
+.cd-relation-label { font-size: var(--fs-micro, 11px); color: var(--ink-dim); }
+.cd-relation b.is-good { color: var(--ok); }
+.cd-relation b.is-bad { color: var(--danger); }
+.cd-relation-band { font-size: var(--fs-micro, 11px); color: var(--ink-dim); }
+
+.cd-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 14px;
+  padding: 8px 10px;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius);
+  background: var(--panel-inset);
+}
+
+.cd-metric { display: flex; align-items: center; gap: 8px; }
+.cd-metric-label { width: 30px; font-size: var(--fs-micro, 11px); color: var(--ink-dim); }
+
+.cd-metric-bar {
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+  overflow: hidden;
+}
+
+.cd-metric-bar i { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
+.cd-metric-val { min-width: 26px; text-align: right; font-size: var(--fs-micro, 11px); color: var(--ink); }
+
+.cd-section { display: flex; flex-direction: column; gap: 6px; }
+
+.cd-sec-title {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--ink-dim);
+  border-bottom: 1px dashed var(--panel-border);
+  padding-bottom: 3px;
+}
+
+.cd-treaties { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.cd-treaty-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border: 1px solid var(--panel-border);
+  border-radius: 999px;
+  background: var(--panel-inset);
+  font-size: var(--fs-micro, 11px);
+  color: var(--ok);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cd-vassal-list { display: flex; flex-direction: column; gap: 4px; }
+
+.cd-vassal-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius);
+  background: var(--panel-inset);
+  color: var(--ink);
+  font-size: var(--fs-small);
+  cursor: pointer;
+  text-align: left;
+}
+
+.cd-vassal-row:hover { border-color: var(--accent); }
+.cd-vassal-row i { margin-left: auto; font-style: normal; font-size: var(--fs-micro, 11px); color: var(--ink-dim); }
+.cd-vassal-flag { display: inline-flex; width: 18px; justify-content: center; }
+
+.cd-foot {
+  display: flex;
+  justify-content: flex-end;
+  font-size: var(--fs-micro, 11px);
+  color: var(--ink-dim);
+  border-top: 1px dashed var(--panel-border);
+  padding-top: 6px;
+}
+
+.cd-confirm-actions { display: flex; justify-content: flex-end; margin-top: 8px; }
+
+/* 条约动作的接受度拆解（details 内联展开，替代旧 hover 悬浮卡） */
+.dock-bd { margin-top: 4px; }
+
+.dock-bd summary {
+  cursor: pointer;
+  font-size: var(--fs-micro, 11px);
+  color: var(--ink-dim);
+  user-select: none;
+}
+
+.dock-bd summary:hover { color: var(--accent); }
+.dock-bd .db-rows { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; }
+.dock-bd .db-row { display: flex; justify-content: space-between; gap: 8px; font-size: var(--fs-micro, 11px); }
+.dock-bd .db-delta.is-pos { color: var(--ok); }
+.dock-bd .db-delta.is-neg { color: var(--danger); }
+.dock-bd .db-gate { margin-top: 4px; font-size: var(--fs-micro, 11px); color: var(--warning); }
+.dock-bd .db-total { display: flex; justify-content: space-between; margin-top: 4px; font-size: var(--fs-micro, 11px); }
+.dock-bd .db-total b.is-pos { color: var(--ok); }
+.dock-bd .db-total b.is-neg { color: var(--danger); }
+
+/* --- 9.2 属国 / 殖民地子页 --- */
+
+.subj-page { display: flex; flex-direction: column; gap: 12px; }
+
+.subj-page-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.subj-page-head h3 { margin: 0; font-size: var(--fs-title, var(--fs-large)); color: var(--ink); }
+
+.subj-income {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: var(--fs-micro, 11px);
+  color: var(--ink-dim);
+}
+
+.subj-income b { font-family: var(--font-num, inherit); }
+.subj-income .is-eco { color: var(--m-economy, var(--ok)); }
+.subj-income .is-mil { color: var(--m-military, var(--danger)); }
+.subj-income .is-dip { color: var(--m-diplomacy, var(--accent)); }
+
+.subj-section { display: flex; flex-direction: column; gap: 6px; }
+.subj-section-title { margin: 0; font-size: var(--fs-small); color: var(--ink-dim); border-bottom: 1px dashed var(--panel-border); padding-bottom: 3px; }
+.subj-cards { display: flex; flex-direction: column; gap: 8px; }
+
+.subj-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius);
+  background: var(--panel-inset);
+}
+
+.subj-card[data-subject-open], .subj-card[data-colony-open] { cursor: pointer; }
+.subj-card[data-subject-open]:hover, .subj-card[data-colony-open]:hover { border-color: var(--accent); }
+
+.subj-card-head { display: flex; align-items: center; gap: 8px; }
+.subj-flag { display: inline-flex; width: 22px; justify-content: center; }
+.subj-flag-colony { color: var(--ink-dim); }
+.subj-name { flex: 1; min-width: 0; font-size: var(--fs-body); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.subj-type-tag {
+  padding: 1px 7px;
+  border: 1px solid var(--panel-border);
+  border-radius: 999px;
+  font-size: var(--fs-micro, 11px);
+  color: var(--ink-dim);
+  white-space: nowrap;
+}
+
+.subj-type-tag.is-colony-tag { color: var(--accent); border-color: var(--accent); }
+.subj-type-tag.is-tier { color: var(--accent-strong); }
+
+.subj-loyalty-num { font-size: var(--fs-micro, 11px); font-family: var(--font-num, inherit); }
+.subj-loyalty-num.is-rebel { color: var(--danger); }
+.subj-loyalty-num.is-mid { color: var(--ink); }
+.subj-loyalty-num.is-loyal { color: var(--ok); }
+
+.subj-bars { display: flex; flex-direction: column; gap: 4px; }
+.subj-bar-row { display: flex; align-items: center; gap: 6px; }
+.subj-bar-label { width: 28px; font-size: var(--fs-micro, 11px); color: var(--ink-dim); }
+.subj-bar-row .pp-bar { flex: 1; height: 5px; }
+.subj-bar-val { min-width: 32px; text-align: right; font-size: var(--fs-micro, 11px); color: var(--ink); }
+
+.subj-bar.is-rebel > i { background: var(--danger); }
+.subj-bar.is-mid > i { background: var(--accent); }
+.subj-bar.is-loyal > i { background: var(--ok); }
+.subj-bar.is-tribute > i { background: var(--warning); }
+.subj-bar.is-integrate > i { background: var(--accent-strong); }
+
+.subj-meta { margin: 0; font-size: var(--fs-micro, 11px); color: var(--ink-dim); }
+
+.subj-unmatched {
+  margin: 0;
+  padding: 4px 8px;
+  border: 1px dashed var(--warning);
+  border-radius: var(--radius);
+  font-size: var(--fs-micro, 11px);
+  color: var(--warning);
+}
+
+.subj-acts { display: flex; flex-wrap: wrap; gap: 4px; }
+
+.subj-act {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius);
+  background: var(--panel-solid);
+  color: var(--ink);
+  font-size: var(--fs-micro, 11px);
+  cursor: pointer;
+}
+
+.subj-act:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.subj-act:disabled { opacity: .45; cursor: not-allowed; }
+.subj-act.is-gated { border-style: dashed; }
+.subj-act-cost { color: var(--ink-dim); font-size: 10px; }
+
+.subj-detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 14px; }
+.subj-detail-cell { display: flex; justify-content: space-between; gap: 8px; font-size: var(--fs-small); }
+.subj-detail-label { color: var(--ink-dim); }
+.subj-detail-value { color: var(--ink); text-align: right; }
+
+.subj-province-list { display: flex; flex-direction: column; gap: 4px; }
+
+.subj-province-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 8px;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius);
+  background: var(--panel-inset);
+  color: var(--ink);
+  font-size: var(--fs-small);
+  cursor: pointer;
+  text-align: left;
+}
+
+.subj-province-row:hover { border-color: var(--accent); }
+.subj-province-id { font-size: 10px; color: var(--ink-dim); }
+
+/* --- 9.3 和谈子页 --- */
+
+.peace-page { display: flex; flex-direction: column; gap: 12px; }
+.peace-ws-label { font-size: var(--fs-micro, 11px); color: var(--ink-dim); margin-top: -6px; }
+.peace-ws-label b.is-pos { color: var(--ok); }
+.peace-ws-label b.is-neg { color: var(--danger); }
+
+.peace-stats { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+
+.peace-stat { display: inline-flex; align-items: baseline; gap: 5px; font-size: var(--fs-small); }
+.peace-stat-label { color: var(--ink-dim); font-size: var(--fs-micro, 11px); }
+.peace-stat-value { color: var(--ink); font-family: var(--font-num, inherit); }
+
+.peace-budget { display: flex; flex-direction: column; gap: 4px; }
+.peace-budget .pp-bar { height: 8px; }
+.peace-budget .pp-bar > i { background: var(--accent); }
+.peace-budget .pp-bar > i.is-over { background: var(--danger); }
+
+.peace-budget-line {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: var(--fs-micro, 11px);
+  color: var(--ink-dim);
+}
+
+.peace-budget-line b { color: var(--ink); font-family: var(--font-num, inherit); }
+.peace-shortfall { color: var(--danger); }
+
+.peace-rows { display: flex; flex-direction: column; gap: 4px; }
+
+.peace-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius);
+  background: var(--panel-inset);
+  font-size: var(--fs-small);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.peace-row:hover { border-color: var(--accent); }
+.peace-row.is-unavailable { opacity: .5; cursor: not-allowed; }
+.peace-row input[type="checkbox"] { accent-color: var(--accent); flex: none; }
+
+.peace-row-name { font-weight: 600; white-space: nowrap; }
+.peace-row-desc { flex: 1; min-width: 0; font-size: var(--fs-micro, 11px); color: var(--ink-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.peace-row-tags { display: inline-flex; gap: 4px; }
+.peace-row-tags i {
+  font-style: normal;
+  font-size: 10px;
+  padding: 0 5px;
+  border: 1px solid var(--panel-border);
+  border-radius: 999px;
+  color: var(--ink-dim);
+  white-space: nowrap;
+}
+
+.peace-row-price { font-family: var(--font-num, inherit); color: var(--accent-strong); white-space: nowrap; }
+
+.peace-refusal {
+  margin: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--danger);
+  border-left: 3px solid var(--danger);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--danger) 8%, var(--panel-inset));
+  font-size: var(--fs-small);
+  color: var(--danger);
+}
+
+.peace-actions { display: flex; flex-direction: column; gap: 6px; }
+
+.peace-submit {
+  padding: 8px 14px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--bg, var(--ink));
+  font-size: var(--fs-body);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.peace-submit:hover:not(:disabled) { background: var(--accent-strong); }
+.peace-submit:disabled { opacity: .45; cursor: not-allowed; }
+.peace-submit.is-busy { opacity: .7; }
+
+.peace-hint { margin: 0; font-size: var(--fs-micro, 11px); color: var(--ink-dim); }
+
+.empty-note { margin: 0; font-size: var(--fs-small); color: var(--ink-dim); font-style: italic; }
+
+/* --------------------------------------------------------------------------
+   10. era2 · 浅色羊皮纸变体（F2 子页）
+   -------------------------------------------------------------------------- */
+
+body[data-era="era2"] .cd-head,
+body[data-era="era2"] .cd-metrics,
+body[data-era="era2"] .subj-card,
+body[data-era="era2"] .peace-row {
+  border-style: double;
+  border-width: 3px;
+  border-color: var(--panel-border);
+  background: color-mix(in srgb, var(--accent) 5%, var(--panel-solid));
+}
+
+body[data-era="era2"] .subj-act,
+body[data-era="era2"] .cd-vassal-row,
+body[data-era="era2"] .subj-province-row {
+  border-style: double;
+  border-width: 2px;
+  border-color: var(--panel-border);
+  background: var(--panel-solid);
+}
+
+body[data-era="era2"] .subj-section-title,
+body[data-era="era2"] .cd-sec-title {
+  border-bottom-style: double;
+  border-bottom-width: 3px;
+}
+
+body[data-era="era2"] .cd-treaty-chip {
+  border-style: double;
+  border-width: 2px;
+  border-radius: 2px;
+}
+
+body[data-era="era2"] .peace-submit {
+  border-style: double;
+  border-width: 3px;
+  border-radius: 2px;
+}
+
+body[data-era="era2"] .peace-refusal {
+  border-style: double;
+  border-width: 3px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--danger) 7%, var(--panel-solid));
+}

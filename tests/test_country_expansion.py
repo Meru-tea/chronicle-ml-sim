@@ -223,29 +223,38 @@ def test_territorial_countries_have_provinces(
 
 
 @pytest.mark.parametrize("era_key", ERA_KEYS)
-def test_major_countries_have_three_to_eight_provinces(
+def test_major_countries_own_provinces(
     era_key: str, expansions: dict[str, Any], owner_counts: dict[str, Counter]
 ) -> None:
+    """v3 决策 Q5：省份数**由历史决定**，旧的「3..8」硬上限已删除。
+
+    era3 的德意志帝国按 1914 邦国拆分后有 20+ 省；era4 韩国按道拆分有 6–8 省。
+    改为只断言「每个领土主要国至少拥有 1 个省份」，具体省份数与名称由
+    `tests/test_provinces_era{12,34,4}.py` 按每时代期望表断言。
+    """
+
     counts = owner_counts[era_key]
     for country in expansions[era_key]["major_countries"]:
         if country["tier"] in NON_TERRITORIAL_TIERS:
             continue
         code = country["id"]
         number = counts.get(code, 0)
-        assert 3 <= number <= 8, f"{era_key}/{code} 省份数 {number} 不在 3..8"
+        assert number >= 1, f"{era_key}/{code} 没有任何省份"
 
 
 @pytest.mark.parametrize("era_key", ERA_KEYS)
-def test_background_countries_have_one_to_three_provinces(
+def test_background_countries_own_provinces(
     era_key: str, expansions: dict[str, Any], owner_counts: dict[str, Counter]
 ) -> None:
+    """v3 决策 Q5：旧「1..3」上限已删除（era2 拜占庭拆出君士坦丁堡/塞萨洛尼基/摩里亚后有 6 省）。"""
+
     counts = owner_counts[era_key]
     for country in expansions[era_key]["background_countries"]:
         if country["tier"] in NON_TERRITORIAL_TIERS:
             continue
         code = country["id"]
         number = counts.get(code, 0)
-        assert 1 <= number <= 3, f"{era_key}/{code} 省份数 {number} 不在 1..3"
+        assert number >= 1, f"{era_key}/{code} 没有任何省份"
 
 
 # --------------------------------------------------------------------------- #

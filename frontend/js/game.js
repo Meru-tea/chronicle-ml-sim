@@ -104,6 +104,18 @@ export function extractV2State(data, fallback = store.game) {
     brewingSituations: Array.isArray(brewingSituations)
       ? brewingSituations
       : (Array.isArray(base.brewingSituations) ? base.brewingSituations : V2_DEFAULTS.brewingSituations),
+    subjects: Array.isArray(subjects) ? subjects : (Array.isArray(base.subjects) ? base.subjects : []),
+    colonies: Array.isArray(colonies) ? colonies : (Array.isArray(base.colonies) ? base.colonies : []),
+    wars: Array.isArray(wars) ? wars : (Array.isArray(base.wars) ? base.wars : []),
+    subjectIncome: (subjectIncome && typeof subjectIncome === 'object' && !Array.isArray(subjectIncome))
+      ? subjectIncome
+      : (base.subjectIncome ?? null),
+    peaceConference: peaceConference === undefined
+      ? (base.peaceConference ?? null)
+      : (peaceConference && typeof peaceConference === 'object' ? peaceConference : null),
+  };
+      ? brewingSituations
+      : (Array.isArray(base.brewingSituations) ? base.brewingSituations : V2_DEFAULTS.brewingSituations),
   };
 }
 
@@ -245,6 +257,9 @@ export async function startEra(eraId, options = {}) {
     });
     store.resetUi({
       dockTab: 'domestic',
+      dockSub: null,
+      dockStack: [],
+      dockWide: false,
       dockCollapsed: false,
       mapMode: 'political',
       startingEra: null,

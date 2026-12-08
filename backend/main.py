@@ -54,8 +54,47 @@ def diplomacy_act(request: schemas.DiplomacyActRequest) -> Any:
             request.action,
             peace_terms=request.peace_terms,
             ally_ids=request.ally_ids,
+            peace_provinces=request.peace_provinces,
         )
     )
+
+
+@app.get("/api/polities", response_model=schemas.PolitiesResponse)
+def list_polities() -> Any:
+    """v3 §3.1：政体注册表全景（未开局或缺字段均返回安全默认值）。"""
+    return _run(lambda: engine.get_polities())
+
+
+@app.get("/api/polities/{code}", response_model=schemas.PolityDetailResponse)
+def polity_detail(code: str) -> Any:
+    """v3 §3.1：单政体详情（未知政体 404）。"""
+    return _run(lambda: engine.get_polity_detail(code))
+
+
+@app.post("/api/subject/act", response_model=schemas.SubjectActResponse)
+def subject_act(request: schemas.SubjectActRequest) -> Any:
+    """v3 §4.1：属国动作。一般失败 200 + success=False；点数不足 400。"""
+
+    def _action() -> Any:
+        result = engine.act_subject_action(request.code, request.action, dict(request.params))
+        if not result.get("success") and "外交点数不足" in str(result.get("message") or ""):
+            raise EngineError(str(result.get("message") or "外交点数不足"), 400)
+        return result
+
+    return _run(_action)
+
+
+@app.post("/api/colony/act", response_model=schemas.ColonyActResponse)
+def colony_act(request: schemas.ColonyActRequest) -> Any:
+    """v3 §4.2：殖民地动作。一般失败 200 + success=False；点数不足 400。"""
+
+    def _action() -> Any:
+        result = engine.act_colony_action(request.colony_id, request.action, dict(request.params))
+        if not result.get("success") and "外交点数不足" in str(result.get("message") or ""):
+            raise EngineError(str(result.get("message") or "外交点数不足"), 400)
+        return result
+
+    return _run(_action)
 
 
 @app.post("/api/turn/next", response_model=schemas.TurnNextResponse)

@@ -23,6 +23,7 @@ import { actionLabel } from '../i18n.js';
 import { openOverlay, closeOverlay, placeAnchored } from '../overlay.js';
 import {
   store,
+  subscribe,
   mapStateFor,
   neighborByCode,
   minorByCode,
@@ -36,6 +37,13 @@ import {
 import { normalizeNeighbors, extractV2State } from '../game.js';
 import { renderLegend } from './shell.js';
 import { toast } from '../toast.js';
+import {
+  registerDockPage,
+  hasDockPage,
+  pushDockPage,
+  currentDockPage,
+  refreshDockPage,
+} from './docknav.js';
 
 const OVERLAY_ID = 'diplomacy';
 const WAR_HQ_OVERLAY_ID = 'war-hq';
@@ -755,7 +763,12 @@ export function openDiplomacyCard(code, result = null) {
           flipToConfirm(element, code);
         } else if (action.dataset.actionId === 'sue_peace') {
           closeOverlay(OVERLAY_ID);
-          openWarHqModal(code);
+          // F2：优先跳左栏和谈子页（勾选条款 + 省份索取），无子页时回退旧 WarHQ 弹窗
+          if (hasDockPage('peace')) {
+            pushDockPage('peace', { code });
+          } else {
+            openWarHqModal(code);
+          }
         } else {
           void performDiplomacy(code, action.dataset.actionId, element);
         }
@@ -795,7 +808,7 @@ function flipToConfirm(card, code) {
   card.querySelector('[data-war-cancel]')?.focus({ preventScroll: true });
 }
 
-export async function performDiplomacy(code, actionId, card = null, peaceTerms = null, allyIds = null) {
+export async function performDiplomacy(code, actionId, card = null, peaceTerms = null, allyIds = null, peaceProvinces = null) {
   if (store.ui.diplomacyBusy || store.game.nextLocked || store.game.gameOver) return;
   hideBreakdownTip();
   store.setUi({ diplomacyBusy: true });
@@ -814,7 +827,7 @@ export async function performDiplomacy(code, actionId, card = null, peaceTerms =
 
   const { api } = await import('../api.js');
   try {
-    const data = await api.diplomacyAct(code, actionId, peaceTerms, allyIds);
+    const data = await api.diplomacyAct(code, actionId, peaceTerms, allyIds, peaceProvinces);
 
     const patch = {
       diplomacyPoints: data.remaining_points ?? store.game.diplomacyPoints,
@@ -1346,4 +1359,487 @@ export function closeDiplomacyCard() {
 
 export function isDiplomacyOpen() {
   return document.querySelector('.diplo-card') !== null;
+}
+
+/* ==================== F2 · 左栏「国家外交」子页（dock country page） ====================
+ * 契约（docs/REDESIGN_CONTRACT_v3.md §3 / §7.1）：把旧外交卡内容迁进左栏 wide 子页，
+ * 旧 openDiplomacyCard / openWarHqModal 保留为回退（sue_peace 优先跳 `peace` 子页）。
+ * 数据：store 邻国快照即时渲染 + `api.polityDetail(code)` 异步补全（kind/tier/treaties/
+ * subjects/colonies），数据 patch 后经订阅自动重绘。
+ */
+
+const POLITY_KIND_LABELS = {
+  state: '国家',
+  organization: '组织',
+  hre_entity: '帝国实体',
+  city_state: '城邦',
+  aggregate: '联合体',
+};
+
+const POLITY_TIER_LABELS = {
+  great_power: '列强',
+  regional_power: '区域强权',
+  minor_power: '小国',
+  minor: '小国',
+  city_state: '城邦',
+  organization: '组织',
+  aggregate: '联合体',
+};
+
+const SUBJECT_MANAGE_IDS = new Set([
+  'integrate_subject', 'release_subject', 'adjust_tribute', 'send_advisor',
+  'levy_subject_troops', 'demand_audience', 'requisition_tribute', 'depose_subject',
+]);
+const COLONY_MANAGE_IDS = new Set([
+  'invest_colony', 'appoint_governor', 'garrison_colony', 'suppress_independence', 'cede_colony',
+]);
+
+const DOCK_ACTION_GROUPS = [
+  { id: 'peace', label: '和约类', match: (id) => id === 'sue_peace' },
+  { id: 'wartime', label: '战时指令', match: (id) => id.startsWith('war_') },
+  { id: 'war', label: '宣战', match: (id) => id === 'declare_war' },
+  { id: 'subject', label: '属国管理', match: (id) => SUBJECT_MANAGE_IDS.has(id) },
+  { id: 'colony', label: '殖民地管理', match: (id) => COLONY_MANAGE_IDS.has(id) },
+  { id: 'treaty', label: '条约与往来', match: () => true },
+];
+
+let dockConfirmCode = '';            // 宣战二次确认中的国家（.is-flipped 语义）
+const dockDetailCache = new Map();   // code -> /api/polities/{code} 响应
+let dockDetailToken = 0;
+let dockStoreUnsubscribe = null;
+
+function dockCountryName(code) {
+  const key = String(code || '').toUpperCase();
+  const detail = dockDetailCache.get(key);
+  const mapState = mapStateFor(key);
+  const neighbor = neighborByCode(key) || {};
+  return detail?.polity?.display_name
+    || detail?.polity?.name
+    || mapState.display_name
+    || neighbor.display_name
+    || neighbor.name
+    || key;
+}
+
+function dockPolityEntry(code) {
+  const key = String(code || '').toUpperCase();
+  return dockDetailCache.get(key)?.polity
+    || store.game.countries?.[key]
+    || mapStateFor(key)
+    || {};
+}
+
+function dockMetricBars(entry) {
+  const metrics = entry?.metrics && typeof entry.metrics === 'object' ? entry.metrics : {};
+  const rows = [
+    ['economy', '经济'],
+    ['military', '军事'],
+    ['society', '社会'],
+    ['diplomacy', '外交'],
+  ];
+  return rows.map(([key, label]) => {
+    const value = clamp(num(metrics[key], 50), 0, 100);
+    return `
+      <div class="cd-metric">
+        <span class="cd-metric-label">${escapeHtml(label)}</span>
+        <div class="cd-metric-bar"><i style="width:${value.toFixed(1)}%" title="${label} ${Math.round(value)}"></i></div>
+        <b class="cd-metric-val">${Math.round(value)}</b>
+      </div>`;
+  }).join('');
+}
+
+function dockBreakdownDetails(actionId, label, avail) {
+  if (!avail) return '';
+  const breakdown = Array.isArray(avail.breakdown) ? avail.breakdown : [];
+  const hasScore = avail.acceptance_score !== undefined && avail.acceptance_score !== null
+    && Number.isFinite(Number(avail.acceptance_score));
+  const gated = avail.allowed === false;
+  if (!gated && !hasScore && !breakdown.length) return '';
+
+  const rowsHtml = breakdown.map((item) => {
+    const delta = Math.round(num(item?.delta, 0));
+    const cls = delta > 0 ? 'is-pos' : delta < 0 ? 'is-neg' : 'is-zero';
+    const src = item?.source ? `<span class="db-src">${escapeHtml(sourceTag(item.source))}</span>` : '';
+    return `
+      <div class="db-row">
+        <span class="db-label">${escapeHtml(item?.label || '因素')}${src}</span>
+        <b class="db-delta ${cls}">${delta > 0 ? '+' : ''}${delta}</b>
+      </div>`;
+  }).join('');
+  const gateHtml = gated
+    ? `<div class="db-gate">🔒 ${escapeHtml(avail.gate_reason || '外交条件未达')}</div>`
+    : '';
+  const totalHtml = hasScore
+    ? `<div class="db-total"><span>综合接受度</span><b class="${avail.will_accept === false ? 'is-neg' : 'is-pos'}">${avail.will_accept === false ? '✗ 拒绝' : '✓ 同意'} ${Number(avail.acceptance_score) >= 0 ? '+' : ''}${Math.round(Number(avail.acceptance_score))}</b></div>`
+    : '';
+  return `
+    <details class="dock-bd">
+      <summary>${gated ? '不可用原因' : 'ML 接受度拆解'}</summary>
+      ${gateHtml}${rowsHtml ? `<div class="db-rows">${rowsHtml}</div>` : ''}${totalHtml}
+    </details>`;
+}
+
+function dockActionGroups(code) {
+  const availability = availabilityFor(code) || {};
+  const seen = new Set();
+  const ordered = [];
+  const push = (id) => {
+    const key = String(id);
+    if (key && !seen.has(key)) {
+      seen.add(key);
+      ordered.push(key);
+    }
+  };
+  diplomacyActions().forEach((action) => push(action.id));
+  Object.keys(availability).forEach(push);
+  if (isAtWarWithPlayer(code)) push('sue_peace');
+
+  const groups = DOCK_ACTION_GROUPS.map((group) => ({ ...group, actions: [] }));
+  for (const id of ordered) {
+    const group = groups.find((item) => item.match(id));
+    (group || groups[groups.length - 1]).actions.push(id);
+  }
+  return groups.filter((group) => group.actions.length);
+}
+
+function dockActionHtml(code, actionId, points) {
+  const eraMeta = diplomacyActions().find((action) => action.id === actionId);
+  const label = resolveActionLabel(actionId, eraMeta?.label || EXTRA_ACTION_LABELS[actionId] || actionId);
+  const availability = availabilityFor(code) || {};
+  const avail = availability[actionId] || null;
+  const cost = Number.isFinite(Number(avail?.cost))
+    ? Math.max(0, Math.round(Number(avail.cost)))
+    : Math.max(0, Math.round(num(eraMeta?.cost, 1)));
+  const gated = Boolean(avail && avail.allowed === false);
+  const insufficient = points < cost;
+  const disabled = gated || insufficient;
+
+  let badgeHtml = '';
+  if (gated) {
+    badgeHtml = `<span class="diplo-gate-badge">🔒 ${escapeHtml(avail.gate_reason || '条件未达')}</span>`;
+  } else if (
+    TREATY_ACTIONS.has(actionId)
+    && avail
+    && Number.isFinite(Number(avail.acceptance_score))
+  ) {
+    const score = Math.round(Number(avail.acceptance_score));
+    const willAccept = avail.will_accept !== undefined ? Boolean(avail.will_accept) : score >= 0;
+    badgeHtml = `<span class="diplo-acc-badge ${willAccept ? 'is-yes' : 'is-no'}">${willAccept ? '✓ 同意' : '✗ 拒绝'} ${score >= 0 ? '+' : ''}${score}</span>`;
+  } else if (actionId === 'sue_peace') {
+    badgeHtml = '<span class="diplo-acc-badge is-peace">和谈</span>';
+  } else if (actionId === 'improve_relations') {
+    badgeHtml = '<span class="diplo-acc-badge is-improve">修好</span>';
+  }
+
+  return `
+    <div class="diplo-action-wrap">
+      <button type="button"
+              class="diplo-action${actionId === 'declare_war' ? ' is-war' : ''}${gated ? ' is-gated' : ''}${actionId === 'sue_peace' ? ' is-peace' : ''}"
+              data-action-id="${escapeHtml(actionId)}"
+              title="${escapeHtml(eraMeta?.hint || actionMetaText(eraMeta || { id: actionId, cost, hint: '' }))}"
+              ${disabled ? 'disabled' : ''}>
+        <span class="a-main">
+          <span class="a-name">${escapeHtml(label)}</span>
+          ${badgeHtml}
+        </span>
+        <span class="a-meta">-${cost} 点</span>
+      </button>
+      ${dockBreakdownDetails(actionId, label, avail)}
+    </div>`;
+}
+
+function isAtWarWithPlayer(code) {
+  return Boolean(activeWarFor(code));
+}
+
+function dockTreatyChips(treaties) {
+  if (!Array.isArray(treaties) || !treaties.length) {
+    return '<p class="empty-note">尚无生效条约。</p>';
+  }
+  return `
+    <div class="cd-treaties">
+      ${treaties.map((treaty) => {
+    const type = String(treaty?.type || treaty?.kind || 'treaty');
+    const partner = String(treaty?.partner || treaty?.target || treaty?.other || '');
+    const partnerLabel = partner ? `（${escapeHtml(dockCountryName(partner))}）` : '';
+    const turns = Number.isFinite(Number(treaty?.turns_remaining))
+      ? ` · 余 ${Math.round(Number(treaty.turns_remaining))} 回合`
+      : '';
+    return `<span class="cd-treaty-chip" title="${escapeHtml(JSON.stringify(treaty))}">✓ ${escapeHtml(type)}${partnerLabel}${escapeHtml(turns)}</span>`;
+  }).join('')}
+    </div>`;
+}
+
+function dockVassalRows(subjects, colonies) {
+  const subList = Array.isArray(subjects) ? subjects : [];
+  const colList = Array.isArray(colonies) ? colonies : [];
+  if (!subList.length && !colList.length) return '';
+  const subjectRows = subList.map((subject) => {
+    const code = String(subject.code || '').toUpperCase();
+    const name = String(subject.display_name || subject.name || code);
+    return `
+      <button type="button" class="cd-vassal-row" data-open-subject-country="${escapeHtml(code)}">
+        <span class="cd-vassal-flag">${renderFlagSvg(code, { size: 16, name })}</span>
+        <span>${escapeHtml(name)}</span>
+        <i>属国 · 忠诚 ${Math.round(num(subject.loyalty, 50))}</i>
+      </button>`;
+  });
+  const colonyRows = colList.map((colony) => `
+    <button type="button" class="cd-vassal-row" data-open-dock-colony="${escapeHtml(String(colony.colony_id || ''))}">
+      <span class="cd-vassal-flag" aria-hidden="true">◌</span>
+      <span>${escapeHtml(String(colony.display_name || colony.name || colony.colony_id || ''))}</span>
+      <i>殖民地 · ${escapeHtml(String(colony.region || ''))}</i>
+    </button>`);
+  return `
+    <section class="cd-section">
+      <h4 class="cd-sec-title">属国与殖民地</h4>
+      <div class="cd-vassal-list">${subjectRows.join('')}${colonyRows.join('')}</div>
+    </section>`;
+}
+
+function dockCountryHeaderHtml(code) {
+  const entry = dockPolityEntry(code);
+  const neighbor = neighborByCode(code) || {};
+  const name = dockCountryName(code);
+  const relation = num(neighbor.relation ?? entry.relation_to_player, 0);
+  const kind = String(entry.kind || 'state').toLowerCase();
+  const tier = String(entry.tier || '').toLowerCase();
+  const statusRaw = entry.status_to_player || neighbor.status || mapStateFor(code).status || 'neutral';
+  const detail = dockDetailCache.get(String(code).toUpperCase());
+  const truceTurn = Math.round(num(detail?.polity?.truce_until_turn ?? entry.truce_until_turn ?? neighbor.truce_until_turn, 0));
+  const currentTurn = Math.round(num(store.game.currentTurn, 0));
+  const truceLeft = truceTurn - currentTurn;
+
+  return `
+    <header class="cd-head">
+      <span class="cd-flag">${renderFlagSvg(code, { size: 34, name })}</span>
+      <div class="cd-head-main">
+        <h3 class="cd-name">${escapeHtml(name)}</h3>
+        <p class="cd-tags">
+          <span class="subj-type-tag">${escapeHtml(POLITY_KIND_LABELS[kind] || kind)}</span>
+          ${tier ? `<span class="subj-type-tag is-tier">${escapeHtml(POLITY_TIER_LABELS[tier] || tier)}</span>` : ''}
+          <span class="subj-type-tag is-status ${/at_war|war/.test(String(statusRaw)) ? 'is-bad' : ''}">${escapeHtml(diploStatusLabel(statusRaw))}</span>
+          ${truceLeft > 0 ? `<span class="subj-type-tag is-truce">停战 · 余 ${truceLeft} 回合</span>` : ''}
+        </p>
+      </div>
+      <div class="cd-relation">
+        <span class="cd-relation-label">关系值</span>
+        <b class="${relation < 0 ? 'is-bad' : 'is-good'}">${relation > 0 ? '+' : ''}${Math.round(relation)}</b>
+        <div class="relation-bar${relation < 0 ? ' negative' : ''}"><i style="width:${relationPercent(relation)}%"></i></div>
+        <span class="cd-relation-band">${escapeHtml(relationBand(relation))}</span>
+      </div>
+    </header>
+    <div class="cd-metrics">${dockMetricBars(entry)}</div>`;
+}
+
+function dockCountryActionsHtml(code) {
+  const points = num(store.game.diplomacyPoints, 0);
+  const war = activeWarFor(code);
+
+  if (isPlayer(code)) {
+    return `
+      <p class="empty-note">这是我国。属国与殖民地管理请前往下方入口。</p>
+      <div class="diplo-actions">
+        <button type="button" class="diplo-action is-peace" data-goto-subjects>管理属国与殖民地</button>
+      </div>`;
+  }
+
+  if (war) {
+    const hqBtn = hasDockPage('peace')
+      ? `<button type="button" class="btn btn-primary diplo-open-hq-btn" data-goto-peace="${escapeHtml(code)}">
+           进入和谈（勾选条款 + 索取省份）
+         </button>
+         <button type="button" class="btn diplo-open-hq-btn" data-open-war-hq="${escapeHtml(code)}">
+           展开旧版战时司令部（回退）
+         </button>`
+      : `<button type="button" class="btn btn-primary diplo-open-hq-btn" data-open-war-hq="${escapeHtml(code)}">
+           展开 EU4 战时司令部（7 项行动 & 勾选式和约）
+         </button>`;
+    return `${wartimeSectionHtml(code, war, points)}${hqBtn}`;
+  }
+
+  const groups = dockActionGroups(code)
+    .filter((group) => (war ? true : group.id !== 'wartime' && group.id !== 'peace'));
+  return groups.map((group) => `
+    <section class="cd-section">
+      <h4 class="cd-sec-title">${escapeHtml(group.label)}</h4>
+      <div class="diplo-actions">
+        ${group.actions.map((actionId) => dockActionHtml(code, actionId, points)).join('')}
+      </div>
+    </section>`).join('');
+}
+
+function dockCountryHtml(code) {
+  const key = String(code || '').toUpperCase();
+  const detail = dockDetailCache.get(key);
+  const entry = dockPolityEntry(key);
+  const subjects = Array.isArray(detail?.subjects) ? detail.subjects : [];
+  const colonies = Array.isArray(detail?.colonies) ? detail.colonies : [];
+  const treaties = Array.isArray(detail?.treaties) ? detail.treaties : [];
+
+  if (dockConfirmCode && dockConfirmCode === key && !isAtWarWithPlayer(key)) {
+    return `
+      <div class="dock-country is-flipped" data-dock-country="${escapeHtml(key)}">
+        ${confirmHtml(key)}
+        <div class="cd-confirm-actions">
+          <button type="button" class="diplo-action" data-war-cancel-dock>取消</button>
+        </div>
+      </div>`;
+  }
+
+  return `
+    <div class="dock-country" data-dock-country="${escapeHtml(key)}">
+      ${dockCountryHeaderHtml(key)}
+      ${treaties.length ? `
+        <section class="cd-section">
+          <h4 class="cd-sec-title">生效条约</h4>
+          ${dockTreatyChips(treaties)}
+        </section>` : ''}
+      ${dockVassalRows(subjects, colonies)}
+      ${dockCountryActionsHtml(key)}
+      <footer class="cd-foot">
+        <span>可用外交点数 <b>${Math.round(num(store.game.diplomacyPoints, 0))}</b>
+          ${detail ? '' : ' · 政体详情载入中…'}</span>
+      </footer>
+    </div>`;
+}
+
+async function ensureDockCountryDetail(code) {
+  const key = String(code || '').toUpperCase();
+  if (!key || dockDetailCache.has(key)) return;
+  const token = ++dockDetailToken;
+  try {
+    const { api } = await import('../api.js');
+    const data = await api.polityDetail(key);
+    if (token !== dockDetailToken) return;
+    dockDetailCache.set(key, data);
+    if (currentDockPage()?.id === 'country'
+      && String(currentDockPage()?.params?.code || '').toUpperCase() === key) {
+      refreshDockPage();
+    }
+  } catch {
+    /* 404 / 离线：保留 store 快照渲染，不打断子页 */
+  }
+}
+
+function bindDockCountryClicks() {
+  return function handleCountryClick(event) {
+    const target = event.target;
+    if (!target?.closest) return;
+    const host = currentDockPage()?.id === 'country' ? document.getElementById('dock-subview') : null;
+    const code = String(currentDockPage()?.params?.code || '').toUpperCase();
+    if (!host || !code) return;
+
+    if (target.closest('[data-war-cancel-dock]') || target.closest('[data-war-cancel]')) {
+      event.preventDefault();
+      dockConfirmCode = '';
+      refreshDockPage();
+      return;
+    }
+    if (target.closest('[data-war-confirm]')) {
+      event.preventDefault();
+      const checkedAllyIds = [...host.querySelectorAll('input[name="cta_confirm_ally"]:checked')]
+        .map((el) => el.value).filter(Boolean);
+      dockConfirmCode = '';
+      void (async () => {
+        const warData = await performDiplomacy(code, 'declare_war', null);
+        if (warData && checkedAllyIds.length && activeWarFor(code) && !store.game.gameOver) {
+          toast(`宣战生效，正在自动免费呼叫 ${checkedAllyIds.length} 个已勾选盟国参战（0 外交点）…`, 'info', 3600);
+          const callData = await performDiplomacy(code, 'war_call_ally', null, null, checkedAllyIds);
+          toastCallResults(callData);
+        }
+        if (currentDockPage()?.id === 'country') refreshDockPage();
+      })();
+      return;
+    }
+    if (event.target?.name === 'cta_confirm_ally') {
+      syncCtaConfirmSummary(host);
+      return;
+    }
+    if (target.closest('[data-goto-peace]')) {
+      event.preventDefault();
+      pushDockPage('peace', { code });
+      return;
+    }
+    if (target.closest('[data-open-war-hq]')) {
+      event.preventDefault();
+      openWarHqModal(code);
+      return;
+    }
+    if (target.closest('[data-goto-subjects]')) {
+      event.preventDefault();
+      pushDockPage('subjects', null);
+      return;
+    }
+    const subjectBtn = target.closest('[data-open-subject-country]');
+    if (subjectBtn) {
+      event.preventDefault();
+      pushDockPage('country', { code: subjectBtn.dataset.openSubjectCountry });
+      return;
+    }
+    const colonyBtn = target.closest('[data-open-dock-colony]');
+    if (colonyBtn) {
+      event.preventDefault();
+      pushDockPage('colony', { colonyId: colonyBtn.dataset.openDockColony });
+      return;
+    }
+    const action = target.closest('[data-action-id]');
+    if (!action || action.disabled) return;
+    event.preventDefault();
+    const actionId = action.dataset.actionId;
+    if (actionId === 'declare_war') {
+      dockConfirmCode = code;
+      refreshDockPage();
+      return;
+    }
+    if (actionId === 'sue_peace') {
+      pushDockPage('peace', { code });
+      return;
+    }
+    if (SUBJECT_MANAGE_IDS.has(actionId) || COLONY_MANAGE_IDS.has(actionId)) {
+      pushDockPage('subjects', null);
+      return;
+    }
+    void (async () => {
+      await performDiplomacy(code, actionId, null);
+      if (currentDockPage()?.id === 'country'
+        && String(currentDockPage()?.params?.code || '').toUpperCase() === code) {
+        refreshDockPage();
+      }
+    })();
+  };
+}
+
+registerDockPage({
+  id: 'country',
+  tab: 'diplomacy',
+  title: '国家外交',
+  wide: true,
+  render(host, params) {
+    const code = String(params?.code || '').toUpperCase();
+    host.innerHTML = dockCountryHtml(code);
+    host.onclick = bindDockCountryClicks();
+    void ensureDockCountryDetail(code);
+  },
+});
+
+/** 由 main.js 调用：订阅游戏数据变化，重绘当前国家子页；返回解绑函数。 */
+export function bindDiplomacyPanel() {
+  if (dockStoreUnsubscribe) return dockStoreUnsubscribe;
+  dockStoreUnsubscribe = subscribe(
+    ['diplomacyAvailability', 'neighbors', 'diplomacyPoints', 'activeWars', 'countries', 'subjects', 'colonies'],
+    () => {
+      if (currentDockPage()?.id === 'country') refreshDockPage();
+    },
+  );
+  return dockStoreUnsubscribe;
+}
+
+/** 供 main.js 旧入口使用：优先打开左栏国家子页，无子页时回退旧外交卡。 */
+export function openCountrySubpage(code) {
+  if (hasDockPage('country')) {
+    pushDockPage('country', { code });
+    return true;
+  }
+  return false;
 }

@@ -43,6 +43,10 @@ const CONTEXT_LABEL = {
   nextTurn: '推进回合',
   regimeAct: '颁布政体决议',
   provinceAct: '执行省份建设/行动',
+  polities: '读取政体注册表',
+  polityDetail: '读取政体详情',
+  subjectAct: '属国管理行动',
+  colonyAct: '殖民地管理行动',
   xray: '读取算法透视',
   modelGuide: '读取模型图鉴',
 };
@@ -118,8 +122,11 @@ export const api = {
     }));
   },
 
-  /** POST /api/diplomacy/act */
-  diplomacyAct(targetCountry, action, peaceTerms = null, allyIds = null) {
+  /**
+   * POST /api/diplomacy/act
+   * @param peaceProvinces 省份级和谈选择（v3 §5.3，仅 sue_peace 时下发）。
+   */
+  diplomacyAct(targetCountry, action, peaceTerms = null, allyIds = null, peaceProvinces = null) {
     const body = { target_country: targetCountry, action };
     if (Array.isArray(peaceTerms) && peaceTerms.length) {
       body.peace_terms = peaceTerms;
@@ -128,9 +135,39 @@ export const api = {
     if (Array.isArray(allyIds) && allyIds.length > 0) {
       body.ally_ids = allyIds;
     }
+    if (Array.isArray(peaceProvinces) && peaceProvinces.length > 0) {
+      body.peace_provinces = peaceProvinces.map((item) => String(item));
+    }
     return guard('diplomacyAct', () => request('/api/diplomacy/act', {
       method: 'POST',
       body,
+    }));
+  },
+
+  /** GET /api/polities —— v3 §3.1：政体注册表全景（含属国 / 殖民地 / 泛化战争）。 */
+  polities() {
+    return guard('polities', () => request('/api/polities'));
+  },
+
+  /** GET /api/polities/{code} —— v3 §3.1：单政体详情（未知政体 404）。 */
+  polityDetail(code) {
+    const safe = encodeURIComponent(String(code || '').trim());
+    return guard('polityDetail', () => request(`/api/polities/${safe}`));
+  },
+
+  /** POST /api/subject/act —— v3 §4.1：属国管理动作（点数不足 400）。 */
+  subjectAct(code, action, params = null) {
+    return guard('subjectAct', () => request('/api/subject/act', {
+      method: 'POST',
+      body: { code, action, params: (params && typeof params === 'object') ? params : {} },
+    }));
+  },
+
+  /** POST /api/colony/act —— v3 §4.2：殖民地管理动作（点数不足 400）。 */
+  colonyAct(colonyId, action, params = null) {
+    return guard('colonyAct', () => request('/api/colony/act', {
+      method: 'POST',
+      body: { colony_id: colonyId, action, params: (params && typeof params === 'object') ? params : {} },
     }));
   },
 

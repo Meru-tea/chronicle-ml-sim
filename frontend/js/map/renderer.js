@@ -231,10 +231,23 @@ export class MapRenderer {
       this.dragging = false;
       this.canvas.releasePointerCapture?.(event.pointerId);
       this.emit('dragend', { event });
-      if (!this._moved) {
+      /* 仅左键释放算「选择点击」，右键 / 中键不产生 click */
+      if (!this._moved && event.button === 0) {
         const uv = this.screenToUv(event.clientX, event.clientY);
         this.emit('click', { uv, clientX: event.clientX, clientY: event.clientY, event });
       }
+    };
+
+    this._onDblClick = (event) => {
+      const uv = this.screenToUv(event.clientX, event.clientY);
+      this.emit('dblclick', { uv, clientX: event.clientX, clientY: event.clientY, event });
+    };
+
+    /* 右键：阻止浏览器菜单，只把 uv / 坐标交给上层做「省份 → 归属国」路由。 */
+    this._onContextMenu = (event) => {
+      event.preventDefault();
+      const uv = this.screenToUv(event.clientX, event.clientY);
+      this.emit('contextmenu', { uv, clientX: event.clientX, clientY: event.clientY, event });
     };
 
     this._onDblClick = (event) => {
@@ -271,6 +284,7 @@ export class MapRenderer {
     this.canvas.addEventListener('pointerup', this._onPointerUp);
     this.canvas.addEventListener('pointercancel', this._onPointerUp);
     this.canvas.addEventListener('dblclick', this._onDblClick);
+    this.canvas.addEventListener('contextmenu', this._onContextMenu);
     this.canvas.addEventListener('wheel', this._onWheel, { passive: false });
     this.canvas.addEventListener('pointerleave', this._onLeave);
     this.canvas.addEventListener('webglcontextlost', this._onContextLost);
@@ -684,6 +698,7 @@ export class MapRenderer {
     this.canvas.removeEventListener('pointerup', this._onPointerUp);
     this.canvas.removeEventListener('pointercancel', this._onPointerUp);
     this.canvas.removeEventListener('dblclick', this._onDblClick);
+    this.canvas.removeEventListener('contextmenu', this._onContextMenu);
     this.canvas.removeEventListener('wheel', this._onWheel);
     this.canvas.removeEventListener('pointerleave', this._onLeave);
     this.canvas.removeEventListener('webglcontextlost', this._onContextLost);

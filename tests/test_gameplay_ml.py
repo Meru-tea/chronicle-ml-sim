@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient
 from backend.engine import ERA_ORDER, SimulationEngine
 from backend.main import app, engine as api_engine
 from backend.paths import get_resource_path
+from backend import polities as polity_registry
 
 ERA_IDS = list(ERA_ORDER)
 
@@ -38,6 +39,74 @@ SMART_EVENTS = {
     "evt_chaebol_1998": "chaebol_reform",
     "evt_dotcom_2000": "dotcom_tech_pivot",
 }
+
+
+# --------------------------------------------------------------------------- #
+# v3 §5.1：`state.wars` 是战争记录的唯一真相源，`state.active_wars` 只是兼容投影
+# （由 `wars.sync_player_active_wars` 重建）。测试若直接改 `active_wars`，
+# 下一次同步就会被覆盖，因此必须写穿到 `state.wars`。
+# --------------------------------------------------------------------------- #
+
+
+def _player_war_record(state, enemy_code: str) -> dict:
+    """返回玩家参与的、对 `enemy_code` 的战争记录（`state.wars` 中）。"""
+
+    from backend import wars as wars_module
+
+    player = str(state.config.get("player_country", ""))
+    for war in (state.wars or {}).values():
+        if not isinstance(war, dict):
+            continue
+        if wars_module.player_war_side(war, player) is None:
+            continue
+        side = wars_module.war_side_of(war, player)
+        if side is None:
+            continue
+        if str(enemy_code) in {
+            str(code) for code in wars_module.side_codes(war, wars_module.other_side(side))
+        }:
+            return war
+    raise AssertionError(f"没有找到对 {enemy_code} 的战争记录")
+
+
+def _mirror_field(record: dict, field: str, player: str, enemy: str, value: float) -> None:
+    """把数值写进 `record[field]`，并给对侧写镜像值。
+
+    `side_mean` / `_set_side` 都按**政体码**索引（不是阵营名），因此这里必须用
+    玩家码与敌国码作键；早先用 `war_side_of` 的返回值（`attackers` /
+    `defenders`）当键会写出无人读取的伪条目。
+    """
+
+    table = record.get(field)
+    if not isinstance(table, dict):
+        table = {}
+        record[field] = table
+    table[player] = float(value)
+    table[enemy] = -float(value)
+
+
+def set_war_frontline(state, enemy_code: str, frontline: float, *, recalc: bool = True) -> None:
+    """把前线值写进权威战争记录，并同步回兼容投影。"""
+
+    from backend import wars as wars_module
+
+    record = _player_war_record(state, enemy_code)
+    player = str(state.config.get("player_country", ""))
+    _mirror_field(record, "frontline", player, str(enemy_code), frontline)
+    if recalc:
+        wars_module.recalc_warscore(record)
+    wars_module.sync_player_active_wars(state)
+
+
+def set_war_warscore(state, enemy_code: str, warscore: float) -> None:
+    """把战分写进权威战争记录（玩家视角），并同步回兼容投影。"""
+
+    from backend import wars as wars_module
+
+    record = _player_war_record(state, enemy_code)
+    player = str(state.config.get("player_country", ""))
+    _mirror_field(record, "warscore", player, str(enemy_code), warscore)
+    wars_module.sync_player_active_wars(state)
 
 
 @pytest.fixture(autouse=True)
@@ -86,7 +155,18 @@ def test_eu4_diplomacy_gates_and_ml_acceptance_breakdown(client: TestClient):
     ).json()
     assert start["difficulty"] == "standard"
     avail = start["diplomacy_availability"]
-    assert set(avail) == {"GBR", "FRA", "RUS", "AUT"}
+    # v3 §3.3 全民外交：**每个领土政体**都有 action_availability（era3 = 128 个），
+    # 不再只是 4 个核心邻国。非领土组织（IMF / EUU）不可宣战但可谈判。
+    territorial = {
+        code
+        for code, polity in api_engine.state.polities.items()
+        if polity_registry.is_territorial(polity)
+    }
+    assert set(avail) == territorial
+    assert {"GBR", "FRA", "RUS", "AUT"} <= set(avail)
+    assert len(avail) > 4, "全民外交：外交可用性必须覆盖全部领土政体"
+    for code, actions in avail.items():
+        assert {"declare_war", "alliance", "trade_pact", "improve_relations"} <= set(actions)
 
     # GBR 初始关系 -30：alliance(>=35) / trade_pact(>=0) / non_aggression_pact(>=-25) 全被硬门槛锁定
     for act in ("alliance", "trade_pact", "non_aggression_pact"):
@@ -126,17 +206,33 @@ def test_eu4_diplomacy_gates_and_ml_acceptance_breakdown(client: TestClient):
     assert imp_body["remaining_points"] == 2
     assert imp_body["updated_relation"] == pytest.approx(-16.0, abs=0.01)
 
-    # AUT 初始关系 +58：允许结盟且 ML 接受度 >= 0，结盟成功
-    assert imp_body["diplomacy_availability"]["AUT"]["alliance"]["allowed"] is True
-    assert imp_body["diplomacy_availability"]["AUT"]["alliance"]["will_accept"] is True
-    ally = client.post(
+    # AUT 开局已与玩家结盟（DEU—AUT 同盟条约）：`alliance` 硬门槛锁定为「已缔结同盟」，
+    # 重复结盟必须被拒且不扣点（v3 §3.3 门槛语义）。
+    assert imp_body["diplomacy_availability"]["AUT"]["alliance"]["allowed"] is False
+    assert imp_body["diplomacy_availability"]["AUT"]["alliance"]["gate_reason"] == "已缔结同盟"
+    dup = client.post(
         "/api/diplomacy/act", json={"target_country": "AUT", "action": "alliance"}
+    ).json()
+    assert dup["success"] is False
+    assert dup["remaining_points"] == imp_body["remaining_points"]
+
+    # OTT 初始关系 +20（商约）：先遣使修好两次过 +35 硬门槛，ML 接受度转正后结盟成功
+    api_engine.state.diplomacy_points = 6
+    for _ in range(2):
+        assert client.post(
+            "/api/diplomacy/act", json={"target_country": "OTT", "action": "improve_relations"}
+        ).json()["success"] is True
+    ott = client.get("/api/polities/OTT")
+    assert ott.status_code == 200
+    ally = client.post(
+        "/api/diplomacy/act", json={"target_country": "OTT", "action": "alliance"}
     )
     assert ally.status_code == 200
     ally_body = ally.json()
     assert ally_body["success"] is True
-    assert ally_body["remaining_points"] == 0
-    assert ally_body["map_states"]["AUT"]["status"] == "allied"
+    # 6 点 − 遣使 2×1 − 结盟 2 = 2
+    assert ally_body["remaining_points"] == 2
+    assert ally_body["map_states"]["OTT"]["status"] == "allied"
     assert any(d["kind"] == "alliance" for d in ally_body["world_dispatches"])
 
 
@@ -190,6 +286,11 @@ def test_multiturn_war_stances_peace_treaty_and_territory_transfer(client: TestC
         t_adv = client.post("/api/turn/next", json={"sliders": {}, "selected_event_option_id": None}).json()
         if t_adv["is_game_over"] or "FRA" not in api_engine.state.active_wars:
             break
+        # 拉满社会/外交/经济：多线 AI 施压（最后通牒 -2 社会、禁运 -1.5 经济）叠加 GMM
+        # 异常惩罚（社会 -8）会让指标在推高战分前就跌破存续红线（era3 society 下限 20），
+        # 与本用例要验证的「战争闭环」无关。
+        for metric in ("society", "diplomacy", "economy"):
+            api_engine.state.metrics[metric] = 80.0
         client.post(
             "/api/diplomacy/act", json={"target_country": "FRA", "action": "war_offensive"}
         )
@@ -197,32 +298,64 @@ def test_multiturn_war_stances_peace_treaty_and_territory_transfer(client: TestC
     contested_code = api_engine.state.active_wars["FRA"]["contested_territories"][0]
     assert api_engine.state.map_states[contested_code]["occupied_by"] == "DEU"
 
-    # 4) 签订大胜割地和约：领土永久划归 DEU，获赔款，移除活跃战争，游戏继续！
+    # 4) 和谈会议（v3 §5.3 单轮积分预算）：自选割让省份 + 战争赔款条款。
+    #    不带 `peace_provinces` 时默认白色和平，不割地、不赔款。
     api_engine.state.diplomacy_points = max(1, api_engine.state.diplomacy_points)
+    war_id = api_engine._player_war_id_for(api_engine.state, "FRA")
+    assert war_id is not None
+    record = api_engine.state.wars[war_id]
+    ceded_pid = str(record["contested_provinces"][0])
+    assert ceded_pid in record["provinces_occupied"], "战分 ≥55 应已占领首个争议省"
     econ_before = api_engine.state.metrics["economy"]
     peace = client.post(
-        "/api/diplomacy/act", json={"target_country": "FRA", "action": "sue_peace"}
+        "/api/diplomacy/act",
+        json={
+            "target_country": "FRA",
+            "action": "sue_peace",
+            "peace_terms": ["war_reparations"],
+            "peace_provinces": [ceded_pid],
+        },
     ).json()
     assert peace["success"] is True
     assert peace["is_game_over"] is False
     assert peace["active_wars"] == []
     assert peace["map_states"]["FRA"]["status"] == "truce"
     assert peace["state_metrics"]["economy"] > econ_before
-    assert contested_code in peace["territory_overrides"]
-    assert peace["territory_overrides"][contested_code]["owner"] == "DEU"
-    assert peace["map_states"][contested_code]["owner_code"] == "DEU"
-    assert "吞并" in peace["map_states"][contested_code]["display_name_suffix"]
+    # 省份永久划归 DEU（省级割让，非整国吞并）
+    assert peace["territory_overrides"]["FRA"]["owner"] == "DEU"
+    assert peace["territory_overrides"]["FRA"]["province_transfers"] == [
+        {"province_id": ceded_pid, "from": "FRA", "to": "DEU"}
+    ]
+    assert api_engine.state.provinces[ceded_pid]["owner_id"] == "DEU"
+    assert "DEU" in api_engine.state.provinces[ceded_pid]["core_ids"]
+    # 省份级变更经 `province_overrides` 下发，WebGL 地图据此重绘国界
+    assert peace["province_overrides"][ceded_pid]["owner_id"] == "DEU"
+    # 战争结束后占领标记必须全部释放（领土级 + 省级）
+    assert api_engine.state.occupied_territories == {}
+    assert api_engine.state.provinces[ceded_pid]["controller_id"] == "DEU"
+    assert all(
+        p["controller_id"] == p["owner_id"]
+        for pid, p in api_engine.state.provinces.items()
+        if pid != ceded_pid
+    )
 
 
 def test_total_rout_triggers_war_defeat(client: TestClient):
     client.post("/api/era/start", json={"era_id": "era1_ancient", "difficulty": "hardcore"})
     client.post("/api/diplomacy/act", json={"target_country": "SPA", "action": "declare_war"})
-    # 模拟极度溃败边界（warscore = -96），下回合 RBF SVM 决算跌至 -100 触发战败
-    api_engine.state.active_wars["SPA"]["warscore"] = -96.0
     api_engine.state.metrics["military"] = 12.0
-    res = client.post(
-        "/api/turn/next", json={"sliders": {}, "selected_event_option_id": None}
-    ).json()
+    # v3 §5.1：战分由 `wars.recalc_warscore` 从「前线 + 补给边 + 士气边」重算并
+    # clamp 到 [-100, 100]，因此单回合从 -96 不会直接跳到 -100（旧引擎靠覆盖式
+    # 写入才做得到）。这里连续把战分压到极限，验证「战分 ≤ -100 → 全面溃败」
+    # 这条红线在记录式战争下依然成立。
+    res = None
+    for _ in range(4):
+        set_war_warscore(api_engine.state, "SPA", -100.0)
+        res = client.post(
+            "/api/turn/next", json={"sliders": {}, "selected_event_option_id": None}
+        ).json()
+        if res["is_game_over"]:
+            break
     assert res["is_game_over"] is True
     assert res["victory_status"] == "defeat"
     assert res["end_report"] is not None
@@ -282,7 +415,13 @@ def test_minor_polity_five_actions_and_vassalage_ml_gate(client: TestClient):
     start = client.post("/api/era/start", json={"era_id": "era3_imperial"}).json()
     minor_code = "BELGIU"
     assert minor_code in start["minor_states"]
-    assert start["map_states"][minor_code]["is_minor"] is True
+    # v3 §3.2：同时在 `polities` 注册表里的政体走**政体分支**，`is_actor=True`
+    # （旧实现被小国分支覆盖成 `is_actor: false`，地图点不到、拿不到外交入口）。
+    # `is_minor` 由 `MapState` schema 默认填 `False`，政体分支不显式写该键。
+    assert minor_code in api_engine.state.polities
+    map_state = start["map_states"][minor_code]
+    assert map_state["is_actor"] is True
+    assert map_state.get("is_minor") is False
 
     # 1) 担保独立
     r1 = client.post(
@@ -360,8 +499,7 @@ def test_three_axis_warfare_seven_actions_and_eu4_peace_clauses(client: TestClie
     assert war_after["enemy_supply"] < 80.0
 
     # 用 EU4 勾选条款签约：战争赔款 (20) + 强迫裁军 (30) = 50 <= 当前战分
-    api_engine.state.active_wars["FRA"]["frontline"] = 60.0
-    api_engine._recalc_warscore(api_engine.state.active_wars["FRA"])
+    set_war_frontline(api_engine.state, "FRA", 60.0)
     peace = client.post(
         "/api/diplomacy/act",
         json={
@@ -464,8 +602,8 @@ def test_tactical_order_once_per_turn_and_enemy_ai_counterplay(client: TestClien
     assert "本回合已下达战术指令" in second["message"]
 
     # 模拟德军前线大优，推进回合：重置战术锁、生成敌军姿态与战报、且法国触发全国总动员
-    api_engine.state.active_wars["FRA"]["frontline"] = 35.0
-    api_engine.state.active_wars["FRA"]["warscore"] = 35.0
+    set_war_frontline(api_engine.state, "FRA", 35.0, recalc=False)
+    set_war_warscore(api_engine.state, "FRA", 35.0)
     nxt = client.post(
         "/api/turn/next", json={"sliders": {}, "selected_event_option_id": None}
     ).json()

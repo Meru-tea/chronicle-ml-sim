@@ -32,6 +32,20 @@ DiplomacyAction = Literal[
     "aid_resistance",
     "minor_trade",
     "demand_vassalage",
+    # v3 新增（docs/REDESIGN_CONTRACT_v3.md §3.3）
+    "join_war",
+    "mediate",
+    "demand_tribute",
+    "release_subject",
+    "integrate_subject",
+    "annex_subject",
+    "adjust_tribute",
+    "send_advisor",
+    "levy_subject_troops",
+    "invest_colony",
+    "appoint_governor",
+    "garrison_colony",
+    "cede_colony",
 ]
 VictoryStatus = Literal["ongoing", "victory", "defeat"]
 SliderValue = Annotated[float, Field(ge=0.0, le=100.0)]
@@ -61,10 +75,36 @@ class CountryState(ResponseModel):
         "absolutist",
         "federative",
     ]
-    tier: Literal["major", "minor", "background", "non_territorial", "aggregate"]
+    # v3 §3.1：tier 收敛为 5 值；`major`/`background`/`non_territorial` 已删除。
+    # 旧客户端仍可能发送旧值，因此响应侧接受全部 8 个取值（见 `_V3_TIER_ALIASES`）。
+    tier: Literal[
+        "great",
+        "regional",
+        "minor",
+        "organization",
+        "aggregate",
+        "major",
+        "background",
+        "non_territorial",
+    ]
+    kind: Literal["state", "organization", "hre_entity", "city_state"] = "state"
     is_hre_emperor: bool = False
     hre_member: Literal["none", "member", "de_jure"] = "none"
     capital_province: str | None = None
+    relation_to_player: float = 0.0
+    status_to_player: str = "active"
+    sovereign_of: str | None = None
+    subject_type: Literal["vassal", "tributary"] | None = None
+    treaties: list[str] = Field(default_factory=list)
+    truce_until_turn: int = 0
+    war_risk: float = 0.0
+    svm_win_rate: float = 0.0
+    knn_tag: str = ""
+    cluster_id: int = -1
+    cluster_label: str = ""
+    gmm_score: float = 0.0
+    is_anomaly: bool = False
+    action_availability: dict[str, Any] = Field(default_factory=dict)
     metrics: dict[str, float] = Field(default_factory=dict)
     stability: float = 0.0
     reputation: float = 50.0
@@ -445,6 +485,9 @@ class RegimeActResponse(ResponseModel):
     reputation: float = 50.0
     countries: dict[str, CountryState] = Field(default_factory=dict)
     call_results: list[CallToArmsResult] = Field(default_factory=list)
+    # —— v3 泛化战争 / 和谈会议（契约 §5）——
+    wars: list[WarState] = Field(default_factory=list)
+    peace_conference: PeaceConferenceState | None = None
 
 
 class EraStartRequest(RequestModel):
@@ -487,6 +530,9 @@ class EraStartResponse(ResponseModel):
     reputation: float = 50.0
     countries: dict[str, CountryState] = Field(default_factory=dict)
     call_results: list[CallToArmsResult] = Field(default_factory=list)
+    # —— v3 泛化战争 / 和谈会议（契约 §5）——
+    wars: list[WarState] = Field(default_factory=list)
+    peace_conference: PeaceConferenceState | None = None
 
 
 class CabinetPrediction(ResponseModel):
@@ -538,6 +584,8 @@ class DiplomacyActRequest(RequestModel):
     peace_terms: list[str] | None = None
     # v2：号召盟友指定名单（None 表示沿用 v1 全部盟友依次结算）
     ally_ids: list[str] | None = None
+    # v3 §5.2：和谈省份割让名单（配合 sue_peace 的积分预算会议）
+    peace_provinces: list[str] | None = None
 
 
 class WarResult(ResponseModel):
@@ -583,6 +631,9 @@ class DiplomacyActResponse(ResponseModel):
     reputation: float = 50.0
     countries: dict[str, CountryState] = Field(default_factory=dict)
     call_results: list[CallToArmsResult] = Field(default_factory=list)
+    # —— v3 泛化战争 / 和谈会议（契约 §5）——
+    wars: list[WarState] = Field(default_factory=list)
+    peace_conference: PeaceConferenceState | None = None
 
 
 class TurnNextRequest(RequestModel):
@@ -626,6 +677,9 @@ class TurnNextResponse(ResponseModel):
     reputation: float = 50.0
     countries: dict[str, CountryState] = Field(default_factory=dict)
     call_results: list[CallToArmsResult] = Field(default_factory=list)
+    # —— v3 泛化战争 / 和谈会议（契约 §5）——
+    wars: list[WarState] = Field(default_factory=list)
+    peace_conference: PeaceConferenceState | None = None
 
 
 class LdaProjection(ResponseModel):
@@ -714,3 +768,156 @@ class ModelsGuideResponse(ResponseModel):
     model_status: dict[str, Any] = Field(default_factory=dict)
     eras_catalog: list[EraCatalogEntry] = Field(default_factory=list)
     has_active_game: bool = False
+
+
+# --------------------------------------------------------------------------- #
+# v3 泛化战争 / 和谈会议（契约 §5.1 / §5.3）
+# --------------------------------------------------------------------------- #
+
+
+class WarState(ResponseModel):
+    """单条战争记录（来源：``wars.serialize_wars``）。"""
+
+    war_id: str
+    name: str = ""
+    initiated_by: str = "player"
+    status: str = "active"
+    start_turn: int = 0
+    start_year: int = 0
+    turn_count: int = 0
+    attackers: list[str] = Field(default_factory=list)
+    defenders: list[str] = Field(default_factory=list)
+    attacker_names: list[str] = Field(default_factory=list)
+    defender_names: list[str] = Field(default_factory=list)
+    attacker_warscore: float = 0.0
+    defender_warscore: float = 0.0
+    player_side: str | None = None
+    is_player_war: bool = False
+    player_warscore: float | None = None
+    warscore: dict[str, float] = Field(default_factory=dict)
+    frontline: dict[str, float] = Field(default_factory=dict)
+    war_exhaustion: dict[str, float] = Field(default_factory=dict)
+    morale: dict[str, float] = Field(default_factory=dict)
+    supply: dict[str, float] = Field(default_factory=dict)
+    svm_win_rate: dict[str, float] = Field(default_factory=dict)
+    svm_method: dict[str, str] = Field(default_factory=dict)
+    provinces_occupied: dict[str, str] = Field(default_factory=dict)
+    occupied_count: int = 0
+    contested_provinces: list[str] = Field(default_factory=list)
+    province_transfers: list[dict[str, Any]] = Field(default_factory=list)
+    battle_report: str = ""
+
+
+class PeaceConferenceState(ResponseModel):
+    """和谈会议视图（来源：``peace.serialize_conference``）。"""
+
+    war_id: str
+    status: str = "missing"
+    conference: dict[str, Any] = Field(default_factory=dict)
+    budget: float = 0.0
+    spent: float = 0.0
+    remaining: float = 0.0
+    shortfall: float = 0.0
+    warscore: dict[str, float] = Field(default_factory=dict)
+    turn_count: int = 0
+    terms: list[dict[str, Any]] = Field(default_factory=list)
+    provinces: list[dict[str, Any]] = Field(default_factory=list)
+    enemy_acceptance: float = 0.0
+    will_accept: bool = False
+    refusal_reason: str = ""
+
+
+# --------------------------------------------------------------------------- #
+# v3 属国 / 殖民地（契约 §4.1 / §4.2）
+# --------------------------------------------------------------------------- #
+
+
+class SubjectState(ResponseModel):
+    code: str
+    display_name: str = ""
+    name: str = ""
+    overlord: str = ""
+    subject_type: str = "vassal"
+    loyalty: float = 50.0
+    tribute_rate: float = 0.0
+    created_turn: int = 0
+    integration_progress: float = 0.0
+    troops_available: int = 0
+    garrison: int = 0
+    provinces: list[str] = Field(default_factory=list)
+    history: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class ColonyState(ResponseModel):
+    colony_id: str
+    display_name: str = ""
+    name: str = ""
+    region: str = ""
+    owner: str = ""
+    provinces: list[str] = Field(default_factory=list)
+    loyalty: float = 50.0
+    investment: float = 0.0
+    governor: str = ""
+    garrison: int = 0
+    unrest: float = 0.0
+    independence_progress: float = 0.0
+    created_turn: int = 0
+    history: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class SubjectActRequest(RequestModel):
+    code: str
+    action: str
+    params: dict[str, Any] = Field(default_factory=dict)
+
+
+class SubjectActResponse(ResponseModel):
+    success: bool
+    message: str = ""
+    applied: dict[str, Any] = Field(default_factory=dict)
+    subjects: list[SubjectState] = Field(default_factory=list)
+    colonies: list[ColonyState] = Field(default_factory=list)
+    diplomacy_points: int = 0
+    subject_income: dict[str, Any] = Field(default_factory=dict)
+
+
+class ColonyActRequest(RequestModel):
+    colony_id: str
+    action: str
+    params: dict[str, Any] = Field(default_factory=dict)
+
+
+class ColonyActResponse(ResponseModel):
+    success: bool
+    message: str = ""
+    applied: dict[str, Any] = Field(default_factory=dict)
+    subjects: list[SubjectState] = Field(default_factory=list)
+    colonies: list[ColonyState] = Field(default_factory=list)
+    diplomacy_points: int = 0
+    subject_income: dict[str, Any] = Field(default_factory=dict)
+
+
+# --------------------------------------------------------------------------- #
+# v3 政体注册表查询（契约 §3.1）
+# --------------------------------------------------------------------------- #
+
+
+class PolitiesResponse(ResponseModel):
+    player_country: str = ""
+    diplomacy_points: int = 0
+    reputation: float = 50.0
+    polities: list[dict[str, Any]] = Field(default_factory=list)
+    wars: list[WarState] = Field(default_factory=list)
+    subjects: list[dict[str, Any]] = Field(default_factory=list)
+    colonies: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class PolityDetailResponse(ResponseModel):
+    code: str
+    polity: dict[str, Any] = Field(default_factory=dict)
+    relations: dict[str, float] = Field(default_factory=dict)
+    treaties: list[dict[str, Any]] = Field(default_factory=list)
+    action_availability: dict[str, Any] = Field(default_factory=dict)
+    wars: list[WarState] = Field(default_factory=list)
+    subjects: list[dict[str, Any]] = Field(default_factory=list)
+    colonies: list[dict[str, Any]] = Field(default_factory=list)
