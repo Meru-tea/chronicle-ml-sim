@@ -533,51 +533,6 @@
 /* --------------------------------------------------------------------------
    欧陆风云风格左侧国家政务侧栏（国旗丝滑唤出 / 收起）
    -------------------------------------------------------------------------- */
-.dock-edge-pull {
-  position: absolute;
-  top: calc(var(--topbar-h) + 12px);
-  left: 0;
-  z-index: var(--z-hud);
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 12px 8px 10px;
-  background: var(--panel-bg);
-  border: 1px solid var(--panel-border-strong);
-  border-left: 0;
-  border-radius: 0 var(--radius) var(--radius) 0;
-  box-shadow: var(--shadow-soft);
-  color: var(--accent-strong);
-  font-family: var(--font-display);
-  font-size: var(--fs-small);
-  font-weight: 700;
-  letter-spacing: .08em;
-  opacity: 0;
-  pointer-events: none;
-  transform: translate3d(-100%, 0, 0);
-  transition:
-    transform 300ms var(--ease-drawer),
-    opacity 200ms ease,
-    background-color var(--fast),
-    border-color var(--fast);
-}
-
-.dock-edge-pull .dep-icon {
-  font-size: 16px;
-  line-height: 1;
-}
-
-.dock-edge-pull:hover {
-  background: color-mix(in srgb, var(--accent) 18%, var(--panel-bg));
-  border-color: var(--accent-strong);
-}
-
-body.dock-collapsed:not(.hud-hidden) .dock-edge-pull {
-  opacity: 1;
-  pointer-events: auto;
-  transform: translate3d(0, 0, 0);
-}
-
 .dock {
   position: absolute;
   top: calc(var(--topbar-h) + 8px);
@@ -872,10 +827,15 @@ body.dock-collapsed .dock {
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
-  height: 16px;
+  height: 20px;
   margin: 0;
   background: none;
-  cursor: pointer;
+  cursor: grab;
+  touch-action: none;
+}
+
+.slider-control input[type="range"]:active {
+  cursor: grabbing;
 }
 
 .slider-control input[type="range"]::-webkit-slider-runnable-track {
@@ -893,20 +853,26 @@ body.dock-collapsed .dock {
 .slider-control input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 10px;
-  height: 16px;
-  margin-top: -6px;
+  width: 12px;
+  height: 20px;
+  margin-top: -8px;
   background: var(--panel-solid);
   border: 1px solid var(--panel-border-strong);
   border-radius: 0;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 35%);
+}
+
+.slider-control input[type="range"]:active::-webkit-slider-thumb {
+  border-color: var(--accent-strong);
 }
 
 .slider-control input[type="range"]::-moz-range-thumb {
-  width: 10px;
-  height: 16px;
+  width: 12px;
+  height: 20px;
   background: var(--panel-solid);
   border: 1px solid var(--panel-border-strong);
   border-radius: 0;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 35%);
 }
 
 .slider-ticks {
@@ -1395,7 +1361,6 @@ body.dock-collapsed .dock {
 
 @media (prefers-reduced-motion: reduce) {
   .dock,
-  .dock-edge-pull,
   .brand-chevron,
   .brand-toggle::after,
   .wartime-bar,
@@ -1413,8 +1378,7 @@ body.hud-hidden .dispatch-feed,
 body.hud-hidden .crisis-pill,
 body.hud-hidden .regime-pill,
 body.hud-hidden .crisis-tip,
-body.hud-hidden .diplo-breakdown-tip,
-body.hud-hidden .dock-edge-pull {
+body.hud-hidden .diplo-breakdown-tip {
   opacity: 0;
   pointer-events: none;
 }

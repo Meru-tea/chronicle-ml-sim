@@ -1,0 +1,1360 @@
+{
+  "schema_version": 2,
+  "era_id": "era2_renaissance",
+  "events": [
+    {
+      "id": "evt_black_death_1348",
+      "title": "大运河黑死病",
+      "subtitle": "疫船自克里米亚抵港，潟湖三分之一人口凋零",
+      "description": "1348年春，热那亚商船把黑死病带入西西里与意大利本土，威尼斯运河区迅速沦陷。共和国必须在封港、赈济与维持东方贸易之间做出抉择。拉撒路病院与检疫制度的成色，将决定这场疫病在泻湖留下多深的疤痕。",
+      "category": "crisis",
+      "source": "historical_conditional",
+      "is_historical": true,
+      "art_key": "plague_health_board",
+      "once": true,
+      "cooldown_turns": 1,
+      "base_weight": 3.0,
+      "priority": 30,
+      "chain_id": null,
+      "chain_step": 1,
+      "conditions": {
+        "year_min": 1348,
+        "year_max": 1352
+      },
+      "weight_factors": [
+        {"metric": "public_health", "op": "gt", "value": 55, "mult": 0.7, "reason": "公共卫生与赈济投入充分，疫病在潟湖的烈度被显著削弱"},
+        {"metric": "society", "op": "gt", "value": 50, "mult": 0.8, "reason": "瘟后民心尚稳，隔离令得以执行而不生大乱"}
+      ],
+      "brewing_hint": "克里米亚来的商船在外港悬挂黑色信号旗，运河区的葬钟从清晨敲到午夜。",
+      "mitigation_hint": "维持公共卫生投入与社会稳定，可大幅压低黑死病的人口与财政代价。",
+      "options": [
+        {
+          "id": "plague_health_board",
+          "text": "设立公共卫生临时委员会并实施四十日隔离",
+          "description": "历史选项：由大议会拨款设立卫生官署，封锁疫船、隔离病患、集中埋葬死者，同时维持兵工厂运转。",
+          "is_historical": true,
+          "outcome_hint": "以短期贸易换长期生存",
+          "effects": {
+            "state": {"economy": -7, "military": -2, "society": -4, "diplomacy": 2},
+            "stability": -0.08,
+            "reputation": 2,
+            "manpower": -15,
+            "relations": {"PAP": 5, "HRE": 3},
+            "set_flags": ["quarantine_board"]
+          }
+        },
+        {
+          "id": "plague_charity_trade",
+          "text": "开放教堂与兄弟会赈济，维持运河贸易",
+          "description": "不封港，以宗教慈善收殓死者，保住商船周转，但疫情扩散更快。",
+          "is_historical": false,
+          "outcome_hint": "贸易不断，死亡攀升",
+          "effects": {
+            "state": {"economy": 3, "military": -2, "society": -9, "diplomacy": -1},
+            "manpower": -20,
+            "relations": {"OTT": 3, "GEN": -2},
+            "set_flags": ["plague_open_port"]
+          }
+        },
+        {
+          "id": "plague_lockdown",
+          "text": "封锁潟湖并驱逐外邦商人",
+          "description": "以铁腕封城，禁止一切外来船只靠岸，短期稳住疫情却重创商誉。",
+          "is_historical": false,
+          "outcome_hint": "疫情受控，商路受损",
+          "effects": {
+            "state": {"economy": -12, "society": 4, "diplomacy": -6, "military": -2},
+            "manpower": -8,
+            "relations": {"OTT": -5, "GEN": -3, "PAP": -4, "HRE": -2},
+            "set_flags": ["plague_lockdown"]
+          }
+        },
+        {
+          "id": "plague_lazaretto_network",
+          "text": "抢建拉撒路岛检疫网络与死者登记制",
+          "description": "依托尚存的行政信誉，抢先在潟湖各岛布设检疫站与病院船，把疫病挡在城区之外——档案与人口损失都将因此轻得多。",
+          "is_historical": false,
+          "outcome_hint": "防线先立，伤亡减半",
+          "unlock_conditions": {"stability_gt": 0.3},
+          "effects": {
+            "state": {"economy": -5, "society": -2, "military": -1, "diplomacy": 2},
+            "reputation": 4,
+            "manpower": -6,
+            "relations": {"PAP": 4},
+            "set_flags": ["lazaretto_network"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_genoa_blockade_1354",
+      "title": "热那亚舰队封锁",
+      "subtitle": "萨皮恩扎海战失利，总督被俘，亚得里亚海门户洞开",
+      "description": "威尼斯与{target_name}的商路争霸升级为全面海战。1354年，热那亚舰队在萨皮恩扎海域重创威尼斯桨帆船队，共和国必须决定是决战、守潟湖还是借教皇之力求和。若威尼斯已与热那亚修盟、或已将其海军打得一蹶不振，这场封锁根本不会发生。",
+      "category": "crisis",
+      "source": "historical_conditional",
+      "is_historical": true,
+      "art_key": "genoa_sapienza_battle",
+      "once": true,
+      "cooldown_turns": 1,
+      "base_weight": 2.8,
+      "priority": 28,
+      "chain_id": null,
+      "chain_step": 1,
+      "conditions": {
+        "year_min": 1352,
+        "year_max": 1358,
+        "target": {"code": "GEN", "relation_lt": 10, "status_not_in": ["alliance"], "economy_gt": 30}
+      },
+      "weight_factors": [
+        {"metric": "fleet_academy", "op": "lt", "value": 45, "mult": 1.5, "reason": "舰队武装不足，热那亚封锁线得以稳固成型"},
+        {"metric": "military", "op": "lt", "value": 45, "mult": 1.3, "reason": "海权舰队衰弱，兵工厂难以在决战前补齐战力"}
+      ],
+      "brewing_hint": "热那亚的巡逻舰已在科尔库拉外海出现，商船保险费一周翻了一番。",
+      "mitigation_hint": "与热那亚缔盟或削弱其国力可令封锁消弭；否则需舰队、潟湖防线或教皇调停三选其一。",
+      "options": [
+        {
+          "id": "genoa_sapienza_battle",
+          "text": "集结桨帆船队于萨皮恩扎迎战",
+          "description": "历史选项：由总督亲自率队出击，试图一举击溃热那亚封锁舰队。",
+          "is_historical": true,
+          "outcome_hint": "舰队受创，总督被俘",
+          "effects": {
+            "state": {"military": -12, "economy": -8, "society": -3, "diplomacy": -4},
+            "manpower": -10,
+            "relations": {"GEN": -25, "HRE": -5},
+            "set_flags": ["sapienza_defeat"]
+          }
+        },
+        {
+          "id": "genoa_lagoon_defense",
+          "text": "依托潟湖链防与炮台，避免决战",
+          "description": "放弃远海决战，把舰队撤回潟湖，以链防、浅滩与炮台消耗敌军。",
+          "is_historical": false,
+          "outcome_hint": "保守但可控",
+          "effects": {
+            "state": {"military": -2, "economy": -5, "diplomacy": 3, "society": 1},
+            "relations": {"GEN": -8, "PAP": 3},
+            "set_flags": ["lagoon_defense"]
+          }
+        },
+        {
+          "id": "genoa_papal_mediation",
+          "text": "请教皇与米兰调停，割让达尔马提亚利益",
+          "description": "以商业特权与达尔马提亚据点换取停战，把资源转向东方商路。",
+          "is_historical": false,
+          "outcome_hint": "割地求和，保存实力",
+          "effects": {
+            "state": {"diplomacy": 8, "economy": -5, "society": -3, "military": -1},
+            "relations": {"GEN": 12, "PAP": 10, "HRE": 5, "MIL": 3},
+            "set_flags": ["genoa_peace"]
+          }
+        },
+        {
+          "id": "genoa_counter_blockade",
+          "text": "以整编后的舰队反封锁热那亚本港",
+          "description": "兵工厂整备完成、士气可用之时，把封锁线反推到热那亚军港门口，让封锁者自尝绞索。",
+          "is_historical": false,
+          "outcome_hint": "以封制封，转守为攻",
+          "unlock_conditions": {"military_gt": 60},
+          "effects": {
+            "state": {"military": 3, "economy": -3, "society": 2, "diplomacy": -3},
+            "manpower": -5,
+            "relations": {"GEN": -15, "PAP": -2},
+            "set_flags": ["genoa_counter_blockade"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_levant_1372",
+      "title": "东方商道危机",
+      "subtitle": "奥斯曼进逼巴尔干，黎凡特航线税卡林立",
+      "description": "1372年，{target_name}的势力在巴尔干迅速扩张，黑海与黎凡特商路的安全成本骤升。威尼斯必须决定是向苏丹续约、以舰队护航，还是转向马穆鲁克治下的亚历山大——若声誉足够，还有联合教廷与匈牙利的第四条路。",
+      "category": "crisis",
+      "source": "historical_conditional",
+      "is_historical": true,
+      "art_key": "levant_ottoman_treaty",
+      "once": true,
+      "cooldown_turns": 1,
+      "base_weight": 2.6,
+      "priority": 27,
+      "chain_id": null,
+      "chain_step": 1,
+      "conditions": {
+        "year_min": 1368,
+        "year_max": 1376,
+        "target": {"code": "OTT", "military_ratio_gt": 0.7},
+        "player_metrics": {"overseas_trade_gt": 50}
+      },
+      "weight_factors": [
+        {"metric": "overseas_trade", "op": "gt", "value": 60, "mult": 1.45, "reason": "海外商队投资越高，商道危机对国计的杀伤越大、回旋也越关键"},
+        {"metric": "fleet_academy", "op": "lt", "value": 45, "mult": 1.25, "reason": "护航舰队不足，武装护商选项的成本被抬高"}
+      ],
+      "brewing_hint": "君士坦丁堡郊外的税卡又多了三座，威尼斯商站开始按周而非按季报账。",
+      "mitigation_hint": "与奥斯曼保持条约信用、或另辟亚历山大商道，可对冲税卡与封锁的双重挤压。",
+      "options": [
+        {
+          "id": "levant_ottoman_treaty",
+          "text": "与奥斯曼苏丹续签商约，重开黑海航线",
+          "description": "历史选项：以贡金与领事裁判权换取商路安全，把威尼斯商站继续留在君士坦丁堡与黑海。",
+          "is_historical": true,
+          "outcome_hint": "商路重开，教廷不满",
+          "effects": {
+            "state": {"economy": 6, "military": -1, "diplomacy": -1, "society": 1},
+            "relations": {"OTT": 15, "GEN": -8, "PAP": -5},
+            "set_flags": ["ottoman_commercial_treaty"]
+          }
+        },
+        {
+          "id": "levant_armed_convoy",
+          "text": "武装护航黎凡特商队",
+          "description": "以桨帆船队为商船护航，向海盗与地方领主展示武力。",
+          "is_historical": false,
+          "outcome_hint": "以武护商",
+          "effects": {
+            "state": {"military": 4, "economy": -3, "diplomacy": -3, "society": 1},
+            "relations": {"OTT": -10, "GEN": -5, "MAM": 4}
+          }
+        },
+        {
+          "id": "levant_alexandria",
+          "text": "转向亚历山大与马穆鲁克商路",
+          "description": "绕开奥斯曼税卡，把香料与丝绸贸易重心南移。",
+          "is_historical": false,
+          "outcome_hint": "另辟商道",
+          "effects": {
+            "state": {"economy": 3, "diplomacy": 3, "society": 1, "military": 0},
+            "relations": {"OTT": -5, "PAP": 3, "MAM": 10}
+          }
+        },
+        {
+          "id": "levant_crusade_league",
+          "text": "联合教宗国与匈牙利组建议会护商同盟",
+          "description": "以共和国的清白声誉为担保，把教廷的十字军热情与匈牙利的陆军优势编织成护商同盟——既压制私掠，又不必向苏丹低头。",
+          "is_historical": false,
+          "outcome_hint": "教俗合璧，商道安澜",
+          "unlock_conditions": {"reputation_gt": 65},
+          "effects": {
+            "state": {"diplomacy": 6, "economy": 2, "society": 2, "military": 1},
+            "reputation": 5,
+            "relations": {"PAP": 12, "HUN": 10, "OTT": -12},
+            "set_flags": ["levant_crusade_league"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_chain_hre1_golden_bull_prelude",
+      "title": "查理四世金玺诏书前奏",
+      "subtitle": "波希米亚的皇帝想把七张选侯票钉成铁律",
+      "description": "{target_name}的查理四世正在纽伦堡与梅斯之间穿梭，筹备一部将帝国选举制度化的金玺诏书。威尼斯使节被礼节性接待——皇帝需要意大利诸城的默许，也需要钱。选择站位的时机，就在诏书盖印之前。",
+      "category": "chain",
+      "source": "chain",
+      "is_historical": true,
+      "art_key": "bosnia_back_austria",
+      "once": true,
+      "cooldown_turns": 1,
+      "base_weight": 1.8,
+      "priority": 18,
+      "chain_id": "chain_hre_charter",
+      "chain_step": 1,
+      "conditions": {
+        "year_min": 1350,
+        "target": {"code": "HRE_BOH", "is_hre_emperor": true}
+      },
+      "weight_factors": [
+        {"metric": "diplomacy", "op": "gt", "value": 48, "mult": 1.35, "reason": "商业霸权提升，威尼斯使节在帝国会议上更受礼遇"},
+        {"metric": "overseas_trade", "op": "gt", "value": 55, "mult": 1.2, "reason": "阿尔卑斯商路利益庞大，帝国政局与共和国账本直接挂钩"}
+      ],
+      "brewing_hint": "帝国信使频繁借道特雷维索，波希米亚的鹰徽封蜡在威尼斯案头越堆越多。",
+      "mitigation_hint": "在诏书定稿前递交国书祝贺，可换取日后商道谈判的主动席位。",
+      "options": [
+        {
+          "id": "golden_bull_envoys",
+          "text": "遣使递交国书，祝贺帝国选举改制",
+          "description": "以贺表换情面：让共和国的名字出现在皇帝新政的祝贺名单之首，为商道谈判预付定金。",
+          "is_historical": true,
+          "outcome_hint": "贺表先行，后路铺开",
+          "effects": {
+            "state": {"diplomacy": 3, "economy": -1, "society": 0, "military": 0},
+            "diplomacy_points": 1,
+            "relations": {"HRE_BOH": 10, "HRE": 4},
+            "set_flags": ["hre_imperial_opening"],
+            "queue_chain": "chain_hre_charter"
+          }
+        },
+        {
+          "id": "golden_bull_loans",
+          "text": "向皇帝的加冕与意大利之行提供低息贷款",
+          "description": "用共和国的钱袋为查理的罗马之行买单。皇帝的友谊可以用利息计算。",
+          "is_historical": false,
+          "outcome_hint": "放贷结君，利息人情两收",
+          "unlock_conditions": {"economy_gt": 55},
+          "effects": {
+            "state": {"economy": -4, "diplomacy": 4, "society": 0, "military": 0},
+            "reputation": 2,
+            "budget_bonus": 2,
+            "relations": {"HRE_BOH": 15, "HRE_AUT": -4},
+            "set_flags": ["hre_imperial_opening"],
+            "queue_chain": "chain_hre_charter"
+          }
+        },
+        {
+          "id": "golden_bull_abstain",
+          "text": "保持距离，只做生意不问选票",
+          "description": "威尼斯的旗帜只挂在商站门口。阿尔卑斯以北的权力游戏与共和国无关——至少这次无关。",
+          "is_historical": false,
+          "outcome_hint": "置身局外，商路照旧",
+          "effects": {
+            "state": {"diplomacy": -2, "economy": 1, "society": 0, "military": 0},
+            "relations": {"HRE_BOH": -5}
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_chain_hre2_alpine_tariff",
+      "title": "阿尔卑斯商道关税争端",
+      "subtitle": "布伦纳山口的新税卡把商队拦在雪线之下",
+      "description": "帝国改制余波未平，奥地利与蒂罗尔的领主们便在布伦纳与塞默灵山口立起新税卡：对威尼斯盐、玻璃与东方货征收过境什一税。商队滞留雪山两侧，共和国的账房第一次为一纸帝国敕令震颤。皇帝的仲裁权——正是介入的把手。",
+      "category": "chain",
+      "source": "chain",
+      "is_historical": false,
+      "art_key": "dyn_border_arbitrate",
+      "once": true,
+      "cooldown_turns": 1,
+      "base_weight": 2.0,
+      "priority": 20,
+      "chain_id": "chain_hre_charter",
+      "chain_step": 2,
+      "conditions": {
+        "has_flags": ["hre_imperial_opening"],
+        "third_party_pair": {"codes": ["HRE_AUT", "HRE_TYR"], "any_pair": true, "relation_lt": 20}
+      },
+      "weight_factors": [
+        {"metric": "overseas_trade", "op": "gt", "value": 60, "mult": 1.4, "reason": "商队投资庞大，每一座新税卡都在割共和国的动脉"},
+        {"metric": "economy", "op": "lt", "value": 55, "mult": 1.2, "reason": "国计吃紧，让税卡争端更难用银币摆平"}
+      ],
+      "brewing_hint": "布伦纳山口下的客栈住满了滞留的威尼斯车夫，雪线上的税吏在烤火。",
+      "mitigation_hint": "把争端引向皇帝仲裁可换取特许状；若与领主们私了，则须年年付买路钱。",
+      "options": [
+        {
+          "id": "tariff_imperial_arbitration",
+          "text": "提请皇帝仲裁，控诉领主私设税卡",
+          "description": "以帝国法统对抗帝国诸侯：请求查理四世裁定义务税目，把商道争议变成皇权与领主权之争——威尼斯坐收仲裁之利。",
+          "is_historical": false,
+          "outcome_hint": "借皇压侯，仲裁开局",
+          "effects": {
+            "state": {"diplomacy": 2, "economy": -2, "society": 0, "military": 0},
+            "relations": {"HRE_BOH": 8, "HRE_AUT": -8, "HRE_TYR": -6},
+            "set_flags": ["hre_tariff_appeal"],
+            "queue_chain": "chain_hre_charter"
+          }
+        },
+        {
+          "id": "tariff_pay_tolls",
+          "text": "照单纳税，买一条平安道",
+          "description": "认下什一税，让商队先把货送进城。账房的墨水比雪山的火气便宜。",
+          "is_historical": false,
+          "outcome_hint": "破财通行，后患无穷",
+          "effects": {
+            "state": {"economy": -5, "diplomacy": 0, "society": 0, "military": 0},
+            "relations": {"HRE_AUT": 6, "HRE_TYR": 6},
+            "set_flags": ["hre_tariff_paid"],
+            "queue_chain": "chain_hre_charter"
+          }
+        },
+        {
+          "id": "tariff_sea_reroute",
+          "text": "商队改走海路，绕开山口",
+          "description": "把阿尔卑斯陆运撤到亚得里亚海航线，用桨帆船的龙骨代替山口的税吏。慢，但每一枚杜卡特都归自己。",
+          "is_historical": false,
+          "outcome_hint": "改道入海，成本可控",
+          "effects": {
+            "state": {"economy": -3, "diplomacy": 1, "society": 1, "military": 1},
+            "relations": {"HRE_AUT": -4, "HRE_TYR": -4},
+            "set_flags": ["hre_tariff_paid"],
+            "queue_chain": "chain_hre_charter"
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_chain_hre3_charter_embargo",
+      "title": "威尼斯-神罗帝国特许宪章或帝国禁运",
+      "subtitle": "皇帝的裁笔悬在羊皮纸上方：特许状，还是禁运令",
+      "description": "仲裁的结果摆上案头：查理四世愿意颁布帝国特许宪章——威尼斯商队在帝国境内享固定税目、商站受帝国保护；条件是共和国不得再向奥地利私运违禁品。领主们则在鼓噪一纸禁运令。特许与禁运之间，是共和国与帝国下一个十年的关系。",
+      "category": "chain",
+      "source": "chain",
+      "is_historical": false,
+      "art_key": "dyn_isolation_summit",
+      "once": true,
+      "cooldown_turns": 1,
+      "base_weight": 2.2,
+      "priority": 21,
+      "chain_id": "chain_hre_charter",
+      "chain_step": 3,
+      "conditions": {
+        "has_flags": ["hre_tariff_appeal"]
+      },
+      "weight_factors": [
+        {"metric": "diplomacy", "op": "gt", "value": 50, "mult": 1.35, "reason": "商业霸权提升让特许宪章的条款更有利于威尼斯"},
+        {"metric": "civic_admin", "op": "gt", "value": 50, "mult": 1.15, "reason": "行政可靠保证宪章义务可被忠实履行，皇帝更敢签"}
+      ],
+      "brewing_hint": "帝国的公证人已在圣马可广场下榻，羊皮纸与金玺同时装箱运抵。",
+      "mitigation_hint": "接受宪章并约束商队违禁品，可把帝国变成商路的护航者；对抗则须承担禁运的账单。",
+      "options": [
+        {
+          "id": "charter_accept",
+          "text": "接受帝国特许宪章，约束违禁品贸易",
+          "description": "以守法换特许：固定税目、商站保护、帝国商道通行无阻。威尼斯将在帝国的法统下做帝国的生意。",
+          "is_historical": true,
+          "outcome_hint": "金玺在手，商道百年",
+          "effects": {
+            "state": {"economy": 7, "diplomacy": 4, "society": 1, "military": 0},
+            "reputation": 4,
+            "relations": {"HRE_BOH": 15, "HRE": 8, "HRE_AUT": -5},
+            "set_flags": ["imperial_charter"],
+            "clear_flags": ["hre_imperial_opening", "hre_tariff_appeal"]
+          }
+        },
+        {
+          "id": "charter_share_habsburg",
+          "text": "把特许份额分给奥地利领主联署",
+          "description": "让哈布斯堡也署上名字、分到商站红利——用一点利润买断未来的税卡。",
+          "is_historical": false,
+          "outcome_hint": "利益均沾，山口太平",
+          "effects": {
+            "state": {"economy": 3, "diplomacy": 2, "society": 0, "military": 0},
+            "relations": {"HRE_BOH": 8, "HRE_AUT": 12, "HRE_TYR": 6},
+            "set_flags": ["imperial_charter"],
+            "clear_flags": ["hre_imperial_opening", "hre_tariff_appeal"]
+          }
+        },
+        {
+          "id": "charter_defy_embargo",
+          "text": "拒绝宪章，宁可面对帝国禁运",
+          "description": "共和国的商旗不做皇帝的附庸。哪怕禁运令落下，威尼斯也以海路与东方贸易自持。",
+          "is_historical": false,
+          "outcome_hint": "宁折不弯，两败俱伤",
+          "effects": {
+            "state": {"economy": -7, "military": 2, "society": -2, "diplomacy": -5},
+            "stability": -0.05,
+            "relations": {"HRE_BOH": -15, "HRE": -8, "HRE_AUT": -6},
+            "set_flags": ["imperial_embargo"],
+            "clear_flags": ["hre_imperial_opening", "hre_tariff_appeal"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_chain_adr1_dalmatia_pledge",
+      "title": "达尔马提亚港口效忠请愿",
+      "subtitle": "扎拉与斯普利特的旗帜在匈牙利与狮子之间摇摆",
+      "description": "{target_name}的安茹国王路易正率军巡视达尔马提亚，科托尔与斯普利特的市政官们连夜派船潜入泻湖：他们愿把城门的钥匙献给圣马可，只求威尼斯的桨帆船挡住匈牙利王冠的阴影。接受请愿等于与匈牙利正面对峙。",
+      "category": "chain",
+      "source": "chain",
+      "is_historical": true,
+      "art_key": "agadir_negotiate",
+      "once": true,
+      "cooldown_turns": 1,
+      "base_weight": 1.9,
+      "priority": 19,
+      "chain_id": "chain_adriatic",
+      "chain_step": 1,
+      "conditions": {
+        "year_min": 1350,
+        "target": {"code": "HUN", "relation_lt": 15}
+      },
+      "weight_factors": [
+        {"metric": "fleet_academy", "op": "gt", "value": 50, "mult": 1.35, "reason": "舰队武装充足，守卫海外港城的承诺才可信"},
+        {"metric": "overseas_trade", "op": "gt", "value": 55, "mult": 1.25, "reason": "商队扩张让亚得里亚东岸的补给港成为必争之地"}
+      ],
+      "brewing_hint": "达尔马提亚的请愿船趁夜色进港，桅杆上还挂着来不及降下的匈牙利军旗。",
+      "mitigation_hint": "有限保护既留港口又缓匈怒；全盘接收则是亚得里亚海战的第一张多米诺。",
+      "options": [
+        {
+          "id": "dalmatia_accept_pledge",
+          "text": "接受效忠，派驻军与执政官入城",
+          "description": "历史选项：把达尔马提亚诸港纳入圣马可的羽翼，驻军、派官、升狮旗。亚得里亚海从贸易通道变成共和国的内湖。",
+          "is_historical": true,
+          "outcome_hint": "狮旗南下，王冠震怒",
+          "effects": {
+            "state": {"economy": 3, "diplomacy": 3, "society": 0, "military": -2},
+            "relations": {"HUN": -15},
+            "set_flags": ["dalmatia_pledge"],
+            "queue_chain": "chain_adriatic"
+          }
+        },
+        {
+          "id": "dalmatia_protectorate",
+          "text": "只接受有限保护，不派常驻军",
+          "description": "承认诸港自治，仅以舰队提供战时保护。既留住商站又给匈牙利留了台阶。",
+          "is_historical": false,
+          "outcome_hint": "有限介入，两边不破",
+          "effects": {
+            "state": {"economy": 1, "diplomacy": 1, "society": 0, "military": -1},
+            "relations": {"HUN": -6},
+            "set_flags": ["dalmatia_pledge"],
+            "queue_chain": "chain_adriatic"
+          }
+        },
+        {
+          "id": "dalmatia_decline",
+          "text": "婉拒请愿，让城市自谋出路",
+          "description": "避免此刻与匈牙利决裂，任凭达尔马提亚落入王冠之手。商路的东岸补给点将换一面旗帜。",
+          "is_historical": false,
+          "outcome_hint": "避其锋芒，痛失东岸",
+          "effects": {
+            "state": {"economy": -3, "diplomacy": -2, "society": 0, "military": 1},
+            "relations": {"HUN": 8}
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_chain_adr2_zara_arbitration",
+      "title": "扎拉归属仲裁或亚得里亚海战",
+      "subtitle": "匈牙利国王的战书与教皇的调解函同时抵达",
+      "description": "效忠的代价来了：路易国王要求归还扎拉，否则亚得里亚海见。教皇愿意出面仲裁，威尼斯也可以押上舰队在克尔克外海一战定胜负。扎拉是共和国亚得里亚霸权的门闩——门闩落在谁手，内湖就属于谁。",
+      "category": "chain",
+      "source": "chain",
+      "is_historical": false,
+      "art_key": "genoa_lagoon_defense",
+      "once": true,
+      "cooldown_turns": 1,
+      "base_weight": 2.2,
+      "priority": 20,
+      "chain_id": "chain_adriatic",
+      "chain_step": 2,
+      "conditions": {
+        "has_flags": ["dalmatia_pledge"]
+      },
+      "weight_factors": [
+        {"metric": "fleet_academy", "op": "gt", "value": 55, "mult": 1.4, "reason": "舰队武装充足，海战选项的胜算与底气同步提升"},
+        {"metric": "diplomacy", "op": "gt", "value": 50, "mult": 1.25, "reason": "商业霸权提升让仲裁桌上威尼斯的话语权更重"}
+      ],
+      "brewing_hint": "扎拉城墙上的圣马可狮旗还没挂稳，匈牙利信使已在城外要求谈判或交战。",
+      "mitigation_hint": "教皇仲裁与金钱赎买都可保住门闩；海战则是把霸权押上桨帆船的一次掷骰。",
+      "options": [
+        {
+          "id": "zara_papal_arbitration",
+          "text": "请罗马教皇仲裁，以纳贡换宗主权保留",
+          "description": "让教皇坐在中间：扎拉名义归匈牙利王冠，但威尼斯保留商站、豁免与实际治理。面子里子各留一半。",
+          "is_historical": false,
+          "outcome_hint": "折中仲裁，门闩仍握",
+          "effects": {
+            "state": {"economy": -2, "diplomacy": 4, "society": 1, "military": 0},
+            "reputation": 3,
+            "diplomacy_points": 1,
+            "relations": {"PAP": 10, "HUN": 5},
+            "set_flags": ["zara_arbitrated"],
+            "clear_flags": ["dalmatia_pledge"]
+          }
+        },
+        {
+          "id": "zara_naval_showdown",
+          "text": "迎战！以舰队决战守住达尔马提亚",
+          "description": "押上兵工厂的全部产能，在亚得里亚海与匈牙利王家舰队对决。赢了，内湖姓狮；输了，东岸尽失。",
+          "is_historical": false,
+          "outcome_hint": "孤注一掷，胜败立判",
+          "effects": {
+            "state": {"military": -7, "economy": -4, "society": -3, "diplomacy": -2},
+            "manpower": -8,
+            "stability": -0.05,
+            "relations": {"HUN": -22, "PAP": -2},
+            "set_flags": ["adriatic_naval_war"],
+            "clear_flags": ["dalmatia_pledge"]
+          }
+        },
+        {
+          "id": "zara_cash_settlement",
+          "text": "以白银赎买扎拉全权，一次性买断王冠的声索",
+          "description": "用一船杜卡特代替一场海战：买断匈牙利的全部声索，让扎拉连同达尔马提亚彻底姓狮。",
+          "is_historical": false,
+          "outcome_hint": "银弹攻城，不战而胜",
+          "unlock_conditions": {"economy_gt": 58},
+          "effects": {
+            "state": {"economy": -8, "diplomacy": 3, "society": 2, "military": 1},
+            "reputation": 2,
+            "relations": {"HUN": 12, "PAP": 3},
+            "set_flags": ["zara_purchased"],
+            "clear_flags": ["dalmatia_pledge"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_murano_glassworks",
+      "title": "威尼斯玻璃与丝绸工坊鼎盛",
+      "subtitle": "穆拉诺的炉火与卢扎罗的织机彻夜不熄",
+      "description": "瘟疫后的城市比想象中更早苏醒：穆拉诺的玻璃大师烧出前所未见的透明酒杯，丝绸作坊的织机声重新填满卡纳雷吉欧。行会长老联名请愿——是扩产、还是把秘方锁得更死？共和国的下一个出口招牌正待出炉。",
+      "category": "opportunity",
+      "source": "condition",
+      "is_historical": false,
+      "art_key": "dyn_lazzaretto_lift",
+      "once": true,
+      "cooldown_turns": 2,
+      "base_weight": 1.5,
+      "priority": 14,
+      "chain_id": null,
+      "chain_step": 1,
+      "conditions": {
+        "stability_gt": 0.3,
+        "player_metrics": {"economy_gt": 60}
+      },
+      "weight_factors": [
+        {"metric": "economy", "op": "gt", "value": 62, "mult": 1.4, "reason": "商贸产出鼎盛，工坊扩产有了资本与订单的双重底气"},
+        {"metric": "guild_tax", "op": "lt", "value": 60, "mult": 1.15, "reason": "行会税率适中，工匠把利润投向炉火而非官府"}
+      ],
+      "brewing_hint": "里亚托的商栈里，威尼斯镜子的标价已经追上等重的白银。",
+      "mitigation_hint": "适度减税可让工坊满负荷运转；垄断秘方则肥了行会、瘦了商誉。",
+      "options": [
+        {
+          "id": "murano_expand",
+          "text": "扩建炉群并减免玻璃行会税",
+          "description": "以减税换扩产：新炉群、新学徒、新的东方订单。镜子与高脚杯将顺着商路摆上全欧洲的宫廷。",
+          "is_historical": true,
+          "outcome_hint": "炉火燎原，订单如雪",
+          "effects": {
+            "state": {"economy": 5, "society": 2, "diplomacy": 1, "military": 0},
+            "budget_bonus": 3,
+            "relations": {"GEN": -3, "MIL": 3}
+          }
+        },
+        {
+          "id": "murano_secrecy",
+          "text": "严立法令锁死工艺，叛匠流放边岛",
+          "description": "历史选项：以严刑把玻璃与丝绸工艺锁在潟湖之内。秘方即国库，但工匠的怒火也会积在炉膛里。",
+          "is_historical": true,
+          "outcome_hint": "秘方保值，怨气积炉",
+          "effects": {
+            "state": {"economy": 3, "society": -3, "diplomacy": 2, "military": 0},
+            "budget_bonus": 2,
+            "relations": {"GEN": -5}
+          }
+        },
+        {
+          "id": "murano_recruit_foreign",
+          "text": "暗中招募米兰与佛兰德斯工匠补强",
+          "description": "趁着行会不备，把外邦织匠与镜匠偷偷请进城——用别家的手艺烧自家的招牌。",
+          "is_historical": false,
+          "outcome_hint": "广纳百工，艺压群邦",
+          "unlock_conditions": {"economy_gt": 70},
+          "effects": {
+            "state": {"economy": 7, "society": 1, "diplomacy": 1, "military": 0},
+            "budget_bonus": 2,
+            "relations": {"GEN": -6, "MIL": -5},
+            "set_flags": ["foreign_masters_recruited"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_galley_fleet_harvest",
+      "title": "圣马可大商船队丰收",
+      "subtitle": "一年两班的地中海航线，班班满载而归",
+      "description": "佛兰德斯航线与亚历山大航线的商船队同季返航：船舱里的胡椒、明矾与呢绒把里亚托的账本压出声响。航海公会的账房请示——这批横财是再投资、分红、还是充入国库作军费？",
+      "category": "opportunity",
+      "source": "condition",
+      "is_historical": false,
+      "art_key": "dotcom_export_austerity",
+      "once": false,
+      "cooldown_turns": 2,
+      "base_weight": 1.4,
+      "priority": 13,
+      "chain_id": null,
+      "chain_step": 1,
+      "conditions": {
+        "player_metrics": {"overseas_trade_gt": 60}
+      },
+      "weight_factors": [
+        {"metric": "overseas_trade", "op": "gt", "value": 65, "mult": 1.45, "reason": "海外商队投资越高，丰收航季的利润越丰"},
+        {"metric": "fleet_academy", "op": "gt", "value": 50, "mult": 1.2, "reason": "护航与航海技术过硬，船队损耗低、周转快"}
+      ],
+      "brewing_hint": "领航员在海关钟楼下数桅杆：今年返港的满载船比登记簿上多出一列。",
+      "mitigation_hint": "丰收年份再投资可复利滚动；分红则把利润换成民心。",
+      "options": [
+        {
+          "id": "fleet_reinvest",
+          "text": "利润尽数再投资船队与商站",
+          "description": "把横财滚成下一季的船。复利是共和国最古老的盟友。",
+          "is_historical": false,
+          "outcome_hint": "滚利成势，船满四海",
+          "effects": {
+            "state": {"economy": 5, "military": 3, "society": 0, "diplomacy": 0},
+            "budget_bonus": 2
+          }
+        },
+        {
+          "id": "fleet_dividends",
+          "text": "向股东与商人分红，兑现国库分成",
+          "description": "让每个认购船股的市民都摸到金币。人心与选票随分红一起落袋。",
+          "is_historical": false,
+          "outcome_hint": "红利入户，民心归潟",
+          "effects": {
+            "state": {"economy": 2, "society": 5, "diplomacy": 1, "military": 0},
+            "stability": 0.06
+          }
+        },
+        {
+          "id": "fleet_state_convoy",
+          "text": "组建国有定期护航船队制度",
+          "description": "以丰收利润设立国家定期航线：固定班次、国家护航、统保统销。商路的命脉将由共和国亲手握紧。",
+          "is_historical": false,
+          "outcome_hint": "国有航线，命脉在握",
+          "unlock_conditions": {"economy_gt": 70},
+          "effects": {
+            "state": {"economy": 8, "military": 2, "diplomacy": 2, "society": 0},
+            "budget_bonus": 2,
+            "relations": {"GEN": -6, "OTT": -2},
+            "set_flags": ["state_convoy_system"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_monte_credit",
+      "title": "银行家与国债信用跃升",
+      "subtitle": "里亚托的公债利率，成了全欧洲的风向标",
+      "description": "共和国连本带息兑付了上一期战争公债，里亚托的公债柜台前排起外邦银行家的长队：佛罗伦萨的美第奇、阿维尼翁的教廷账房都想认购威尼斯国债。信用即财富——此刻它可以被定价。",
+      "category": "opportunity",
+      "source": "condition",
+      "is_historical": false,
+      "art_key": "dyn_debt_monte",
+      "once": true,
+      "cooldown_turns": 2,
+      "base_weight": 1.4,
+      "priority": 13,
+      "chain_id": null,
+      "chain_step": 1,
+      "conditions": {
+        "reputation_gt": 60
+      },
+      "weight_factors": [
+        {"metric": "economy", "op": "gt", "value": 58, "mult": 1.3, "reason": "商贸产出稳固，公债兑付无虞，信用溢价随之走高"},
+        {"metric": "diplomacy", "op": "gt", "value": 52, "mult": 1.2, "reason": "商业霸权提升让外邦更敢把钱放进威尼斯柜台"}
+      ],
+      "brewing_hint": "里亚托的公债挂牌被人抄成小报，据说美第奇的信使每周往佛罗伦萨寄三次价。",
+      "mitigation_hint": "长期低息公债能把信用变成弹药；过度摊派则透支下一次危机。",
+      "options": [
+        {
+          "id": "monte_long_bonds",
+          "text": "增发长期低息公债，吸纳外邦资本",
+          "description": "历史选项：以稳定利率把佛罗伦萨与教廷的闲钱变成共和国的军费与商本。",
+          "is_historical": true,
+          "outcome_hint": "信用生息，军费有源",
+          "effects": {
+            "state": {"economy": 5, "diplomacy": 1, "society": 0, "military": 0},
+            "stability": 0.05,
+            "budget_bonus": 4,
+            "relations": {"PAP": 3, "MIL": 3}
+          }
+        },
+        {
+          "id": "monte_cap_interest",
+          "text": "与私人银行公会约定利率上限",
+          "description": "把放贷权留在城内：行会银行共担风险、共守上限，金融命脉不假外人之手。",
+          "is_historical": false,
+          "outcome_hint": "利率有顶，金融自主",
+          "effects": {
+            "state": {"economy": 3, "society": 2, "diplomacy": 1, "military": 0},
+            "budget_bonus": 2,
+            "relations": {"GEN": -3}
+          }
+        },
+        {
+          "id": "monte_papal_deposits",
+          "text": "以最惠条款承接教廷与各国王室存款",
+          "description": "共和国清誉冠绝欧陆之时，连彼得的金库也愿存进圣马可的账房。金融霸权，一步到位。",
+          "is_historical": false,
+          "outcome_hint": "万金归账，金融称霸",
+          "unlock_conditions": {"reputation_gt": 75},
+          "effects": {
+            "state": {"economy": 4, "diplomacy": 4, "society": 0, "military": 0},
+            "reputation": 3,
+            "budget_bonus": 5,
+            "relations": {"PAP": 8, "HRE_BOH": 4},
+            "set_flags": ["papal_deposit_house"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_humanist_scholars",
+      "title": "文艺复兴人文主义学者云集",
+      "subtitle": "帕多瓦与威尼斯的印刷所迎来了黄金时代",
+      "description": "彼特拉克的继承者们正寻找庇护人：帕多瓦的希腊语教席、圣马可的抄书房、新起的印刷工坊都在招手。人文主义者带来的不只是诗——还有法典修订、航海天文与共和国的自我认同。这是一笔账房看不见的长期资产。",
+      "category": "opportunity",
+      "source": "condition",
+      "is_historical": false,
+      "art_key": "dyn_strike_mediate",
+      "once": true,
+      "cooldown_turns": 2,
+      "base_weight": 1.3,
+      "priority": 12,
+      "chain_id": null,
+      "chain_step": 1,
+      "conditions": {
+        "stability_gt": 0.2,
+        "player_metrics": {"society_gt": 55}
+      },
+      "weight_factors": [
+        {"metric": "public_health", "op": "gt", "value": 50, "mult": 1.2, "reason": "社会赈济与秩序良好，瘟后城市足以供养学人与书坊"},
+        {"metric": "fleet_academy", "op": "gt", "value": 50, "mult": 1.2, "reason": "航海与学术投入让帕多瓦的天文与制图之学直接反哺船队"}
+      ],
+      "brewing_hint": "书商在里亚托支起摊位：希腊文法书卖得比香料快，学者们开始用威尼斯的银币发薪。",
+      "mitigation_hint": "设立教席与抄书房可获长期稳定红利；学者也可能卷入派系与教廷的笔墨官司。",
+      "options": [
+        {
+          "id": "scholars_padua_chairs",
+          "text": "在帕多瓦增设希腊语与法学讲席",
+          "description": "以共和国年金礼聘学者执掌教席。法学与医学的毕业生将填满共和国的官署与船医舱。",
+          "is_historical": true,
+          "outcome_hint": "学统立教，人才自涌",
+          "effects": {
+            "state": {"society": 4, "economy": -3, "diplomacy": 2, "military": 0},
+            "stability": 0.06,
+            "reputation": 3
+          }
+        },
+        {
+          "id": "scholars_byzantine_greek",
+          "text": "从君士坦丁堡迎请希腊学者与抄本",
+          "description": "趁拜占庭风雨飘摇，把希腊文脉与古典抄本迎进潟湖。东方的学问将为西方的城邦所用。",
+          "is_historical": true,
+          "outcome_hint": "文脉西渡，学冠欧陆",
+          "effects": {
+            "state": {"society": 3, "diplomacy": 3, "economy": -2, "military": 0},
+            "reputation": 4,
+            "relations": {"BYZ": 8, "OTT": -3}
+          }
+        },
+        {
+          "id": "scholars_state_historian",
+          "text": "设共和国史官与航海制图院",
+          "description": "把人文主义变成国家工程：官方史官记录政务，制图院为船队绘制新海图。学问直接写进国力。",
+          "is_historical": false,
+          "outcome_hint": "学问入册，国力入图",
+          "unlock_conditions": {"stability_gt": 0.35},
+          "effects": {
+            "state": {"society": 3, "economy": -2, "military": 2, "diplomacy": 1},
+            "stability": 0.1,
+            "reputation": 2,
+            "budget_bonus": 1,
+            "set_flags": ["state_cartography_office"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_papal_crusade_tithe",
+      "title": "教宗国反奥斯曼十字军募捐",
+      "subtitle": "教廷的募捐函与苏丹的商约同时摆在案头",
+      "description": "{target_name}发出通谕，号召基督教君主共组十字军抵御奥斯曼西进，并期待威尼斯带头输银。共和国的钱袋一半来自东方商路——捐款会触怒苏丹，不捐会失敬教廷。这不是信仰问题，是资产负债表问题。",
+      "category": "diplomacy",
+      "source": "condition",
+      "is_historical": false,
+      "art_key": "plague_charity_trade",
+      "once": false,
+      "cooldown_turns": 3,
+      "base_weight": 1.5,
+      "priority": 15,
+      "chain_id": null,
+      "chain_step": 1,
+      "conditions": {
+        "year_min": 1354,
+        "target": {"code": "PAP", "relation_gt": 20}
+      },
+      "weight_factors": [
+        {"metric": "diplomacy", "op": "gt", "value": 50, "mult": 1.3, "reason": "与教廷关系越好，带头捐款的政治回报越高"},
+        {"metric": "overseas_trade", "op": "gt", "value": 60, "mult": 1.25, "reason": "东方商路利益越大，奥斯曼报复的风险敞口也越大"}
+      ],
+      "brewing_hint": "教廷的募捐使节已到圣马可，而君士坦丁堡的商站主管正候在偏厅。",
+      "mitigation_hint": "限定『护商』而非『圣战』名目，可两头兼顾；全面支持十字军则需备好商路备份。",
+      "options": [
+        {
+          "id": "papal_generous_tithe",
+          "text": "带头重捐并让出部分舰队参战",
+          "description": "以重金与桨帆船响应十字军。教廷将铭记，苏丹也会记账。",
+          "is_historical": false,
+          "outcome_hint": "教廷感激，苏丹侧目",
+          "effects": {
+            "state": {"economy": -5, "diplomacy": 2, "society": 2, "military": -3},
+            "reputation": 5,
+            "relations": {"PAP": 12, "HUN": 5, "OTT": -10},
+            "set_flags": ["papal_crusade_backer"]
+          }
+        },
+        {
+          "id": "papal_moderate_donation",
+          "text": "以『护商卫道』名义适度捐款",
+          "description": "捐款但不派舰，措辞上把十字军说成护航联盟。教皇收钱，苏丹收到的解释也说得过去。",
+          "is_historical": false,
+          "outcome_hint": "两边各得一句好话",
+          "effects": {
+            "state": {"economy": -2, "diplomacy": 1, "society": 0, "military": 0},
+            "relations": {"PAP": 6, "OTT": -3}
+          }
+        },
+        {
+          "id": "papal_cite_treaty",
+          "text": "援引商约婉拒，但承诺为朝圣者护航",
+          "description": "向教廷说明共和国与苏丹有约在身，改以朝圣护航与赈济尽义务。商路无恙，教廷的冷脸得受着。",
+          "is_historical": false,
+          "outcome_hint": "商路无恙，教廷记仇",
+          "effects": {
+            "state": {"economy": 1, "diplomacy": -3, "society": 0, "military": 0},
+            "relations": {"PAP": -10, "OTT": 8, "MAM": 3}
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_milan_genoa_pact_warning",
+      "title": "米兰公国与热那亚密约警告",
+      "subtitle": "两位邻邦的密使同时出海，十人议会嗅到了火药味",
+      "description": "十人议会的密探回报：米兰与热那亚正谈判一份针对威尼斯航运的默契——热那亚出舰队、米兰出关税壁垒，把威尼斯挤出北意与地中海的枢纽位。两大邻邦彼此旧怨极深，这份密约的裂缝，正是威尼斯的生门。",
+      "category": "diplomacy",
+      "source": "third_party",
+      "is_historical": false,
+      "art_key": "dyn_arms_mediate",
+      "once": false,
+      "cooldown_turns": 3,
+      "base_weight": 1.6,
+      "priority": 16,
+      "chain_id": null,
+      "chain_step": 1,
+      "conditions": {
+        "third_party_pair": {"codes": ["MIL", "GEN"], "any_pair": true, "relation_lt": -20},
+        "player_metrics": {"diplomacy_gt": 45}
+      },
+      "weight_factors": [
+        {"metric": "diplomacy", "op": "gt", "value": 50, "mult": 1.35, "reason": "商业霸权提升让密探网络与外交筹码同步增强"},
+        {"metric": "overseas_trade", "op": "gt", "value": 60, "mult": 1.25, "reason": "商队利益庞大，米兰-热那亚的关税壁垒足以伤筋动骨"}
+      ],
+      "brewing_hint": "热那亚的密使借道帕维亚去米兰已经两趟，威尼斯在米兰的商站开始被『例行查验』。",
+      "mitigation_hint": "离间这对旧敌、或与其中一方单独商谈，密约将不攻自散。",
+      "options": [
+        {
+          "id": "milan_court_alliance",
+          "text": "先发制人，与米兰签署伦巴第商路与同盟",
+          "description": "趁密约未成，以丝路特权与贷款拉拢米兰。维斯孔蒂的野心需要钱，而威尼斯有钱。",
+          "is_historical": false,
+          "outcome_hint": "近交远攻，密约胎死",
+          "effects": {
+            "state": {"diplomacy": 3, "economy": -2, "society": 0, "military": 1},
+            "diplomacy_points": 1,
+            "relations": {"MIL": 15, "GEN": -10}
+          }
+        },
+        {
+          "id": "genoa_bankers_bribe",
+          "text": "收买热那亚银行家族，让密约烂在账本里",
+          "description": "通过圣乔治银行的账房做局：让热那亚的银行家相信米兰的关税方案先伤热那亚。",
+          "is_historical": false,
+          "outcome_hint": "银弹离间，盟自内溃",
+          "effects": {
+            "state": {"economy": -4, "diplomacy": 2, "society": 0, "military": 0},
+            "relations": {"GEN": 6, "MIL": -4}
+          }
+        },
+        {
+          "id": "pair_expose_rumor",
+          "text": "把密约抄本公之于众",
+          "description": "让抄本同时出现在教廷、皇帝与佛罗伦萨的案头。密盟一旦见光，两邦为自证清白必先互相指摘。",
+          "is_historical": false,
+          "outcome_hint": "晒密于市，二虎相疑",
+          "unlock_conditions": {"reputation_gt": 55},
+          "effects": {
+            "state": {"diplomacy": 2, "society": 1, "economy": -1, "military": 0},
+            "reputation": 2,
+            "relations": {"GEN": -6, "MIL": -5, "PAP": 3}
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_hre_dynastic_rivalry",
+      "title": "奥地利与波希米亚神罗皇权暗战邀威尼斯表态",
+      "subtitle": "卢森堡与哈布斯堡的使节同时递上国书",
+      "description": "{third_a_name}的查理四世年事渐高，{third_b_name}的哈布斯堡公爵开始为下一届皇帝选举暗布棋子。两大神罗门阀同时遣使威尼斯：一方索要军费贷款，一方许诺商道特权。共和国若出面调停，欧陆棋局将为之一变。",
+      "category": "diplomacy",
+      "source": "third_party",
+      "is_historical": false,
+      "art_key": "sarajevo_blank_cheque",
+      "once": false,
+      "cooldown_turns": 3,
+      "base_weight": 1.5,
+      "priority": 15,
+      "chain_id": null,
+      "chain_step": 1,
+      "conditions": {
+        "third_party_pair": {"codes": ["HRE_BOH", "HRE_AUT"], "any_pair": false, "relation_lt": 40, "at_war": false},
+        "year_min": 1355
+      },
+      "weight_factors": [
+        {"metric": "diplomacy", "op": "gt", "value": 48, "mult": 1.3, "reason": "商业霸权提升让两大门阀都愿听威尼斯说话"},
+        {"metric": "overseas_trade", "op": "gt", "value": 55, "mult": 1.2, "reason": "阿尔卑斯商路让神罗皇位之争直接牵动共和国账本"}
+      ],
+      "brewing_hint": "两辆纹章不同的马车先后停进圣马可小广场，车里的使节互相装作不认识。",
+      "mitigation_hint": "保持中立可两头收礼；调停则需要压得住场面的声誉——但收益是整条商道的安宁。",
+      "options": [
+        {
+          "id": "hre_back_bohemia",
+          "text": "支持卢森堡家族，以贷款换特许状",
+          "description": "把钱贷给现任皇帝的家族，换取帝国商道的书面特许。哈布斯堡的账房会记下这笔。",
+          "is_historical": false,
+          "outcome_hint": "押注卢森堡",
+          "effects": {
+            "state": {"economy": -4, "diplomacy": 2, "society": 0, "military": 0},
+            "relations": {"HRE_BOH": 10, "HRE_AUT": -8},
+            "set_flags": ["hre_luxembourg_backing"]
+          }
+        },
+        {
+          "id": "hre_back_austria",
+          "text": "暗助哈布斯堡，为下一届皇帝预付定金",
+          "description": "在皇帝换届前把筹码押向维也纳。若哈布斯堡问鼎，阿尔卑斯山口的钥匙就是回礼。",
+          "is_historical": false,
+          "outcome_hint": "押注哈布斯堡",
+          "effects": {
+            "state": {"diplomacy": 1, "economy": -3, "society": 0, "military": 0},
+            "relations": {"HRE_AUT": 12, "HRE_BOH": -8}
+          }
+        },
+        {
+          "id": "hre_mediate_neutrality",
+          "text": "出面居中调停，促成王朝和解与商道共保",
+          "description": "以共和国的清誉为担保，让两大家族同意共守商道中立与帝国关税章程。威尼斯不选边，而是收两边的感谢。",
+          "is_historical": false,
+          "outcome_hint": "不选边，收两边",
+          "unlock_conditions": {"reputation_gt": 60},
+          "effects": {
+            "state": {"diplomacy": 6, "economy": 2, "society": 1, "military": 0},
+            "reputation": 4,
+            "diplomacy_points": 1,
+            "relations": {"HRE_BOH": 8, "HRE_AUT": 8, "HRE": 5},
+            "set_flags": ["hre_mediation"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_aragon_trade_talks",
+      "title": "阿拉贡西地中海商约谈判",
+      "subtitle": "加泰罗尼亚的双桅船与威尼斯的桨帆船分食一片海",
+      "description": "{target_name}遣使提议共分西地中海：加泰罗尼亚的西西里粮仓与威尼斯的东方转口互设最惠条款。若成，热那亚将在两大海权之间腹背受敌；若败，西地中海将多一道紧闭的门。",
+      "category": "diplomacy",
+      "source": "condition",
+      "is_historical": false,
+      "art_key": "imf_renegotiate",
+      "once": true,
+      "cooldown_turns": 2,
+      "base_weight": 1.4,
+      "priority": 14,
+      "chain_id": null,
+      "chain_step": 1,
+      "conditions": {
+        "target": {"code": "ARAGN", "relation_gt": -5},
+        "year_min": 1352
+      },
+      "weight_factors": [
+        {"metric": "overseas_trade", "op": "gt", "value": 55, "mult": 1.35, "reason": "商队扩张正需西地中海的粮源与补给港"},
+        {"metric": "diplomacy", "op": "gt", "value": 50, "mult": 1.2, "reason": "商业霸权提升让谈判筹码更足"}
+      ],
+      "brewing_hint": "加泰罗尼亚的商船开始例行停靠克里特外港，船长们说巴勒莫的粮价对威尼斯人很友好。",
+      "mitigation_hint": "把西西里粮食纳入互市清单可直击要害；但须防热那亚视之为宣战书。",
+      "options": [
+        {
+          "id": "aragon_full_compact",
+          "text": "签署西地中海互市总约",
+          "description": "互设领事商站、共保航线、分润关税。两大海权携手，热那亚的肚皮被架在中间。",
+          "is_historical": false,
+          "outcome_hint": "两海合璧，钳制热那亚",
+          "effects": {
+            "state": {"economy": 6, "diplomacy": 3, "society": 0, "military": 0},
+            "budget_bonus": 2,
+            "relations": {"ARAGN": 14, "GEN": -8, "SICILY": 5}
+          }
+        },
+        {
+          "id": "aragon_sicily_grain",
+          "text": "聚焦西西里粮食航线专项约",
+          "description": "只谈粮食：西西里麦仓对威尼斯开放平价配额。东方若断，潟湖仍有一口粮。",
+          "is_historical": false,
+          "outcome_hint": "粮道备份到手",
+          "effects": {
+            "state": {"economy": 3, "society": 3, "diplomacy": 1, "military": 0},
+            "relations": {"ARAGN": 9, "GEN": -4, "SICILY": 3},
+            "set_flags": ["sicily_grain_route"]
+          }
+        },
+        {
+          "id": "aragon_polite_defer",
+          "text": "暂缓签约，观望阿拉贡与热那亚之争",
+          "description": "让子弹再飞一阵：若阿拉贡与热那亚在西地中海火并，威尼斯再入场收拾残局。",
+          "is_historical": false,
+          "outcome_hint": "坐观虎斗，不失风度",
+          "effects": {
+            "state": {"diplomacy": -1, "economy": 1, "society": 0, "military": 0},
+            "relations": {"ARAGN": -5, "GEN": 3}
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_council_factions",
+      "title": "大议会贵族派系倾轧",
+      "subtitle": "旧门第与新钱袋在圣马可的台阶上掰手腕",
+      "description": "大议会的走廊裂成两派：旧商业门第要求收紧新人议席，新兴商人家族则要求扩大选举名录。政体指针开始漂移，总督的仲裁权被两派同时借用。十人议会警告：再僵持下去，连海湾税案的表决都通不过。",
+      "category": "crisis",
+      "source": "condition",
+      "is_historical": false,
+      "art_key": "dyn_oligarch_compromise",
+      "once": false,
+      "cooldown_turns": 3,
+      "base_weight": 1.7,
+      "priority": 19,
+      "chain_id": null,
+      "chain_step": 1,
+      "conditions": {
+        "regime_meter_lt": 0.2
+      },
+      "weight_factors": [
+        {"metric": "society", "op": "lt", "value": 45, "mult": 1.4, "reason": "瘟后民心低迷，派系之争趁虚而入"},
+        {"metric": "guild_tax", "op": "gt", "value": 60, "mult": 1.25, "reason": "行会税负高企，新旧家族围绕税案的对立骤然激化"}
+      ],
+      "brewing_hint": "大议会表决连续三次流会，圣马可台阶上的两派支持者已经开始互掷烂橘。",
+      "mitigation_hint": "维持行政信誉与政体平衡可让派系各归其位；偏向任何一派都会让指针越摆越远。",
+      "options": [
+        {
+          "id": "council_balanced_slate",
+          "text": "提出平衡名单：旧席保留、新席增设",
+          "description": "以两边各得一半的方式重排选举名录。没有赢家，也就没有输家起来掀桌。",
+          "is_historical": false,
+          "outcome_hint": "各让一步，议会复会",
+          "effects": {
+            "state": {"society": 3, "diplomacy": -1, "economy": -1, "military": 0},
+            "stability": 0.06
+          }
+        },
+        {
+          "id": "council_empower_ten",
+          "text": "授权十人议会特别裁决以打破僵局",
+          "description": "让十人议会以效率压服争吵。议案会通过，议会也会从此安静得可怕。",
+          "is_historical": false,
+          "outcome_hint": "效率立竿见影，自由悄然折旧",
+          "effects": {
+            "state": {"society": -4, "military": 2, "economy": 1, "diplomacy": 0},
+            "stability": 0.08,
+            "reputation": -2
+          }
+        },
+        {
+          "id": "council_open_audit",
+          "text": "公布选举名录审计，公开辩论",
+          "description": "把名录争议摊在里亚托的阳光下，以程序透明平息阴谋论。辩论会很吵，吵完会更结实。",
+          "is_historical": false,
+          "outcome_hint": "阳光消毒，争吵自愈",
+          "effects": {
+            "state": {"society": 5, "diplomacy": 1, "economy": -1, "military": 0},
+            "reputation": 3,
+            "set_flags": ["council_audit"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_guild_tax_strike",
+      "title": "行会重税引发工匠罢市",
+      "subtitle": "兵工厂的锤声停了，里亚托的摊位空了",
+      "description": "行会税率一再加码，绷弓匠、织工与兵工厂工匠同时歇业：码头装卸停摆，造船进度断供，面包铺跟着看戏。行会长老提出三条复工路——减税、镇压、或者坐下来谈。共和国一天损失一船杜卡特。",
+      "category": "crisis",
+      "source": "condition",
+      "is_historical": false,
+      "art_key": "dyn_strike_concede",
+      "once": false,
+      "cooldown_turns": 2,
+      "base_weight": 1.8,
+      "priority": 20,
+      "chain_id": null,
+      "chain_step": 1,
+      "conditions": {
+        "stability_lt": 0.1,
+        "player_metrics": {"guild_tax_gt": 60}
+      },
+      "weight_factors": [
+        {"metric": "guild_tax", "op": "gt", "value": 70, "mult": 1.55, "reason": "行会税负极高，罢市请愿一呼百应"},
+        {"metric": "society", "op": "lt", "value": 45, "mult": 1.3, "reason": "瘟后民心脆弱，赈济不足让罢市迅速升级"}
+      ],
+      "brewing_hint": "兵工厂的晨钟敲了三遍，回音里只有海鸥——工匠们聚集在圣马可前高喊着税册。",
+      "mitigation_hint": "把行会税率调回可承受区间、维持公共卫生赈济，罢市自会平息；镇压只会让锤声变成怒声。",
+      "options": [
+        {
+          "id": "guild_tax_cut",
+          "text": "削减行会税并承认行会谈判权",
+          "description": "以财政让步换复工：减税三成、承认行会长老对税案的听证权。",
+          "is_historical": false,
+          "outcome_hint": "安抚行会",
+          "effects": {
+            "state": {"economy": -5, "society": 7, "diplomacy": 0, "military": 0},
+            "stability": 0.05
+          }
+        },
+        {
+          "id": "guild_import_scabs",
+          "text": "招募达尔马提亚与希腊外邦工匠强行复工",
+          "description": "从东岸殖民地调工匠填补空位。船会继续造，城里的怨气也会继续造。",
+          "is_historical": false,
+          "outcome_hint": "铁腕复工，社会撕裂",
+          "effects": {
+            "state": {"economy": 3, "society": -8, "military": -1, "diplomacy": 0},
+            "stability": -0.08,
+            "relations": {"HRE": -3}
+          }
+        },
+        {
+          "id": "guild_patriarch_mediation",
+          "text": "请宗主教与行会长老联合调停",
+          "description": "以宗教权威促成三方折中：缓征半税、分季补缴、教会出资赈济停工者。",
+          "is_historical": false,
+          "outcome_hint": "折中妥协，体面复工",
+          "unlock_conditions": {"stability_gt": 0.2},
+          "effects": {
+            "state": {"economy": -2, "society": 4, "diplomacy": 1, "military": 0},
+            "stability": 0.03,
+            "relations": {"PAP": 4}
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_arsenal_timber_shortage",
+      "title": "军械库造船木料短缺",
+      "subtitle": "龙骨还差三十根，锯木场只剩锯末",
+      "description": "战备造船高峰撞上木料断供：伊斯特拉的橡木已被订空，达尔马提亚的松木航线正被私掠船盯上，兵工厂的总管把最后一根备用龙骨量了三遍。没有木料，桨帆船只是一张图纸。",
+      "category": "crisis",
+      "source": "condition",
+      "is_historical": false,
+      "art_key": "chaebol_reform",
+      "once": false,
+      "cooldown_turns": 2,
+      "base_weight": 1.7,
+      "priority": 19,
+      "chain_id": null,
+      "chain_step": 1,
+      "conditions": {
+        "manpower_lt": 32,
+        "active_wars_min": 1
+      },
+      "weight_factors": [
+        {"metric": "fleet_academy", "op": "gt", "value": 60, "mult": 1.4, "reason": "造舰规模庞大，木料供应链率先见底"},
+        {"metric": "public_health", "op": "lt", "value": 40, "mult": 1.2, "reason": "瘟后劳力与伐木人手不足，木料减产雪上加霜"}
+      ],
+      "brewing_hint": "军械库的木料账本越翻越薄，总管已经开始画潟湖边可以砍的树。",
+      "mitigation_hint": "与陆上邻邦维持商道、或在停战期储备木料，可让军械库永远有一根备用龙骨。",
+      "options": [
+        {
+          "id": "timber_istrian_purchase",
+          "text": "高价抢购伊斯特拉与达尔马提亚现货",
+          "description": "以溢价扫货，先把这一批船的龙骨凑齐。账房会心疼一个季度。",
+          "is_historical": false,
+          "outcome_hint": "现货到手，银子出仓",
+          "effects": {
+            "state": {"economy": -5, "military": 3, "society": 0, "diplomacy": 0},
+            "manpower": 3
+          }
+        },
+        {
+          "id": "timber_state_forests",
+          "text": "征用本土林地与蒙特罗王室林",
+          "description": "砍共和国自己的山。快，但雨季的水土与猎户的怨气都记在账上。",
+          "is_historical": false,
+          "outcome_hint": "伐木成船，民怨入林",
+          "effects": {
+            "state": {"military": 2, "society": -4, "economy": -2, "diplomacy": 0},
+            "stability": -0.05
+          }
+        },
+        {
+          "id": "timber_imperial_concessions",
+          "text": "以帝国宪章向神罗诸邦换取木料特许",
+          "description": "凭借与神罗门阀的商道情谊，以优惠商约换阿尔卑斯山麓的松木特许供应——木料随商队翻山而来。",
+          "is_historical": false,
+          "outcome_hint": "借道神罗，木流不断",
+          "unlock_conditions": {"has_ally": true},
+          "effects": {
+            "state": {"military": 4, "economy": -3, "diplomacy": 1, "society": 0},
+            "relations": {"HRE_AUT": 8, "HRE_TYR": 6, "HRE_BOH": 4},
+            "set_flags": ["alpine_timber_supply"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_pirate_raids",
+      "title": "海盗劫掠东地中海航线",
+      "subtitle": "香料船在塞浦路斯外海失踪，保险费率应声而起",
+      "description": "三艘满载香料的商船在塞浦路斯与罗得之间的航线上接连失联，幸存者说船桅上有既非奥斯曼也非热那亚的黑旗。保险经纪人开始漫天要价，商站经理要求共和国给出说法：护航、保险，还是买路钱？",
+      "category": "crisis",
+      "source": "condition",
+      "is_historical": false,
+      "art_key": "dyn_pirates_escort",
+      "once": false,
+      "cooldown_turns": 2,
+      "base_weight": 1.7,
+      "priority": 18,
+      "chain_id": null,
+      "chain_step": 1,
+      "conditions": {
+        "ml_bayes_gt": 0.45,
+        "player_metrics": {"military_lt": 48}
+      },
+      "weight_factors": [
+        {"metric": "fleet_academy", "op": "lt", "value": 45, "mult": 1.45, "reason": "护航舰队不足，海盗在东地中海如入无人之境"},
+        {"metric": "overseas_trade", "op": "gt", "value": 60, "mult": 1.3, "reason": "商队越繁忙，被劫掠的期望损失越惊人"}
+      ],
+      "brewing_hint": "罗得岛的信标连亮三夜，保险经纪人把费率表改成了手写的。",
+      "mitigation_hint": "提升舰队武装可让海盗绕道；国家保险基金则把风险摊回账本。",
+      "options": [
+        {
+          "id": "pirates_convoy_escort",
+          "text": "派桨帆船队为商队全程护航",
+          "description": "以军力保商路。海盗会避开战舰，护航费却会计入每一船货的成本。",
+          "is_historical": false,
+          "outcome_hint": "护航成功",
+          "effects": {
+            "state": {"military": -2, "economy": 3, "diplomacy": 1, "society": 0},
+            "relations": {"GEN": -4, "OTT": -2}
+          }
+        },
+        {
+          "id": "pirates_state_insurance",
+          "text": "设立国家海上保险基金统保商船",
+          "description": "以国家信用统保航路风险，把海盗的成本变成可计算的精算数字。",
+          "is_historical": false,
+          "outcome_hint": "金融缓冲",
+          "effects": {
+            "state": {"economy": -3, "society": 3, "diplomacy": 2, "military": 0},
+            "stability": 0.03,
+            "relations": {"GEN": 2}
+          }
+        },
+        {
+          "id": "pirates_tribute_beyliks",
+          "text": "向安纳托利亚与北非的领主缴纳买路钱",
+          "description": "以年贡换取默许。省钱省事，养寇的账留给将来。",
+          "is_historical": false,
+          "outcome_hint": "破财免灾，养虎为患",
+          "effects": {
+            "state": {"economy": -2, "diplomacy": -3, "society": 1, "military": 0},
+            "reputation": -2,
+            "relations": {"OTT": 5, "MAM": 4, "GEN": -2}
+          }
+        }
+      ]
+    }
+  ]
+}

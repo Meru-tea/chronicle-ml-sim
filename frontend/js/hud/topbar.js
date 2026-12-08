@@ -28,6 +28,12 @@ import {
   baselineScore,
   canAdvance,
 } from '../state.js';
+import {
+  renderStabilityBadgeHtml,
+  renderStabilityTooltipHtml,
+  renderMilitaryOverviewHtml,
+} from './military_summary.js';
+import { openDockTab } from './shell.js';
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -76,6 +82,10 @@ export function metricTipHtml(key) {
     ? '—'
     : `${baseline.toFixed(1)}（${signed(score - baseline)}）`;
 
+  const militaryBlock = key === 'military'
+    ? `<div class="mt-military">${renderMilitaryOverviewHtml(store.game)}</div>`
+    : '';
+
   return `
     <div class="mt-head">
       <span class="mt-title">${escapeHtml(spec.title || key)}</span>
@@ -90,6 +100,7 @@ export function metricTipHtml(key) {
     </div>
     <div class="mt-thresholds">${thresholdRows.join('')}</div>
     <div class="mt-drivers"><span class="mt-label">驱动来源</span>${escapeHtml(spec.drivers || '由本时代内阁与宏观回归器共同驱动。')}</div>
+    ${militaryBlock}
   `;
 }
 
@@ -170,6 +181,93 @@ function renderCrisisPill() {
   pill.innerHTML = `
     <span class="cp-dot" aria-hidden="true"></span>
     <span class="cp-text">⚠ 崩溃预警 ${turnsBelow}/${maxTurns} 回合${escapeHtml(labelText)}</span>`;
+}
+
+/* ------------------------------------------------------ 稳定度胶囊与详卡 */
+
+let stabilityTipOpen = false;
+let stabilityTipPinned = false;
+let stabilityHideTimer = 0;
+
+function cancelStabilityHide() {
+  if (!stabilityHideTimer) return;
+  window.clearTimeout(stabilityHideTimer);
+  stabilityHideTimer = 0;
+}
+
+function scheduleStabilityHide() {
+  cancelStabilityHide();
+  if (stabilityTipPinned) return;
+  stabilityHideTimer = window.setTimeout(() => {
+    stabilityHideTimer = 0;
+    hideStabilityTip();
+  }, 220);
+}
+
+function renderStabilitySlot() {
+  const slot = $('#topbar-stability');
+  if (!slot) return;
+  if (!store.game.eraId) {
+    slot.innerHTML = '';
+    hideStabilityTip();
+    return;
+  }
+  slot.innerHTML = renderStabilityBadgeHtml(store.game);
+}
+
+export function showStabilityTip() {
+  const slot = $('#topbar-stability');
+  const tip = $('#stability-tip');
+  if (!slot || !tip || !store.game.eraId) return;
+  tip.innerHTML = renderStabilityTooltipHtml(store.game);
+  /* 详卡可点击（内含「前往内政」按钮），因此显式打开 pointer-events。 */
+  tip.style.position = 'absolute';
+  tip.style.zIndex = 'var(--z-float)';
+  tip.style.pointerEvents = 'auto';
+  tip.hidden = false;
+  stabilityTipOpen = true;
+
+  const host = $('#app').getBoundingClientRect();
+  const anchor = slot.getBoundingClientRect();
+  const width = tip.offsetWidth;
+  const height = tip.offsetHeight;
+  const left = clamp(anchor.left - host.left, 8, Math.max(8, host.width - width - 8));
+  const top = clamp(anchor.bottom - host.top + 6, 8, Math.max(8, host.height - height - 8));
+  tip.style.left = `${Math.round(left)}px`;
+  tip.style.top = `${Math.round(top)}px`;
+}
+
+export function hideStabilityTip() {
+  cancelStabilityHide();
+  const tip = $('#stability-tip');
+  if (tip) tip.hidden = true;
+  stabilityTipOpen = false;
+  stabilityTipPinned = false;
+}
+
+/** 短暂高亮内政滑块与稳定度卡片，引导玩家调节稳定度。 */
+function flashStabilityPolicyTargets() {
+  const targets = [
+    document.querySelector('.domestic-sliders'),
+    document.getElementById('stability-rep-bar'),
+  ].filter(Boolean);
+  for (const el of targets) {
+    el.classList.add('is-stability-focus');
+    el.style.outline = '2px solid var(--accent-strong)';
+    el.style.boxShadow = '0 0 0 4px var(--accent-soft)';
+    el.style.transition = 'box-shadow 220ms ease, outline-color 220ms ease';
+    window.setTimeout(() => {
+      el.classList.remove('is-stability-focus');
+      el.style.outline = '';
+      el.style.boxShadow = '';
+    }, 2200);
+  }
+}
+
+function jumpToStabilityPolicy() {
+  hideStabilityTip();
+  openDockTab('domestic');
+  window.setTimeout(flashStabilityPolicyTargets, 180);
 }
 
 /* ------------------------------------------------------------------ 渲染 */
@@ -268,6 +366,7 @@ export function renderTopbar() {
       : ui.startingEra ? '载入中…' : '推进回合';
 
   renderCrisisPill();
+  renderStabilitySlot();
   if (tipKey && !document.querySelector(`.metric[data-metric="${tipKey}"]`)) hideMetricTip();
 }
 
@@ -295,6 +394,28 @@ export function bindTopbar({ onAdvance, onOpenGuide, onOpenTutorial, onOpenMenu 
   crisisPill?.addEventListener('focusin', showCrisisTip);
   crisisPill?.addEventListener('focusout', hideCrisisTip);
 
+  const stabilitySlot = $('#topbar-stability');
+  stabilitySlot?.addEventListener('mouseover', showStabilityTip);
+  stabilitySlot?.addEventListener('mouseenter', cancelStabilityHide);
+  stabilitySlot?.addEventListener('focusin', showStabilityTip);
+  stabilitySlot?.addEventListener('click', () => {
+    if (stabilityTipOpen && stabilityTipPinned) {
+      hideStabilityTip();
+      return;
+    }
+    stabilityTipPinned = true;
+    showStabilityTip();
+  });
+  stabilitySlot?.addEventListener('mouseleave', scheduleStabilityHide);
+  stabilitySlot?.addEventListener('focusout', scheduleStabilityHide);
+
+  const stabilityTip = $('#stability-tip');
+  stabilityTip?.addEventListener('mouseenter', cancelStabilityHide);
+  stabilityTip?.addEventListener('mouseleave', scheduleStabilityHide);
+  stabilityTip?.addEventListener('click', (event) => {
+    if (event.target.closest?.('[data-jump-stability-policy]')) jumpToStabilityPolicy();
+  });
+
   $('#btn-next')?.addEventListener('click', () => onAdvance?.());
   $('#btn-guide')?.addEventListener('click', () => onOpenGuide?.());
   $('#btn-tutorial')?.addEventListener('click', () => onOpenTutorial?.());
@@ -305,6 +426,7 @@ export function bindTopbar({ onAdvance, onOpenGuide, onOpenTutorial, onOpenMenu 
       'eraId', 'eraMeta', 'difficulty', 'playerCode', 'playerName', 'year', 'currentTurn', 'totalTurns',
       'stateMetrics', 'metricDeltas', 'metricSpecs', 'diplomacyPoints', 'budgetValid',
       'crisisCountdown', 'nextLocked', 'previewPending', 'gameOver', 'ui.mapLoading', 'ui.startingEra',
+      'stability', 'stabilityScore', 'stabilityTier', 'stabilityEffects', 'countries',
     ],
     renderTopbar,
   );

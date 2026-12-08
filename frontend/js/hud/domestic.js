@@ -16,6 +16,12 @@ import {
 } from '../format.js';
 import { store, subscribe, metricSpec } from '../state.js';
 import { renderMiniTrack } from '../charts.js';
+import {
+  computeStabilityEffects,
+  renderMilitaryOverviewHtml,
+  renderReputationPillHtml,
+  REPUTATION_COEF,
+} from './military_summary.js';
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -40,6 +46,10 @@ function pctFor(def, value) {
 
 /* ------------------------------------------------------------------ 政策条 */
 
+/**
+ * 仅构建 DOM（订阅 sliderDefs）。拖动中绝不重建 innerHTML，
+ * 否则会销毁正在拖拽的 <input type="range">，导致只能点按不能连续滑动。
+ */
 export function renderSliders() {
   const list = $('#slider-list');
   if (!list) return;
@@ -57,7 +67,7 @@ export function renderSliders() {
         <label class="slider-name" for="slider-${escapeHtml(def.key)}" title="${escapeHtml(def.hint || '')}">${escapeHtml(def.label)}</label>
         <div class="slider-control">
           <input id="slider-${escapeHtml(def.key)}" data-slider-key="${escapeHtml(def.key)}"
-                 type="range" min="${def.min}" max="${def.max}" step="${def.step}" value="${value}"
+                 type="range" min="${def.min}" max="${def.max}" step="0.1" value="${value}"
                  style="--pct:${pctFor(def, value)}%"
                  aria-describedby="slider-out-${escapeHtml(def.key)}">
           <span class="slider-ticks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
@@ -80,6 +90,32 @@ export function renderSliders() {
       const out = document.getElementById(`slider-out-${key}`);
       if (out) out.textContent = String(Math.round(value));
     });
+  }
+}
+
+/**
+ * 数值同步（订阅 sliders）：只原地更新 value / --pct / output，
+ * 绝不直建 list.innerHTML；正在拖拽 / 聚焦的滑条跳过回写，
+ * 避免打断原生连续拖动。外部变化（开局重置、回台结算回写）才生效。
+ */
+export function syncSliderInputs() {
+  const list = $('#slider-list');
+  if (!list) return;
+  const { sliderDefs, sliders } = store.game;
+  if (!sliderDefs.length) return;
+
+  for (const input of list.querySelectorAll('input[data-slider-key]')) {
+    const key = input.dataset.sliderKey;
+    const def = sliderDefs.find((item) => item.key === key);
+    if (!def) continue;
+    const raw = num(sliders[key], def.value);
+    if (!Number.isFinite(raw)) continue;
+    /* 正在拖拽 / 键盘聚焦的滑条由原生 input 事件主导，跳过回写避免打断连续拖动。 */
+    if (document.activeElement === input) continue;
+    input.value = String(raw);
+    input.style.setProperty('--pct', `${pctFor(def, raw)}%`);
+    const out = document.getElementById(`slider-out-${key}`);
+    if (out) out.textContent = String(Math.round(raw));
   }
 }
 
@@ -225,15 +261,17 @@ export function bindDomestic() {
   });
 
   subscribe(['sliderDefs'], renderSliders);
-  subscribe(['sliders'], renderSliders);
+  subscribe(['sliders'], syncSliderInputs);
   subscribe(['budgetUsed', 'budgetLimit', 'budgetBreakdown', 'gmmWarning'], renderBudget);
   subscribe(['preview'], renderProjected);
   subscribe(['historySeries', 'metricSpecs', 'ui.miniChartMetric'], renderMiniChart);
   subscribe(
-    ['stability', 'stabilityScore', 'stabilityTier', 'reputation', 'eraId'],
+    ['stability', 'stabilityScore', 'stabilityTier', 'stabilityEffects', 'reputation', 'eraId', 'countries'],
     renderStabilityReputation,
   );
+  subscribe(['countries', 'playerCode', 'eraId', 'stateMetrics'], renderMilitaryOverview);
   renderStabilityReputation();
+  renderMilitaryOverview();
   // 隐藏态下迷你折线容器无尺寸，ensureChart 直接返回；坞可见后重绘。
   document.addEventListener('dock:visible', (event) => {
     if (event.detail?.tab === 'domestic') renderMiniChart();
@@ -263,11 +301,36 @@ function reputationTone(value) {
   return { tone: 'is-rep-low', label: '声誉受损' };
 }
 
+/** 四维漂移胶囊的短名（与顶栏详卡一一对应）。 */
+const DRIFT_LABEL = {
+  economy: '商贸',
+  military: '军备',
+  society: '社会',
+  diplomacy: '外交',
+};
+
+function signedText(value, digits = 1) {
+  const n = num(value, 0);
+  return `${n > 0 ? '+' : ''}${n.toFixed(digits)}`;
+}
+
+/** 稳定度对四维核心指标的实时漂移紧凑胶囊（商贸 +0.5 · 军备 +0.2 · …）。 */
+function stabilityDriftPillsHtml(effects) {
+  return Object.keys(DRIFT_LABEL).map((key) => {
+    const drift = num(effects.drifts?.[key], 0);
+    const mult = num(effects.posMultipliers?.[key], 1);
+    const tone = drift > 0 ? 'is-up' : drift < 0 ? 'is-down' : 'is-flat';
+    return `<span class="sr-drift ${tone}" data-metric="${escapeHtml(key)}"`
+      + ` title="${escapeHtml(DRIFT_LABEL[key])}：每回合漂移 ${signedText(drift, 2)}，正向政策乘数 ×${mult.toFixed(2)}">`
+      + `${escapeHtml(DRIFT_LABEL[key])} ${signedText(drift, 1)}</span>`;
+  }).join('');
+}
+
 /** 紧凑双卡：稳定度（-3.0..+3.0 与 0–100 评分条）+ 外交声誉（0–100）。 */
 export function renderStabilityReputation() {
   const root = document.getElementById('stability-rep-bar');
   if (!root) return;
-  const { eraId, stability, stabilityScore, stabilityTier, reputation } = store.game;
+  const { eraId, stability, stabilityScore, stabilityTier, reputation, stabilityEffects } = store.game;
   if (!eraId) {
     root.innerHTML = '<p class="sr-empty">载入时代剧本后显示国家稳定度与外交声誉。</p>';
     return;
@@ -280,6 +343,11 @@ export function renderStabilityReputation() {
   const rep = Math.round(clamp(num(reputation, 50), 0, 100));
   const repTone = reputationTone(rep);
   const sign = stab > 0 ? '+' : '';
+
+  const effects = computeStabilityEffects(eraId, stab, stabilityEffects || null);
+  const driftPills = stabilityDriftPillsHtml(effects);
+  const repDelta = REPUTATION_COEF * (rep - 50);
+  const repDeltaText = `${repDelta > 0 ? '+' : ''}${repDelta.toFixed(1)}%`;
 
   root.innerHTML = `
     <article class="sr-card sr-stability">
@@ -296,6 +364,12 @@ export function renderStabilityReputation() {
         <i class="sr-fill is-stab-${tierIndex}" style="width:${score.toFixed(1)}%"></i>
       </div>
       <span class="sr-note">稳定度评分 ${Math.round(score)} / 100</span>
+      <div class="sr-drifts" aria-label="稳定度对四维指标的实时漂移">${driftPills}</div>
+      <div class="sr-macro">
+        <span class="sr-chip" title="正向政策收益乘数">正向政策 ×${effects.posMult.toFixed(2)}</span>
+        <span class="sr-chip" title="负面 / 危机效果乘数">负面效果 ×${effects.negMult.toFixed(2)}</span>
+      </div>
+      <p class="sr-guide">调节下方内政滑块或前往政体中枢颁布决议可改变稳定度</p>
     </article>
     <article class="sr-card sr-reputation">
       <div class="sr-head">
@@ -311,5 +385,18 @@ export function renderStabilityReputation() {
         <i class="sr-fill ${repTone.tone}" style="width:${rep}%"></i>
       </div>
       <span class="sr-note">国际声望影响盟友号召与条约接受度</span>
+      <div class="sr-rep-mod">${renderReputationPillHtml(rep, true)}</div>
+      <p class="sr-guide">行动成功率修正 = +${REPUTATION_COEF} × (声誉 − 50) = ${repDeltaText}</p>
     </article>`;
+}
+
+/** 综合军力与人力构成卡：写入 #military-overview-root。 */
+export function renderMilitaryOverview() {
+  const root = document.getElementById('military-overview-root');
+  if (!root) return;
+  if (!store.game.eraId) {
+    root.innerHTML = '<p class="sr-empty">载入时代剧本后显示国家人力储备与综合军力构成。</p>';
+    return;
+  }
+  root.innerHTML = renderMilitaryOverviewHtml(store.game);
 }

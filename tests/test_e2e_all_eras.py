@@ -164,9 +164,18 @@ def test_frontend_assets_are_offline(client: TestClient):
         "/assets/fonts/IBMPlexMono-600.woff2",
         "/assets/fonts/JetBrainsMono-var.woff2",
         "/assets/fonts/LICENSES.txt",
-        "/vendor/leaflet.css",
-        "/vendor/leaflet.js",
+        "/vendor/three.module.min.js",
         "/vendor/echarts.min.js",
+        "/styles/map-webgl.css",
+        "/styles/hud-upgrade.css",
+        "/js/map/index.js",
+        "/js/map/renderer.js",
+        "/js/map/shaders.js",
+        "/js/map/lut.js",
+        "/js/map/picker.js",
+        "/js/map/labels.js",
+        "/js/hud/province.js",
+        "/js/hud/military_summary.js",
     ):
         response = client.get(path)
         assert response.status_code == 200, f"{path} -> {response.status_code}"

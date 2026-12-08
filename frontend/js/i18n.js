@@ -285,13 +285,29 @@ export function actionLabel(id, fallback = '') {
    5. 地图图层名（唯一入口，禁止各面板硬编码）
    -------------------------------------------------------------------------- */
 
+/**
+ * 8 种地图图层模式，顺序即快捷键 1–8；group 区分「地理底图」与「ML 模型」两组。
+ */
 export const LAYER_MODES = Object.freeze([
-  { id: 'political', label: '政治疆域', hint: '国界与操控国' },
-  { id: 'crisis', label: '危机热力', hint: 'Logistic 开战风险' },
-  { id: 'diplomacy', label: '外交军事', hint: '关系连线与 RBF SVM 胜率' },
-  { id: 'development', label: '发展流派', hint: 'KMeans 聚类着色' },
-  { id: 'anomaly', label: '黑天鹅预警', hint: 'GMM 对数似然分级' },
+  { id: 'political', label: '政治疆域', hint: '国界与操控国', group: 'geo' },
+  { id: 'terrain', label: '自然地形', hint: '山体阴影与羊皮纸地貌', group: 'geo' },
+  { id: 'manpower', label: '省份人力', hint: '各省战争人口储备热力', group: 'geo' },
+  { id: 'prov_development', label: '省份发展度', hint: '各省经济与科技发展度', group: 'geo' },
+  { id: 'crisis', label: '危机热力', hint: 'Logistic 开战风险', group: 'ml' },
+  { id: 'diplomacy', label: '外交军事', hint: '关系连线与 RBF SVM 胜率', group: 'ml' },
+  { id: 'development', label: '发展流派', hint: 'KMeans 聚类着色', group: 'ml' },
+  { id: 'anomaly', label: '黑天鹅预警', hint: 'GMM 对数似然分级', group: 'ml' },
 ]);
+
+const LAYER_GROUP_LABEL = Object.freeze({
+  geo: '地理',
+  ml: 'ML 模型',
+});
+
+/** 图层分组（geo / ml）→ 分组标题。 */
+export function layerGroupLabel(group) {
+  return LAYER_GROUP_LABEL[String(group || '')] || '';
+}
 
 export function layerLabel(id) {
   return LAYER_MODES.find((item) => item.id === id)?.label || String(id || '未知图层');

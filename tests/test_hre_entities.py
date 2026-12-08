@@ -4,7 +4,7 @@
 
 1. 4 个剧本全部 11 组国码映射的双向解析、大小写无关、短前缀与未知码透传；
 2. ``compute_label_anchor`` / ``build_adjacency`` 的几何与对称性契约；
-3. ``data/maps/era2/hre_entities.geojson`` 的 18 实体名册、史实属性、
+3. ``data/maps/era2/hre_entities.geojson`` 的 33 实体名册、史实属性、
    零重叠/面积守恒、飞地结构，以及邻接表的双向对称性。
 """
 
@@ -70,6 +70,7 @@ HRE_ADJACENCY_RESOURCE = "data/maps/era2/hre_adjacency.json"
 WORLD_1400_RESOURCE = "data/maps/world_1400.geojson"
 
 EXPECTED_ENTITY_CODES = {
+    # 七大选侯
     "HRE_BOH",
     "HRE_BRA",
     "HRE_SAX",
@@ -77,17 +78,53 @@ EXPECTED_ENTITY_CODES = {
     "HRE_MAI",
     "HRE_TRI",
     "HRE_COL",
+    # 世俗核心邦
     "HRE_AUT",
     "HRE_BAV",
     "HRE_WUR",
     "HRE_HES",
     "HRE_SAV",
+    # 教产邦
     "HRE_SAL",
     "HRE_WRZ",
     "HRE_MUN",
     "HRE_UTR",
     "HRE_BRE",
+    # 细分后的次级诸侯 / 边区 / 伯国
+    "HRE_HOL_NL",
+    "HRE_BRB",
+    "HRE_LUX",
+    "HRE_LOR",
+    "HRE_BAD",
+    "HRE_SWI",
+    "HRE_TYR",
+    "HRE_BRU",
+    "HRE_MEC",
+    "HRE_POM",
+    "HRE_HOL",
+    "HRE_THU",
+    "HRE_NUR",
+    "HRE_CLE",
+    # 聚合实体
+    "HRE_ITA",
     "HRE_MINOR",
+}
+
+EXPECTED_ENTITY_MINOR_SUBDIVISIONS = {
+    "HRE_HOL_NL",
+    "HRE_BRB",
+    "HRE_LUX",
+    "HRE_LOR",
+    "HRE_BAD",
+    "HRE_SWI",
+    "HRE_TYR",
+    "HRE_BRU",
+    "HRE_MEC",
+    "HRE_POM",
+    "HRE_HOL",
+    "HRE_THU",
+    "HRE_NUR",
+    "HRE_CLE",
 }
 
 EXPECTED_ELECTORS = {
@@ -321,7 +358,7 @@ def test_hre_roster_is_complete_and_unique(
     features: list[dict[str, Any]], properties: dict[str, dict[str, Any]]
 ) -> None:
     codes = [feature["properties"]["code"] for feature in features]
-    assert len(features) == 18
+    assert len(features) == 33
     assert len(codes) == len(set(codes))
     assert set(codes) == EXPECTED_ENTITY_CODES
     assert set(properties) == EXPECTED_ENTITY_CODES
@@ -387,6 +424,41 @@ def test_hre_regime_classes_and_tiers(properties: dict[str, dict[str, Any]]) -> 
         assert properties[code]["regime_class"] == "absolutist"
     assert properties["HRE_MINOR"]["regime_class"] == "federative"
     assert properties["HRE_MINOR"]["tier"] == "background"
+    assert properties["HRE_ITA"]["regime_class"] == "federative"
+    assert properties["HRE_ITA"]["tier"] == "background"
+    # 教产邦全集恰为 8 个：5 个核心教产邦 + 3 大教区。
+    theocracies = {
+        code for code, props in properties.items() if props["regime_class"] == "theocracy"
+    }
+    assert theocracies == EXPECTED_THEOCRATIC_CORE | {"HRE_MAI", "HRE_TRI", "HRE_COL"}
+
+
+def test_hre_subdivided_minor_entities_regimes(
+    properties: dict[str, dict[str, Any]],
+) -> None:
+    """细分后的 14 个次级实体：tier 均为 minor，政体落在合法集合内。"""
+
+    assert EXPECTED_ENTITY_MINOR_SUBDIVISIONS <= set(EXPECTED_ENTITY_CODES)
+    assert EXPECTED_ENTITY_MINOR_SUBDIVISIONS.isdisjoint(EXPECTED_THEOCRATIC_CORE)
+    for code in EXPECTED_ENTITY_MINOR_SUBDIVISIONS:
+        props = properties[code]
+        assert props["tier"] == "minor", f"{code} tier 应为 minor"
+        assert props["regime_class"] in {
+            "absolutist",
+            "federative",
+            "mercantile_oligarchy",
+        }, f"{code} 非法政体：{props['regime_class']}"
+        assert props["is_elector"] is False, f"{code} 不应是选侯"
+        assert props["is_hre_emperor"] is False, f"{code} 不应是皇帝"
+    # 名册分类自洽：minor 细分实体 + 已知核心 = 除 2 个聚合体外全部实体。
+    assert (
+        EXPECTED_ENTITY_MINOR_SUBDIVISIONS
+        | EXPECTED_THEOCRATIC_CORE
+        | {"HRE_MAI", "HRE_TRI", "HRE_COL"}
+        | EXPECTED_SECULAR_CORE
+        | {"HRE_BOH", "HRE_BRA", "HRE_SAX", "HRE_PAL"}
+        | {"HRE_ITA", "HRE_MINOR"}
+    ) == EXPECTED_ENTITY_CODES
 
 
 def test_hre_pal_has_two_separated_exclaves(geometries: dict[str, BaseGeometry]) -> None:

@@ -42,6 +42,7 @@ const CONTEXT_LABEL = {
   diplomacyAct: '外交行动结算',
   nextTurn: '推进回合',
   regimeAct: '颁布政体决议',
+  provinceAct: '执行省份建设/行动',
   xray: '读取算法透视',
   modelGuide: '读取模型图鉴',
 };
@@ -146,6 +147,14 @@ export const api = {
     return guard('regimeAct', () => request('/api/regime/act', {
       method: 'POST',
       body: { action },
+    }));
+  },
+
+  /** POST /api/province/act —— Phase 2 预留：省份发展投资 / 修筑堡垒等建设行动。 */
+  provinceAct(provinceId, action) {
+    return guard('provinceAct', () => request('/api/province/act', {
+      method: 'POST',
+      body: { province_id: provinceId, action },
     }));
   },
 

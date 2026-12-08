@@ -333,6 +333,10 @@ class EventOption(ResponseModel):
     is_historical: bool = False
     effects: dict[str, Any] = Field(default_factory=dict)
     outcome_hint: str = ""
+    # —— E4 事件引擎：条件化 / 外交专属解锁选项 ——
+    unlocked: bool = True
+    unlock_badge: str = ""
+    is_diplomatic_unlock: bool = False
 
 
 class ActiveEvent(ResponseModel):
@@ -344,6 +348,12 @@ class ActiveEvent(ResponseModel):
     is_historical: bool = True
     source: str = "historical"
     options: list[EventOption] = Field(default_factory=list)
+    # —— E4 事件引擎：分类 / 美术 / 触发依据 / 事件链 ——
+    category: str = "historical"
+    art_key: str = ""
+    trigger_reasons: list[str] = Field(default_factory=list)
+    chain_id: str | None = None
+    chain_step: int = 1
 
 
 class NodeBadge(ResponseModel):
@@ -420,6 +430,7 @@ class RegimeActResponse(ResponseModel):
     success: bool
     message: str
     regime_state: RegimeState
+    brewing_situations: list[dict[str, Any]] = Field(default_factory=list)
     budget_limit: float
     state_metrics: dict[str, float] = Field(default_factory=dict)
     neighbors: list[NeighborState] = Field(default_factory=list)
@@ -461,6 +472,7 @@ class EraStartResponse(ResponseModel):
     model_status: dict[str, Any] = Field(default_factory=dict)
     victory_status: VictoryStatus = "ongoing"
     current_sliders: dict[str, float] = Field(default_factory=dict)
+    brewing_situations: list[dict[str, Any]] = Field(default_factory=list)
     diplomacy_availability: dict[str, dict[str, ActionAvailability]] = Field(default_factory=dict)
     active_wars: list[ActiveWar] = Field(default_factory=list)
     world_dispatches: list[WorldDispatch] = Field(default_factory=list)
@@ -509,6 +521,7 @@ class TurnPreviewResponse(ResponseModel):
     gmm_penalty_warning: str | None = None
     projected_deltas: dict[str, float] = Field(default_factory=dict)
     bayes_crisis_prob: float = 0.0
+    brewing_situations: list[dict[str, Any]] = Field(default_factory=list)
     model_status: dict[str, Any] = Field(default_factory=dict)
     # —— v2 架构升级向后兼容字段 ——
     stability: float = 0.0
@@ -544,6 +557,7 @@ class DiplomacyActResponse(ResponseModel):
     updated_relation: float
     updated_war_risk: float
     svm_win_rate: float
+    brewing_situations: list[dict[str, Any]] = Field(default_factory=list)
     # —— 扩展字段 ——
     message: str = ""
     diplomacy_status: str = "neutral"
@@ -595,6 +609,7 @@ class TurnNextResponse(ResponseModel):
     turn_summary: list[str] = Field(default_factory=list)
     selected_event_option_id: str | None = None
     applied_event_effects: dict[str, Any] = Field(default_factory=dict)
+    brewing_situations: list[dict[str, Any]] = Field(default_factory=list)
     end_report: dict[str, Any] | None = None
     model_status: dict[str, Any] = Field(default_factory=dict)
     diplomacy_availability: dict[str, dict[str, ActionAvailability]] = Field(default_factory=dict)

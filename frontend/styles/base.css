@@ -82,14 +82,6 @@ body.hud-hidden .map-hover-tip { opacity: 0; pointer-events: none; }
   opacity: .7;
 }
 
-.leaflet-container {
-  background: transparent;
-  font-family: var(--font-body);
-  color: var(--ink);
-}
-
-.leaflet-container a { color: var(--accent); }
-.leaflet-pane { z-index: 400; }
 
 /* 地图路径不进入无障碍树（aria-hidden 由 map.js 逐条设置）；
    键盘等价入口由情报页签的邻国名单提供 */

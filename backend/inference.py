@@ -1,14 +1,24 @@
 """模型推理网关：真实 sklearn bundle 优先，未训练时代提供可标记的降级模式。
 
-真实路径（``models/<era_id>/bundle.joblib`` 存在且通过契约校验）下所有公开方法
-一律调用对应 sklearn 模型，禁止用启发式结果替代。降级路径仅在 bundle 缺失或损坏时
-启用，并在 :meth:`metadata` / 每个响应中明确标记 ``fallback_mode`` 与 ``model_status``。
+真实路径（``models/<era_id>/bundle.joblib`` 或 ``bundle_v2.joblib`` 存在且通过契约
+校验）下所有公开方法一律调用对应 sklearn 模型，禁止用启发式结果替代。降级路径仅在
+bundle 缺失或损坏时启用，并在 :meth:`metadata` / 每个响应中明确标记 ``fallback_mode``
+与 ``model_status``。
+
+灰度切换（Stage 4 v2）：
+
+* 默认 ``model_bundle = "v1"`` —— 与历史行为 100% 一致，加载 ``bundle.joblib``；
+* 配置 ``model_bundle = "v2"`` 或环境变量 ``CHRONICLE_MODEL_BUNDLE=v2`` 时优先加载
+  ``bundle_v2.joblib``（含 4 个玩法特征：stability / reputation / technology /
+  manpower_ratio）；v2 缺失或损坏时**自动安全回退** v1，绝不抛错崩溃；
+* ``metadata()`` 返回实际生效的 ``model_bundle`` 与 ``feature_schema_version``。
 """
 
 from __future__ import annotations
 
 import json
 import math
+import os
 from pathlib import Path
 from typing import Any
 
@@ -19,6 +29,17 @@ from .paths import get_resource_path
 CABINET_KEYS = ("linear_minister", "tree_minister", "svm_minister", "neural_minister")
 METRIC_KEYS = ("economy", "military", "society", "diplomacy")
 CRISIS_TOKENS = ("危机", "崩溃", "大战", "war", "crisis", "崩")
+
+#: v2 追加特征的中性缺省值（训练期中位数），调用方只传 v1 特征字典时自动补齐
+V2_EXTRA_FEATURE_DEFAULTS = {
+    "stability": 0.0,
+    "reputation": 50.0,
+    "technology": 50.0,
+    "manpower_ratio": 0.5,
+}
+V2_EXTRA_FEATURES = tuple(V2_EXTRA_FEATURE_DEFAULTS)
+MODEL_BUNDLE_ENV = "CHRONICLE_MODEL_BUNDLE"
+BUNDLE_FAMILIES = ("v1", "v2")
 
 REQUIRED_BUNDLE_KEYS = (
     "era_id",
@@ -42,6 +63,17 @@ REQUIRED_BUNDLE_KEYS = (
 )
 
 
+def resolve_model_bundle_choice(config: dict[str, Any] | None = None) -> str:
+    """解析灰度开关：环境变量优先于 era_config 的 ``model_bundle``，缺省 v1。"""
+    env_value = str(os.environ.get(MODEL_BUNDLE_ENV, "") or "").strip().lower()
+    configured = str((config or {}).get("model_bundle", "v1") or "v1").strip().lower()
+    choice = env_value or configured
+    return "v2" if choice in ("v2", "2") else "v1"
+
+
+def default_feature_value(name: str) -> float:
+    """v2 追加特征的中性缺省值；其余特征延续历史 0.0 缺省。"""
+    return float(V2_EXTRA_FEATURE_DEFAULTS.get(name, 0.0))
 def _sigmoid(z: float) -> float:
     if z >= 0:
         return 1.0 / (1.0 + math.exp(-z))
@@ -105,10 +137,37 @@ class ModelGateway:
         self.fallback_mode = True
         self.model_status = "untrained"
         self.load_error: str | None = None
-        self.bundle_path = self._resolve_artifact(era_id, "bundle.joblib")
+        self.requested_bundle = resolve_model_bundle_choice(self.config)
+        self.bundle_family = "v1"
+        self.feature_schema_version = 1
+        self.bundle_selection_note: str | None = None
+        self.v1_bundle_path = self._resolve_artifact(era_id, "bundle.joblib")
+        self.v2_bundle_path = self._resolve_artifact(era_id, "bundle_v2.joblib")
+        self.bundle_path = self._select_bundle_path()
         self.metrics_path = self._resolve_artifact(era_id, "metrics.json")
         self._fallback_reference_cache: list[dict[str, Any]] | None = None
         self._load()
+
+    def _select_bundle_path(self) -> Path:
+        """按灰度开关选择实际加载路径；v2 缺失时安全回退 v1。"""
+        if self.requested_bundle != "v2":
+            return self.v1_bundle_path
+        if self.v2_bundle_path.exists():
+            return self.v2_bundle_path
+        self.bundle_selection_note = (
+            "请求 v2，但 bundle_v2.joblib 缺失；已安全回退 bundle.joblib（v1）"
+        )
+        return self.v1_bundle_path
+
+    @property
+    def model_bundle(self) -> str:
+        """实际生效的 bundle 家族：``"v1"`` 或 ``"v2"``。"""
+        return self.bundle_family
+
+    @property
+    def v2_extra_feature_names(self) -> list[str]:
+        """当前生效 bundle 中实际使用的 v2 追加特征（v1 为空列表）。"""
+        return [name for name in V2_EXTRA_FEATURES if name in self.feature_names]
 
     def _resolve_artifact(self, era_id: str, filename: str) -> Path:
         short_dir = era_id.split("_", 1)[0]
@@ -123,38 +182,64 @@ class ModelGateway:
 
     # ------------------------------------------------------------------ loading
     def _load(self) -> None:
-        if not self.bundle_path.exists():
+        """加载并校验 bundle；v2 校验失败时自动回退 v1，保持应用可启动。"""
+        attempts: list[Path] = []
+        if self.bundle_path.exists():
+            attempts.append(self.bundle_path)
+        if (
+            self.requested_bundle == "v2"
+            and self.v1_bundle_path.exists()
+            and self.v1_bundle_path != self.bundle_path
+        ):
+            attempts.append(self.v1_bundle_path)
+        if not attempts:
             self.fallback_mode = True
             self.model_status = "untrained"
             return
-        try:
-            import joblib
 
-            bundle = joblib.load(self.bundle_path)
-            if not isinstance(bundle, dict):
-                raise TypeError("bundle.joblib 根对象必须是 dict")
-            missing = [key for key in REQUIRED_BUNDLE_KEYS if key not in bundle]
-            if missing:
-                raise KeyError(f"bundle.joblib 缺少契约键：{', '.join(missing)}")
-            self.bundle = bundle
-            loaded_names = [str(name) for name in bundle.get("feature_names") or []]
-            if loaded_names:
-                self.feature_names = loaded_names
-            if self.metrics_path.exists():
-                self.metrics = json.loads(self.metrics_path.read_text(encoding="utf-8"))
-            self.fallback_mode = False
-            self.model_status = "trained"
-            self.load_error = None
-        except Exception as exc:  # 损坏 bundle：保留应用可启动，但状态必须诚实
-            self.bundle = None
-            self.metrics = None
-            self.fallback_mode = True
-            self.model_status = "invalid_bundle"
-            self.load_error = f"{type(exc).__name__}: {exc}"
+        errors: list[str] = []
+        for attempt in attempts:
+            try:
+                import joblib
+
+                bundle = joblib.load(attempt)
+                if not isinstance(bundle, dict):
+                    raise TypeError("bundle 根对象必须是 dict")
+                missing = [key for key in REQUIRED_BUNDLE_KEYS if key not in bundle]
+                if missing:
+                    raise KeyError(f"bundle 缺少契约键：{', '.join(missing)}")
+                family = "v2" if str(bundle.get("model_bundle", "v1")).lower() == "v2" else "v1"
+                schema = int(bundle.get("feature_schema_version", 2 if family == "v2" else 1))
+                self.bundle = bundle
+                self.bundle_family = family
+                self.feature_schema_version = schema
+                self.bundle_path = attempt
+                loaded_names = [str(name) for name in bundle.get("feature_names") or []]
+                if loaded_names:
+                    self.feature_names = loaded_names
+                if self.metrics_path.exists():
+                    self.metrics = json.loads(self.metrics_path.read_text(encoding="utf-8"))
+                self.fallback_mode = False
+                self.model_status = "trained"
+                if errors:
+                    self.bundle_selection_note = "；".join(errors)
+                self.load_error = None
+                return
+            except Exception as exc:  # 损坏 bundle：保留应用可启动，但状态必须诚实
+                errors.append(f"{attempt.name}: {type(exc).__name__}: {exc}")
+
+        self.bundle = None
+        self.metrics = None
+        self.bundle_family = "v1"
+        self.feature_schema_version = 1
+        self.bundle_path = self.v1_bundle_path
+        self.fallback_mode = True
+        self.model_status = "invalid_bundle"
+        self.load_error = "；".join(errors)
 
     @property
     def gmm_cutoff(self) -> float:
-        """真实 bundle 的 GMM 第 5 百分位阈值；降级路径固定 -2.0。"""
+        """真实 bundle 的 GMM 校准阈值；降级路径固定 -2.0。"""
         if self.bundle is not None and "gmm_threshold" in self.bundle:
             return float(self.bundle["gmm_threshold"])
         return -2.0
@@ -167,6 +252,14 @@ class ModelGateway:
             "source": "sklearn_bundle" if not self.fallback_mode else "heuristic_fallback",
             "bundle_path": str(self.bundle_path),
             "bundle_exists": self.bundle_path.exists(),
+            "model_bundle": self.bundle_family,
+            "feature_schema_version": self.feature_schema_version,
+            "requested_model_bundle": self.requested_bundle,
+            "bundle_v2_available": self.v2_bundle_path.exists(),
+            "bundle_v2_path": str(self.v2_bundle_path),
+            "bundle_selection_note": self.bundle_selection_note,
+            "v2_extra_features": self.v2_extra_feature_names,
+            "gmm_calibration": (self.bundle or {}).get("gmm_calibration"),
             "metrics_available": self.metrics is not None,
             "feature_names": list(self.feature_names),
             "load_error": self.load_error,
@@ -204,11 +297,32 @@ class ModelGateway:
         features["military_ratio"] = float(state.get("military", 0.0)) / max(
             1.0, target_cinc * 1000
         )
+
+        # v2 灰度：当生效 bundle 含 4 个玩法特征时，从传入字典读取并补齐中性缺省值。
+        # v1 bundle 的 feature_names 不含这些键，此循环为空，行为与历史 100% 一致。
+        bundle_defaults = (self.bundle or {}).get("v2_feature_defaults") or {}
+        for name in self.v2_extra_feature_names:
+            fallback = float(bundle_defaults.get(name, default_feature_value(name)))
+            if name in state:
+                value = state.get(name)
+            elif name in sliders:
+                value = sliders.get(name)
+            else:
+                value = fallback
+            features[name] = float(value)
         return features
 
     def _vector(self, features: dict[str, float]) -> np.ndarray:
+        """按生效 ``feature_names`` 组向量；v2 追加特征缺省时用中性值而非 0.0。"""
         return np.array(
-            [[float(features.get(name, 0.0)) for name in self.feature_names]],
+            [
+                [
+                    float(features[name])
+                    if name in features
+                    else default_feature_value(name)
+                    for name in self.feature_names
+                ]
+            ],
             dtype=float,
         )
 
@@ -455,7 +569,7 @@ class ModelGateway:
         if references:
             ref_matrix = np.array(
                 [
-                    [float(ref.get("features", {}).get(name, 0.0)) for name in self.feature_names]
+                    [float(ref.get("features", {}).get(name, default_feature_value(name))) for name in self.feature_names]
                     for ref in references
                 ],
                 dtype=float,
@@ -619,6 +733,34 @@ class ModelGateway:
     @staticmethod
     def _strength(state: dict[str, Any], cinc: float) -> float:
         return float(cinc) * (0.5 + float(state.get("military", 50.0)) / 100.0)
+
+    # ---------------------------------------------------------------- aliases
+    def predict_preview(
+        self,
+        state: dict[str, Any],
+        sliders: dict[str, Any],
+        neighbors: list[dict[str, Any]] | None = None,
+    ) -> dict[str, Any]:
+        """开局/回合一瞥预览：与内阁 + Stacking + GMM 预测同源（v1/v2 通用）。"""
+        return self.predict_cabinet_and_stacking(state, sliders, neighbors)
+
+    def predict_macro(
+        self,
+        state: dict[str, Any],
+        sliders: dict[str, Any],
+        neighbors: list[dict[str, Any]] | None = None,
+    ) -> dict[str, float]:
+        """四维宏观变化量（``predict_macro_step`` 的语义别名）。"""
+        return self.predict_macro_step(state, sliders, neighbors)
+
+    def predict_xray(
+        self,
+        state: dict[str, Any],
+        sliders: dict[str, Any],
+        neighbors: list[dict[str, Any]] | None = None,
+    ) -> dict[str, Any]:
+        """模型 X 光片（``get_xray_payload`` 的语义别名）。"""
+        return self.get_xray_payload(state, sliders, neighbors)
 
     # --------------------------------------------------------------- fallback
     def _fallback_cabinet(

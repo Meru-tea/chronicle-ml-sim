@@ -7,7 +7,7 @@
 
 import { escapeHtml, num, clamp, riskText, yearShort } from '../format.js';
 import { renderFlagSvg } from '../flags.js';
-import { LAYER_MODES } from '../i18n.js';
+import { LAYER_MODES, layerGroupLabel } from '../i18n.js';
 import { store, subscribe, WARTIME_ACTIONS, availabilityFor } from '../state.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -49,16 +49,33 @@ function formatDriverTag(driver) {
   return `[${raw}]`;
 }
 
+const LAYER_GROUPS = ['geo', 'ml'];
+
 function renderLayerButtons() {
   const box = $('#layer-buttons');
   if (!box) return;
+  $('#layer-bar')?.classList.add('is-grouped');
   const active = store.ui.mapMode;
-  box.innerHTML = LAYER_MODES.map((mode, index) => `
+  const buttonHtml = (mode) => {
+    const index = LAYER_MODES.indexOf(mode);
+    return `
     <button type="button" class="layer-btn${mode.id === active ? ' is-active' : ''}"
             data-mode="${escapeHtml(mode.id)}" aria-pressed="${mode.id === active}"
             title="${escapeHtml(mode.hint)}（快捷键 ${index + 1}）">
       <span class="lb-key">${index + 1}</span>${escapeHtml(mode.label)}
-    </button>`).join('');
+    </button>`;
+  };
+  const groupsHtml = LAYER_GROUPS.map((group) => {
+    const modes = LAYER_MODES.filter((mode) => mode.group === group);
+    if (!modes.length) return '';
+    const label = layerGroupLabel(group);
+    return `
+    <div class="layer-group" data-layer-group="${escapeHtml(group)}">
+      ${label ? `<span class="layer-group-label">${escapeHtml(label)}</span>` : ''}
+      ${modes.map(buttonHtml).join('')}
+    </div>`;
+  }).join('');
+  box.innerHTML = groupsHtml;
 }
 
 export function renderLegend() {
@@ -352,9 +369,6 @@ export function bindShell() {
 
   $('#brand-toggle')?.addEventListener('click', () => toggleDock());
   $('#dock-collapse')?.addEventListener('click', () => toggleDock());
-  $('#dock-edge-pull')?.addEventListener('click', () => {
-    if (store.ui.dockCollapsed) toggleDock();
-  });
 
   $('#dock')?.addEventListener('transitionend', (event) => {
     if (event.target !== event.currentTarget || event.propertyName !== 'transform') return;

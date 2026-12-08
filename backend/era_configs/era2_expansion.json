@@ -733,9 +733,429 @@
       }
     },
     {
+      "id": "HRE_HOL_NL",
+      "name": "County of Holland and Zeeland",
+      "display_name": "荷兰与泽兰伯国",
+      "regime_id": "mercantile_oligarchy",
+      "regime_class": "mercantile_oligarchy",
+      "tier": "minor",
+      "is_hre_emperor": false,
+      "hre_member": "member",
+      "initial_metrics": {
+        "economy": 60.0,
+        "military": 40.0,
+        "society": 50.0,
+        "diplomacy": 50.0
+      },
+      "military_profile": {
+        "discipline": 0.5,
+        "morale": 0.58,
+        "technology": 58.0,
+        "manpower_pool": 45.0,
+        "standing_army": 10.0
+      },
+      "ai_profile": {
+        "aggression": 0.3,
+        "risk_aversion": 0.52,
+        "trade_bias": 0.86
+      }
+    },
+    {
+      "id": "HRE_BRB",
+      "name": "Duchy of Brabant",
+      "display_name": "布拉班特公国",
+      "regime_id": "federative",
+      "regime_class": "federative",
+      "tier": "minor",
+      "is_hre_emperor": false,
+      "hre_member": "member",
+      "initial_metrics": {
+        "economy": 64.0,
+        "military": 42.0,
+        "society": 52.0,
+        "diplomacy": 50.0
+      },
+      "military_profile": {
+        "discipline": 0.52,
+        "morale": 0.56,
+        "technology": 60.0,
+        "manpower_pool": 55.0,
+        "standing_army": 10.0
+      },
+      "ai_profile": {
+        "aggression": 0.24,
+        "risk_aversion": 0.6,
+        "trade_bias": 0.8
+      }
+    },
+    {
+      "id": "HRE_LUX",
+      "name": "County of Luxembourg",
+      "display_name": "卢森堡伯国",
+      "regime_id": "absolutist",
+      "regime_class": "absolutist",
+      "tier": "minor",
+      "is_hre_emperor": false,
+      "hre_member": "member",
+      "initial_metrics": {
+        "economy": 46.0,
+        "military": 44.0,
+        "society": 44.0,
+        "diplomacy": 46.0
+      },
+      "military_profile": {
+        "discipline": 0.56,
+        "morale": 0.6,
+        "technology": 50.0,
+        "manpower_pool": 30.0,
+        "standing_army": 6.0
+      },
+      "ai_profile": {
+        "aggression": 0.3,
+        "risk_aversion": 0.56,
+        "trade_bias": 0.38
+      }
+    },
+    {
+      "id": "HRE_LOR",
+      "name": "Duchy of Lorraine",
+      "display_name": "洛林公国",
+      "regime_id": "absolutist",
+      "regime_class": "absolutist",
+      "tier": "minor",
+      "is_hre_emperor": false,
+      "hre_member": "member",
+      "initial_metrics": {
+        "economy": 48.0,
+        "military": 46.0,
+        "society": 46.0,
+        "diplomacy": 48.0
+      },
+      "military_profile": {
+        "discipline": 0.58,
+        "morale": 0.62,
+        "technology": 52.0,
+        "manpower_pool": 45.0,
+        "standing_army": 9.0
+      },
+      "ai_profile": {
+        "aggression": 0.28,
+        "risk_aversion": 0.58,
+        "trade_bias": 0.4
+      }
+    },
+    {
+      "id": "HRE_BAD",
+      "name": "Margraviate of Baden",
+      "display_name": "巴登藩侯领",
+      "regime_id": "absolutist",
+      "regime_class": "absolutist",
+      "tier": "minor",
+      "is_hre_emperor": false,
+      "hre_member": "member",
+      "initial_metrics": {
+        "economy": 48.0,
+        "military": 44.0,
+        "society": 46.0,
+        "diplomacy": 44.0
+      },
+      "military_profile": {
+        "discipline": 0.56,
+        "morale": 0.6,
+        "technology": 50.0,
+        "manpower_pool": 32.0,
+        "standing_army": 7.0
+      },
+      "ai_profile": {
+        "aggression": 0.28,
+        "risk_aversion": 0.58,
+        "trade_bias": 0.38
+      }
+    },
+    {
+      "id": "HRE_SWI",
+      "name": "Old Swiss Confederacy",
+      "display_name": "瑞士联邦",
+      "regime_id": "federative",
+      "regime_class": "federative",
+      "tier": "minor",
+      "is_hre_emperor": false,
+      "hre_member": "member",
+      "initial_metrics": {
+        "economy": 50.0,
+        "military": 54.0,
+        "society": 52.0,
+        "diplomacy": 42.0
+      },
+      "military_profile": {
+        "discipline": 0.72,
+        "morale": 0.74,
+        "technology": 54.0,
+        "manpower_pool": 60.0,
+        "standing_army": 12.0
+      },
+      "ai_profile": {
+        "aggression": 0.34,
+        "risk_aversion": 0.56,
+        "trade_bias": 0.42
+      }
+    },
+    {
+      "id": "HRE_TYR",
+      "name": "County of Tyrol",
+      "display_name": "蒂罗尔伯国",
+      "regime_id": "absolutist",
+      "regime_class": "absolutist",
+      "tier": "minor",
+      "is_hre_emperor": false,
+      "hre_member": "member",
+      "initial_metrics": {
+        "economy": 52.0,
+        "military": 48.0,
+        "society": 46.0,
+        "diplomacy": 46.0
+      },
+      "military_profile": {
+        "discipline": 0.6,
+        "morale": 0.62,
+        "technology": 52.0,
+        "manpower_pool": 42.0,
+        "standing_army": 9.0
+      },
+      "ai_profile": {
+        "aggression": 0.26,
+        "risk_aversion": 0.6,
+        "trade_bias": 0.48
+      }
+    },
+    {
+      "id": "HRE_BRU",
+      "name": "Duchy of Brunswick-Luneburg",
+      "display_name": "不伦瑞克-吕讷堡公国",
+      "regime_id": "absolutist",
+      "regime_class": "absolutist",
+      "tier": "minor",
+      "is_hre_emperor": false,
+      "hre_member": "member",
+      "initial_metrics": {
+        "economy": 48.0,
+        "military": 46.0,
+        "society": 46.0,
+        "diplomacy": 44.0
+      },
+      "military_profile": {
+        "discipline": 0.58,
+        "morale": 0.6,
+        "technology": 50.0,
+        "manpower_pool": 55.0,
+        "standing_army": 9.0
+      },
+      "ai_profile": {
+        "aggression": 0.3,
+        "risk_aversion": 0.56,
+        "trade_bias": 0.4
+      }
+    },
+    {
+      "id": "HRE_MEC",
+      "name": "Duchy of Mecklenburg",
+      "display_name": "梅克伦堡公国",
+      "regime_id": "absolutist",
+      "regime_class": "absolutist",
+      "tier": "minor",
+      "is_hre_emperor": false,
+      "hre_member": "member",
+      "initial_metrics": {
+        "economy": 44.0,
+        "military": 44.0,
+        "society": 44.0,
+        "diplomacy": 42.0
+      },
+      "military_profile": {
+        "discipline": 0.54,
+        "morale": 0.58,
+        "technology": 48.0,
+        "manpower_pool": 45.0,
+        "standing_army": 8.0
+      },
+      "ai_profile": {
+        "aggression": 0.32,
+        "risk_aversion": 0.56,
+        "trade_bias": 0.44
+      }
+    },
+    {
+      "id": "HRE_POM",
+      "name": "Duchy of Pomerania",
+      "display_name": "波美拉尼亚公国",
+      "regime_id": "absolutist",
+      "regime_class": "absolutist",
+      "tier": "minor",
+      "is_hre_emperor": false,
+      "hre_member": "member",
+      "initial_metrics": {
+        "economy": 46.0,
+        "military": 46.0,
+        "society": 44.0,
+        "diplomacy": 44.0
+      },
+      "military_profile": {
+        "discipline": 0.54,
+        "morale": 0.58,
+        "technology": 48.0,
+        "manpower_pool": 55.0,
+        "standing_army": 10.0
+      },
+      "ai_profile": {
+        "aggression": 0.34,
+        "risk_aversion": 0.54,
+        "trade_bias": 0.52
+      }
+    },
+    {
+      "id": "HRE_HOL",
+      "name": "County of Holstein",
+      "display_name": "荷尔斯泰因伯国",
+      "regime_id": "absolutist",
+      "regime_class": "absolutist",
+      "tier": "minor",
+      "is_hre_emperor": false,
+      "hre_member": "member",
+      "initial_metrics": {
+        "economy": 42.0,
+        "military": 40.0,
+        "society": 42.0,
+        "diplomacy": 42.0
+      },
+      "military_profile": {
+        "discipline": 0.5,
+        "morale": 0.56,
+        "technology": 46.0,
+        "manpower_pool": 25.0,
+        "standing_army": 5.0
+      },
+      "ai_profile": {
+        "aggression": 0.28,
+        "risk_aversion": 0.6,
+        "trade_bias": 0.44
+      }
+    },
+    {
+      "id": "HRE_THU",
+      "name": "Landgraviate of Thuringia and Wettin Lands",
+      "display_name": "图林根与韦廷领地",
+      "regime_id": "absolutist",
+      "regime_class": "absolutist",
+      "tier": "minor",
+      "is_hre_emperor": false,
+      "hre_member": "member",
+      "initial_metrics": {
+        "economy": 52.0,
+        "military": 48.0,
+        "society": 48.0,
+        "diplomacy": 46.0
+      },
+      "military_profile": {
+        "discipline": 0.58,
+        "morale": 0.6,
+        "technology": 52.0,
+        "manpower_pool": 75.0,
+        "standing_army": 14.0
+      },
+      "ai_profile": {
+        "aggression": 0.3,
+        "risk_aversion": 0.54,
+        "trade_bias": 0.44
+      }
+    },
+    {
+      "id": "HRE_NUR",
+      "name": "Burgraviate of Nuremberg",
+      "display_name": "纽伦堡城堡伯爵领",
+      "regime_id": "absolutist",
+      "regime_class": "absolutist",
+      "tier": "minor",
+      "is_hre_emperor": false,
+      "hre_member": "member",
+      "initial_metrics": {
+        "economy": 54.0,
+        "military": 48.0,
+        "society": 48.0,
+        "diplomacy": 50.0
+      },
+      "military_profile": {
+        "discipline": 0.6,
+        "morale": 0.62,
+        "technology": 54.0,
+        "manpower_pool": 45.0,
+        "standing_army": 10.0
+      },
+      "ai_profile": {
+        "aggression": 0.32,
+        "risk_aversion": 0.52,
+        "trade_bias": 0.62
+      }
+    },
+    {
+      "id": "HRE_CLE",
+      "name": "County of Cleves",
+      "display_name": "克莱沃伯爵领",
+      "regime_id": "absolutist",
+      "regime_class": "absolutist",
+      "tier": "minor",
+      "is_hre_emperor": false,
+      "hre_member": "member",
+      "initial_metrics": {
+        "economy": 46.0,
+        "military": 42.0,
+        "society": 44.0,
+        "diplomacy": 44.0
+      },
+      "military_profile": {
+        "discipline": 0.54,
+        "morale": 0.58,
+        "technology": 50.0,
+        "manpower_pool": 30.0,
+        "standing_army": 6.0
+      },
+      "ai_profile": {
+        "aggression": 0.28,
+        "risk_aversion": 0.58,
+        "trade_bias": 0.46
+      }
+    },
+    {
+      "id": "HRE_ITA",
+      "name": "Imperial Italy (Lombardy and Tuscany)",
+      "display_name": "帝国意大利代牧区",
+      "regime_id": "federative",
+      "regime_class": "federative",
+      "tier": "background",
+      "is_hre_emperor": false,
+      "hre_member": "member",
+      "initial_metrics": {
+        "economy": 66.0,
+        "military": 50.0,
+        "society": 54.0,
+        "diplomacy": 46.0
+      },
+      "military_profile": {
+        "discipline": 0.56,
+        "morale": 0.6,
+        "technology": 60.0,
+        "manpower_pool": 120.0,
+        "standing_army": 22.0
+      },
+      "ai_profile": {
+        "aggression": 0.22,
+        "risk_aversion": 0.66,
+        "trade_bias": 0.7
+      }
+    },
+    {
       "id": "HRE_MINOR",
-      "name": "Imperial Estates and Free Cities",
-      "display_name": "神罗中小诸侯与自由市联席",
+      "name": "Imperial Free Cities and Swabian Minor Estates",
+      "display_name": "帝国自由市与施瓦本小邦",
       "regime_id": "federative",
       "regime_class": "federative",
       "tier": "background",

@@ -1305,6 +1305,7 @@
   "feature_flags": {
     "stability": true,
     "province_readonly": true,
+    "phase2_enabled": true,
     "multi_country": false,
     "call_to_arms_v2": true
   },

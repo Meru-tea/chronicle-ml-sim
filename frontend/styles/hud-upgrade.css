@@ -1,0 +1,1826 @@
+/* ==========================================================================
+   hud-upgrade.css — Milestone 4A 新增 / 升级 UI 专属样式
+   --------------------------------------------------------------------------
+   覆盖对象：
+   1. .province-panel        省级详情浮卡（右下非阻塞，图层条上方）
+   2. .topbar-stability-pill 顶栏常驻稳定度胶囊 + .stability-tip 四维影响详卡
+   3. .mil-power-card        综合军力与人力构成卡
+   4. .rep-banner / .rep-mod-tag  外交声誉条与修正标签
+   5. .cta-ally-tendency     呼叫盟国参战倾向徽标（绿 / 琥珀 / 红）
+   6. .layer-bar.is-grouped  8 模式分组图层条
+
+   颜色 / 字体 / 圆角全部复用 tokens.css 变量；羊皮暗金双主题
+   （默认暗色 + body[data-era="era2"] 浅色羊皮纸）自动随 token 切换，
+   这里只补充两张皮肤下的材质差异（描边 / 阴影 / 纹理）。
+   ========================================================================== */
+
+/* ==========================================================================
+   1. 省级详情浮卡 .province-panel
+   ========================================================================== */
+
+.province-panel {
+  position: absolute;
+  right: var(--edge);
+  bottom: calc(var(--layerbar-h) + 30px);
+  z-index: var(--z-float);
+  width: min(320px, calc(100vw - 48px));
+  max-height: min(72vh, 640px);
+  overflow-y: auto;
+  padding: var(--space-3);
+  background: var(--panel-solid);
+  border: 1px solid var(--panel-border-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-soft), inset 0 1px 0 var(--accent-soft);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  animation: pp-in var(--slow) var(--ease-drawer);
+  overscroll-behavior: contain;
+}
+
+@keyframes pp-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.province-panel[hidden] { display: none; }
+
+.province-panel .pp-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--panel-border);
+}
+
+.province-panel .pp-name {
+  margin: 0;
+  font-family: var(--font-cjk-title);
+  font-size: var(--fs-title);
+  font-weight: 700;
+  letter-spacing: .04em;
+  color: var(--ink);
+}
+
+.province-panel .pp-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.province-panel .pp-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 7px;
+  font-size: var(--fs-micro);
+  letter-spacing: .08em;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius);
+  color: var(--ink-dim);
+  background: var(--panel-inset);
+}
+
+.province-panel .pp-tag.pp-core {
+  color: var(--accent-strong);
+  border-color: var(--panel-border-strong);
+  background: var(--accent-soft);
+  font-weight: 700;
+}
+
+.province-panel .pp-tag.pp-occupied-tag {
+  color: var(--danger);
+  border-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+  font-weight: 700;
+}
+
+.province-panel .pp-close {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius);
+  background: var(--btn-bg);
+  color: var(--ink-dim);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  transition: color var(--fast), border-color var(--fast);
+}
+
+.province-panel .pp-close:hover {
+  color: var(--ink);
+  border-color: var(--panel-border-strong);
+}
+
+/* --- 归属 / 控制区 ------------------------------------------------------- */
+
+.province-panel .pp-ownership {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.province-panel .pp-own-cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius);
+  background: var(--panel-inset);
+}
+
+.province-panel .pp-own-cell.is-occupied {
+  border-color: var(--danger);
+}
+
+.province-panel .pp-own-label {
+  display: block;
+  font-size: var(--fs-micro);
+  letter-spacing: .08em;
+  color: var(--ink-faint);
+}
+
+.province-panel .pp-own-name {
+  display: block;
+  font-size: var(--fs-small);
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.province-panel .pp-own-cell.is-occupied .pp-own-name { color: var(--danger); }
+
+.province-panel .pp-flag,
+.province-panel .pp-flag .flag-svg,
+.province-panel .pp-flag .flag-frame {
+  flex: none;
+  display: block;
+}
+
+/* --- 占领红徽标块 -------------------------------------------------------- */
+
+.province-panel .pp-occupation {
+  margin-top: var(--space-2);
+  padding: 8px 10px;
+  border: 1px solid var(--danger);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+  color: var(--danger);
+}
+
+.province-panel .pp-occupation.is-test {
+  border-style: dashed;
+  color: var(--warning);
+  border-color: var(--warning);
+  background: color-mix(in srgb, var(--warning) 8%, transparent);
+}
+
+.province-panel .pp-occupation-head {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: var(--fs-small);
+  font-weight: 700;
+}
+
+.province-panel .pp-occupation-tag {
+  padding: 1px 6px;
+  border-radius: var(--radius);
+  background: var(--danger);
+  color: #fff;
+  font-size: var(--fs-micro);
+  letter-spacing: .06em;
+}
+
+.province-panel .pp-occupation.is-test .pp-occupation-tag { background: var(--warning); }
+
+.province-panel .pp-occupation-progress {
+  margin-left: auto;
+  font-family: var(--font-num);
+  font-size: var(--fs-small);
+}
+
+/* --- 比例条通用 ---------------------------------------------------------- */
+
+.province-panel .pp-bar,
+.pp-bar {
+  position: relative;
+  height: 7px;
+  border-radius: var(--radius);
+  background: var(--track);
+  overflow: hidden;
+}
+
+.pp-bar > i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: block;
+  border-radius: var(--radius);
+  background: var(--accent);
+  transition: width var(--slow) var(--ease-drawer);
+}
+
+.province-panel .pp-bar-occupation > i { background: var(--danger); }
+.province-panel .pp-bar-dev > i { background: var(--ok); }
+
+/* --- 三大核心指标卡 ------------------------------------------------------ */
+
+.province-panel .pp-metrics {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.province-panel .pp-metric {
+  padding: 8px 10px;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius);
+  background: var(--panel-inset);
+}
+
+.province-panel .pp-metric-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 5px;
+}
+
+.province-panel .pp-metric-label {
+  font-size: var(--fs-small);
+  letter-spacing: .04em;
+  color: var(--ink-dim);
+}
+
+.province-panel .pp-metric-value {
+  font-family: var(--font-num);
+  font-size: var(--fs-lead);
+  color: var(--ink);
+}
+
+.province-panel .pp-metric.is-manpower .pp-bar > i { background: var(--m-military); }
+.province-panel .pp-metric.is-production .pp-bar > i { background: var(--m-economy); }
+.province-panel .pp-metric.is-development .pp-bar > i { background: var(--m-society); }
+
+/* --- 堡垒 / 动荡 ---------------------------------------------------------- */
+
+.province-panel .pp-extras {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  font-size: var(--fs-small);
+  color: var(--ink-dim);
+}
+
+.province-panel .pp-extras b { color: var(--ink); font-family: var(--font-num); }
+.province-panel .pp-unrest.is-warn b { color: var(--warning); }
+.province-panel .pp-unrest.is-bad b { color: var(--danger); }
+.province-panel .pp-unrest.is-good b { color: var(--ok); }
+
+/* --- 交互按钮区 ----------------------------------------------------------- */
+
+.province-panel .pp-actions {
+  display: grid;
+  gap: 6px;
+  margin-top: var(--space-3);
+}
+
+.province-panel .pp-btn-diplomacy {
+  width: 100%;
+  height: 32px;
+}
+
+.province-panel .pp-btn,
+.province-panel .pp-test-occupation {
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius);
+  background: var(--btn-bg);
+  color: var(--ink-dim);
+  font-size: var(--fs-small);
+  font-family: var(--font-body);
+  letter-spacing: .04em;
+  cursor: pointer;
+  transition: color var(--fast), border-color var(--fast), background-color var(--fast);
+}
+
+.province-panel .pp-btn:hover:not(:disabled),
+.province-panel .pp-test-occupation:hover {
+  color: var(--ink);
+  border-color: var(--panel-border-strong);
+  background: var(--accent-soft);
+}
+
+.province-panel .pp-btn:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+.province-panel .pp-test-occupation {
+  width: 100%;
+  border-style: dashed;
+}
+
+.province-panel .pp-test-occupation.is-on {
+  color: var(--warning);
+  border-color: var(--warning);
+  background: color-mix(in srgb, var(--warning) 10%, transparent);
+}
+
+/* --- Phase 2 预留区 ------------------------------------------------------- */
+
+.province-panel .pp-phase2 {
+  margin-top: var(--space-2);
+  padding: 8px 10px;
+  border: 1px dashed var(--panel-border);
+  border-radius: var(--radius);
+  background: var(--panel-inset);
+}
+
+.province-panel .pp-phase2.is-unlocked {
+  border-style: solid;
+  border-color: var(--panel-border-strong);
+}
+
+.province-panel .pp-phase2-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.province-panel .pp-phase2-tag {
+  padding: 1px 6px;
+  border-radius: var(--radius);
+  border: 1px solid var(--secondary);
+  color: var(--secondary);
+  font-size: var(--fs-micro);
+  letter-spacing: .1em;
+  font-weight: 700;
+}
+
+.province-panel .pp-phase2.is-unlocked .pp-phase2-tag {
+  color: var(--ok);
+  border-color: var(--ok);
+}
+
+.province-panel .pp-phase2-note {
+  font-size: var(--fs-micro);
+  color: var(--ink-faint);
+}
+
+.province-panel .pp-phase2-btns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.province-panel .pp-phase2 .pp-bar { margin-top: 6px; height: 5px; }
+
+/* ==========================================================================
+   2. 顶栏稳定度胶囊 .topbar-stability-pill + 四维影响详卡 .stability-tip
+   ========================================================================== */
+
+.topbar-stability-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--panel-border);
+  border-radius: 999px;
+  background: var(--panel-bg);
+  color: var(--ink-dim);
+  font-family: var(--font-body);
+  font-size: var(--fs-small);
+  letter-spacing: .04em;
+  cursor: pointer;
+  transition: border-color var(--fast), background-color var(--fast);
+}
+
+.topbar-stability-pill:hover {
+  border-color: var(--panel-border-strong);
+  background: var(--accent-soft);
+}
+
+.topbar-stability-pill .tsp-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ink-faint);
+  box-shadow: 0 0 6px currentColor;
+}
+
+.topbar-stability-pill .tsp-value {
+  font-family: var(--font-num);
+  font-size: var(--fs-body);
+  color: var(--ink);
+}
+
+.topbar-stability-pill .tsp-tier { color: var(--ink-faint); }
+
+/* 档位色标（7 档） */
+.topbar-stability-pill.is-stab-collapse .tsp-dot,
+.topbar-stability-pill.is-stab-collapse .tsp-value { color: var(--danger); background-color: var(--danger); }
+.topbar-stability-pill.is-stab-turbulent .tsp-dot,
+.topbar-stability-pill.is-stab-turbulent .tsp-value { color: var(--danger); background-color: color-mix(in srgb, var(--danger) 55%, var(--warning)); }
+.topbar-stability-pill.is-stab-unstable .tsp-dot,
+.topbar-stability-pill.is-stab-unstable .tsp-value { color: var(--warning); background-color: var(--warning); }
+.topbar-stability-pill.is-stab-normal .tsp-dot,
+.topbar-stability-pill.is-stab-normal .tsp-value { color: var(--ink-dim); background-color: var(--ink-faint); }
+.topbar-stability-pill.is-stab-solid .tsp-dot,
+.topbar-stability-pill.is-stab-solid .tsp-value { color: var(--ok); background-color: var(--ok); }
+.topbar-stability-pill.is-stab-prosperous .tsp-dot,
+.topbar-stability-pill.is-stab-prosperous .tsp-value { color: var(--accent-strong); background-color: var(--accent-strong); }
+.topbar-stability-pill.is-stab-golden .tsp-dot,
+.topbar-stability-pill.is-stab-golden .tsp-value {
+  color: var(--accent-strong);
+  background-color: var(--accent-strong);
+  box-shadow: 0 0 8px var(--accent-glow);
+}
+
+.stability-tip {
+  min-width: 300px;
+  padding: var(--space-3);
+  background: var(--tooltip-bg);
+  border: 1px solid var(--panel-border-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-soft);
+  color: var(--tooltip-ink);
+  font-size: var(--fs-small);
+}
+
+.stability-tip .stp-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.stability-tip .stp-title { letter-spacing: .08em; color: var(--ink-dim); }
+
+.stability-tip .stp-value {
+  font-family: var(--font-num);
+  font-size: var(--fs-title);
+}
+
+.stability-tip .stp-tier { margin-left: auto; color: var(--ink-faint); }
+
+.stability-tip .stp-sub {
+  margin: 6px 0 8px;
+  font-size: var(--fs-micro);
+  color: var(--ink-faint);
+}
+
+.stability-tip .stp-grid {
+  display: grid;
+  gap: 4px;
+  padding: 6px 8px;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius);
+  background: var(--panel-inset);
+}
+
+.stability-tip .stp-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 10px;
+  align-items: baseline;
+}
+
+.stability-tip .stp-metric { font-weight: 700; }
+.stability-tip .stp-drift, .stability-tip .stp-mult { font-family: var(--font-num); }
+.stability-tip .stp-drift.is-up, .stability-tip .stp-mult.is-up { color: var(--ok); }
+.stability-tip .stp-drift.is-down, .stability-tip .stp-mult.is-down { color: var(--danger); }
+.stability-tip .stp-drift.is-flat, .stability-tip .stp-mult.is-flat { color: var(--ink-faint); }
+
+.stability-tip .stp-macro {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.stability-tip .stp-chip {
+  padding: 2px 7px;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius);
+  font-size: var(--fs-micro);
+  color: var(--ink-dim);
+}
+
+.stability-tip .stp-chip.is-good { color: var(--ok); border-color: var(--ok); }
+.stability-tip .stp-chip.is-warn { color: var(--warning); border-color: var(--warning); }
+
+.stability-tip .stp-jump {
+  width: 100%;
+  margin-top: 10px;
+  height: 28px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: var(--fs-small);
+  font-weight: 700;
+  letter-spacing: .05em;
+  cursor: pointer;
+  transition: background-color var(--fast);
+}
+
+.stability-tip .stp-jump:hover { background: var(--accent-glow); }
+
+/* ==========================================================================
+   3. 综合军力卡 .mil-power-card
+   ========================================================================== */
+
+.mil-power-card {
+  padding: var(--space-3);
+  background: var(--panel-solid);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-soft);
+  color: var(--ink);
+  font-size: var(--fs-small);
+}
+
+.mil-power-card .mpc-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--panel-border);
+}
+
+.mil-power-card .mpc-title {
+  font-family: var(--font-cjk-title);
+  font-size: var(--fs-lead);
+  font-weight: 700;
+  letter-spacing: .06em;
+}
+
+.mil-power-card .mpc-cp {
+  font-family: var(--font-num);
+  color: var(--accent-strong);
+}
+
+.mil-power-card .mpc-cp strong { font-size: var(--fs-title); }
+
+.mil-power-card .mpc-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.mil-power-card .mpc-cell {
+  padding: 7px 9px;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius);
+  background: var(--panel-inset);
+}
+
+.mil-power-card .mpc-label {
+  display: block;
+  font-size: var(--fs-micro);
+  letter-spacing: .06em;
+  color: var(--ink-faint);
+}
+
+.mil-power-card .mpc-value {
+  font-family: var(--font-num);
+  font-size: var(--fs-lead);
+  color: var(--ink);
+}
+
+.mil-power-card .mpc-value em {
+  font-style: normal;
+  font-size: var(--fs-micro);
+  color: var(--ink-faint);
+  margin-left: 3px;
+}
+
+.mil-power-card .mpc-factors { margin-top: 10px; }
+
+.mil-power-card .mpc-factors-title {
+  font-size: var(--fs-micro);
+  letter-spacing: .1em;
+  color: var(--ink-faint);
+  margin-bottom: 5px;
+}
+
+.mil-power-card .mpc-factor {
+  display: grid;
+  grid-template-columns: 64px 1fr 34px;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.mil-power-card .mpc-factor-label { color: var(--ink-dim); }
+
+.mil-power-card .mpc-factor-bar {
+  position: relative;
+  height: 6px;
+  border-radius: var(--radius);
+  background: var(--track);
+  overflow: hidden;
+}
+
+.mil-power-card .mpc-factor-bar > i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(90deg, var(--accent), var(--accent-strong));
+  border-radius: var(--radius);
+  transition: width var(--slow) var(--ease-drawer);
+}
+
+.mil-power-card .mpc-factor-val {
+  text-align: right;
+  font-family: var(--font-num);
+  color: var(--ink-dim);
+}
+
+.mil-power-card .mpc-note {
+  margin-top: 10px;
+  font-size: var(--fs-micro);
+  line-height: 1.6;
+  color: var(--ink-faint);
+}
+
+.mil-power-card sup { font-size: 9px; }
+
+/* ==========================================================================
+   4. 外交声誉 .rep-banner / .rep-mod-tag
+   ========================================================================== */
+
+.rep-banner {
+  padding: 10px 12px;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius);
+  background: var(--panel-inset);
+  color: var(--ink);
+  font-size: var(--fs-small);
+}
+
+.rep-banner.is-compact {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 9px;
+  height: 24px;
+}
+
+.rep-banner .rep-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.rep-banner .rep-label { letter-spacing: .08em; color: var(--ink-faint); }
+
+.rep-banner .rep-value {
+  font-family: var(--font-num);
+  font-size: var(--fs-lead);
+}
+
+.rep-banner .rep-value em {
+  font-style: normal;
+  font-size: var(--fs-micro);
+  color: var(--ink-faint);
+}
+
+.rep-banner.is-compact .rep-value { font-size: var(--fs-body); }
+
+.rep-banner .rep-tier { margin-left: auto; color: var(--ink-dim); }
+.rep-banner.is-compact .rep-tier { display: none; }
+
+.rep-mod-tag {
+  padding: 1px 6px;
+  border-radius: var(--radius);
+  border: 1px solid currentColor;
+  font-family: var(--font-num);
+  font-size: var(--fs-micro);
+}
+
+.rep-mod-tag.is-good { color: var(--ok); }
+.rep-mod-tag.is-warn { color: var(--accent-strong); }
+.rep-mod-tag.is-bad { color: var(--danger); }
+
+.rep-banner .rep-track {
+  position: relative;
+  height: 7px;
+  margin-top: 8px;
+  border-radius: var(--radius);
+  background: var(--track);
+  overflow: hidden;
+}
+
+.rep-banner .rep-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: var(--radius);
+  background: var(--secondary);
+  transition: width var(--slow) var(--ease-drawer);
+}
+
+.rep-banner.is-good .rep-fill { background: var(--ok); }
+.rep-banner.is-warn .rep-fill { background: var(--accent); }
+.rep-banner.is-bad .rep-fill { background: var(--danger); }
+
+.rep-banner .rep-midline {
+  position: absolute;
+  top: -1px;
+  bottom: -1px;
+  width: 1px;
+  background: var(--ink-faint);
+  opacity: .6;
+}
+
+.rep-banner .rep-note {
+  margin: 7px 0 0;
+  font-size: var(--fs-micro);
+  line-height: 1.6;
+  color: var(--ink-faint);
+}
+
+/* ==========================================================================
+   5. 呼叫盟国参战倾向徽标 .cta-ally-tendency
+   ========================================================================== */
+
+.cta-ally-tendency {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 18px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  letter-spacing: .05em;
+  border: 1px solid currentColor;
+  white-space: nowrap;
+}
+
+.cta-ally-tendency::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* 高概率参战：绿 */
+.cta-ally-tendency.is-good {
+  color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 12%, transparent);
+}
+
+/* 摇摆观望：琥珀 */
+.cta-ally-tendency.is-warn {
+  color: var(--warning);
+  background: color-mix(in srgb, var(--warning) 14%, transparent);
+}
+
+/* 大概率拒战甚至撕盟：红 */
+.cta-ally-tendency.is-bad {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+  animation: cat-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes cat-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--danger) 40%, transparent); }
+  50% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 0%, transparent); }
+}
+
+/* ==========================================================================
+   6. 分组图层条 .layer-bar.is-grouped（8 模式分组）
+   ========================================================================== */
+
+.layer-bar.is-grouped {
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  height: auto;
+  max-width: calc(100vw - 2 * var(--edge));
+  padding: 6px 10px;
+  row-gap: 6px;
+}
+
+.layer-bar.is-grouped .layer-group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-right: var(--space-3);
+  border-right: 1px solid var(--panel-border);
+}
+
+.layer-bar.is-grouped .layer-group:last-of-type {
+  border-right: 0;
+  padding-right: 0;
+}
+
+.layer-bar.is-grouped .layer-group-label {
+  padding-right: 4px;
+  font-size: var(--fs-micro);
+  letter-spacing: .12em;
+  color: var(--ink-faint);
+  white-space: nowrap;
+  user-select: none;
+}
+
+.layer-bar.is-grouped .layer-btn {
+  height: 26px;
+  padding: 0 8px;
+  font-size: var(--fs-micro);
+}
+
+.layer-bar.is-grouped .legend-toggle {
+  margin-left: var(--space-2);
+}
+
+/* ==========================================================================
+   era2 · 泻湖的复兴 — 浅色羊皮纸皮肤微调（颜色主体由 tokens 提供）
+   ========================================================================== */
+
+body[data-era="era2"] .province-panel,
+body[data-era="era2"] .mil-power-card,
+body[data-era="era2"] .stability-tip {
+  border-style: double;
+  border-width: 3px;
+  box-shadow: 0 10px 26px -14px rgba(40, 26, 12, .55), inset 0 0 0 1px rgba(58, 42, 28, .06);
+}
+
+body[data-era="era2"] .province-panel .pp-tag.pp-occupied-tag,
+body[data-era="era2"] .province-panel .pp-occupation {
+  background: color-mix(in srgb, var(--danger) 8%, var(--panel-solid));
+}
+
+body[data-era="era2"] .topbar-stability-pill {
+  border-radius: 0;
+  border-style: double;
+  border-width: 3px;
+}
+
+body[data-era="era2"] .rep-banner,
+body[data-era="era2"] .mil-power-card .mpc-cell {
+  border-style: double;
+  border-width: 3px;
+}
+
+body[data-era="era2"] .cta-ally-tendency.is-bad { animation: none; }
+
+/* ==========================================================================
+   小屏降级：窄视口下浮卡贴边收窄，军力卡网格降为两列
+   ========================================================================== */
+
+@media (max-width: 900px) {
+  .province-panel {
+    right: 8px;
+    bottom: calc(var(--layerbar-h) + 16px);
+    width: min(280px, calc(100vw - 24px));
+  }
+
+  .mil-power-card .mpc-grid { grid-template-columns: repeat(2, 1fr); }
+  .layer-bar.is-grouped .layer-group-label { display: none; }
+  .mil-power-card .mpc-grid { grid-template-columns: repeat(2, 1fr); }
+  .layer-bar.is-grouped .layer-group-label { display: none; }
+}
+
+/* ==========================================================================
+   7. Milestone 4C 接线补充：顶栏稳定度宿主 / 军力卡宿主 / 稳定度漂移胶囊
+   （自 index.html 内联 <style> 收编；tokens.css 先于本文件加载，无需回退值）
+   ========================================================================== */
+
+.topbar-stability-slot { display: inline-flex; align-items: center; }
+.topbar-stability-slot:empty { display: none; }
+.stability-tip[hidden] { display: none; }
+
+.military-overview-root { margin-top: 8px; }
+.military-overview-root:empty { display: none; }
+
+.metric-tip .mt-military { margin-top: 8px; }
+
+.sr-drifts,
+.sr-macro { display: flex; flex-wrap: wrap; gap: 4px; }
+
+.sr-drift,
+.sr-chip {
+  padding: 1px 6px;
+  border: 1px solid var(--panel-border);
+  border-radius: 999px;
+  font-size: 10.5px;
+  line-height: 1.5;
+  white-space: nowrap;
+  color: var(--ink-dim);
+}
+
+.sr-drift { font-family: var(--font-num); }
+.sr-drift.is-up { color: var(--ok); border-color: var(--ok); }
+.sr-drift.is-down { color: var(--danger); border-color: var(--danger); }
+.sr-drift.is-flat { color: var(--ink-faint); }
+
+.sr-guide {
+  margin: 0;
+  font-size: 10.5px;
+  color: var(--ink-faint);
+}
+
+.sr-rep-mod { display: flex; align-items: center; }
+
+/* ==========================================================================
+   8. Phase 2 省级行动条：进度轨道 + 行动按钮（突袭 / 解锁态）
+   --------------------------------------------------------------------------
+   · .pp-progress-track / .pp-progress-fill  行动进度轨道与填充
+   · .pp-act-btn                             常规行动按钮（禁用 / 可用）
+   · .pp-act-btn.is-assault                  突袭：军务红调高对比
+   · .pp-act-btn.is-unlocked                 已解锁：正向绿金强调
+   颜色主体走 tokens 变量；四时代皮肤差异在下方各 era 小节单独校准。
+   ========================================================================== */
+
+.pp-progress-track {
+  position: relative;
+  height: 6px;
+  border: 1px solid color-mix(in srgb, var(--panel-border-strong) 55%, transparent);
+  border-radius: var(--radius);
+  background: var(--track);
+  overflow: hidden;
+}
+
+.pp-progress-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: block;
+  width: 0%;
+  border-radius: var(--radius);
+  background: linear-gradient(90deg, var(--accent), var(--accent-strong));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .30);
+  transition: width var(--slow) var(--ease-drawer);
+}
+
+.pp-act-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--panel-border-strong);
+  border-radius: var(--radius);
+  background: var(--btn-bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--fs-small);
+  letter-spacing: .05em;
+  cursor: pointer;
+  transition: color var(--fast), border-color var(--fast), background-color var(--fast), box-shadow var(--fast);
+}
+
+.pp-act-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+.pp-act-btn:active:not(:disabled) { transform: translateY(1px); }
+
+.pp-act-btn:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+  color: var(--ink-faint);
+}
+
+/* 突袭：军务红调，任何皮肤下与常规按钮对比鲜明 */
+.pp-act-btn.is-assault {
+  border-color: var(--danger);
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  font-weight: 700;
+}
+
+.pp-act-btn.is-assault:hover:not(:disabled) {
+  border-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 24%, transparent);
+  color: var(--danger);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--danger) 38%, transparent);
+}
+
+/* 已解锁：正向强调 */
+.pp-act-btn.is-unlocked {
+  border-color: var(--ok);
+  color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 10%, transparent);
+}
+
+.pp-act-btn.is-unlocked:hover:not(:disabled) {
+  border-color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 20%, transparent);
+  color: var(--ok);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--ok) 30%, transparent);
+}
+
+/* --- era1 · 雅典的黄昏：深海青铜（大理石底 + 陶瓶赤陶红） ---------------- */
+
+body[data-era="era1"] .pp-act-btn {
+  background-color: #fbf7ee;
+  border-color: rgba(34, 48, 63, .45);
+  color: #22303f;
+  box-shadow: inset 0 1px 0 rgba(176, 130, 44, .38);
+}
+
+body[data-era="era1"] .pp-act-btn:hover:not(:disabled) {
+  background-color: #f2ecd9;
+  border-color: #264e75;
+  color: #264e75;
+  box-shadow: 0 0 10px rgba(38, 78, 117, .28);
+}
+
+body[data-era="era1"] .pp-act-btn.is-assault {
+  border-color: #8c3a2a;
+  color: #8c3a2a;
+  background-color: color-mix(in srgb, #8c3a2a 12%, #fbf7ee);
+}
+
+body[data-era="era1"] .pp-act-btn.is-assault:hover:not(:disabled) {
+  background-color: color-mix(in srgb, #8c3a2a 22%, #fbf7ee);
+  color: #6d2418;
+  box-shadow: 0 0 12px rgba(140, 58, 42, .35);
+}
+
+body[data-era="era1"] .pp-act-btn.is-unlocked {
+  border-color: #4f7d5c;
+  color: #3c5f48;
+  background-color: color-mix(in srgb, #4f7d5c 12%, #fbf7ee);
+}
+
+body[data-era="era1"] .pp-progress-track {
+  background: rgba(34, 48, 63, .14);
+  border-color: rgba(34, 48, 63, .32);
+}
+
+body[data-era="era1"] .pp-progress-fill {
+  background: linear-gradient(90deg, #264e75, #b0822c);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45);
+}
+
+/* --- era2 · 泻湖的复兴：浅羊皮纸 + 威红金线（深字高对比） ---------------- */
+
+body[data-era="era2"] .pp-act-btn {
+  background-color: #f6ecd6;
+  border-style: double;
+  border-width: 3px;
+  border-color: rgba(139, 42, 37, .55);
+  color: #2d1e12;
+}
+
+body[data-era="era2"] .pp-act-btn:hover:not(:disabled) {
+  background-color: #f0e2c4;
+  border-color: #8b2a25;
+  color: #6d1f1a;
+  box-shadow: 0 0 10px rgba(139, 42, 37, .3);
+}
+
+body[data-era="era2"] .pp-act-btn.is-assault {
+  border-color: #8b2a25;
+  color: #8b2a25;
+  background-color: color-mix(in srgb, #8b2a25 10%, #f6ecd6);
+}
+
+body[data-era="era2"] .pp-act-btn.is-assault:hover:not(:disabled) {
+  background-color: color-mix(in srgb, #8b2a25 20%, #f6ecd6);
+  color: #5f1c17;
+  box-shadow: 0 0 12px rgba(139, 42, 37, .4);
+}
+
+body[data-era="era2"] .pp-act-btn.is-unlocked {
+  border-color: #55793f;
+  color: #3c5a2c;
+  background-color: color-mix(in srgb, #55793f 12%, #f6ecd6);
+}
+
+body[data-era="era2"] .pp-act-btn.is-unlocked:hover:not(:disabled) {
+  background-color: color-mix(in srgb, #55793f 22%, #f6ecd6);
+  color: #334d24;
+  box-shadow: 0 0 10px rgba(85, 121, 63, .3);
+}
+
+body[data-era="era2"] .pp-act-btn:disabled {
+  color: #7a6c58;
+  background-color: #ece0c4;
+}
+
+body[data-era="era2"] .pp-progress-track {
+  background: rgba(58, 42, 28, .14);
+  border-color: rgba(139, 42, 37, .4);
+}
+
+body[data-era="era2"] .pp-progress-fill {
+  background: linear-gradient(90deg, #8b2a25, #b88a32);
+  box-shadow: inset 0 1px 0 rgba(255, 252, 240, .5);
+}
+
+/* --- era3 · 欧洲火药桶：铁血普鲁士蓝金（参谋部暗橄榄 + 黄铜） ------------ */
+
+body[data-era="era3"] .pp-act-btn {
+  background-color: #1a271f;
+  border-color: rgba(192, 133, 72, .6);
+  color: #e8dfc8;
+  box-shadow: inset 0 1px 0 rgba(221, 167, 106, .16);
+}
+
+body[data-era="era3"] .pp-act-btn:hover:not(:disabled) {
+  background-color: #223228;
+  border-color: #dda76a;
+  color: #dda76a;
+  box-shadow: 0 0 10px rgba(221, 167, 106, .3);
+}
+
+body[data-era="era3"] .pp-act-btn.is-assault {
+  border-color: #9e322a;
+  color: #e0857a;
+  background-color: color-mix(in srgb, #9e322a 24%, #1a271f);
+}
+
+body[data-era="era3"] .pp-act-btn.is-assault:hover:not(:disabled) {
+  background-color: color-mix(in srgb, #9e322a 38%, #1a271f);
+  color: #f2b3ab;
+  box-shadow: 0 0 12px rgba(158, 50, 42, .45);
+}
+
+body[data-era="era3"] .pp-act-btn.is-unlocked {
+  border-color: #6a9a72;
+  color: #9cc4a2;
+  background-color: color-mix(in srgb, #6a9a72 16%, #1a271f);
+}
+
+body[data-era="era3"] .pp-act-btn.is-unlocked:hover:not(:disabled) {
+  background-color: color-mix(in srgb, #6a9a72 28%, #1a271f);
+  color: #c1e0c6;
+  box-shadow: 0 0 10px rgba(106, 154, 114, .35);
+}
+
+body[data-era="era3"] .pp-act-btn:disabled {
+  color: #6f7a6c;
+}
+
+body[data-era="era3"] .pp-progress-track {
+  background: rgba(0, 0, 0, .5);
+  border-color: rgba(192, 133, 72, .45);
+}
+
+body[data-era="era3"] .pp-progress-fill {
+  background: linear-gradient(90deg, #2f5d50, #dda76a);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18);
+}
+
+/* --- era4 · 汉江风暴：现代暗岩青金（终端零圆角 + 青光） ------------------ */
+
+body[data-era="era4"] .pp-act-btn {
+  border-radius: 0;
+  background-color: #0b1b24;
+  border-color: rgba(41, 224, 208, .42);
+  color: #d7e8e6;
+  box-shadow: inset 0 1px 0 rgba(123, 243, 233, .12);
+}
+
+body[data-era="era4"] .pp-act-btn:hover:not(:disabled) {
+  background-color: #0e2430;
+  border-color: #29e0d0;
+  color: #7bf3e9;
+  box-shadow: 0 0 12px rgba(41, 224, 208, .4);
+}
+
+body[data-era="era4"] .pp-act-btn.is-assault {
+  border-color: #ff3b53;
+  color: #ff3b53;
+  background-color: color-mix(in srgb, #ff3b53 14%, #0b1b24);
+}
+
+body[data-era="era4"] .pp-act-btn.is-assault:hover:not(:disabled) {
+  background-color: color-mix(in srgb, #ff3b53 26%, #0b1b24);
+  color: #ff8494;
+  box-shadow: 0 0 14px rgba(255, 59, 83, .5);
+}
+
+body[data-era="era4"] .pp-act-btn.is-unlocked {
+  border-color: #35d08a;
+  color: #35d08a;
+  background-color: color-mix(in srgb, #35d08a 12%, #0b1b24);
+}
+
+body[data-era="era4"] .pp-act-btn.is-unlocked:hover:not(:disabled) {
+  background-color: color-mix(in srgb, #35d08a 24%, #0b1b24);
+  color: #7fe8b8;
+  box-shadow: 0 0 12px rgba(53, 208, 138, .4);
+}
+
+body[data-era="era4"] .pp-act-btn:disabled {
+  color: #4f6a72;
+}
+
+body[data-era="era4"] .pp-progress-track {
+  border-radius: 0;
+  background: rgba(215, 232, 230, .1);
+  border-color: rgba(41, 224, 208, .3);
+}
+
+body[data-era="era4"] .pp-progress-fill {
+  border-radius: 0;
+  background: linear-gradient(90deg, #1fa89c, #7bf3e9);
+  box-shadow: 0 0 8px rgba(41, 224, 208, .5);
+}
+
+/* ==========================================================================
+   9. 响应式排版修复（实机截图 QA）：顶栏 5 列单行 / era2 稳定度胶囊 / 图层条
+   --------------------------------------------------------------------------
+   · .hud-top 由 hud.css 的 4 列（244px 176px 1fr auto）升级为 5 列单行：
+     新增第 5 个流内子元素 #topbar-stability（era 皮肤下由 JS 注入胶囊）后，
+     原 4 列模板会把 .top-actions（外交点数 / 推进回合 / 菜单）挤到第 2 行，
+     被 64px 顶栏 overflow 裁切。新模板 auto auto minmax(0,1fr) auto auto：
+     首列品牌 / 时间 / 稳定度 / 动作区均按内容宽（auto = max-content，永不
+     收缩裁切），四维指标列独占剩余空间（minmax(0,1fr) 内部已逐项省略）。
+   · 本文件在级联中晚于 hud.css 加载（index.html 顺序），同特异性基础规则
+     可覆盖其 @media 内的 4 列模板；下方再按断点显式重申，防回退。
+   ========================================================================== */
+
+.hud-top {
+  grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+}
+
+/* 稳定度胶囊不换行、不被压缩列裁切（数值带符号，宽度可预期） */
+.topbar-stability-pill {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* 动作区（外交点数 / 推进回合 / 菜单）整体按内容宽排列，禁止内部换行 */
+.top-actions {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* --- 中等屏幕（<=1366px）：适度压缩间距与部件，保 1024–1366 单行不裁切 --- */
+@media (max-width: 1366px) {
+  .hud-top {
+    grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+    gap: var(--space-2);
+  }
+
+  .brand-toggle {
+    height: 44px;
+    max-width: 196px;
+    padding: 3px 8px 3px 4px;
+  }
+
+  .time-readout {
+    padding-left: var(--space-2);
+  }
+
+  .clock-year { font-size: 17px; }
+
+  .metric {
+    padding: 3px 6px 4px;
+  }
+
+  .metric-value { font-size: 14px; }
+
+  /* 稳定度胶囊只留 色点 + 数值，档位名让位给悬浮详卡 */
+  .topbar-stability-pill {
+    height: 26px;
+    padding: 0 8px;
+    gap: 5px;
+  }
+
+  .topbar-stability-pill .tsp-tier { display: none; }
+
+  .top-actions { gap: var(--space-2); }
+  .resource-value { font-size: 16px; }
+}
+
+/* hud.css 在 <=1180px 仍隐藏 .player-sub / .resource-label，本层不重复干预；
+   仅再次锁定 5 列模板，防止窄屏回退成 4 列换行。 */
+@media (max-width: 1180px), (max-height: 700px) {
+  .hud-top {
+    grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+  }
+
+  .brand-toggle { max-width: 168px; }
+}
+
+/* --- era2 羊皮纸皮肤：3px double 描边会吃掉胶囊 6px 内容高度，固定
+       height:28px 时内部文字与色点被裁切、基线偏移；改为自适应高度并
+       补足内边距，保留手稿双线质感 ------------------------------------------------ */
+body[data-era="era2"] .topbar-stability-pill {
+  height: auto;
+  min-height: 32px;
+  padding: 2px 12px;
+  line-height: 1.2;
+}
+
+body[data-era="era2"] .topbar-stability-pill .tsp-dot {
+  box-shadow: none;
+}
+
+@media (max-width: 1366px) {
+  body[data-era="era2"] .topbar-stability-pill {
+    min-height: 30px;
+    padding: 1px 9px;
+  }
+}
+
+/* --- 图层条（右下角）：窄屏下 8 模式按钮总宽可能超出视口，向左溢出被裁；
+       对齐 .layer-bar.is-grouped 已有行为：允许换行 + 限制最大宽 ----------- */
+@media (max-width: 1366px) {
+  .layer-bar {
+    flex-wrap: wrap;
+    height: auto;
+    max-width: calc(100vw - 2 * var(--edge));
+    row-gap: 4px;
+    padding: 4px 8px;
+  }
+
+  .layer-bar.is-grouped { padding: 5px 9px; }
+}
+
+/* ==========================================================================
+   10. 动态事件卡与酝酿局势预警样式
+   --------------------------------------------------------------------------
+   · .ev-category-badge / .ev-chain-badge     事件类别与事件链徽章
+   · .ev-triggers / .ev-trigger-chip          触发归因徽章条
+   · .event-option.is-special-unlock          外交专属解锁选项（流光金/青边框）
+   · .event-option.is-locked / .ev-unlock-badge  锁止选项与解锁条件徽标
+   · .fx-chip.is-treaty / .is-chain-hint      条约徽章 / 后续事件提示
+   · .brewing-situations / .brewing-card      酝酿中的局势（Top 3 预警）卡
+   颜色主体走 tokens 变量；四时代皮肤差异在下方各 era 小节单独校准
+   （特别是 era2 浅羊皮纸：深墨字 + 威红/青铜高对比）。
+   ========================================================================== */
+
+/* --- 事件类别 / 事件链徽章 ---------------------------------------------- */
+
+.ev-category-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 9px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+.ev-category-badge.is-crisis { color: var(--danger); background: color-mix(in srgb, var(--danger) 16%, transparent); }
+.ev-category-badge.is-opportunity { color: var(--ok); background: color-mix(in srgb, var(--ok) 16%, transparent); }
+.ev-category-badge.is-diplomacy { color: #4d7fb5; background: color-mix(in srgb, #4d7fb5 16%, transparent); }
+.ev-category-badge.is-chain {
+  color: #b48ad2;
+  background: color-mix(in srgb, #b48ad2 16%, transparent);
+  border-image: linear-gradient(120deg, #b48ad2, #dda76a) 1;
+}
+.ev-category-badge.is-historical { color: var(--accent-strong); background: color-mix(in srgb, var(--accent-strong) 16%, transparent); }
+
+.ev-chain-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 9px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  color: #e8d5f2;
+  background: linear-gradient(120deg, color-mix(in srgb, #8a5aa8 55%, transparent), color-mix(in srgb, #b0822c 45%, transparent));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #c9a0e0 45%, transparent);
+}
+
+/* --- 触发归因徽章条 ------------------------------------------------------ */
+
+.ev-triggers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin: 6px 0 10px;
+  padding: 7px 10px;
+  border: 1px dashed color-mix(in srgb, var(--panel-border-strong) 60%, transparent);
+  border-radius: var(--radius);
+  background: var(--panel-inset);
+}
+
+.ev-triggers-label {
+  flex: none;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  color: var(--ink-dim);
+}
+
+.ev-trigger-chip {
+  padding: 1px 8px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  border-radius: 999px;
+  font-size: 10.5px;
+  line-height: 1.6;
+  white-space: nowrap;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+/* --- 选项：外交专属解锁 / 锁止态 ---------------------------------------- */
+
+.ev-unlock-badge {
+  grid-column: 1 / -1;   /* .event-option 是 26px + 1fr 两列网格：徽章独占首行全宽 */
+  align-self: start;
+  padding: 2px 10px;
+  border-radius: var(--radius);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  line-height: 1.7;
+  text-align: left;
+}
+
+.ev-unlock-badge.is-special {
+  color: var(--accent-strong);
+  background: color-mix(in srgb, var(--accent-strong) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-strong) 45%, transparent);
+}
+
+.ev-unlock-badge.is-locked {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--danger) 40%, transparent);
+}
+
+.event-option.is-special-unlock {
+  border-color: var(--accent-strong);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent-strong) 55%, transparent),
+              inset 0 0 14px color-mix(in srgb, var(--accent-strong) 12%, transparent);
+  animation: ev-special-glow 2.4s var(--ease-drawer, ease) infinite alternate;
+}
+
+.event-option.is-special-unlock:hover {
+  border-color: var(--accent-strong);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--accent-strong) 40%, transparent);
+}
+
+@keyframes ev-special-glow {
+  from { box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent-strong) 40%, transparent); }
+  to   { box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent-strong) 80%, transparent),
+                    0 0 16px color-mix(in srgb, var(--accent-strong) 30%, transparent); }
+}
+
+.event-option.is-locked {
+  opacity: .68;
+  cursor: not-allowed;
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--ink-faint) 60%, transparent);
+  background: color-mix(in srgb, var(--ink-faint) 6%, transparent);
+}
+
+.event-option.is-locked .opt-title,
+.event-option.is-locked .opt-desc {
+  color: var(--ink-dim);
+}
+
+/* --- 全量后果 chip：条约 / 后续事件 ------------------------------------- */
+
+.fx-chip.is-treaty {
+  font-weight: 700;
+  letter-spacing: .04em;
+  color: var(--accent-strong);
+  background: color-mix(in srgb, var(--accent-strong) 14%, transparent);
+  border-color: color-mix(in srgb, var(--accent-strong) 55%, transparent);
+}
+
+.fx-chip.is-treaty.is-treaty-war {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+  border-color: color-mix(in srgb, var(--danger) 55%, transparent);
+}
+
+.fx-chip.is-treaty.is-treaty-peace {
+  color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 14%, transparent);
+  border-color: color-mix(in srgb, var(--ok) 55%, transparent);
+}
+
+.fx-chip.is-chain-hint {
+  color: #c9a0e0;
+  border-style: dashed;
+  border-color: color-mix(in srgb, #b48ad2 55%, transparent);
+  background: color-mix(in srgb, #b48ad2 10%, transparent);
+}
+
+/* --- 酝酿中的局势（Top 3 预警）卡 ---------------------------------------- */
+
+.brewing-situations { margin-top: 10px; }
+.brewing-situations[hidden] { display: none; }
+
+.brewing-situations .panel-head h2 { margin: 0; }
+
+.brewing-empty {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px dashed color-mix(in srgb, var(--panel-border-strong) 45%, transparent);
+  border-radius: var(--radius);
+  font-size: 11.5px;
+  color: var(--ink-faint);
+}
+
+.brewing-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--panel-border);
+  border-left-width: 3px;
+  border-radius: var(--radius);
+  background: var(--panel-inset);
+}
+
+.brewing-card.is-crisis { border-left-color: var(--danger); }
+.brewing-card.is-opportunity { border-left-color: var(--ok); }
+.brewing-card.is-diplomacy { border-left-color: #4d7fb5; }
+.brewing-card.is-chain { border-left-color: #b48ad2; }
+
+.brewing-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.brewing-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.brewing-progress {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 14px;
+  padding: 2px;
+  border: 1px solid color-mix(in srgb, var(--panel-border-strong) 55%, transparent);
+  border-radius: 999px;
+  background: var(--track);
+  overflow: hidden;
+}
+
+.brewing-progress-fill {
+  position: absolute;
+  inset: 2px auto 2px 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-strong));
+  transition: width var(--slow);
+}
+
+.brewing-card.is-crisis .brewing-progress-fill { background: linear-gradient(90deg, var(--danger), #e07b6e); }
+.brewing-card.is-opportunity .brewing-progress-fill { background: linear-gradient(90deg, var(--ok), #9cc7a3); }
+.brewing-card.is-diplomacy .brewing-progress-fill { background: linear-gradient(90deg, #3a6ea5, #7ba6d4); }
+.brewing-card.is-chain .brewing-progress-fill { background: linear-gradient(90deg, #8a5aa8, #c9a0e0); }
+
+.brewing-progress-num {
+  position: relative;
+  margin-left: auto;
+  padding-right: 4px;
+  font-family: var(--font-num);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--ink);
+  text-shadow: 0 0 3px var(--panel-solid);
+}
+
+.brewing-hint,
+.brewing-mitigation {
+  font-size: 10.5px;
+  line-height: 1.55;
+  color: var(--ink-dim);
+}
+
+.brewing-mitigation { color: var(--ink-faint); }
+
+.brewing-btn {
+  flex: none;
+  padding: 2px 10px;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--accent-strong);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  cursor: pointer;
+  transition: background var(--fast), color var(--fast), box-shadow var(--fast);
+}
+
+.brewing-btn:hover {
+  background: color-mix(in srgb, var(--accent) 26%, transparent);
+  color: var(--accent-strong);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+/* --- era1 · 雅典的黄昏：深海青铜（深底浅字，徽章加陶瓶描边） ------------- */
+
+body[data-era="era1"] .ev-category-badge.is-diplomacy { color: #7ba6d4; }
+body[data-era="era1"] .brewing-card.is-diplomacy .brewing-progress-fill { background: linear-gradient(90deg, #3a6ea5, #7ba6d4); }
+
+body[data-era="era1"] .ev-trigger-chip {
+  color: #f0ead8;
+  border-color: rgba(176, 130, 44, .55);
+  background: rgba(176, 130, 44, .14);
+}
+
+body[data-era="era1"] .event-option.is-special-unlock {
+  border-color: #b0822c;
+  box-shadow: inset 0 0 14px rgba(176, 130, 44, .16);
+}
+
+body[data-era="era1"] .brewing-card {
+  border-color: rgba(176, 113, 60, .4);
+  background: rgba(60, 78, 64, .2);
+}
+
+/* --- era2 · 泻湖的复兴：浅羊皮纸高对比（深墨字 + 威红/青铜） -------------- */
+
+body[data-era="era2"] .ev-category-badge {
+  background: rgba(255, 252, 240, .85);
+  text-shadow: none;
+}
+
+body[data-era="era2"] .ev-category-badge.is-crisis { color: #8b2a25; background: rgba(139, 42, 37, .12); }
+body[data-era="era2"] .ev-category-badge.is-opportunity { color: #3c5f48; background: rgba(79, 125, 92, .14); }
+body[data-era="era2"] .ev-category-badge.is-diplomacy { color: #1f4e79; background: rgba(31, 78, 121, .12); }
+body[data-era="era2"] .ev-category-badge.is-chain {
+  color: #5f3a6e;
+  background: rgba(138, 90, 168, .14);
+  border-image: linear-gradient(120deg, #5f3a6e, #8b6a2a) 1;
+}
+body[data-era="era2"] .ev-category-badge.is-historical { color: #7a5a14; background: rgba(176, 130, 44, .16); }
+
+body[data-era="era2"] .ev-chain-badge {
+  color: #4a2d58;
+  background: linear-gradient(120deg, rgba(138, 90, 168, .28), rgba(176, 130, 44, .24));
+  box-shadow: inset 0 0 0 1px rgba(95, 58, 110, .5);
+}
+
+body[data-era="era2"] .ev-triggers {
+  border-color: rgba(139, 42, 37, .45);
+  background: rgba(139, 42, 37, .06);
+}
+
+body[data-era="era2"] .ev-triggers-label { color: #6d4a2a; }
+
+body[data-era="era2"] .ev-trigger-chip {
+  color: #2d1e12;
+  border-color: rgba(139, 42, 37, .5);
+  background: rgba(255, 252, 240, .8);
+}
+
+body[data-era="era2"] .ev-unlock-badge.is-special { color: #7a5a14; background: rgba(176, 130, 44, .16); border-color: rgba(138, 106, 42, .6); }
+body[data-era="era2"] .ev-unlock-badge.is-locked { color: #8b2a25; background: rgba(139, 42, 37, .1); border-color: rgba(139, 42, 37, .5); }
+
+body[data-era="era2"] .event-option.is-special-unlock {
+  border-color: #8b6a2a;
+  border-width: 2px;
+  box-shadow: inset 0 0 14px rgba(176, 130, 44, .14);
+}
+
+body[data-era="era2"] .event-option.is-locked {
+  border-color: rgba(45, 30, 18, .45);
+  background: rgba(45, 30, 18, .05);
+}
+
+body[data-era="era2"] .event-option.is-locked .opt-title,
+body[data-era="era2"] .event-option.is-locked .opt-desc { color: #6d5a44; }
+
+body[data-era="era2"] .fx-chip.is-treaty {
+  color: #6d1f1a;
+  background: rgba(139, 42, 37, .1);
+  border-color: rgba(139, 42, 37, .55);
+}
+
+body[data-era="era2"] .fx-chip.is-treaty.is-treaty-peace { color: #3c5f48; background: rgba(79, 125, 92, .12); border-color: rgba(79, 125, 92, .6); }
+
+body[data-era="era2"] .fx-chip.is-chain-hint { color: #5f3a6e; border-color: rgba(95, 58, 110, .55); background: rgba(138, 90, 168, .1); }
+
+body[data-era="era2"] .brewing-card {
+  border-color: rgba(139, 42, 37, .4);
+  background: rgba(255, 252, 240, .7);
+}
+
+body[data-era="era2"] .brewing-title,
+body[data-era="era2"] .brewing-progress-num { color: #2d1e12; text-shadow: none; }
+body[data-era="era2"] .brewing-hint { color: #6d4a2a; }
+body[data-era="era2"] .brewing-mitigation { color: #7a6a54; }
+body[data-era="era2"] .brewing-empty { color: #7a6a54; border-color: rgba(139, 42, 37, .35); }
+
+body[data-era="era2"] .brewing-progress { background: rgba(45, 30, 18, .1); border-color: rgba(139, 42, 37, .4); }
+body[data-era="era2"] .brewing-card.is-crisis .brewing-progress-fill { background: linear-gradient(90deg, #8b2a25, #c05a50); }
+body[data-era="era2"] .brewing-card.is-opportunity .brewing-progress-fill { background: linear-gradient(90deg, #3c5f48, #6a9a72); }
+body[data-era="era2"] .brewing-card.is-diplomacy .brewing-progress-fill { background: linear-gradient(90deg, #1f4e79, #4d7fb5); }
+body[data-era="era2"] .brewing-card.is-chain .brewing-progress-fill { background: linear-gradient(90deg, #5f3a6e, #9a6ab5); }
+
+body[data-era="era2"] .brewing-btn {
+  color: #6d1f1a;
+  border-color: #8b2a25;
+  background: rgba(255, 252, 240, .85);
+}
+
+body[data-era="era2"] .brewing-btn:hover {
+  background: rgba(139, 42, 37, .14);
+  color: #5f1c17;
+  box-shadow: 0 0 8px rgba(139, 42, 37, .3);
+}
+
+/* --- era3 · 欧洲火药桶：铁血普鲁士蓝金（参谋部暗橄榄 + 黄铜） ------------- */
+
+body[data-era="era3"] .ev-trigger-chip {
+  color: #e8e0cc;
+  border-color: rgba(200, 168, 90, .5);
+  background: rgba(200, 168, 90, .1);
+}
+
+body[data-era="era3"] .event-option.is-special-unlock { border-color: #c8a85a; }
+body[data-era="era3"] .ev-unlock-badge.is-special { color: #e0c070; }
+
+body[data-era="era3"] .brewing-card { border-color: rgba(200, 168, 90, .35); }
+body[data-era="era3"] .brewing-btn { border-color: #c8a85a; color: #e0c070; }
+
+/* --- era4 · 汉江风暴：现代暗岩青金（终端零圆角 + 青光） ------------------ */
+
+body[data-era="era4"] .ev-category-badge,
+body[data-era="era4"] .ev-trigger-chip,
+body[data-era="era4"] .ev-unlock-badge,
+body[data-era="era4"] .brewing-progress,
+body[data-era="era4"] .brewing-btn,
+body[data-era="era4"] .fx-chip.is-treaty {
+  border-radius: 0;
+}
+
+body[data-era="era4"] .brewing-progress-fill { border-radius: 0; }
+
+body[data-era="era4"] .ev-category-badge.is-diplomacy { color: #29e0d0; background: rgba(41, 224, 208, .12); }
+body[data-era="era4"] .ev-category-badge.is-chain {
+  color: #b48ad2;
+  background: rgba(138, 90, 168, .16);
+  border-image: linear-gradient(120deg, #b48ad2, #29e0d0) 1;
+}
+
+body[data-era="era4"] .event-option.is-special-unlock {
+  border-color: #29e0d0;
+  box-shadow: inset 0 0 14px rgba(41, 224, 208, .12);
+}
+
+body[data-era="era4"] .ev-unlock-badge.is-special { color: #7bf3e9; }
+
+body[data-era="era4"] .fx-chip.is-treaty {
+  color: #7bf3e9;
+  background: rgba(41, 224, 208, .1);
+  border-color: rgba(41, 224, 208, .5);
+}
+
+body[data-era="era4"] .fx-chip.is-treaty.is-treaty-peace {
+  color: #35d08a;
+  background: rgba(53, 208, 138, .1);
+  border-color: rgba(53, 208, 138, .5);
+}
+
+body[data-era="era4"] .brewing-card {
+  border-color: rgba(41, 224, 208, .3);
+  background: rgba(215, 232, 230, .06);
+}
+
+body[data-era="era4"] .brewing-progress { background: rgba(215, 232, 230, .1); border-color: rgba(41, 224, 208, .3); }
+body[data-era="era4"] .brewing-card.is-crisis .brewing-progress-fill { background: linear-gradient(90deg, #ff3b53, #ff8494); }
+body[data-era="era4"] .brewing-card.is-opportunity .brewing-progress-fill { background: linear-gradient(90deg, #1fa85a, #7fe8b8); }
+body[data-era="era4"] .brewing-card.is-diplomacy .brewing-progress-fill { background: linear-gradient(90deg, #1fa89c, #7bf3e9); }
+body[data-era="era4"] .brewing-card.is-chain .brewing-progress-fill { background: linear-gradient(90deg, #8a5aa8, #c9a0e0); }
+
+body[data-era="era4"] .brewing-btn {
+  color: #7bf3e9;
+  border-color: rgba(41, 224, 208, .55);
+  background: rgba(41, 224, 208, .1);
+}
+
+body[data-era="era4"] .brewing-btn:hover {
+  background: rgba(41, 224, 208, .22);
+  color: #7bf3e9;
+  box-shadow: 0 0 10px rgba(41, 224, 208, .4);
+}

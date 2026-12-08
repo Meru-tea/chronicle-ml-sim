@@ -1,0 +1,1335 @@
+{
+  "schema_version": 2,
+  "era_id": "era1_ancient",
+  "events": [
+    {
+      "id": "evt_plague_429",
+      "title": "雅典大瘟疫",
+      "subtitle": "比雷埃夫斯传入热病，长墙内尸横遍野",
+      "description": "前430年夏，瘟疫经比雷埃夫斯港传入拥挤的长墙城区。三年内雅典损失约四分之一人口，伯里克利亦染疫身亡。城邦的公共卫生、粮储与公民安定将决定这场疫病的烈度——若治理有方，长墙内尚可维持秩序。",
+      "category": "crisis",
+      "source": "historical_conditional",
+      "is_historical": true,
+      "art_key": "plague_quarantine",
+      "once": true,
+      "cooldown_turns": 1,
+      "base_weight": 3.0,
+      "priority": 30,
+      "chain_id": null,
+      "chain_step": 1,
+      "conditions": {
+        "year_min": -430,
+        "year_max": -426
+      },
+      "weight_factors": [
+        {"metric": "society", "op": "gt", "value": 55, "mult": 0.7, "reason": "公民安定较高，防疫令得以贯彻，疫情恐慌被削弱"},
+        {"metric": "agriculture_infra", "op": "gt", "value": 60, "mult": 0.75, "reason": "粮储充裕，饥病交加之局未成，疫情蔓延放缓"}
+      ],
+      "brewing_hint": "来自埃及的粮船带来了发热流言，长墙内人满为患、水源污浊。",
+      "mitigation_hint": "长期维持公共卫生与粮储投入、保住公民安定，可显著压低瘟疫烈度与人力损失。",
+      "options": [
+        {
+          "id": "plague_quarantine",
+          "text": "设立临时卫生官署并隔离疫船",
+          "description": "历史选项：由城邦出资延请医师、封锁疫区、集中埋葬死者，并维持长墙守军轮换。",
+          "is_historical": true,
+          "outcome_hint": "止损，但元气大伤",
+          "effects": {
+            "state": {"economy": -8, "military": -5, "society": -6, "diplomacy": 3},
+            "stability": -0.1,
+            "reputation": 2,
+            "manpower": -12,
+            "relations": {"SPA": 0, "PER": 3},
+            "set_flags": ["plague_quarantine"]
+          }
+        },
+        {
+          "id": "plague_rural_evacuation",
+          "text": "疏散城区人口至乡村与矿区",
+          "description": "把城市人口分散到阿提卡乡间，减轻密集感染，却让斯巴达的劫掠直接威胁难民。",
+          "is_historical": false,
+          "outcome_hint": "疫情缓和，乡村遭劫",
+          "effects": {
+            "state": {"economy": -5, "military": -4, "society": -9, "diplomacy": -2},
+            "manpower": -6,
+            "relations": {"SPA": -8, "COR": -4},
+            "set_flags": ["plague_evacuation"]
+          }
+        },
+        {
+          "id": "plague_negotiate_truce",
+          "text": "以医药与粮食为条件向斯巴达试探停战",
+          "description": "派使节赴斯巴达商谈临时休战，以换取伯罗奔尼撒军队撤离阿提卡；主战派将斥之为屈膝。",
+          "is_historical": false,
+          "outcome_hint": "喘息之机，士气受挫",
+          "effects": {
+            "state": {"diplomacy": 6, "society": 2, "military": -4, "economy": -3},
+            "stability": 0.05,
+            "diplomacy_points": 1,
+            "relations": {"SPA": 15, "COR": -5, "THE": -4}
+          }
+        },
+        {
+          "id": "plague_asclepeion_corps",
+          "text": "组建公民医师团并开放医神圣所收治",
+          "description": "政体尚稳之时，可动员医神圣所与城邦医师团分区收治，把疫病封锁在街坊之内，人力损失大幅降低。",
+          "is_historical": false,
+          "outcome_hint": "秩序井然，烈度可控",
+          "unlock_conditions": {"stability_gt": 0.3},
+          "effects": {
+            "state": {"economy": -5, "society": -3, "military": -2, "diplomacy": 2},
+            "reputation": 4,
+            "manpower": -5,
+            "relations": {"PER": 2},
+            "set_flags": ["plague_medical_corps"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_sicily_415",
+      "title": "西西里远征动议",
+      "subtitle": "阿尔西比亚德力主远征叙拉古，尼西阿斯苦谏",
+      "description": "前415年，厄基斯泰人求援，公民大会就远征西西里展开激辩。阿尔西比亚德描绘吞并{target_name}、掌控西地中海的宏图；尼西阿斯警告这是把城邦押上赌桌。远征一旦启航，阿提卡将再无力两线作战。若雅典已与叙拉古修盟结好，这场豪赌便无从谈起。",
+      "category": "crisis",
+      "source": "historical_conditional",
+      "is_historical": true,
+      "art_key": "sicily_launch",
+      "once": true,
+      "cooldown_turns": 1,
+      "base_weight": 2.6,
+      "priority": 28,
+      "chain_id": null,
+      "chain_step": 1,
+      "conditions": {
+        "year_min": -417,
+        "year_max": -413,
+        "target": {"code": "SYR", "relation_lt": 10, "status_not_in": ["alliance"]}
+      },
+      "weight_factors": [
+        {"metric": "military", "op": "gt", "value": 60, "mult": 1.4, "reason": "舰队强盛助长远征派声势，公民大会的野心随之膨胀"},
+        {"metric": "diplomacy", "op": "lt", "value": 42, "mult": 1.35, "reason": "外交空间局促，民粹倾向以远征破局"},
+        {"metric": "league_tribute", "op": "gt", "value": 55, "mult": 1.2, "reason": "同盟贡金充盈，让主战派相信国库经得起豪赌"}
+      ],
+      "brewing_hint": "厄基斯泰使者常驻比雷埃夫斯，广场上西西里的地图与黄金故事不绝于耳。",
+      "mitigation_hint": "与叙拉古缔结同盟、压低舰队扩张与民粹声势，远征动议将失去土壤。",
+      "options": [
+        {
+          "id": "sicily_launch",
+          "text": "批准阿尔西比亚德远征叙拉古",
+          "description": "历史选项：集结百余艘三列桨战舰与重装步兵西征，试图一举剪除斯巴达的西部盟友。",
+          "is_historical": true,
+          "outcome_hint": "帝国豪赌，两线作战",
+          "effects": {
+            "state": {"economy": -8, "military": -4, "society": -4, "diplomacy": -6},
+            "manpower": -10,
+            "relations": {"SPA": -12, "SYR": -40, "COR": -8},
+            "set_flags": ["sicilian_expedition"]
+          }
+        },
+        {
+          "id": "sicily_recon_only",
+          "text": "仅派侦察舰队，维持守势",
+          "description": "以小规模舰队巡弋西西里，避免主力深陷，把资源留给爱琴海与长墙。",
+          "is_historical": false,
+          "outcome_hint": "稳健，但错失战机",
+          "effects": {
+            "state": {"economy": -2, "military": 1, "diplomacy": 2, "society": 1},
+            "relations": {"SPA": -2, "SYR": 4}
+          }
+        },
+        {
+          "id": "sicily_recall_alcibiades",
+          "text": "召回阿尔西比亚德，转略爱琴海",
+          "description": "以宗教亵渎案召回主帅，把舰队用于巩固提洛同盟与赫勒斯滂粮道。",
+          "is_historical": false,
+          "outcome_hint": "集中力量，盟邦观望",
+          "effects": {
+            "state": {"military": 3, "diplomacy": -2, "society": 2, "economy": -1},
+            "relations": {"SPA": -3, "THE": -4, "SYR": 6},
+            "set_flags": ["alcibiades_recalled"]
+          }
+        },
+        {
+          "id": "sicily_arbitrate",
+          "text": "以仲裁者身份调停西西里城邦之争",
+          "description": "凭借雅典崇高的外交声誉，向西西里各邦派出仲裁使团，化干戈为邦交，既救厄基斯泰又不结死仇。",
+          "is_historical": false,
+          "outcome_hint": "仲裁折冲，西线安枕",
+          "unlock_conditions": {"reputation_gt": 60},
+          "effects": {
+            "state": {"diplomacy": 5, "economy": 1, "society": 1, "military": 0},
+            "reputation": 3,
+            "diplomacy_points": 1,
+            "relations": {"SYR": 15, "COR": -5, "SPA": -3},
+            "set_flags": ["sicily_arbitrated"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_aegospotami_405",
+      "title": "羊河海战危机",
+      "subtitle": "莱山德截断赫勒斯滂粮道，雅典舰队危在旦夕",
+      "description": "前405年，斯巴达统帅莱山德率波斯资助的舰队封锁赫勒斯滂。雅典主力战舰在羊河停泊，水手离船筹粮。一旦遭突袭，城邦的粮食与舰队将同时断绝。若雅典已与波斯修好或已在海上重创斯巴达，这场危机根本不会降临。",
+      "category": "crisis",
+      "source": "historical_conditional",
+      "is_historical": true,
+      "art_key": "aegospotami_disperse",
+      "once": true,
+      "cooldown_turns": 1,
+      "base_weight": 3.0,
+      "priority": 30,
+      "chain_id": null,
+      "chain_step": 1,
+      "conditions": {
+        "year_min": -407,
+        "year_max": -404,
+        "target": {"code": "SPA", "relation_lt": -50, "economy_gt": 30},
+        "not_flags": ["persia_commercial_treaty", "sparta_fleet_broken"]
+      },
+      "weight_factors": [
+        {"metric": "navy_defense", "op": "lt", "value": 45, "mult": 1.5, "reason": "海军军费不足，舰队警戒与护航能力薄弱，突袭风险陡增"},
+        {"metric": "military", "op": "lt", "value": 45, "mult": 1.3, "reason": "舰队城防衰弱，无力在赫勒斯滂维持威慑"}
+      ],
+      "brewing_hint": "波斯黄金正流入斯巴达军港，赫勒斯滂航线上开始出现敌国斥候。",
+      "mitigation_hint": "与波斯缔约修好（完成波斯密使事件链）或重创斯巴达舰队，羊河危机将自动化解。",
+      "options": [
+        {
+          "id": "aegospotami_disperse",
+          "text": "分兵筹粮，主力继续停泊羊河",
+          "description": "历史选项：因粮草不继而允许水手分散上岸，未料莱山德侦知后全军突袭。",
+          "is_historical": true,
+          "outcome_hint": "舰队覆没，粮道断绝",
+          "effects": {
+            "state": {"economy": -6, "military": -14, "society": -5, "diplomacy": -8},
+            "stability": -0.15,
+            "manpower": -15,
+            "relations": {"SPA": -25, "PER": -10, "COR": -8},
+            "set_flags": ["aegospotami_lost"]
+          }
+        },
+        {
+          "id": "aegospotami_concentrate",
+          "text": "集中舰队固守赫勒斯滂海峡",
+          "description": "严令舰队不得分散，轮班警戒并护送运粮船，以海上决战保住黑海粮道。",
+          "is_historical": false,
+          "outcome_hint": "舰队尚存，粮道可保",
+          "effects": {
+            "state": {"military": 5, "economy": -4, "society": -2, "diplomacy": 2},
+            "manpower": -4,
+            "relations": {"SPA": -10, "PER": -4},
+            "set_flags": ["aegospotami_held"]
+          }
+        },
+        {
+          "id": "aegospotami_negotiate",
+          "text": "求和并接受斯巴达霸权条款",
+          "description": "以解散提洛同盟、拆毁长墙为代价换取停战，保住城邦与公民政体。",
+          "is_historical": false,
+          "outcome_hint": "屈辱求和，城邦幸存",
+          "effects": {
+            "state": {"diplomacy": 8, "military": -8, "society": -3, "economy": -2},
+            "relations": {"SPA": 20, "COR": 8, "THE": 5, "PER": 4},
+            "set_flags": ["negotiated_peace"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_chain_a1_mytilene_brew",
+      "title": "米蒂利尼叛乱酝酿",
+      "subtitle": "莱斯博斯的贵族正在铸造兵器，使者密访斯巴达",
+      "description": "同盟贡赋连年加码，米蒂利尼的贵族会议暗中串联：城邦雇佣工匠日夜锻打兵器，并遣使向斯巴达求援。提洛同盟的裂缝正在从爱琴海东缘蔓延。此刻若处置得当，叛乱可以被化解于未发。",
+      "category": "chain",
+      "source": "chain",
+      "is_historical": false,
+      "art_key": "dyn_raid_sortie",
+      "once": true,
+      "cooldown_turns": 1,
+      "base_weight": 1.8,
+      "priority": 18,
+      "chain_id": "chain_mytilene",
+      "chain_step": 1,
+      "conditions": {
+        "year_min": -428,
+        "player_metrics": {"league_tribute_gt": 55},
+        "stability_lt": 0.25
+      },
+      "weight_factors": [
+        {"metric": "league_tribute", "op": "gt", "value": 60, "mult": 1.5, "reason": "同盟赋税征敛过重，盟邦离心力随贡金水涨船高"},
+        {"metric": "diplomacy", "op": "lt", "value": 45, "mult": 1.3, "reason": "提洛威望不振，盟邦相信雅典无力顾及东爱琴海"}
+      ],
+      "brewing_hint": "米蒂利尼的使船频繁往返伯罗奔尼撒，线人报告兵器坊炉火不熄。",
+      "mitigation_hint": "降低同盟赋税征敛度、及时遣使安抚，可在酿成叛乱前拆解密谋。",
+      "options": [
+        {
+          "id": "mytilene_envoys",
+          "text": "遣使携减免令安抚莱斯博斯",
+          "description": "以减免两年贡赋换取贵族会议宣誓效忠，花钱买回同盟的东翼。",
+          "is_historical": false,
+          "outcome_hint": "破财安邦，危机暂缓",
+          "effects": {
+            "state": {"economy": -5, "diplomacy": 4, "society": 1, "military": 0},
+            "relations": {"SPA": -3},
+            "set_flags": ["mytilene_brew"],
+            "queue_chain": "chain_mytilene"
+          }
+        },
+        {
+          "id": "mytilene_show_fleet",
+          "text": "派分舰队巡弋莱斯博斯示威",
+          "description": "以三列桨战舰封锁米蒂利尼外海，警告密谋者雅典的目光并未离开东爱琴海。",
+          "is_historical": false,
+          "outcome_hint": "威慑在前，暗流仍存",
+          "effects": {
+            "state": {"military": -2, "diplomacy": -3, "economy": -1, "society": 0},
+            "relations": {"SPA": -5},
+            "set_flags": ["mytilene_brew"],
+            "queue_chain": "chain_mytilene"
+          }
+        },
+        {
+          "id": "mytilene_ignore",
+          "text": "斥为谣言，不予理会",
+          "description": "相信同盟的忠诚无需花钱证明，把资源留给长墙与舰队。密谋将继续滋长。",
+          "is_historical": false,
+          "outcome_hint": "养痈遗患",
+          "effects": {
+            "state": {"diplomacy": -3, "society": 0, "economy": 1, "military": 0},
+            "stability": -0.05,
+            "set_flags": ["mytilene_brew"],
+            "queue_chain": "chain_mytilene"
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_chain_a2_tribute_storm",
+      "title": "提洛同盟贡赋风暴",
+      "subtitle": "米蒂利尼举旗，盟邦贡金集体抗缴",
+      "description": "米蒂利尼终于举起叛旗，莱斯博斯全岛响应，更多盟邦以『贡赋不公』为由拒缴年贡。提洛同盟金库告急，十将军会要求立即裁决：这究竟是叛乱，还是同盟体制的账目本身出了问题？",
+      "category": "chain",
+      "source": "chain",
+      "is_historical": false,
+      "art_key": "dyn_debt_forced_loan",
+      "once": true,
+      "cooldown_turns": 1,
+      "base_weight": 2.2,
+      "priority": 20,
+      "chain_id": "chain_mytilene",
+      "chain_step": 2,
+      "conditions": {
+        "has_flags": ["mytilene_brew"],
+        "player_metrics": {"diplomacy_lt": 52}
+      },
+      "weight_factors": [
+        {"metric": "league_tribute", "op": "gt", "value": 60, "mult": 1.5, "reason": "征敛度居高不下，抗缴声浪一呼百应"},
+        {"metric": "society", "op": "lt", "value": 45, "mult": 1.25, "reason": "公民因战费疲惫，对盟邦的镇压愈发不耐"}
+      ],
+      "brewing_hint": "提洛岛金库的账册摊在十将军面前，米蒂利尼的名字旁写着两个字：拒缴。",
+      "mitigation_hint": "以减免贡赋与同盟议事会改革化解账目积怨，否则风暴将升级为全面叛乱。",
+      "options": [
+        {
+          "id": "tribute_relief",
+          "text": "颁令减免三分之年贡并派员核账",
+          "description": "以退让换忠诚：减免本年贡赋、公开同盟账目，把危机引回议事桌。",
+          "is_historical": false,
+          "outcome_hint": "让利止争",
+          "effects": {
+            "state": {"economy": -6, "diplomacy": 6, "society": 2, "military": 0},
+            "reputation": 3,
+            "relations": {"SPA": -4, "COR": -2},
+            "set_flags": ["tribute_storm"],
+            "queue_chain": "chain_mytilene"
+          }
+        },
+        {
+          "id": "tribute_crackdown",
+          "text": "铁腕催缴并封锁抗缴城邦",
+          "description": "以舰队封锁抗缴城邦的港口，强制押运贡金，叛乱火种随之下埋。",
+          "is_historical": false,
+          "outcome_hint": "强征立威，积怨更深",
+          "effects": {
+            "state": {"economy": 4, "military": -2, "diplomacy": -6, "society": -2},
+            "stability": -0.05,
+            "relations": {"SPA": -6, "COR": -4},
+            "set_flags": ["tribute_storm"],
+            "queue_chain": "chain_mytilene"
+          }
+        },
+        {
+          "id": "tribute_council",
+          "text": "召开同盟全体议事会重订贡则",
+          "description": "把贡赋重订为按盟邦共议的程序办理，让同盟从金库变成真正的政体。",
+          "is_historical": false,
+          "outcome_hint": "程序换忠诚",
+          "effects": {
+            "state": {"diplomacy": 4, "economy": -2, "society": 1, "military": 0},
+            "diplomacy_points": 1,
+            "relations": {"SPA": -2},
+            "set_flags": ["tribute_storm"],
+            "queue_chain": "chain_mytilene"
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_chain_a3_league_reorg",
+      "title": "爱琴海联邦重组或铁血镇压",
+      "subtitle": "米蒂利尼的命运摆在公民大会面前",
+      "description": "叛乱既起，米蒂利尼的处置成为同盟存续的试金石：处决领袖并瓜分莱斯博斯、还是把同盟重组为共议联邦？克里昂与狄奥多图在公民大会上激辩，雅典的政治基因将被这一票改写。",
+      "category": "chain",
+      "source": "chain",
+      "is_historical": false,
+      "art_key": "dyn_revolt_fleet",
+      "once": true,
+      "cooldown_turns": 1,
+      "base_weight": 2.4,
+      "priority": 21,
+      "chain_id": "chain_mytilene",
+      "chain_step": 3,
+      "conditions": {
+        "has_flags": ["tribute_storm"]
+      },
+      "weight_factors": [
+        {"metric": "civic_admin", "op": "gt", "value": 55, "mult": 1.3, "reason": "城邦行政与法制扎实，联邦重组的账目与程序易于落地"},
+        {"metric": "league_tribute", "op": "gt", "value": 65, "mult": 1.2, "reason": "征敛惯性推动公民大会倾向铁血方案"}
+      ],
+      "brewing_hint": "米蒂利尼的战俘押抵比雷埃夫斯，公民大会的喊声隔着长墙都能听见。",
+      "mitigation_hint": "高稳定度与城邦行政将让联邦重组方案胜出；愤怒的公民则更可能选择血酬。",
+      "options": [
+        {
+          "id": "league_federation",
+          "text": "重组同盟为共议联邦，米蒂利尼复籍",
+          "description": "以联邦章程取代贡赋账目，让盟邦在议事会有席次。同盟的向心力将以制度而非恐惧维系。",
+          "is_historical": false,
+          "outcome_hint": "以制度立盟，百年之基",
+          "unlock_conditions": {"stability_gt": 0.2},
+          "effects": {
+            "state": {"economy": -3, "diplomacy": 8, "society": 3, "military": 1},
+            "reputation": 6,
+            "stability": 0.1,
+            "relations": {"SPA": -5},
+            "set_flags": ["league_federation_formed"],
+            "clear_flags": ["mytilene_brew", "tribute_storm"]
+          }
+        },
+        {
+          "id": "league_blood_iron",
+          "text": "处决叛乱领袖并驻军莱斯博斯",
+          "description": "以叛乱首领的头颅警示同盟，岛民迁出、雅典殖民者迁入。恐惧将换来贡金，也将换来仇恨。",
+          "is_historical": true,
+          "outcome_hint": "铁血定盟，恐惧生根",
+          "effects": {
+            "state": {"economy": 5, "military": -2, "diplomacy": -7, "society": -3},
+            "reputation": -6,
+            "stability": -0.05,
+            "relations": {"SPA": -8, "COR": -5},
+            "set_flags": ["league_iron_rule"],
+            "clear_flags": ["mytilene_brew", "tribute_storm"]
+          }
+        },
+        {
+          "id": "league_pardon",
+          "text": "赦免民众、只追究首恶，米蒂利尼纳质而终",
+          "description": "折中方案：处决为首贵族，赦免平民，岛上保留驻军与法官。史官将记载雅典的一次克制。",
+          "is_historical": true,
+          "outcome_hint": "宽严并济，同盟得安",
+          "effects": {
+            "state": {"economy": -2, "diplomacy": 4, "society": 1, "military": 0},
+            "reputation": 4,
+            "relations": {"SPA": -3},
+            "set_flags": ["mytilene_pardon"],
+            "clear_flags": ["mytilene_brew", "tribute_storm"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_chain_b1_persian_gold",
+      "title": "波斯黄金密使接触",
+      "subtitle": "萨第斯的总督府来信：黄金与爱奥尼亚，可以谈",
+      "description": "波斯总督遣密使夜访比雷埃夫斯，带来两样东西：成箱的大流克金币，和一份含糊的承诺——若雅典与大王修好，爱奥尼亚城邦的海上商贸可获波斯默许。斯巴达的使节同样在萨第斯出没，黄金只流向出价最高的一方。",
+      "category": "chain",
+      "source": "chain",
+      "is_historical": false,
+      "art_key": "dyn_isolation_bribe",
+      "once": true,
+      "cooldown_turns": 1,
+      "base_weight": 1.8,
+      "priority": 17,
+      "chain_id": "chain_persia",
+      "chain_step": 1,
+      "conditions": {
+        "year_min": -424,
+        "target": {"code": "PER", "relation_gt": -20}
+      },
+      "weight_factors": [
+        {"metric": "diplomacy", "op": "gt", "value": 45, "mult": 1.4, "reason": "提洛威望提升，波斯更愿把雅典当作可谈判的对手而非蛮邦"},
+        {"metric": "economy", "op": "lt", "value": 50, "mult": 1.25, "reason": "国库吃紧让黄金的诱惑更显沉重"}
+      ],
+      "brewing_hint": "萨第斯的信使带着漆封的木匣夜访港区，斯巴达人也刚刚离开同一座总督府。",
+      "mitigation_hint": "无论纳金或结好，都会决定下一个十年谁的钱袋流向赫勒斯滂——公开谈判比密金更稳妥。",
+      "options": [
+        {
+          "id": "persia_accept_gold",
+          "text": "接收黄金，默许波斯在爱奥尼亚的影响力",
+          "description": "收下金币与密约，但消息一旦走漏，爱奥尼亚盟邦将视雅典为出卖者。",
+          "is_historical": false,
+          "outcome_hint": "黄金入账，隐患埋下",
+          "effects": {
+            "state": {"economy": 6, "diplomacy": -3, "society": -1, "military": 0},
+            "relations": {"PER": 12, "SPA": -8},
+            "set_flags": ["persia_opening"],
+            "queue_chain": "chain_persia"
+          }
+        },
+        {
+          "id": "persia_diplomatic_opening",
+          "text": "退回黄金，改以外交声望启动正式谈判",
+          "description": "凭借雅典的威望把密金交易升格为国与国的公开谈判，为商约铺路。",
+          "is_historical": false,
+          "outcome_hint": "折冲樽俎，正道开谈",
+          "unlock_conditions": {"reputation_gt": 55},
+          "effects": {
+            "state": {"diplomacy": 4, "economy": 0, "society": 1, "military": 0},
+            "reputation": 3,
+            "diplomacy_points": 1,
+            "relations": {"PER": 8, "SPA": -3},
+            "set_flags": ["persia_opening"],
+            "queue_chain": "chain_persia"
+          }
+        },
+        {
+          "id": "persia_rebuff",
+          "text": "严词拒绝，昭告希腊拒收大王金银",
+          "description": "把密使逐出城门，向同盟各邦宣告雅典不受波斯黄金收买。爱奥尼亚将欢呼，斯巴达的钱袋则重新充盈。",
+          "is_historical": false,
+          "outcome_hint": "道义立帜，树大招风",
+          "effects": {
+            "state": {"society": 2, "diplomacy": 1, "economy": -2, "military": 0},
+            "reputation": 5,
+            "relations": {"PER": -12, "SPA": -6}
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_chain_b2_ionian_accord",
+      "title": "爱奥尼亚城邦协定",
+      "subtitle": "与波斯的谈判桌摆到了爱奥尼亚海岸",
+      "description": "波斯的橄榄枝兑现为谈判：以爱奥尼亚诸邦的商港特权与共同护航为条件，雅典与大王的总督们拟就一份城市协定。这份纸约将决定爱琴海东岸归谁的旗帜护佑——斯巴达会把它视为对希腊世界的背叛。",
+      "category": "chain",
+      "source": "chain",
+      "is_historical": false,
+      "art_key": "dyn_revolt_council",
+      "once": true,
+      "cooldown_turns": 1,
+      "base_weight": 2.0,
+      "priority": 19,
+      "chain_id": "chain_persia",
+      "chain_step": 2,
+      "conditions": {
+        "has_flags": ["persia_opening"]
+      },
+      "weight_factors": [
+        {"metric": "diplomacy", "op": "gt", "value": 50, "mult": 1.35, "reason": "提洛威望为爱奥尼亚谈判提供背书，各邦更愿署名"},
+        {"metric": "civic_admin", "op": "gt", "value": 50, "mult": 1.2, "reason": "城邦行政与法制确保商约条款能被忠实执行"}
+      ],
+      "brewing_hint": "以弗所的集市上流传着新协定的抄本，斯巴达的信使正快马奔向科林斯。",
+      "mitigation_hint": "把商约限定在贸易与护航条款、避开军事同盟字眼，可同时安抚爱奥尼亚与斯巴达。",
+      "options": [
+        {
+          "id": "ionian_full_accord",
+          "text": "签署全面商约并互设常驻使节",
+          "description": "与波斯总督府签署商约：爱奥尼亚港免关税、共同护航黑海南路。斯巴达将视之为希波战争荣光的背叛。",
+          "is_historical": false,
+          "outcome_hint": "商路大通，斯巴达切齿",
+          "effects": {
+            "state": {"economy": 7, "diplomacy": 3, "society": 1, "military": -1},
+            "relations": {"PER": 15, "SPA": -15, "COR": -6},
+            "set_flags": ["persia_commercial_treaty", "ionian_accord"]
+          }
+        },
+        {
+          "id": "ionian_limited_pact",
+          "text": "仅签有限商约，回避军事条款",
+          "description": "把协定压缩到粮食与货运护航的最低限度，既拿实惠又不激怒伯罗奔尼撒。",
+          "is_historical": false,
+          "outcome_hint": "低调分利，左右逢源",
+          "effects": {
+            "state": {"economy": 4, "diplomacy": 1, "society": 1, "military": 0},
+            "relations": {"PER": 8, "SPA": -5},
+            "set_flags": ["persia_commercial_treaty"]
+          }
+        },
+        {
+          "id": "ionian_reject",
+          "text": "拒签协定，向斯巴达献上谈判纪要",
+          "description": "把波斯的条件原文送往斯巴达，用背叛的筹码换一个反波斯的统一阵线。",
+          "is_historical": false,
+          "outcome_hint": "希腊同仇，波斯怀恨",
+          "effects": {
+            "state": {"society": 2, "diplomacy": -2, "economy": -2, "military": 0},
+            "relations": {"PER": -15, "SPA": 10, "COR": 4},
+            "clear_flags": ["persia_opening"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_periclean_building",
+      "title": "伯里克利黄金建筑潮",
+      "subtitle": "帕特农的工匠账单与城邦的荣光并存",
+      "description": "国库充盈、政体稳固之时，伯里克利一派的营造计划摆上公民大会：以同盟贡金修葺卫城神庙、扩建音乐堂与长墙要塞。反对者称之为『给全希腊打扮花瓶』，支持者则看到工匠口粮与城邦荣光的同一本账。",
+      "category": "opportunity",
+      "source": "condition",
+      "is_historical": true,
+      "art_key": "dyn_oligarch_compromise",
+      "once": true,
+      "cooldown_turns": 2,
+      "base_weight": 1.5,
+      "priority": 13,
+      "chain_id": null,
+      "chain_step": 1,
+      "conditions": {
+        "year_min": -431,
+        "stability_gt": 0.35,
+        "player_metrics": {"economy_gt": 58}
+      },
+      "weight_factors": [
+        {"metric": "economy", "op": "gt", "value": 62, "mult": 1.4, "reason": "库银鼎盛，营造计划更易获公民大会放行"},
+        {"metric": "civic_admin", "op": "gt", "value": 55, "mult": 1.2, "reason": "行政与法制扎实，公共工程不易沦为贪腐温床"}
+      ],
+      "brewing_hint": "卫城脚下的石料场昼夜开工，工匠的口粮账与神庙的大理石同步堆高。",
+      "mitigation_hint": "让利公民与盟邦可把荣光转为人气；若要维持，请先确保库银稳固。",
+      "options": [
+        {
+          "id": "building_grand_program",
+          "text": "批准卫城营造总计划",
+          "description": "历史选项：以贡金修帕特农与卫城山门，把雅典的威望刻进大理石。",
+          "is_historical": true,
+          "outcome_hint": "荣光立石，国库失血",
+          "effects": {
+            "state": {"economy": -6, "society": 7, "diplomacy": 3, "military": 0},
+            "reputation": 5,
+            "budget_bonus": -3,
+            "relations": {"COR": -3}
+          }
+        },
+        {
+          "id": "building_civic_first",
+          "text": "把工程折算为工匠口粮与公民津贴",
+          "description": "以同等预算优先发放工匠薪酬与观剧津贴，荣光让位于民生。",
+          "is_historical": false,
+          "outcome_hint": "民心如潮，神庙缓建",
+          "effects": {
+            "state": {"economy": -3, "society": 6, "diplomacy": 0, "military": 0},
+            "stability": 0.08
+          }
+        },
+        {
+          "id": "building_postpone",
+          "text": "暂缓营造，转投舰队与粮道",
+          "description": "以战时为由搁置神庙，把石料预算换成战舰龙骨。",
+          "is_historical": false,
+          "outcome_hint": "庙可缓建，船不可缺",
+          "effects": {
+            "state": {"military": 4, "economy": -1, "society": -2, "diplomacy": 0}
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_piraeus_boom",
+      "title": "比雷埃夫斯商港繁荣",
+      "subtitle": "三条大陆的商船在同一座码头卸货",
+      "description": "黑海的粮船、埃及的纸草、西西里的酒瓮与马其顿的木材同时挤满比雷埃夫斯的泊位。港务官请示：是扩建货栈、向侨民开放市场，还是把这份繁荣锁进同盟的独占账簿？",
+      "category": "opportunity",
+      "source": "condition",
+      "is_historical": false,
+      "art_key": "aegospotami_negotiate",
+      "once": true,
+      "cooldown_turns": 2,
+      "base_weight": 1.4,
+      "priority": 12,
+      "chain_id": null,
+      "chain_step": 1,
+      "conditions": {
+        "year_min": -429,
+        "player_metrics": {"diplomacy_gt": 52},
+        "ally_count_min": 1
+      },
+      "weight_factors": [
+        {"metric": "economy", "op": "gt", "value": 58, "mult": 1.35, "reason": "城邦库银充裕，港区扩建的资本与信心兼备"},
+        {"metric": "diplomacy", "op": "gt", "value": 55, "mult": 1.25, "reason": "邦交良好，各国商船更愿挂靠雅典港"}
+      ],
+      "brewing_hint": "港务官清晨排队报账：泊位不够了，货栈满了，商人正在码头搭帐篷过夜。",
+      "mitigation_hint": "向侨民开放市场能把繁荣留在城里；独占账簿则肥了国库、瘦了邦交。",
+      "options": [
+        {
+          "id": "piraeus_expand_emporion",
+          "text": "扩建货栈与粮市，减征转口税",
+          "description": "以公共预算扩建环港货栈，让转口税再降一档，把比雷埃夫斯做成爱琴海的都会。",
+          "is_historical": false,
+          "outcome_hint": "万商云集，财源广进",
+          "effects": {
+            "state": {"economy": 5, "society": 2, "diplomacy": 2, "military": 0},
+            "budget_bonus": 3,
+            "reputation": 2,
+            "relations": {"COR": -4, "SYR": 4, "PER": 3}
+          }
+        },
+        {
+          "id": "piraeus_open_metics",
+          "text": "向侨民开放市场并授予侨民法律保护",
+          "description": "以陪审法庭保护侨民商贾，换取外邦人才与资本长居雅典。",
+          "is_historical": false,
+          "outcome_hint": "四海宾至，本邦侧目",
+          "effects": {
+            "state": {"economy": 4, "society": 2, "diplomacy": 3, "military": 0},
+            "stability": -0.03,
+            "relations": {"COR": -3, "CAR": 5}
+          }
+        },
+        {
+          "id": "piraeus_monopolize",
+          "text": "以同盟独占条款锁住转口利润",
+          "description": "规定同盟粮运必须经雅典转口。国库立刻充盈，盟邦的怨声也随之起航。",
+          "is_historical": false,
+          "outcome_hint": "独占生金，盟心生怨",
+          "effects": {
+            "state": {"economy": 7, "diplomacy": -5, "society": -1, "military": 0},
+            "budget_bonus": 4,
+            "relations": {"COR": -6, "SPA": -3}
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_delphi_oracle",
+      "title": "德尔斐神谕背书",
+      "subtitle": "皮托亚的祭司开口了：女神护佑她的城邦",
+      "description": "德尔斐的祭司在众人见证下宣称雅典受到橄榄女神的护佑，并暗示将雅典的银库献祭一座宝库。全希腊的目光都会读到这里——神谕即广告，广告即外交。",
+      "category": "opportunity",
+      "source": "condition",
+      "is_historical": false,
+      "art_key": "dyn_revolt_relief",
+      "once": true,
+      "cooldown_turns": 2,
+      "base_weight": 1.3,
+      "priority": 12,
+      "chain_id": null,
+      "chain_step": 1,
+      "conditions": {
+        "reputation_gt": 60
+      },
+      "weight_factors": [
+        {"metric": "diplomacy", "op": "gt", "value": 55, "mult": 1.3, "reason": "提洛威望高企，让德尔斐更乐于为雅典说话"},
+        {"metric": "civic_admin", "op": "gt", "value": 50, "mult": 1.15, "reason": "行政有序，献祭与礼金的账目经得起圣所与城邦的双重审视"}
+      ],
+      "brewing_hint": "德尔斐的皮托亚在烟气中念出『雅典』的名字，广场上已经传抄成诗。",
+      "mitigation_hint": "克制献金可避免神谕被讥为买来的；豪掷礼金则把威望推上神坛。",
+      "options": [
+        {
+          "id": "delphi_dedicate_treasury",
+          "text": "献建雅典宝库并承办皮托运动会献礼",
+          "description": "在圣道上起建雅典宝库，以祭品与运动会献礼把神谕的青睐刻进全希腊的记忆。",
+          "is_historical": true,
+          "outcome_hint": "圣所立库，威望加冕",
+          "effects": {
+            "state": {"economy": -5, "diplomacy": 4, "society": 3, "military": 0},
+            "reputation": 7,
+            "relations": {"COR": 3, "SPA": -2}
+          }
+        },
+        {
+          "id": "delphi_invoke_against_sparta",
+          "text": "买通释文，把神谕导向『橄榄即长墙』",
+          "description": "以释文之争把神谕读成对斯巴达陆权的否定，为守城战略加一层天命外衣。",
+          "is_historical": false,
+          "outcome_hint": "天命在我，邻邦侧目",
+          "effects": {
+            "state": {"society": 4, "diplomacy": -2, "economy": -2, "military": 0},
+            "relations": {"SPA": -8, "COR": -4}
+          }
+        },
+        {
+          "id": "delphi_quiet_gift",
+          "text": "以无名氏名义献祭，不求回报",
+          "description": "悄悄献上礼金，不张扬、不借势。祭司记得雅典的体面，城邦也不欠圣所人情。",
+          "is_historical": false,
+          "outcome_hint": "君子之交，润物无声",
+          "effects": {
+            "state": {"economy": -2, "diplomacy": 2, "society": 1, "military": 0},
+            "reputation": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_macedon_timber",
+      "title": "马其顿木材船厂协议",
+      "subtitle": "阿克西奥斯河谷的松木正等待买主",
+      "description": "马其顿国王的使者带来船材报价单：阿克西奥斯与斯特吕蒙河谷的上好松木、青铜与松脂，足以让比雷埃夫斯船坞三年不缺龙骨。条件是雅典承认其对卡尔基狄克的矿业利益——那正是提洛同盟的北方门户。",
+      "category": "opportunity",
+      "source": "condition",
+      "is_historical": false,
+      "art_key": "chaebol_nationalize",
+      "once": true,
+      "cooldown_turns": 2,
+      "base_weight": 1.3,
+      "priority": 13,
+      "chain_id": null,
+      "chain_step": 1,
+      "conditions": {
+        "year_min": -428,
+        "target": {"code": "MAC", "relation_gt": 15}
+      },
+      "weight_factors": [
+        {"metric": "navy_defense", "op": "gt", "value": 55, "mult": 1.35, "reason": "海军军费高企，船坞对木材的胃口支撑签约意愿"},
+        {"metric": "military", "op": "lt", "value": 50, "mult": 1.2, "reason": "舰队城防吃紧，急需补船备战"}
+      ],
+      "brewing_hint": "马其顿的木排正顺阿克西奥斯河漂下海口，比雷埃夫斯的船匠闻到了松脂香。",
+      "mitigation_hint": "以互市而非让地的方式签约，可既得木材又不弃北方矿盟。",
+      "options": [
+        {
+          "id": "macedon_shipyard_pact",
+          "text": "签署王室船厂协议，锁定长期供材",
+          "description": "与马其顿王室缔约：松木、桅材按年供应，雅典技师常驻王营督造。舰队将获得稳定的木质血脉。",
+          "is_historical": false,
+          "outcome_hint": "船材源源，舰队得续",
+          "effects": {
+            "state": {"military": 5, "economy": -3, "diplomacy": 1, "society": 0},
+            "relations": {"MAC": 15, "PER": -3, "SPA": -4}
+          }
+        },
+        {
+          "id": "macedon_timber_monopoly",
+          "text": "现金买断今岁全部船材",
+          "description": "以现银买断本年度河谷木材，不签长约、不让矿权。贵，但干净。",
+          "is_historical": false,
+          "outcome_hint": "现货到手，来年再看",
+          "effects": {
+            "state": {"economy": -4, "military": 3, "diplomacy": 0, "society": 0},
+            "relations": {"MAC": 5}
+          }
+        },
+        {
+          "id": "macedon_refuse",
+          "text": "婉拒，转而扶持卡尔基狄克盟邦",
+          "description": "拒绝让渡矿业利益，把订单交给同盟北翼的城邦船匠。马其顿人记性很好。",
+          "is_historical": false,
+          "outcome_hint": "北方盟固，王庭生隙",
+          "effects": {
+            "state": {"military": -1, "diplomacy": 2, "economy": -1, "society": 0},
+            "relations": {"MAC": -8, "PER": 2},
+            "set_flags": ["chalcidice_backed"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_sparta_corinth_pressure",
+      "title": "斯巴达-科林斯陆权施压",
+      "subtitle": "两位同盟的将军把停战条件摊在雅典桌上",
+      "description": "斯巴达与其铁杆盟友科林斯对提洛同盟发起联合外交攻势：以『希腊人不打希腊人』为旗，要求雅典解散同盟，否则地峡将断绝雅典商路。一个唱红脸、一个唱白脸——这既是威胁，也是试探雅典的底气。",
+      "category": "diplomacy",
+      "source": "third_party",
+      "is_historical": false,
+      "art_key": "dyn_raid_wall",
+      "once": false,
+      "cooldown_turns": 2,
+      "base_weight": 1.6,
+      "priority": 15,
+      "chain_id": null,
+      "chain_step": 1,
+      "conditions": {
+        "third_party_pair": {"codes": ["SPA", "COR"], "any_pair": false, "relation_lt": 60, "at_war": false},
+        "stability_lt": 0.2
+      },
+      "weight_factors": [
+        {"metric": "military", "op": "lt", "value": 50, "mult": 1.4, "reason": "舰队城防走弱，陆权同盟看准了施压的时机"},
+        {"metric": "diplomacy", "op": "lt", "value": 40, "mult": 1.25, "reason": "外交空间受压，公民大会更易在威胁面前分裂"}
+      ],
+      "brewing_hint": "斯巴达与科林斯的使节同时出现在阿提卡边境，一个带和约草案，一个带地峡封锁令。",
+      "mitigation_hint": "稳住公民安定、以舰队反威慑或另结新盟，可让联合施压无功而返。",
+      "options": [
+        {
+          "id": "pressure_courinth_split",
+          "text": "向科林斯单独示好，撬动同盟裂缝",
+          "description": "以地峡商路特权拉拢科林斯的商人集团，让陆权阵线的两根柱子互相猜忌。",
+          "is_historical": false,
+          "outcome_hint": "分化拉拢，祸水西引",
+          "effects": {
+            "state": {"diplomacy": 2, "economy": -2, "society": 0, "military": 0},
+            "diplomacy_points": 1,
+            "relations": {"COR": 12, "SPA": -5}
+          }
+        },
+        {
+          "id": "pressure_fleet_deterrence",
+          "text": "以三列桨舰队环伯罗奔尼撒示威回应",
+          "description": "把联合使节晾在城外，同时派舰队袭扰其海岸线——用雅典人最擅长的语言回答。",
+          "is_historical": true,
+          "outcome_hint": "以海制陆，不落下风",
+          "effects": {
+            "state": {"military": 2, "society": 2, "diplomacy": -2, "economy": -1},
+            "relations": {"SPA": -8, "COR": -6}
+          }
+        },
+        {
+          "id": "pressure_argos_league",
+          "text": "邀阿尔戈斯与曼丁尼亚另立和平同盟",
+          "description": "凭借雅典的威望，把伯罗奔尼撒半岛上不满斯巴达的城邦拉进新同盟，从腹地瓦解陆权阵线。",
+          "is_historical": true,
+          "outcome_hint": "腹地起火，陆权瓦解",
+          "unlock_conditions": {"reputation_gt": 55},
+          "effects": {
+            "state": {"diplomacy": 5, "society": 2, "military": 1, "economy": -2},
+            "relations": {"SPA": -12, "COR": -5},
+            "set_flags": ["argos_covenant"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_thebes_overture",
+      "title": "底比斯-斯巴达嫌隙邀雅典拉拢",
+      "subtitle": "玻奥提亚的信使绕开科林斯，径直敲响雅典的门",
+      "description": "{third_a_name}与{third_b_name}因战利品与指挥权积怨日深，玻奥提亚同盟的使者在夜里抵达雅典：若雅典施以援手，底比斯愿在斯巴达的侧翼保持『友好的沉默』。这是把刀插进伯罗奔尼撒同盟腹地的一根针。",
+      "category": "diplomacy",
+      "source": "third_party",
+      "is_historical": false,
+      "art_key": "dyn_raid_negotiate",
+      "once": true,
+      "cooldown_turns": 2,
+      "base_weight": 1.5,
+      "priority": 14,
+      "chain_id": null,
+      "chain_step": 1,
+      "conditions": {
+        "third_party_pair": {"codes": ["THE", "SPA"], "any_pair": false, "relation_lt": -35}
+      },
+      "weight_factors": [
+        {"metric": "diplomacy", "op": "gt", "value": 48, "mult": 1.3, "reason": "提洛威望提升，玻奥提亚更敢把筹码押给雅典"},
+        {"metric": "civic_admin", "op": "gt", "value": 50, "mult": 1.15, "reason": "行政有序，秘密外交不易被斯巴达坐探侦知"}
+      ],
+      "brewing_hint": "玻奥提亚的使者绕开科林斯大道夜行，斯巴达在底比斯的驻军耳目正在排查。",
+      "mitigation_hint": "把拉拢升格为公开同盟需要足够的声誉压住风声；秘密接触则进可攻退可守。",
+      "options": [
+        {
+          "id": "thebes_secret_envoy",
+          "text": "秘密结好，互市并交换军情",
+          "description": "不签盟书，只通商路与情报。底比斯保持中立姿态，雅典获得一个沉默的侧翼。",
+          "is_historical": false,
+          "outcome_hint": "暗通款曲，侧翼暂安",
+          "effects": {
+            "state": {"diplomacy": 2, "economy": 2, "military": 1, "society": 0},
+            "relations": {"THE": 12, "SPA": -3}
+          }
+        },
+        {
+          "id": "thebes_public_alliance",
+          "text": "公开缔盟，把玻奥提亚拉进提洛阵营",
+          "description": "以最高规格接待使团并签署盟书，把斯巴达的北门变成雅典的城墙。此举将震动整个希腊。",
+          "is_historical": false,
+          "outcome_hint": "北门易帜，天下震动",
+          "unlock_conditions": {"reputation_gt": 60},
+          "effects": {
+            "state": {"diplomacy": 6, "military": 2, "society": 2, "economy": -2},
+            "diplomacy_points": 1,
+            "relations": {"THE": 20, "SPA": -12, "COR": -6},
+            "set_flags": ["thebes_pact"]
+          }
+        },
+        {
+          "id": "thebes_polite_refuse",
+          "text": "礼貌回绝，把信使礼送出境",
+          "description": "不愿在此时激怒斯巴达，把底比斯的秋波转告科林斯换取善意。",
+          "is_historical": false,
+          "outcome_hint": "置身事外，两面讨好",
+          "effects": {
+            "state": {"diplomacy": 1, "economy": 0, "society": 0, "military": 0},
+            "relations": {"THE": -10, "SPA": 6, "COR": 4}
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_carthage_envoys",
+      "title": "迦太基西地中海商使",
+      "subtitle": "布匿商团带来西西里之外的更大棋盘",
+      "description": "{target_name}的商使团抵达比雷埃夫斯：布匿元老院提议与雅典互市——用西西里的粮道与西班牙的白银，换取雅典陶瓶、白银制品与航海技术。与迦太基走近，叙拉古与科林斯都不会高兴。",
+      "category": "diplomacy",
+      "source": "condition",
+      "is_historical": false,
+      "art_key": "dyn_grain_buy",
+      "once": true,
+      "cooldown_turns": 2,
+      "base_weight": 1.3,
+      "priority": 13,
+      "chain_id": null,
+      "chain_step": 1,
+      "conditions": {
+        "year_min": -427,
+        "target": {"code": "CAR", "relation_gt": -15}
+      },
+      "weight_factors": [
+        {"metric": "economy", "op": "gt", "value": 55, "mult": 1.3, "reason": "库银充盈，雅典有余力把布匿订单当作战略投资"},
+        {"metric": "diplomacy", "op": "gt", "value": 48, "mult": 1.2, "reason": "邦交良好降低商谈门槛"}
+      ],
+      "brewing_hint": "布匿商船在外港等待引水员，船舱里的银锭和西西里粮册都盖着布匿的印。",
+      "mitigation_hint": "把商谈限定在粮食贸易可安抚叙拉古；若库银雄厚，联合粮食航线才是大买卖。",
+      "options": [
+        {
+          "id": "carthage_trade_pact",
+          "text": "签署雅迦互市商约",
+          "description": "互设商站、约定关税与海事仲裁。西地中海的白银将开始流向爱琴海。",
+          "is_historical": false,
+          "outcome_hint": "白银东来，叙拉古侧目",
+          "effects": {
+            "state": {"economy": 5, "diplomacy": 2, "society": 0, "military": 0},
+            "budget_bonus": 3,
+            "relations": {"CAR": 14, "SYR": -6, "COR": -4}
+          }
+        },
+        {
+          "id": "carthage_grain_only",
+          "text": "只谈西西里—比雷埃夫斯粮食航线",
+          "description": "把布匿商谈压缩到粮食转运，避开白银与军品，免触同盟与叙拉古的逆鳞。",
+          "is_historical": false,
+          "outcome_hint": "粮道更宽，风波更小",
+          "effects": {
+            "state": {"economy": 2, "society": 2, "diplomacy": 1, "military": 0},
+            "relations": {"CAR": 8, "SYR": -2}
+          }
+        },
+        {
+          "id": "carthage_joint_shipping",
+          "text": "促成雅迦联合粮食船队",
+          "description": "以共同保险与联合护航组织西地中海粮运，让黑海断航时雅典仍有第二条命脉。",
+          "is_historical": false,
+          "outcome_hint": "双粮道立，命脉加保",
+          "unlock_conditions": {"economy_gt": 62},
+          "effects": {
+            "state": {"economy": 6, "society": 3, "diplomacy": 2, "military": -1},
+            "budget_bonus": 2,
+            "relations": {"CAR": 18, "SYR": -8, "COR": -5},
+            "set_flags": ["carthage_grain_fleet"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_grain_route_blockade",
+      "title": "城邦粮道封锁危机",
+      "subtitle": "黑海粮船迟迟未至，比雷埃夫斯粮价三日翻倍",
+      "description": "伯罗奔尼撒私掠船出现在赫勒斯滂与优卑亚航路，运粮船队在外港滞留。阿提卡本就贫瘠，长墙内每三天吃掉一座粮仓。是买、是抢、还是配给——公民大会只有一次表决机会。",
+      "category": "crisis",
+      "source": "condition",
+      "is_historical": false,
+      "art_key": "dyn_grain_convoy",
+      "once": false,
+      "cooldown_turns": 2,
+      "base_weight": 1.7,
+      "priority": 19,
+      "chain_id": null,
+      "chain_step": 1,
+      "conditions": {
+        "active_wars_min": 1,
+        "player_metrics": {"economy_lt": 55},
+        "ml_risk_gt": 0.5
+      },
+      "weight_factors": [
+        {"metric": "agriculture_infra", "op": "lt", "value": 45, "mult": 1.5, "reason": "粮储与基建薄弱，航路受阻立刻演变为城内饥荒"},
+        {"metric": "navy_defense", "op": "lt", "value": 45, "mult": 1.35, "reason": "护航舰队不足，私掠船有恃无恐"}
+      ],
+      "brewing_hint": "粮商清晨在港区挂牌：黑麦的价格旁画了个向上的箭头。",
+      "mitigation_hint": "常备粮储、武装护航与外购粮源可让封锁失去杀伤力。",
+      "options": [
+        {
+          "id": "grain_buy_emergency",
+          "text": "从塞浦路斯与埃及紧急购粮",
+          "description": "动用国库高价买粮，解燃眉之急。银币换面包，天经地义。",
+          "is_historical": false,
+          "outcome_hint": "国库换口粮",
+          "effects": {
+            "state": {"economy": -6, "society": 6, "diplomacy": 1, "military": 0},
+            "relations": {"PER": 4}
+          }
+        },
+        {
+          "id": "grain_convoy_escort",
+          "text": "派舰队为粮船武装护航",
+          "description": "以战护航，把粮道变成战线。斯巴达舰队可能因此提前决战。",
+          "is_historical": false,
+          "outcome_hint": "海上对峙",
+          "effects": {
+            "state": {"military": -2, "economy": 1, "society": 3, "diplomacy": -2},
+            "relations": {"SPA": -6, "PER": -3}
+          }
+        },
+        {
+          "id": "grain_ration",
+          "text": "实行配给制并优先供给舰队",
+          "description": "公民每日定量，长墙守军与水手优先。军心稳了，民怨起了。",
+          "is_historical": false,
+          "outcome_hint": "军心稳，民怨起",
+          "effects": {
+            "state": {"economy": 2, "society": -6, "military": 2, "diplomacy": 0},
+            "stability": -0.05
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_assembly_ostracism",
+      "title": "公民大会党争与陶片放逐",
+      "subtitle": "广场上的裂痕比长墙更深",
+      "description": "政体指针偏向寡头或民粹的一侧，公民大会裂成互斥的两派：一派高呼放逐将军，一派把陶片磨尖对着演说家。玻厄俄塔式的放逐之夜即将来临——放逐谁，就等于选择雅典未来十年的政治方向。",
+      "category": "crisis",
+      "source": "condition",
+      "is_historical": false,
+      "art_key": "dyn_oligarch_assembly",
+      "once": false,
+      "cooldown_turns": 3,
+      "base_weight": 1.8,
+      "priority": 20,
+      "chain_id": null,
+      "chain_step": 1,
+      "conditions": {
+        "regime_meter_lt": 0.2
+      },
+      "weight_factors": [
+        {"metric": "society", "op": "lt", "value": 45, "mult": 1.45, "reason": "公民安定走低，广场的煽动家比将军更得人心"},
+        {"metric": "civic_admin", "op": "lt", "value": 45, "mult": 1.3, "reason": "行政与法制松散，程序被派系操作的空间变大"}
+      ],
+      "brewing_hint": "阿哥拉集市的陶片作坊连夜赶工，店主说今年的订单是往年的三倍。",
+      "mitigation_hint": "维持城邦行政投入、稳住公民安定，广场自会回到讲理的轨道。",
+      "options": [
+        {
+          "id": "ostracism_hold_quorum",
+          "text": "依古法举行陶片放逐，公意裁决",
+          "description": "历史选项：让公民大会依古法表决。被放逐者的派系会记恨十年，但程序本身就是城邦的正义。",
+          "is_historical": true,
+          "outcome_hint": "程序正义，派系结仇",
+          "effects": {
+            "state": {"society": 4, "diplomacy": -2, "economy": 0, "military": -1},
+            "stability": 0.05,
+            "relations": {"SPA": -2}
+          }
+        },
+        {
+          "id": "ostracism_reconcile",
+          "text": "调停两派，互不提名",
+          "description": "由德高望重者斡旋，两派撤回提名。表面和气，裂痕只是被盖住。",
+          "is_historical": false,
+          "outcome_hint": "和稀泥，缝裂纹",
+          "effects": {
+            "state": {"society": 2, "economy": -1, "diplomacy": 1, "military": 0},
+            "stability": 0.08
+          }
+        },
+        {
+          "id": "ostracism_court_purge",
+          "text": "交由陪审法庭以渎职罪清算煽动家",
+          "description": "跳过陶片、走司法途径，把最能鼓噪的煽动家送上法庭。合法，但寒蝉效应随之而来。",
+          "is_historical": false,
+          "outcome_hint": "以法止喧，噤声生怨",
+          "effects": {
+            "state": {"society": -3, "diplomacy": 1, "economy": 0, "military": 1},
+            "stability": -0.06,
+            "reputation": -2
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_rowers_shortage",
+      "title": "三列桨战舰水手兵源枯竭",
+      "subtitle": "两百名桨手的空位，需要两百个家庭的男丁",
+      "description": "战船列队待发，桨手的名单却填不满。公民在长墙服役、盟邦劳役积怨、瘟疫带走了一代人——舰队正在从内部朽坏。没有桨手的战舰，只是漂在海上的木匣。",
+      "category": "crisis",
+      "source": "condition",
+      "is_historical": false,
+      "art_key": "sicily_recon_only",
+      "once": false,
+      "cooldown_turns": 2,
+      "base_weight": 1.9,
+      "priority": 21,
+      "chain_id": null,
+      "chain_step": 1,
+      "conditions": {
+        "manpower_lt": 30
+      },
+      "weight_factors": [
+        {"metric": "navy_defense", "op": "gt", "value": 55, "mult": 1.4, "reason": "海军军费高企，造舰越多、兵源缺口越大"},
+        {"metric": "society", "op": "lt", "value": 45, "mult": 1.25, "reason": "公民不安，自愿应募者锐减"}
+      ],
+      "brewing_hint": "船务官在码头数人头：一艘三列桨还差二百双能划桨的手。",
+      "mitigation_hint": "提升公民安定或控制造舰规模，可让兵源缺口收拢；否则只能借外邦之力。",
+      "options": [
+        {
+          "id": "rowers_metics_slaves",
+          "text": "征募侨民与奴隶充任桨手并许诺公民权",
+          "description": "历史先例：向侨民与获释奴隶开放桨手席位，服役满役授公民权。城邦的血脉将被重写。",
+          "is_historical": true,
+          "outcome_hint": "满员出海，政体松动",
+          "effects": {
+            "state": {"society": -4, "military": 4, "economy": -3, "diplomacy": 0},
+            "manpower": 12
+          }
+        },
+        {
+          "id": "rowers_raise_pay",
+          "text": "大幅提高桨手薪饷",
+          "description": "以高薪竞夺劳力市场，让船匠、农夫与码头工都愿意上船。",
+          "is_historical": false,
+          "outcome_hint": "重赏之下，国库吃紧",
+          "effects": {
+            "state": {"economy": -5, "society": 1, "military": 1, "diplomacy": 0},
+            "manpower": 8,
+            "budget_bonus": -3
+          }
+        },
+        {
+          "id": "rowers_reduce_fleet",
+          "text": "裁汰老旧战舰，精简舰队编制",
+          "description": "与其虚张两百艘的旗号，不如养实八十艘的锐气。",
+          "is_historical": false,
+          "outcome_hint": "兵精粮足，规模缩水",
+          "effects": {
+            "state": {"military": -6, "economy": 3, "society": 1, "diplomacy": -1},
+            "manpower": 5,
+            "budget_bonus": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_tribute_tax_revolt",
+      "title": "高贡赋引发盟邦抗税",
+      "subtitle": "贡金清单上的墨迹未干，盟邦的回信已经变色",
+      "description": "贡赋名册摊在十将军面前：三个盟邦直接拒缴，五个城邦联名请愿要求按份额重议。征敛度已逼近同盟的忍耐极限——再拧一圈，舵杆就会断在手里。",
+      "category": "crisis",
+      "source": "condition",
+      "is_historical": false,
+      "art_key": "dyn_fiscal_relief",
+      "once": false,
+      "cooldown_turns": 2,
+      "base_weight": 1.8,
+      "priority": 20,
+      "chain_id": null,
+      "chain_step": 1,
+      "conditions": {
+        "player_metrics": {"league_tribute_gt": 60},
+        "stability_lt": 0.1
+      },
+      "weight_factors": [
+        {"metric": "league_tribute", "op": "gt", "value": 70, "mult": 1.6, "reason": "征敛度极高，抗税请愿迅速升级为集体行动"},
+        {"metric": "diplomacy", "op": "lt", "value": 42, "mult": 1.3, "reason": "提洛威望不足，雅典失去让盟邦『再忍一年』的说服力"}
+      ],
+      "brewing_hint": "同盟司库注意到，今年按期缴纳贡金的城邦比往年少了三成。",
+      "mitigation_hint": "把征敛度降回盟邦可承受的区间，比任何舰队都更能保住同盟。",
+      "options": [
+        {
+          "id": "tax_relief",
+          "text": "颁令减征并重订分摊份额",
+          "description": "按各邦商船与耕地重订份额，先让账目公平，再谈忠诚。",
+          "is_historical": false,
+          "outcome_hint": "让利止怨",
+          "effects": {
+            "state": {"economy": -5, "diplomacy": 5, "society": 1, "military": 0},
+            "relations": {"SPA": -2}
+          }
+        },
+        {
+          "id": "tax_fleet_collect",
+          "text": "派舰队押运贡金并驻港催缴",
+          "description": "以桡船的阴影覆盖港务官的账册。贡金会到账，仇恨也会入账。",
+          "is_historical": false,
+          "outcome_hint": "铁腕到账，离心入册",
+          "effects": {
+            "state": {"economy": 4, "military": -2, "diplomacy": -6, "society": -1},
+            "relations": {"SPA": -6, "COR": -4}
+          }
+        },
+        {
+          "id": "tax_arbitration",
+          "text": "提交同盟议事会仲裁份额纠纷",
+          "description": "让盟邦自己投票裁决分摊方案，雅典以退居仲裁换取程序合法性。",
+          "is_historical": false,
+          "outcome_hint": "程序换忠诚",
+          "effects": {
+            "state": {"diplomacy": 3, "economy": -2, "society": 0, "military": 0},
+            "diplomacy_points": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_laurium_strike",
+      "title": "银矿劳工罢工",
+      "subtitle": "劳里昂的矿灯在正午熄灭了",
+      "description": "劳里昂银矿的奴隶与雇佣矿工放下鹤嘴锄：坑道塌方与口粮减配已夺走太多同伴。银是雅典的血液，但此刻矿监的鞭子换不来一塔兰特的进项。十将军会要求在三天内给出方案——城邦的账本正在放血。",
+      "category": "crisis",
+      "source": "condition",
+      "is_historical": false,
+      "art_key": "dyn_labor_concede",
+      "once": false,
+      "cooldown_turns": 3,
+      "base_weight": 1.6,
+      "priority": 18,
+      "chain_id": null,
+      "chain_step": 1,
+      "conditions": {
+        "player_metrics": {"economy_lt": 52},
+        "stability_lt": 0.0
+      },
+      "weight_factors": [
+        {"metric": "economy", "op": "lt", "value": 45, "mult": 1.45, "reason": "库银吃紧，矿工的口粮与工钱首先被克扣"},
+        {"metric": "league_tribute", "op": "gt", "value": 60, "mult": 1.2, "reason": "征敛高企时，矿银被视为不可断的财源，压榨随之加码"}
+      ],
+      "brewing_hint": "劳里昂的矿监送来急报：竖井下的灯火一排一排地灭了。",
+      "mitigation_hint": "补足口粮与坑道加固能平息矿工；镇压只会让银脉连同人心一起塌方。",
+      "options": [
+        {
+          "id": "laurium_concessions",
+          "text": "增拨口粮与坑道加固费",
+          "description": "以工赈银换复工：口粮回配额、坑道加固、伤者由城邦出钱救治。",
+          "is_historical": false,
+          "outcome_hint": "银脉复流，人心稍安",
+          "effects": {
+            "state": {"economy": -4, "society": 3, "military": 0, "diplomacy": 0},
+            "stability": 0.05
+          }
+        },
+        {
+          "id": "laurium_lease_contractors",
+          "text": "把矿段承包给私人矿主运营",
+          "description": "以租约把矿段交给承包矿主，城邦坐收租银。产量回稳，但矿工的处境将与城邦无关。",
+          "is_historical": false,
+          "outcome_hint": "租银入账，责任外包",
+          "effects": {
+            "state": {"economy": 4, "society": -2, "military": 0, "diplomacy": 0},
+            "budget_bonus": 2,
+            "stability": -0.03
+          }
+        },
+        {
+          "id": "laurium_suppress",
+          "text": "派卫队镇压矿工，勒令复工",
+          "description": "以城邦卫队接管矿区、严惩带头者。矿灯会重新点亮，坑道里的沉默也将更深。",
+          "is_historical": false,
+          "outcome_hint": "鞭下出银，积怨入井",
+          "effects": {
+            "state": {"economy": 2, "society": -6, "military": 1, "diplomacy": 0},
+            "stability": -0.08
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -20,6 +20,7 @@ const NON_PERSISTED_UI = new Set([
   'diplomacyBusy',
   'pendingEventAfterTutorial',
   'selectedProvince',
+  'testOccupationMode',
 ]);
 
 function emptyUi() {
@@ -37,6 +38,7 @@ function emptyUi() {
     diplomacyBusy: false,
     pendingEventAfterTutorial: false,
     selectedProvince: null,       // 会话级选中省份（不落盘）
+    testOccupationMode: false,    // 会话级：省份占领斜纹测试预览开关（不落盘）
   };
 }
 
@@ -78,6 +80,10 @@ function emptyGame() {
     stabilityTier: '常态',
     reputation: 50,
     countries: {},
+    provinces: {},                // 地图引擎载入后的省份字典（getAllProvinces）
+    provinceOverrides: {},        // 后端下发的省份级占领 / 归属覆写
+    stabilityEffects: null,       // 后端下发的稳定度四维影响（缺省时本地公式计算）
+    featureFlags: { phase2_enabled: false },
     historySeries: [],
     sliderDefs: [],
     sliders: {},
@@ -88,6 +94,7 @@ function emptyGame() {
     activeEvent: null,
     selectedEventOptionId: null,
     selectedEventOption: null,
+    brewingSituations: [],        // 酝酿中的局势（Top 3 预警，后端下发）
     eventArt: null,
     endReport: null,
     victoryStatus: 'ongoing',

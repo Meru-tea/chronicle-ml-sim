@@ -61,7 +61,11 @@ def diplomacy_act(request: schemas.DiplomacyActRequest) -> Any:
 @app.post("/api/turn/next", response_model=schemas.TurnNextResponse)
 def turn_next(request: schemas.TurnNextRequest) -> Any:
     return _run(
-        lambda: engine.next_turn(dict(request.sliders), request.selected_event_option_id)
+        lambda: engine.next_turn(
+            dict(request.sliders),
+            request.selected_event_option_id,
+            enforce_event_locks=True,
+        )
     )
 
 

@@ -206,9 +206,13 @@ function showBreakdownTip(anchor, code, actionId, label) {
     const delta = Math.round(num(item?.delta, 0));
     const cls = delta > 0 ? 'is-pos' : delta < 0 ? 'is-neg' : 'is-zero';
     const src = item?.source ? `<span class="db-src">${escapeHtml(sourceTag(item.source))}</span>` : '';
+    // 外交声誉 / 国家稳定度因子醒目高亮（实时修正条约接受度的两大主观项）
+    const isRepRow = /声誉|稳定|rep|stab/i.test(`${item?.label || ''}${item?.source || ''}`);
     return `
-      <div class="db-row">
-        <span class="db-label">${escapeHtml(item?.label || '因素')}${src}</span>
+      <div class="db-row${isRepRow ? ' is-rep-hl' : ''}"${isRepRow
+    ? ' style="background:rgba(201,160,74,.14);outline:1px solid rgba(201,160,74,.4);border-radius:2px;padding:1px 4px;margin:0 -4px;"'
+    : ''}>
+        <span class="db-label">${isRepRow ? '★ ' : ''}${escapeHtml(item?.label || '因素')}${src}</span>
         <b class="db-delta ${cls}">${delta > 0 ? '+' : ''}${delta}</b>
       </div>`;
   }).join('');
@@ -225,6 +229,8 @@ function showBreakdownTip(anchor, code, actionId, label) {
       </div>
       <div class="db-foot">总分 ≥ 0 对方接受；由双边关系、Logistic、RBF SVM 与 KMeans 共同决定</div>`
     : '';
+  const repFootHtml = `
+    <div class="db-foot">外交声誉（0.35×(声誉-50)）与国家稳定度（2.0×稳定度）均实时修正条约接受度</div>`;
 
   tip.innerHTML = `
     <div class="db-head">
@@ -233,7 +239,8 @@ function showBreakdownTip(anchor, code, actionId, label) {
     </div>
     ${gateHtml}
     ${rowsHtml ? `<div class="db-rows">${rowsHtml}</div>` : ''}
-    ${totalHtml}`;
+    ${totalHtml}
+    ${repFootHtml}`;
 
   tip.hidden = false;
   const host = (document.getElementById('app') || document.body).getBoundingClientRect();
@@ -503,6 +510,17 @@ function frontHtml(code, result) {
        </button>`
     : `<div class="diplo-actions">${peacetimeActionsHtml(code, points)}</div>`;
 
+  const rep = clamp(num(store.game.reputation, 50), 0, 100);
+  const repDelta = reputationModifier(rep);
+  const repTier = reputationTier(rep);
+  const repCapsule = `
+    <span class="rep-banner" title="外交声誉实时修正条约接受度：0.35 × (声誉 - 50)；履约参战/调停和谈可提升声誉，违约拒战/背信宣战将大幅扣减"
+          style="align-self:center;display:inline-flex;align-items:center;gap:6px;margin-right:10px;padding:3px 10px;border:1px solid var(--panel-border-strong, var(--panel-border, currentColor));border-radius:999px;background:var(--panel-inset, transparent);font-size:var(--fs-micro, 11px);white-space:nowrap;">
+      <b style="font-family:var(--font-num, inherit);font-size:var(--fs-small, 12px);color:${repTier.color};">${Math.round(rep)}</b>
+      <span style="color:${repTier.color};">${escapeHtml(repTier.label)}</span>
+      <span class="rep-mod-tag" style="font-family:var(--font-num, inherit);font-weight:700;color:${repDelta >= 0 ? 'var(--ok)' : 'var(--danger)'};">声誉修正 ${repDelta >= 0 ? '+' : ''}${repDelta.toFixed(1)}</span>
+    </span>`;
+
   return `
     <div class="diplo-front">
       <div class="card-head diplo-head">
@@ -511,6 +529,7 @@ function frontHtml(code, result) {
           <h2 class="card-title">${renderFlagSvg(code, { size: 26, name })}${escapeHtml(name)}</h2>
           <p class="card-sub">关系 / Logistic 开战概率 / RBF SVM 预估胜率</p>
         </div>
+        ${repCapsule}
         <button type="button" class="card-close" data-overlay-close aria-label="关闭外交卡">×</button>
       </div>
       <div class="card-body">
@@ -566,9 +585,14 @@ function resultHtml(data) {
     const relDelta = num(item.relation_delta, 0);
     const acceptProb = num(item.accept_prob, NaN);
     const reason = CALL_REASON_LABELS[String(item.reason || '')] || String(item.reason || '');
+    const verdictLine = item.accepted
+      ? '✓ 履约参战'
+      : `✗ 拒绝参战${item.alliance_broken
+    ? ' · 同盟已撕毁 · 拒绝方稳定度 -0.75 / 声誉 -8'
+    : ''}${reason ? `（${escapeHtml(reason)}）` : ''}`;
     return `<div class="cta-call-row${item.accepted ? ' is-ok' : ' is-refused'}">
           <strong>${escapeHtml(neighborByCode(item.ally)?.display_name || item.ally || '未知盟国')}</strong>
-          <span>${item.accepted ? '应召参战' : `拒战${reason ? `（${escapeHtml(reason)}）` : ''}`}</span>
+          <span>${verdictLine}</span>
           <span>关系 ${relDelta > 0 ? '+' : ''}${relDelta.toFixed(1)}${Number.isFinite(acceptProb) ? ` · 应召率 ${(acceptProb * 100).toFixed(0)}%` : ''}</span>
           ${item.alliance_broken ? '<span class="is-bad">同盟破裂</span>' : ''}
         </div>`;
@@ -596,6 +620,24 @@ function confirmHtml(code) {
     ? `RBF SVM 预估我方每回合胜率 ${(attackerRate * 100).toFixed(1)}%，占据战场优势。`
     : `RBF SVM 预估我方每回合胜率仅 ${(attackerRate * 100).toFixed(1)}%，敌强我弱。`;
 
+  // 呼叫盟国（Call to Arms）：复用 alliedNonCombatAllies，逐国展示好感消耗与参战倾向
+  const playerReputation = clamp(num(store.game.reputation, 50), 0, 100);
+  const confirmAllies = alliedNonCombatAllies(code);
+  const confirmAllyRows = confirmAllies
+    .map((item) => ctaAllyRowHtml(item, attackerRate, playerReputation, 'cta_confirm_ally'))
+    .join('');
+  const allyPanelHtml = `
+    <div class="cta-ally-panel cta-confirm-panel" style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--panel-border, currentColor);">
+      <h3 class="whq-sec-title" style="margin:0 0 4px;">同时呼叫盟国参战（0 外交点）</h3>
+      <p class="cta-free-note" style="margin:0 0 6px;font-size:var(--fs-micro, 11px);font-weight:600;color:var(--ok);">
+        ★ 不消耗外交点数（0 外交点）· 拒绝参战的盟国将立即撕毁同盟（拒绝方稳定度 -0.75 / 声誉 -8）
+      </p>
+      ${confirmAllies.length
+    ? `<div class="cta-ally-list">${confirmAllyRows}</div>
+           <p class="cta-confirm-summary" data-cta-summary style="margin:6px 0 0;font-size:var(--fs-micro, 11px);color:var(--ink-dim, currentColor);">未勾选任何盟国（可稍后在战时司令部号召，同为 0 外交点）。</p>`
+    : '<p class="empty-note">暂无可号召的同盟国（尚未结盟或已陷战事）。</p>'}
+    </div>`;
+
   return `
     <div class="diplo-confirm">
       <div class="war-ring-row">
@@ -613,6 +655,7 @@ function confirmHtml(code) {
         <b>将进入多回合动态战局（由 RBF SVM 逐回合决算战争分数与占领区，可和谈割地）</b>。
         战争分数达到 +55% 可签约割地获胜；仅在跌至 -100% 全线溃败时才会导致终局失利。
       </div>
+      ${allyPanelHtml}
       <div class="war-actions">
         <button type="button" class="btn" data-war-cancel>取消</button>
         <button type="button" class="btn btn-danger" data-war-confirm>确认宣战</button>
@@ -672,7 +715,12 @@ export function openDiplomacyCard(code, result = null) {
       element.dataset.country = code;
       anchorToCountry(element, code);
 
-      element.addEventListener('click', (event) => {
+      element.addEventListener('change', (event) => {
+        // 宣战确认：勾选/取消呼叫盟国时动态更新底部汇总
+        if (event.target?.name === 'cta_confirm_ally') syncCtaConfirmSummary(element);
+      });
+
+      element.addEventListener('click', async (event) => {
         if (event.target.closest('[data-overlay-close]')) {
           closeOverlay(OVERLAY_ID);
           return;
@@ -684,7 +732,16 @@ export function openDiplomacyCard(code, result = null) {
           return;
         }
         if (event.target.closest('[data-war-confirm]')) {
-          void performDiplomacy(code, 'declare_war', element);
+          // 两步自动执行：先宣战，成功进入活跃战局后立即免费呼叫已勾选盟国（0 外交点）
+          const checkedAllyIds = [...element.querySelectorAll('input[name="cta_confirm_ally"]:checked')]
+            .map((el) => el.value)
+            .filter(Boolean);
+          const warData = await performDiplomacy(code, 'declare_war', element);
+          if (warData && checkedAllyIds.length && activeWarFor(code) && !store.game.gameOver) {
+            toast(`宣战生效，正在自动免费呼叫 ${checkedAllyIds.length} 个已勾选盟国参战（0 外交点）…`, 'info', 3600);
+            const callData = await performDiplomacy(code, 'war_call_ally', element, null, checkedAllyIds);
+            toastCallResults(callData);
+          }
           return;
         }
         if (event.target.closest('[data-open-war-hq]')) {
@@ -839,6 +896,7 @@ export async function performDiplomacy(code, actionId, card = null, peaceTerms =
         anchorToCountry(openCard, code);
       }
     }
+    return data;
   } catch {
     if (openCard && document.body.contains(openCard)) {
       if (openCard.classList.contains('war-hq-card')) {
@@ -850,6 +908,7 @@ export async function performDiplomacy(code, actionId, card = null, peaceTerms =
         anchorToCountry(openCard, code);
       }
     }
+    return null;
   } finally {
     store.setUi({ diplomacyBusy: false });
   }
@@ -857,10 +916,10 @@ export async function performDiplomacy(code, actionId, card = null, peaceTerms =
 
 /* ------------------------------------------------ EU4 战时司令部与和约条款弹窗 */
 
-/** 号召盟友的预估关价值变化：胜率越高、好感越好，代价越小。 */
+/** 号召盟友的预估关价值变化：胜率越高、好感越好，代价越小（对齐 backend `call_to_arms_relation_cost`）。 */
 function callAllyCost(winRate, relation) {
   const p = clamp(num(winRate, 0.5), 0, 1);
-  const rel = clamp(num(relation, 50), 0, 100);
+  const rel = clamp(num(relation, 50), -100, 100);
   return -(3 + 18 * Math.pow(1 - p, 1.4) + 4 * (1 - rel / 100));
 }
 
@@ -881,36 +940,154 @@ function alliedNonCombatAllies(enemyCode) {
   });
 }
 
+/* ------------------------------------- 外交声誉与 Call to Arms 纯函数（对齐 backend/diplomacy_matrix.py） */
+
+const CTA_REFUSAL_STABILITY_DELTA = -0.75;
+const CTA_REFUSAL_REPUTATION_DELTA = -8;
+
+/** 外交声誉 → 条约/呼叫接受度的实时修正：`0.35 × (声誉 - 50)`。 */
+export function reputationModifier(reputation) {
+  return 0.35 * (clamp(num(reputation, 50), 0, 100) - 50);
+}
+
+/** 外交声誉等级标签（与内政面板同规则）。 */
+export function reputationTier(reputation) {
+  const rep = clamp(num(reputation, 50), 0, 100);
+  if (rep >= 70) return { tone: 'is-rep-high', label: '威望崇隆', color: 'var(--ok)' };
+  if (rep >= 40) return { tone: 'is-rep-mid', label: '声望平稳', color: 'var(--accent-strong)' };
+  return { tone: 'is-rep-low', label: '声誉受损', color: 'var(--danger)' };
+}
+
+/**
+ * 对齐 backend `evaluate_call_to_arms` 的 `p_min` 应召门限（不含种子抖动）：
+ * `0.30 + 0.30(1-rel_norm) + 0.10·exh + 0.12·交战中 + 0.15·同阵营 - 0.10·rep_norm - 0.05·同文化`。
+ */
+export function callToArmsPMin(relation, playerReputation, allyExhaustion = 0, allyAtWar = false, targetSameBloc = false, sameCulture = false) {
+  const relNorm = clamp((num(relation, 50) + 100) / 200, 0, 1);
+  const exhNorm = clamp(num(allyExhaustion, 0) / 100, 0, 1);
+  const repNorm = clamp(num(playerReputation, 50) / 100, 0, 1);
+  return clamp(
+    0.30
+    + 0.30 * (1 - relNorm)
+    + 0.10 * exhNorm
+    + (allyAtWar ? 0.12 : 0)
+    + (targetSameBloc ? 0.15 : 0)
+    - 0.10 * repNorm
+    - (sameCulture ? 0.05 : 0),
+    0,
+    1,
+  );
+}
+
+/**
+ * 逐盟国参战倾向评级：综合 RBF SVM 胜率、盟国好感度与我方外交声誉。
+ * 高意愿：`p_win >= 0.52 && relation >= 55` 且达到应召门限；
+ * 高风险：`p_win < 0.42 || relation < 40` 或明显低于门限；其余为摇摆。
+ */
+export function allyTendency(pWin, relation, playerReputation) {
+  const p = clamp(num(pWin, 0.5), 0, 1);
+  const rel = clamp(num(relation, 50), 0, 100);
+  const pMin = callToArmsPMin(rel, playerReputation);
+  if (p < 0.42 || rel < 40 || p < pMin - 0.04) {
+    return {
+      tone: 'is-danger',
+      color: 'var(--danger)',
+      label: `⚠ 高风险拒战：可能拒绝并直接撕毁同盟（拒绝方稳定度 ${CTA_REFUSAL_STABILITY_DELTA}、外交声誉 ${CTA_REFUSAL_REPUTATION_DELTA}）`,
+    };
+  }
+  if (p >= 0.52 && rel >= 55 && p >= pMin) {
+    return { tone: 'is-ok', color: 'var(--ok)', label: '✓ 倾向参战' };
+  }
+  return { tone: 'is-warn', color: 'var(--warning)', label: '△ 态度摇摆（有一定拒战风险）' };
+}
+
+/** 参战倾向评级标签（`.cta-ally-tendency` 无独立样式表，附默认排版）。 */
+function allyTendencyTagHtml(tendency) {
+  return `<span class="cta-ally-tendency ${tendency.tone}"
+    title="综合 RBF SVM 胜率、盟国好感度与我方外交声誉估算，对照 backend evaluate_call_to_arms 规则"
+    style="display:inline-flex;align-items:center;font-size:var(--fs-micro, 11px);font-weight:600;line-height:1.35;color:${tendency.color};border:1px solid currentColor;border-radius:999px;padding:2px 8px;white-space:normal;text-align:left;">${escapeHtml(tendency.label)}</span>`;
+}
+
+/** 逐盟国「国旗 + 名称 + 好感 + 动态消耗 + 参战倾向」行（宣战确认与战时司令部共用）。 */
+function ctaAllyRowHtml(item, winRate, playerReputation, inputName) {
+  const relation = clamp(num(item.relation, 50), 0, 100);
+  const cost = callAllyCost(winRate, relation);
+  const pMin = callToArmsPMin(relation, playerReputation);
+  const tendency = allyTendency(winRate, relation, playerReputation);
+  const name = item.display_name || item.name || item.code;
+  return `<label class="cta-ally-item">
+    <input type="checkbox" name="${escapeHtml(inputName)}" value="${escapeHtml(item.code)}">
+    <span class="cta-ally-flag">${renderFlagSvg(item.code, { size: 20, name })}</span>
+    <span class="cta-ally-copy">
+      <strong>${escapeHtml(name)}</strong>
+      <span class="cta-ally-meta">好感 ${Math.round(relation)} · 动态好感消耗 ${cost.toFixed(1)} · 应召门限 ${(pMin * 100).toFixed(0)}%</span>
+    </span>
+    ${allyTendencyTagHtml(tendency)}
+  </label>`;
+}
+
+/** 勾选盟国后更新宣战确认底部动态汇总提示。 */
+function syncCtaConfirmSummary(card) {
+  const summary = card?.querySelector('[data-cta-summary]');
+  if (!summary) return;
+  const count = card.querySelectorAll('input[name="cta_confirm_ally"]:checked').length;
+  if (count > 0) {
+    summary.textContent = `已勾选 ${count} 个盟国，宣战后将自动免费发起呼叫（0 外交点）。`;
+    summary.style.color = 'var(--ok)';
+  } else {
+    summary.textContent = '未勾选任何盟国（可稍后在战时司令部号召，同为 0 外交点）。';
+    summary.style.color = 'var(--ink-dim)';
+  }
+}
+
+/** 盟国呼叫回执 toast 汇总（参战 / 拒战撕盟）。 */
+function toastCallResults(data) {
+  const results = Array.isArray(data?.call_results) ? data.call_results : [];
+  if (!results.length) {
+    toast('盟国呼叫已发出，但本次未返回逐国回执。', 'warn', 4200);
+    return;
+  }
+  for (const item of results) {
+    const name = neighborByCode(item.ally)?.display_name || item.ally || '未知盟国';
+    if (item.accepted) {
+      toast(`⚔ 号召回执：${name} 履约参战！`, 'ok', 4200);
+    } else {
+      toast(`⚠ 号召回执：${name} 拒绝参战${item.alliance_broken ? ' · 同盟已撕毁（拒绝方稳定度 -0.75 / 声誉 -8）' : ''}`, 'warn', 4800);
+    }
+  }
+}
+
 function allyCallPanelHtml(code) {
   const war = activeWarFor(code);
   const winRate = clamp(num(war?.svm_win_rate, 0.5), 0, 1);
+  const playerReputation = clamp(num(store.game.reputation, 50), 0, 100);
+  const repTier = reputationTier(playerReputation);
+  const repDelta = reputationModifier(playerReputation);
+  const playerCinc = num(store.game.eraMeta?.player_cinc, NaN);
+  const powerSummary = `
+    <p class="cta-power-summary" style="margin:0 0 6px;font-size:var(--fs-micro, 11px);color:var(--ink-dim, currentColor);">
+      我方外交声誉 <b style="font-family:var(--font-num, inherit);color:${repTier.color};">${Math.round(playerReputation)}</b>
+      （${escapeHtml(repTier.label)} · 声誉修正 <b style="color:${repDelta >= 0 ? 'var(--ok)' : 'var(--danger)'};">${repDelta >= 0 ? '+' : ''}${repDelta.toFixed(1)}</b>）
+      ${Number.isFinite(playerCinc) ? ` · 国力份额（CINC） <b style="font-family:var(--font-num, inherit);">${playerCinc.toFixed(3)}</b>` : ''}
+      · 联军回合胜率 <b style="font-family:var(--font-num, inherit);">${(winRate * 100).toFixed(1)}%</b>
+    </p>`;
   const allies = alliedNonCombatAllies(code);
   const hintHtml = '<p class="cta-ally-hint">预估关系消耗 = -(3 + 18×(1-胜率)^1.4 + 4×(1-好感/100))，胜算越高、关系越好代价越小。</p>';
   if (!allies.length) {
     return `<section class="cta-ally-panel">
       <h3 class="whq-sec-title">号召盟友（0 外交点）</h3>
+      ${powerSummary}
       ${hintHtml}
       <p class="empty-note">暂无可号召的同盟国（已参战或尚未结盟）。</p>
     </section>`;
   }
-  const rows = allies.map((item) => {
-    const relation = clamp(num(item.relation, 50), 0, 100);
-    const cost = callAllyCost(winRate, relation);
-    const name = item.display_name || item.name || item.code;
-    return `<label class="cta-ally-item">
-      <input type="checkbox" name="call_ally" value="${escapeHtml(item.code)}">
-      <span class="cta-ally-flag">${renderFlagSvg(item.code, { size: 20, name })}</span>
-      <span class="cta-ally-copy">
-        <strong>${escapeHtml(name)}</strong>
-        <span class="cta-ally-meta">好感 ${Math.round(relation)} · 预估关系 ${cost.toFixed(1)}</span>
-      </span>
-    </label>`;
-  }).join('');
+  const rows = allies.map((item) => ctaAllyRowHtml(item, winRate, playerReputation, 'call_ally')).join('');
   const warnHtml = winRate < 0.45
-    ? `<p class="cta-ally-warn">当前回合胜率仅 ${(winRate * 100).toFixed(1)}%，盟友大概率拒战并可能撕毁同盟。</p>`
+    ? `<p class="cta-ally-warn">当前回合胜率仅 ${(winRate * 100).toFixed(1)}%，盟友大概率拒战并可能撕毁同盟（拒绝方稳定度 -0.75 / 声誉 -8）。</p>`
     : '';
   return `<section class="cta-ally-panel">
     <h3 class="whq-sec-title">号召盟友（0 外交点 · 勾选后统一号召）</h3>
+    ${powerSummary}
     ${hintHtml}
     ${warnHtml}
     <div class="cta-ally-list">${rows}</div>

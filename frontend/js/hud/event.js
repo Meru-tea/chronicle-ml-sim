@@ -14,7 +14,7 @@ import {
 } from '../format.js';
 import { eventSourceText } from '../i18n.js';
 import { openOverlay, closeOverlay } from '../overlay.js';
-import { store, metricSpec } from '../state.js';
+import { store, metricSpec, displayName } from '../state.js';
 import { toast } from '../toast.js';
 
 const OVERLAY_ID = 'event';
@@ -32,6 +32,7 @@ export async function loadEventArt() {
       const data = await response.json();
       artManifest = {
         by_event: data?.by_event && typeof data.by_event === 'object' ? data.by_event : {},
+        by_option: data?.by_option && typeof data.by_option === 'object' ? data.by_option : {},
       };
       return artManifest;
     } catch {
@@ -42,14 +43,102 @@ export async function loadEventArt() {
   return artManifestPromise;
 }
 
+/**
+ * 事件配图解析优先级：
+ *  1. event.art_key 命中 manifest 的 by_event / by_option；
+ *  2. art_key 为合法文件名段（^[a-z0-9_-]+$）时直接拼本地路径（加载失败由 onerror 降级）；
+ *  3. 回退 by_event[event.id]。
+ */
 function eventArtUrl(event) {
-  const file = artManifest?.by_event?.[String(event?.id ?? '')];
+  const byEvent = artManifest?.by_event || {};
+  const byOption = artManifest?.by_option || {};
+  const artKey = String(event?.art_key || '').trim();
+  if (artKey) {
+    const mapped = byEvent[artKey] || byOption[artKey];
+    if (typeof mapped === 'string' && mapped.trim()) {
+      return `assets/events/${encodeURIComponent(mapped.trim())}`;
+    }
+    if (/^[a-z0-9_-]+$/i.test(artKey)) {
+      return `assets/events/${encodeURIComponent(artKey)}.jpg`;
+    }
+  }
+  const file = byEvent[String(event?.id ?? '')];
   return typeof file === 'string' && file.trim() ? `assets/events/${encodeURIComponent(file.trim())}` : null;
 }
 
 function relationName(code) {
   const map = store.game.mapStates?.[String(code).toUpperCase()] || {};
   return map.display_name || map.name || String(code);
+}
+
+/** 条约目标国码 → 中文国名（mapStates → countries → 原码）。 */
+function countryName(code) {
+  const key = String(code || '').toUpperCase();
+  if (!key) return '未知国';
+  const map = store.game.mapStates?.[key] || {};
+  const entry = store.game.countries?.[key] || {};
+  return displayName(key, map.display_name, map.name, entry.display_name, entry.name);
+}
+
+/* ------------------------------------------------------ 类别徽章与条约标签 */
+
+const CATEGORY_META = {
+  crisis: { label: '危机', cls: 'is-crisis' },
+  opportunity: { label: '机遇', cls: 'is-opportunity' },
+  diplomacy: { label: '外交', cls: 'is-diplomacy' },
+  chain: { label: '事件链', cls: 'is-chain' },
+  historical: { label: '史实节点', cls: 'is-historical' },
+};
+
+function categoryBadge(event) {
+  const meta = CATEGORY_META[String(event?.category || '').toLowerCase()];
+  if (!meta) return '';
+  return `<span class="ev-category-badge ${meta.cls}">${escapeHtml(meta.label)}</span>`;
+}
+
+function chainBadge(event) {
+  const chainId = event?.chain_id;
+  const step = Number(event?.chain_step);
+  if (!chainId || !Number.isFinite(step) || step < 1) return '';
+  return `<span class="ev-chain-badge">⛓ 事件链 · 第 ${Math.round(step)} 步</span>`;
+}
+
+/** 触发归因：把双方数值与外交行动的触发动因渲染成徽章条，让玩家一眼看懂成因。 */
+function triggersHtml(event) {
+  const list = Array.isArray(event?.trigger_reasons) ? event.trigger_reasons : [];
+  const items = list
+    .map((item) => {
+      if (item && typeof item === 'object') {
+        const text = item.text || item.label || item.reason || item.detail || '';
+        return String(text).trim();
+      }
+      return String(item ?? '').trim();
+    })
+    .filter(Boolean);
+  if (!items.length) return '';
+  return `
+    <div class="ev-triggers" aria-label="触发动因">
+      <span class="ev-triggers-label">触发动因</span>
+      ${items.map((text) => `<span class="ev-trigger-chip">${escapeHtml(text)}</span>`).join('')}
+    </div>`;
+}
+
+const TREATY_LABELS = {
+  form_alliance: '缔结同盟',
+  break_alliance: '撕毁同盟',
+  trade_pact: '签订商约',
+  declare_war: '立即开战',
+  force_peace: '促成停战',
+};
+
+function treatyChip(treaty) {
+  if (!treaty || typeof treaty !== 'object') return '';
+  const action = TREATY_LABELS[String(treaty.action || '').toLowerCase()];
+  if (!action) return '';
+  const target = treaty.target ? countryName(treaty.target) : '';
+  const label = target ? `${action} · ${target}` : action;
+  const toneCls = treaty.action === 'declare_war' || treaty.action === 'break_alliance' ? 'is-treaty-war' : 'is-treaty-peace';
+  return `<span class="fx-chip is-treaty ${toneCls}">📜 ${escapeHtml(label)}</span>`;
 }
 
 /** 选项影响 → 常驻 chip 组（这是决策依据，不应只在 hover 时可见）。 */
@@ -72,6 +161,24 @@ function effectChips(option) {
   }
   if (typeof effects.budget_delta === 'number' && effects.budget_delta !== 0) {
     chips.push(`<span class="fx-chip ${effectTone(effects.budget_delta)}">预算<b>${signed(effects.budget_delta, 0)}</b></span>`);
+  }
+  if (typeof effects.stability === 'number' && effects.stability !== 0) {
+    chips.push(`<span class="fx-chip ${effectTone(effects.stability)}">稳定度<b>${signed(effects.stability, 1)}</b></span>`);
+  }
+  if (typeof effects.reputation === 'number' && effects.reputation !== 0) {
+    chips.push(`<span class="fx-chip ${effectTone(effects.reputation)}">外交声誉<b>${signed(effects.reputation, 0)}</b></span>`);
+  }
+  if (typeof effects.manpower === 'number' && effects.manpower !== 0) {
+    chips.push(`<span class="fx-chip ${effectTone(effects.manpower)}">人力<b>${signed(effects.manpower, 0)}</b></span>`);
+  }
+  if (typeof effects.province === 'number' && effects.province !== 0) {
+    // 正值 = 省份发展，负值 = 动荡
+    chips.push(`<span class="fx-chip ${effectTone(effects.province)}">${effects.province > 0 ? '省份发展' : '动荡'}<b>${signed(effects.province, 1)}</b></span>`);
+  }
+  const treaty = treatyChip(effects.treaty);
+  if (treaty) chips.push(treaty);
+  if (effects.queue_chain === true) {
+    chips.push('<span class="fx-chip is-chain-hint">⛓ 将引发后续事件</span>');
   }
   for (const flag of effects.flags || []) {
     if (flag) chips.push(`<span class="fx-chip is-flag">标记 ${escapeHtml(String(flag))}</span>`);
@@ -100,6 +207,27 @@ function effectDetailHtml(option) {
   }
   if (typeof effects.budget_delta === 'number' && effects.budget_delta !== 0) {
     rows.push(row('预算变动', effects.budget_delta));
+  }
+  if (typeof effects.stability === 'number' && effects.stability !== 0) {
+    rows.push(row('稳定度', effects.stability));
+  }
+  if (typeof effects.reputation === 'number' && effects.reputation !== 0) {
+    rows.push(row('外交声誉', effects.reputation));
+  }
+  if (typeof effects.manpower === 'number' && effects.manpower !== 0) {
+    rows.push(row('人力', effects.manpower));
+  }
+  if (typeof effects.province === 'number' && effects.province !== 0) {
+    rows.push(row(effects.province > 0 ? '省份发展' : '动荡', effects.province));
+  }
+  const treaty = effects.treaty;
+  if (treaty && typeof treaty === 'object' && TREATY_LABELS[String(treaty.action || '').toLowerCase()]) {
+    const action = TREATY_LABELS[String(treaty.action).toLowerCase()];
+    const target = treaty.target ? countryName(treaty.target) : '';
+    rows.push(`<div class="fx-row"><span class="fx-k">外交条约</span><b class="fx-v">${escapeHtml(target ? `${action} · ${target}` : action)}</b></div>`);
+  }
+  if (effects.queue_chain === true) {
+    rows.push('<div class="fx-row"><span class="fx-k">后续影响</span><b class="fx-v">⛓ 将引发后续事件</b></div>');
   }
   const flags = Array.isArray(effects.flags) ? effects.flags.filter(Boolean) : [];
   return `
@@ -172,9 +300,23 @@ export function openEventCard() {
   const optionsHtml = options.map((option, index) => {
     const isSelected = String(option.id) === String(selectedId);
     const historical = option.is_historical === true;
+    const locked = option.unlocked === false;
+    const specialUnlock = option.is_diplomatic_unlock === true && !locked;
+    const unlockBadge = locked
+      ? `<span class="ev-unlock-badge is-locked">${escapeHtml(option.unlock_badge || '🔒 未满足解锁条件')}</span>`
+      : (specialUnlock
+        ? `<span class="ev-unlock-badge is-special">${escapeHtml(option.unlock_badge || '✦ 外交专属解锁')}</span>`
+        : '');
+    const cls = [
+      'event-option',
+      isSelected ? 'is-selected' : '',
+      locked ? 'is-locked' : '',
+      specialUnlock ? 'is-special-unlock' : '',
+    ].filter(Boolean).join(' ');
     return `
-      <button type="button" class="event-option${isSelected ? ' is-selected' : ''}"
-              data-option-index="${index}" aria-pressed="${isSelected}">
+      <button type="button" class="${cls}"${locked ? ' disabled' : ''}
+              data-option-index="${index}" aria-pressed="${isSelected}"${locked ? ' aria-disabled="true"' : ''}>
+        ${unlockBadge}
         <span class="opt-index">${index + 1}</span>
         <span class="opt-main">
           <span class="opt-title">${escapeHtml(option.text || `选项 ${index + 1}`)}
@@ -208,7 +350,10 @@ export function openEventCard() {
         <div class="event-badges">
           <span class="badge ${event.is_historical === true ? 'badge-history' : 'badge-alt'}">${event.is_historical === true ? '史实' : '架空'}</span>
           <span class="badge badge-ml">${escapeHtml(eventSourceText(event))}</span>
+          ${categoryBadge(event)}
+          ${chainBadge(event)}
         </div>
+        ${triggersHtml(event)}
         <p class="event-description">${escapeHtml(event.description || '局势走到了岔路口。')}</p>
         <div class="event-options">${optionsHtml || '<p class="empty-note">该事件没有可选选项。</p>'}</div>
       </div>

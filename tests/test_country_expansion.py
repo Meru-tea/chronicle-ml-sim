@@ -274,11 +274,30 @@ def test_era2_hre_system(
 ) -> None:
     document = expansions["era2"]
     entities = document.get("hre_entities") or []
-    assert len(entities) == 18, f"era2 HRE 实体数量应为 18，实际 {len(entities)}"
+    assert len(entities) == 33, f"era2 HRE 实体数量应为 33，实际 {len(entities)}"
 
     entity_ids = {entity["id"] for entity in entities}
     for code in ("HRE_BOH", "HRE_AUT", "HRE_MINOR"):
         assert code in entity_ids, f"era2 缺少 HRE 实体 {code}"
+    # 细分后的次级实体也应全部在册。
+    for code in (
+        "HRE_HOL_NL",
+        "HRE_BRB",
+        "HRE_LUX",
+        "HRE_LOR",
+        "HRE_BAD",
+        "HRE_SWI",
+        "HRE_TYR",
+        "HRE_BRU",
+        "HRE_MEC",
+        "HRE_POM",
+        "HRE_HOL",
+        "HRE_THU",
+        "HRE_NUR",
+        "HRE_CLE",
+        "HRE_ITA",
+    ):
+        assert code in entity_ids, f"era2 缺少细分 HRE 实体 {code}"
 
     system = document.get("hre_system") or {}
     assert system.get("emperor") == "HRE_BOH"

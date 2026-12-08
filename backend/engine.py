@@ -60,11 +60,86 @@ from .stability import (
     step_stability,
 )
 
+from . import event_engine
+
 ERA_ORDER = ("era1_ancient", "era2_renaissance", "era3_imperial", "era4_modern")
 VALID_DIFFICULTIES = ("standard", "hardcore")
 MAX_CRISIS_TURNS = 2
 # Phase 2：背景国系统压力传导的温和缩放（保护四时代玩法基线）
 SYSTEMIC_PRESSURE_SCALE = 0.05
+
+# E4：事件库目录缓存（每个时代只解析一次 JSON）
+_EVENT_CATALOG_CACHE: dict[str, list[dict[str, Any]]] = {}
+
+# E4：事件选项对四维/稳定度/条约的振幅校准系数（默认 1.0 = 完全采用事件库数值）
+EVENT_EFFECT_SCALE = 1.0
+
+
+def _event_catalog(era_id: str) -> list[dict[str, Any]]:
+    """返回当前时代的事件库（每时代 20 个 + 14 个通用模板，全库 94 个）。
+
+    旧版 `config["historical_events"]` 继续由 `_maybe_trigger_event` 优先按年份抢占，
+    因此这里不传 `state`，避免史实事件在动态事件池里重复竞争。
+    """
+    key = str(era_id or "")
+    catalog = _EVENT_CATALOG_CACHE.get(key)
+    if catalog is None:
+        try:
+            catalog = event_engine.load_era_event_catalog(key)
+        except Exception:  # pragma: no cover - 事件库缺失时优雅降级
+            catalog = []
+        _EVENT_CATALOG_CACHE[key] = catalog
+    return catalog
+
+
+def _neutral_prediction() -> dict[str, Any]:
+    """无最新 ML 预测时的中性投影（仅供无副作用的预警计算）。"""
+    return {
+        "stacking_consensus": {"war_risk": 0.35, "label": "中等风险", "weight_note": ""},
+        "bayes_crisis_prob": 0.25,
+        "is_anomaly": False,
+    }
+
+
+def _dynamic_event_catalog(state: Any) -> list[dict[str, Any]]:
+    """事件库中剔除旧版史实事件 ID 后的动态候选池（避免与年份脚本重复竞争）。"""
+    config = getattr(state, "config", None) or {}
+    historical_ids = {
+        str(event.get("id"))
+        for event in (config.get("historical_events") or [])
+        if isinstance(event, dict) and event.get("id")
+    }
+    return [
+        event
+        for event in _event_catalog(getattr(state, "era_id", ""))
+        if str(event.get("id")) not in historical_ids
+    ]
+
+
+_EVENT_PASSTHROUGH_KEYS = {
+    "treaty",
+    "queue_chain",
+    "province",
+    "set_flags",
+    "flags",
+    "clear_flags",
+}
+
+
+def _scale_event_effects(value: Any, factor: float) -> Any:
+    """按 ``factor`` 缩放事件效果的数值振幅（用于平衡校准，结构化字段保持原样）。"""
+    if isinstance(value, dict):
+        return {
+            key: (
+                item
+                if key in _EVENT_PASSTHROUGH_KEYS
+                else _scale_event_effects(item, factor)
+            )
+            for key, item in value.items()
+        }
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return round(float(value) * float(factor), 4)
+    return value
 
 RELATION_BANDS = (
     (60.0, "同盟"),
@@ -91,6 +166,12 @@ RELATION_GATES = {
 }
 
 TREATY_ACTIONS = ("alliance", "trade_pact", "non_aggression_pact")
+# 外交动作 -> state.treaties.type（事件引擎据此判定 allied / trade / truce 状态）
+TREATY_KIND = {
+    "alliance": "alliance",
+    "trade_pact": "trade",
+    "non_aggression_pact": "truce",
+}
 PEACE_ACTIONS = (
     "improve_relations",
     "alliance",
@@ -340,11 +421,25 @@ class GameState:
     treaties: list[dict[str, Any]] = field(default_factory=list)
     # —— Phase 2 运行时：省份表 / 扩张配置 / HRE 系统 / 背景国系统压力 ——
     provinces: dict[str, dict[str, Any]] = field(default_factory=dict)
+    # 省份静态初始值快照（用于判定「发生过状态变更」并下发 province_overrides）
+    province_baseline: dict[str, dict[str, Any]] = field(default_factory=dict)
     expansion_config: dict[str, Any] = field(default_factory=dict)
     hre_system: dict[str, Any] = field(default_factory=dict)
     systemic_pressure: dict[str, Any] = field(default_factory=dict)
     # 本回合待结算的外交声誉事件（由外交动作写入，next_turn 统一演进后清空）
     reputation_events: list[str] = field(default_factory=list)
+    # —— E4 事件引擎：外交记忆 / 旗标 / 事件链 / 冷却与最近 ML 预测 ——
+    diplomacy_memory: list[dict[str, Any]] = field(default_factory=list)
+    event_flags: set[str] = field(default_factory=set)
+    pending_event_chains: list[dict[str, Any]] = field(default_factory=list)
+    event_cooldowns: dict[str, int] = field(default_factory=dict)
+    event_category_last_turn: dict[str, int] = field(default_factory=dict)
+    event_history: list[dict[str, Any]] = field(default_factory=list)
+    event_last_fired_turn: dict[str, int] = field(default_factory=dict)
+    category_last_fired_turn: dict[str, int] = field(default_factory=dict)
+    event_last_turn: int = 0
+    last_event_turn: int = 0
+    last_prediction: dict[str, Any] | None = None
 
 
 class SimulationEngine:
@@ -483,6 +578,7 @@ class SimulationEngine:
             else []
         )
         state.provinces = load_era_provinces(era_id)
+        state.province_baseline = self._snapshot_province_baseline(state.provinces)
         if state.provinces:
             sync_country_province_aggregates(state.countries, state.provinces)
         state.minor_states = self._init_minor_states(state)
@@ -502,6 +598,8 @@ class SimulationEngine:
             lda_scalar=init_lda,
             cluster_match_count=cluster_matches,
         )
+        state.last_prediction = copy.deepcopy(init_pred)
+        state.event_last_turn = 0
         state.history_series = [self._history_point(state)]
         for event in config.get("historical_events", []):
             if int(event.get("year", 0)) == state.year:
@@ -822,7 +920,13 @@ class SimulationEngine:
     def _v2_payload(
         state: GameState, call_results: list[dict[str, Any]] | None = None
     ) -> dict[str, Any]:
-        """5 类响应共享的 v2 统一载荷（稳定度投影 + 多国容器 + 号召盟友结算）。"""
+        """5 类响应共享的 v2 统一载荷（稳定度投影 + 多国容器 + 号召盟友结算）。
+
+        Phase 2 起额外透传三个只读向后兼容字段（`ResponseModel` 为 `extra="allow"`）：
+        - `feature_flags`：特性开关原样下发，前端据此自动解锁 Phase 2 按钮；
+        - `stability_effects`：当前稳定度对本时代四维指标的精确影响；
+        - `province_overrides`：发生过状态变更的省份紧凑快照（供 WebGL 地图 / 浮卡即时刷新）。
+        """
         tier = stability_tier(state.stability)
         return {
             "stability": round(float(state.stability), 4),
@@ -831,7 +935,143 @@ class SimulationEngine:
             "reputation": round(float(state.reputation), 4),
             "countries": state.countries,
             "call_results": list(call_results or []),
+            "feature_flags": dict(state.config.get("feature_flags") or {}),
+            "stability_effects": SimulationEngine._stability_effects_payload(state),
+            "province_overrides": SimulationEngine._province_overrides_payload(state),
+            "brewing_situations": SimulationEngine._brewing_situations_payload(state),
         }
+
+    @staticmethod
+    def _brewing_situations_payload(state: GameState) -> list[dict[str, Any]]:
+        """实时计算 Top 3 酝酿局势（由双方数值驱动，供事件预警卡透传）。
+
+        `start_era` / `next_turn` / `diplomacy_act` / `regime_act` 全部走 `_v2_payload`，
+        因此外交动作后无需推进回合即可看到预警变化。
+        """
+        try:
+            prediction = state.last_prediction or _neutral_prediction()
+            return event_engine.compute_brewing_situations(
+                state,
+                prediction,
+                catalog=_dynamic_event_catalog(state),
+                top_k=3,
+            )
+        except Exception:  # pragma: no cover - 预警计算永不阻断主流程
+            return []
+
+    @staticmethod
+    def _stability_effects_payload(state: GameState) -> dict[str, Any]:
+        """当前 `state.stability` 对本时代四维指标的全量影响投影。"""
+        tier = stability_tier(state.stability)
+        alpha_map = state.config.get("stability_alpha") or ERA_STABILITY_ALPHA.get(
+            state.era_id, {}
+        )
+        macro = stability_macro_multipliers(state.stability)
+        return {
+            "stability": round(float(state.stability), 4),
+            "tier_id": str(tier["id"]),
+            "tier_label": str(tier["label"]),
+            "drifts": stability_metric_drifts(state.stability, alpha_map),
+            "pos_multipliers": stability_positive_metric_multipliers(state.stability, alpha_map),
+            "tier_pos_mult": float(macro["pos_mult"]),
+            "tier_neg_mult": float(macro["neg_mult"]),
+            "tier_regime_meter_drift": float(macro["regime_meter_drift"]),
+            "unlock_extra_decree": bool(macro["unlock_extra_decree"]),
+            "slider_kappas": dict(state.config.get("stability_kappa") or {}),
+        }
+
+    # 省份快照提取的字段（province_overrides / 静态基线共用）
+    _PROVINCE_SNAPSHOT_KEYS = (
+        "owner_id",
+        "controller_id",
+        "development",
+        "manpower",
+        "production",
+        "fort_level",
+        "unrest",
+        "dev_investment_progress",
+        "occupation_progress",
+    )
+
+    @classmethod
+    def _snapshot_province_baseline(
+        cls, provinces: dict[str, dict[str, Any]] | None
+    ) -> dict[str, dict[str, Any]]:
+        """开局时冻结省份静态初始值（用于后续判定状态变更）。"""
+        baseline: dict[str, dict[str, Any]] = {}
+        for pid, province in (provinces or {}).items():
+            if not isinstance(province, dict):
+                continue
+            baseline[str(pid)] = {
+                key: province.get(key) for key in cls._PROVINCE_SNAPSHOT_KEYS
+            }
+        return baseline
+
+    @staticmethod
+    def _province_compact_snapshot(province: dict[str, Any]) -> dict[str, Any]:
+        """单省紧凑快照：归属 / 控制 / 三大指标 / 堡垒 / 动荡 / 两类进度。"""
+        owner_id = str(province.get("owner_id") or "")
+        controller_id = str(province.get("controller_id") or owner_id or "")
+        return {
+            "owner_id": owner_id,
+            "controller_id": controller_id,
+            "development": round(float(province.get("development", 0.0) or 0.0), 2),
+            "manpower": round(float(province.get("manpower", 0.0) or 0.0), 2),
+            "production": round(float(province.get("production", 0.0) or 0.0), 2),
+            "fort_level": int(float(province.get("fort_level", 0) or 0)),
+            "unrest": round(float(province.get("unrest", 0.0) or 0.0), 2),
+            "dev_investment_progress": round(
+                float(province.get("dev_investment_progress", 0.0) or 0.0), 3
+            ),
+            "occupation_progress": round(
+                float(province.get("occupation_progress", 0.0) or 0.0), 3
+            ),
+        }
+
+    @classmethod
+    def _province_overrides_payload(cls, state: GameState) -> dict[str, dict[str, Any]]:
+        """扫描 `state.provinces`，仅输出发生过状态变更（或被占领 / 投资中 / 围城中）的省份。"""
+        overrides: dict[str, dict[str, Any]] = {}
+        provinces = state.provinces or {}
+        if not provinces:
+            return overrides
+        baseline = state.province_baseline or {}
+        for pid, province in provinces.items():
+            if not isinstance(province, dict):
+                continue
+            owner_id = str(province.get("owner_id") or "")
+            controller_id = str(province.get("controller_id") or owner_id or "")
+            dev_progress = float(province.get("dev_investment_progress", 0.0) or 0.0)
+            occ_progress = float(province.get("occupation_progress", 0.0) or 0.0)
+            changed = (
+                controller_id != owner_id or dev_progress > 1e-9 or occ_progress > 1e-9
+            )
+            if not changed:
+                initial = baseline.get(str(pid))
+                if isinstance(initial, dict):
+                    initial_owner = str(initial.get("owner_id") or "")
+                    if owner_id != initial_owner:
+                        changed = True  # 割地和约永久划归（owner 偏离静态基线）
+                    else:
+                        for key in ("development", "fort_level", "unrest"):
+                            try:
+                                if abs(
+                                    float(province.get(key, 0.0) or 0.0)
+                                    - float(initial.get(key, 0.0) or 0.0)
+                                ) > 1e-6:
+                                    changed = True
+                                    break
+                            except (TypeError, ValueError):
+                                continue
+                else:
+                    # 无基线（如热载旧对局）时退化为非零检测，保证不漏报
+                    changed = (
+                        int(float(province.get("fort_level", 0) or 0)) > 0
+                        or abs(float(province.get("unrest", 0.0) or 0.0)) > 1e-6
+                    )
+            if changed:
+                overrides[str(pid)] = cls._province_compact_snapshot(province)
+        return overrides
 
     def _map_feature_index(self, state: GameState) -> dict[str, dict[str, Any]]:
         if state.era_id in self._map_features_cache:
@@ -1402,9 +1642,17 @@ class SimulationEngine:
             minor["action_availability"] = avail
 
     # -------------------------------------------------------------- map states
+    def _ensure_all_war_neighbors(self, state: GameState) -> None:
+        """确保所有活跃战局的敌国都已进入 `state.neighbors` 邻居视图。"""
+        for war_code in list(state.active_wars):
+            self._ensure_war_neighbor(state, str(war_code))
+
     def _build_map_states(self, state: GameState) -> dict[str, dict[str, Any]]:
         gateway = state.gateway
         config = state.config
+        # 交战中的任何敌国（无论是否原本在 state.neighbors）都必须先进入邻居视图：
+        # 保证地图节点、WARTIME_ACTIONS 可用性与回合战局推演全部生效
+        self._ensure_all_war_neighbors(state)
         assignments = gateway.get_cluster_assignments(
             state.metrics, state.sliders, state.neighbors
         )
@@ -2308,6 +2556,8 @@ class SimulationEngine:
                 model_driver="KMeans",
             )
 
+        # E4：高烈度小国外交写入 4 回合外交记忆（驱动「背信宣战 / 包围网」类事件）
+        self._record_diplomacy_memory(state, action, code, extra={"source": "minor"})
         state.action_log.append(f"{_year_label(state.year)}{message}")
         state.world_dispatches = list(dispatches)
         state.map_states = self._build_map_states(state)
@@ -2370,6 +2620,11 @@ class SimulationEngine:
             f"{_year_label(state.year)}，{action} 作用于省份 {result.get('province_id')}："
             f"{result.get('message', '')}"
         )
+        # Phase 2：响应透传实时省级状态 / 特性开关 / 稳定度影响（ResponseModel extra=allow）
+        result["state_metrics"] = dict(state.metrics)
+        result["feature_flags"] = dict(state.config.get("feature_flags") or {})
+        result["stability_effects"] = self._stability_effects_payload(state)
+        result["province_overrides"] = self._province_overrides_payload(state)
         return result
 
     def transfer_hre_emperor(self, new_emperor_id: str) -> dict[str, Any]:
@@ -2399,6 +2654,9 @@ class SimulationEngine:
         state.map_states = self._build_map_states(state)
         state.action_log.append(
             f"{_year_label(state.year)}，神圣罗马帝国皇位由 {previous or '空缺'} 转至 {code}。"
+        )
+        self._record_diplomacy_memory(
+            state, "hre_emperor_transfer", code, extra={"previous": previous}
         )
         emperor_count = sum(
             1
@@ -2432,6 +2690,123 @@ class SimulationEngine:
             "truce_until_turn": int(entry.get("truce_until_turn", 0) or 0),
             "action_availability": {},
         }
+
+    def _background_neighbor_cinc(self, state: GameState, entry: dict[str, Any]) -> float:
+        """为扩张配置国折算客观国力：优先显式 cinc，否则按军事画像推导。"""
+        cinc = float(entry.get("cinc") or 0.0)
+        if cinc > 0.0:
+            return max(0.02, min(0.30, cinc))
+        cp = combat_power(
+            standing_army=float(entry.get("standing_army", 0.0) or 0.0),
+            manpower_pool=float(entry.get("manpower_pool", 0.0) or 0.0),
+            discipline=float(entry.get("discipline", 0.55)),
+            tech=float(entry.get("technology", 50.0)),
+        )
+        if cp <= 0.0:
+            return 0.05
+        # 与 `_strength` 相同的 k_ref=18 折算口径，保证与既有邻国强度可比
+        return round(max(0.02, min(0.30, strength_to_cinc(cp, k_ref=18.0))), 4)
+
+    def _ensure_war_neighbor(
+        self, state: GameState, target_code: str
+    ) -> dict[str, Any] | None:
+        """把不在 `state.neighbors` 中的扩充主要国 / 背景国同步为邻居兼容视图。
+
+        战时指挥条（`war_*` / `sue_peace`）、`_compute_diplomacy_availability` 与
+        `_resolve_active_wars` 都只遍历 `state.neighbors`：对 PRK / MIL / HRE_BOH
+        这类扩张国宣战后必须为其构造并挂载完整邻居字典，否则战时按钮会错误
+        路由到背景国 FSM 而抛出「不支持的外交动作」。
+
+        返回值：可直接进入主战时引擎路径的邻居字典；无法构造时返回 `None`
+        （调用方回落到背景国 FSM 分支）。
+        """
+        resolved = resolve_background_target(
+            state.era_id, str(target_code), state.countries, state.minor_states
+        )
+        if resolved is None or resolved in state.minor_states:
+            return None
+        existing = next(
+            (n for n in state.neighbors if str(n["code"]) == resolved), None
+        )
+        if existing is not None:
+            return existing
+        entry = state.countries.get(resolved)
+        at_war = resolved in state.active_wars
+        if entry is None and not at_war:
+            return None
+        entry = entry if isinstance(entry, dict) else {}
+        player_code = str(state.config.get("player_country", "PLAYER"))
+        relation = round(
+            get_relation(state.relations, player_code, resolved, default=0.0), 2
+        )
+        name = str(entry.get("name") or resolved)
+        display_name = str(entry.get("display_name") or name)
+        neighbor: dict[str, Any] = {
+            "code": resolved,
+            "name": name,
+            "display_name": display_name,
+            "centroid": [0.0, 0.0],
+            "relation": relation,
+            "cinc": self._background_neighbor_cinc(state, entry),
+            "historical_relations": [],
+            "status": "at_war" if at_war else "active",
+            "diplomacy_status": "交战" if at_war else relation_status(relation),
+            "war_risk": 1.0 if at_war else 0.2,
+            "truce_until_turn": int(entry.get("truce_until_turn", 0) or 0),
+            "action_availability": {},
+            # 内部标记：战局结束 / 吞并后需把状态同步回 `state.countries`
+            "is_synthetic": True,
+        }
+        state.neighbors.append(neighbor)
+        return neighbor
+
+    def _sync_synthetic_neighbor_after_war(
+        self,
+        state: GameState,
+        code: str,
+        neighbor: dict[str, Any],
+        *,
+        annexed: bool,
+    ) -> None:
+        """战局结束（主战时引擎和约）后，把合成邻居视图同步回背景国容器与条约。"""
+        entry = state.countries.setdefault(code, {})
+        if annexed:
+            neighbor["status"] = "annexed"
+            neighbor["diplomacy_status"] = "已吞并"
+            entry["stance"] = "annexed"
+        else:
+            neighbor["status"] = "truce"
+            neighbor["diplomacy_status"] = "停战"
+            truce_until = state.current_turn + 4
+            neighbor["truce_until_turn"] = truce_until
+            entry["stance"] = (
+                "pressured"
+                if str(entry.get("stance", "independent")) == "defending"
+                else str(entry.get("stance", "independent"))
+            )
+            entry["truce_until_turn"] = truce_until
+            # 与背景国 FSM 的和约保持一致：登记停战条约供后续外交前置校验
+            player_code = str(state.config.get("player_country", "PLAYER"))
+            state.treaties.append(
+                {
+                    "type": "truce",
+                    "parties": [player_code, code],
+                    "start_year": int(state.year),
+                    "name": f"{player_code}—{code} 停战协定",
+                }
+            )
+        entry["war_with_player"] = False
+        entry["aggressor_code"] = None
+        relation = round(
+            get_relation(
+                state.relations,
+                str(state.config.get("player_country", "PLAYER")),
+                code,
+                default=float(neighbor.get("relation", 0.0)),
+            ),
+            2,
+        )
+        neighbor["relation"] = relation
 
     def _act_background_diplomacy(
         self,
@@ -2516,6 +2891,32 @@ class SimulationEngine:
         war_dict = state.active_wars.get(resolved)
         if isinstance(war_dict, dict):
             war_dict["svm_win_rate"] = round(svm_win_rate, 4)
+        if normalized == "declare_war":
+            # 宣战成功后立即为扩张国 / 背景国构造邻居视图：
+            # 让 `diplomacy_availability` 生成全部 WARTIME_ACTIONS、
+            # `_resolve_active_wars` 逐回合格斗算，且战时按钮可直达主战时引擎。
+            war_neighbor = self._ensure_war_neighbor(state, resolved)
+            if war_neighbor is not None:
+                war_neighbor["status"] = "at_war"
+                war_neighbor["diplomacy_status"] = "交战"
+                war_neighbor["war_risk"] = 1.0
+                war_neighbor["relation"] = round(
+                    get_relation(state.relations, player_code, resolved, default=-100.0), 2
+                )
+        elif normalized == "sue_peace":
+            # 经背景国 FSM 和约 / 吞并后，同步已存在的合成邻居视图，避免残留交战状态
+            synthetic = next(
+                (
+                    n
+                    for n in state.neighbors
+                    if n.get("is_synthetic") and str(n["code"]) == resolved
+                ),
+                None,
+            )
+            if synthetic is not None and resolved not in state.active_wars:
+                self._sync_synthetic_neighbor_after_war(
+                    state, resolved, synthetic, annexed=bool(result.get("annexed"))
+                )
         dispatches: list[dict[str, Any]] = []
         dispatch_spec = result.get("dispatch") or {}
         if dispatch_spec:
@@ -2533,6 +2934,10 @@ class SimulationEngine:
         message = str(result.get("message") or "")
         if "action" in result and str(result.get("action")) != normalized:  # pragma: no cover
             message = f"{message}"
+        memory_action = "annex" if str(action) == "annex" else normalized
+        self._record_diplomacy_memory(
+            state, memory_action, resolved, extra={"source": "background"}
+        )
         successor = None
         if result.get("annexed"):
             successor = self._hre_successor(state, resolved)
@@ -2582,9 +2987,50 @@ class SimulationEngine:
         neighbor = next(
             (n for n in state.neighbors if str(n["code"]) == target_key), None
         )
+        annex_terms = {
+            "annex",
+            "annex_country",
+            "annexation",
+        } & {
+            str(term).strip().lower() for term in (peace_terms or [])
+        }
+        if (
+            neighbor is not None
+            and neighbor.get("is_synthetic")
+            and action == "sue_peace"
+            and annex_terms
+        ):
+            # 吞并式和约（annex）属于背景国 FSM 语义，保持原路由不变
+            return self._act_background_diplomacy(
+                state, str(neighbor["code"]), action, peace_terms
+            )
         if neighbor is None:
             # Phase 2：语义码 / GeoJSON 码解析到背景国或次要国后，走背景国 FSM 结算
-            return self._act_background_diplomacy(state, target_key, action, peace_terms)
+            resolved = resolve_background_target(
+                state.era_id, target_key, state.countries, state.minor_states
+            )
+            at_war_with_target = bool(resolved) and resolved in state.active_wars
+            if action in WARTIME_ACTIONS and not (action == "sue_peace" and annex_terms):
+                # 对扩张国 / 背景国的 7 项战时指令与停战和谈：
+                # 只有已宣战才可执行；此时构造邻居兼容视图并走主战时引擎，
+                # 绝不再落入仅认 FSM_ACTIONS 的背景国分支（旧版直接 400）。
+                if not at_war_with_target:
+                    target_name = str(
+                        (state.countries.get(str(resolved)) or {}).get("display_name")
+                        or resolved
+                        or target_key
+                    )
+                    label = WARTIME_ACTIONS[action]["label"]
+                    raise EngineError(
+                        f"当前未与 {target_name} 交战，无法执行「{label}」", 400
+                    )
+                neighbor = self._ensure_war_neighbor(state, str(resolved))
+                if neighbor is None:  # pragma: no cover - 解析成功但无法构造时回落 FSM
+                    return self._act_background_diplomacy(
+                        state, target_key, action, peace_terms
+                    )
+            else:
+                return self._act_background_diplomacy(state, target_key, action, peace_terms)
         diplomacy_defs = state.config.get("diplomacy_actions") or {}
         action_def = diplomacy_defs.get(action) or WARTIME_ACTIONS.get(action)
         if action_def is None:
@@ -3071,6 +3517,29 @@ class SimulationEngine:
             else:
                 neighbor["status"] = ACTION_STATUS.get(action, cur_status)
 
+            # E4：正典条约登记（同盟 / 商约 / 互不侵犯），事件引擎据此判定外交状态
+            if action in TREATY_ACTIONS:
+                self._register_player_treaty(
+                    state,
+                    code,
+                    TREATY_KIND[action],
+                    f"{player_name}—{neighbor['display_name']}{action_def.get('label', action)}",
+                    drop={"war", "truce"} if action == "alliance" else None,
+                )
+            elif action in {"break_alliance", "refuse_call_to_arms"}:
+                # 撕毁同盟 / 拒绝参战：移除对应条约，事件引擎随之回到 hostile / neutral
+                kept: list[Any] = []
+                for treaty in state.treaties:
+                    if not isinstance(treaty, dict):
+                        kept.append(treaty)
+                        continue
+                    kind = str(treaty.get("type") or treaty.get("action") or "").lower()
+                    parties = {str(item).upper() for item in (treaty.get("parties") or [])}
+                    if kind == "alliance" and {player_code, code}.issubset(parties):
+                        continue
+                    kept.append(treaty)
+                state.treaties[:] = kept
+
             if action == "alliance":
                 self._emit_dispatch(
                     state,
@@ -3089,7 +3558,8 @@ class SimulationEngine:
                 f"已对 {neighbor['display_name']} 执行「{action_def.get('label', action)}」，"
                 f"关系变为 {relation_status(neighbor['relation'])}（{neighbor['relation']:.0f}）。"
             )
-
+        # E4：高烈度外交行动写入 4 回合外交记忆（宣战 / 停战 / 结盟 / 商约 / 威慑 ...）
+        self._record_diplomacy_memory(state, action, code, extra={"source": "major"})
         state.world_dispatches = list(dispatches)
         state.map_states = self._build_map_states(state)
         return self._diplomacy_payload(
@@ -3142,6 +3612,34 @@ class SimulationEngine:
             **self._v2_payload(state, call_results=call_results),
         }
 
+    def _apply_peace_province_effects(
+        self,
+        state: GameState,
+        war: dict[str, Any],
+        winner_code: str | None,
+        *,
+        cede_count: int = 2,
+    ) -> list[str]:
+        """和约生效后的省级联动：割地划归 / 归还战争占领省，并重算国家聚合。
+
+        - `winner_code` 非空：把失败方 1–2 个边境省的 `owner_id` 与 `controller_id`
+          永久划归胜方（真实割地，动态国界变更）；
+        - `winner_code` 为空（白色和平 / 停战未割地）：仅归还 `controller_id = owner_id`；
+        - 未被割让的省份一律归还本战争标记占领的控制权，最后重算国家级聚合。
+        """
+        if not state.provinces:
+            return []
+        enemy_code = str(war["enemy_code"])
+        player_code = str(state.config.get("player_country"))
+        ceded: list[str] = []
+        if winner_code is not None and str(winner_code) != player_code:
+            ceded = self._cede_border_provinces(state, player_code, str(winner_code), count=cede_count)
+        elif winner_code is not None:
+            ceded = self._cede_border_provinces(state, enemy_code, player_code, count=cede_count)
+        self._restore_war_province_control(state, war)
+        self._sync_province_aggregates(state)
+        return ceded
+
     def _execute_peace_treaty(
         self,
         state: GameState,
@@ -3158,6 +3656,11 @@ class SimulationEngine:
 
         self._clear_war_occupation(state, war)
         state.active_wars.pop(code, None)
+        if neighbor.get("is_synthetic"):
+            # 扩张国 / 背景国战局结束：同步回 `state.countries` 与停战条约
+            self._sync_synthetic_neighbor_after_war(
+                state, code, neighbor, annexed=False
+            )
         neighbor["status"] = "truce"
         truce_turns = 4
 
@@ -3183,6 +3686,8 @@ class SimulationEngine:
                         state.minor_states[ceded]["stance"] = "annexed"
                         state.minor_states[ceded]["sphere_owner"] = code
                         state.minor_states[ceded]["sphere_owner_name"] = str(neighbor["display_name"])
+                # 屈辱割地：我方 1–2 个边境省永久划归敌国，其余战争占领省归还
+                self._apply_peace_province_effects(state, war, winner_code=code)
                 neighbor["truce_until_turn"] = state.current_turn + truce_turns
                 msg = f"与 {neighbor['display_name']} 签订屈辱和约（经济 -8、外交 -6），止战保命。"
                 self._emit_dispatch(
@@ -3242,6 +3747,10 @@ class SimulationEngine:
                     state.metrics["diplomacy"] = round(_clamp(state.metrics["diplomacy"] + 9.0), 2)
                     state.metrics["society"] = round(_clamp(state.metrics["society"] + 4.0), 2)
                     notes.append(f"解放【{lib['display_name']}】重获独立")
+            # 割地条款：敌国 1–2 个边境省永久划归我国；未割地时归还战争占领省
+            self._apply_peace_province_effects(
+                state, war, winner_code=player_code if "cede_territory" in terms else None
+            )
             if not notes or terms == ["white_peace"]:
                 state.metrics["society"] = round(_clamp(state.metrics["society"] + 2.0), 2)
                 notes.append("白色和平（社会 +2）")
@@ -3282,6 +3791,8 @@ class SimulationEngine:
                     state.minor_states[ceded]["sphere_owner"] = player_code
                     state.minor_states[ceded]["sphere_owner_name"] = player_name
                 ceded_txt = f"割让【{t_name}】并"
+            # 大胜割地：敌国 1–2 个边境省永久划归我国
+            self._apply_peace_province_effects(state, war, winner_code=player_code)
             msg = (
                 f"与 {neighbor['display_name']} 签订大胜和约！敌方{ceded_txt}支付战争赔款"
                 "（经济 +10，外交 +8，社会 +4），进入停战期。"
@@ -3306,6 +3817,10 @@ class SimulationEngine:
                     "year": state.year,
                     "territory_name": t_name,
                 }
+            # 赔款求和：有割让领土时我方 1–2 个边境省永久划归敌国；否则仅还原占领
+            self._apply_peace_province_effects(
+                state, war, winner_code=code if ceded else None
+            )
             msg = f"与 {neighbor['display_name']} 签订屈辱和约（赔款求和，经济 -8，外交 -6），暂时止战以图存续。"
             self._emit_dispatch(
                 state, dispatches, actor_code=code, actor_name=str(neighbor["display_name"]),
@@ -3315,6 +3830,8 @@ class SimulationEngine:
             return msg
         neighbor["relation"] = -20.0
         state.metrics["society"] = round(_clamp(state.metrics["society"] + 2.0), 2)
+        # 白色和平：未割地，归还全部战争占领省控制权（controller_id = owner_id）
+        self._apply_peace_province_effects(state, war, winner_code=None)
         msg = f"与 {neighbor['display_name']} 达成白色和平停战协定，双方恢复停火（社会 +2）。"
         self._emit_dispatch(
             state, dispatches, actor_code=code, actor_name=str(neighbor["display_name"]),
@@ -3385,6 +3902,140 @@ class SimulationEngine:
             state.occupied_territories.pop(enemy_code, None)
             state.occupied_territories.pop(player_code, None)
 
+        # Phase 2：战时省级联动 —— 前线态势同步到真实省份控制权并重算国家聚合
+        self._apply_war_province_occupation(state, war)
+
+    # -------------------------------------------------- 战时省级占领联动（Phase 2）
+    @staticmethod
+    def _sync_province_aggregates(state: GameState) -> None:
+        """省份状态变更后重算全部国家的人力 / 财政 / 科技派生量。"""
+        if state.provinces and isinstance(state.countries, dict):
+            sync_country_province_aggregates(state.countries, state.provinces)
+
+    @staticmethod
+    def _pick_frontline_province(
+        state: GameState, owner_code: str, opposing_code: str
+    ) -> tuple[str, dict[str, Any]] | None:
+        """挑选一个尚未沦陷的边境省：优先与交战对方领土相邻的省份（无邻接数据时回退首省）。"""
+        provinces = state.provinces or {}
+        opposing_owned = {
+            str(pid)
+            for pid, p in provinces.items()
+            if isinstance(p, dict) and str(p.get("owner_id") or "") == opposing_code
+        }
+        candidates: list[tuple[str, dict[str, Any], bool]] = []
+        for pid, p in provinces.items():
+            if not isinstance(p, dict):
+                continue
+            if str(p.get("owner_id") or "") != owner_code:
+                continue
+            controller_id = str(p.get("controller_id") or p.get("owner_id") or "")
+            if controller_id != owner_code:
+                continue  # 已被占领的省不再重复标记
+            adjacency = [str(n) for n in (p.get("adjacency") or [])]
+            is_border = any(n in opposing_owned for n in adjacency)
+            candidates.append((str(pid), p, is_border))
+        if not candidates:
+            return None
+        border = next(((pid, p) for pid, p, flag in candidates if flag), None)
+        return border or (candidates[0][0], candidates[0][1])
+
+    def _restore_war_province_control(self, state: GameState, war: dict[str, Any]) -> bool:
+        """停战 / 优势丧失时，归还本战争标记占领的省份控制权（`controller_id = owner_id`）。"""
+        provinces = state.provinces or {}
+        enemy_code = str(war.get("enemy_code") or "")
+        player_code = str(state.config.get("player_country", ""))
+        changed = False
+        for province in provinces.values():
+            if not isinstance(province, dict):
+                continue
+            if str(province.get("war_occupation_enemy") or "") != enemy_code:
+                continue
+            owner_id = str(province.get("owner_id") or "")
+            controller_id = str(province.get("controller_id") or owner_id or "")
+            province.pop("war_occupation_enemy", None)
+            if controller_id != owner_id and owner_id in {player_code, enemy_code}:
+                province["controller_id"] = owner_id
+                province["occupation_progress"] = 0.0
+                changed = True
+        return changed
+
+    def _apply_war_province_occupation(self, state: GameState, war: dict[str, Any]) -> None:
+        """把战争前线态势映射到真实省份控制权：
+
+        - 我方战分优势（ws≥25 且 fl≥20）：前线 1 个敌省标记为我方军事占领；
+        - 我方严重失利（ws≤-25 且 fl≤-20）：前线 1 个我方省被敌军占领；
+        - 胶着 / 缓和：归还本战争先前标记占领的省份（`controller_id = owner_id`）。
+        每次变更后立即 `sync_country_province_aggregates` 重算国家人力 / 财政 / 科技。
+        """
+        if not state.provinces:
+            return
+        player_code = str(state.config.get("player_country"))
+        enemy_code = str(war["enemy_code"])
+        ws = float(war.get("warscore", 0.0))
+        fl = float(war.get("frontline", ws))
+        changed = False
+        if ws >= 25.0 and fl >= 20.0:
+            pick = self._pick_frontline_province(state, enemy_code, player_code)
+        elif ws <= -25.0 and fl <= -20.0:
+            pick = self._pick_frontline_province(state, player_code, enemy_code)
+        else:
+            pick = None
+            changed = self._restore_war_province_control(state, war)
+        if pick is not None:
+            pid, province = pick
+            occupier = player_code if ws >= 25.0 else enemy_code
+            controller_id = str(province.get("controller_id") or province.get("owner_id") or "")
+            if controller_id != occupier:
+                province["controller_id"] = occupier
+                province["war_occupation_enemy"] = enemy_code
+                province["occupation_progress"] = round(
+                    max(float(province.get("occupation_progress", 0.0) or 0.0), 0.5), 3
+                )
+                changed = True
+        if changed:
+            self._sync_province_aggregates(state)
+
+    def _cede_border_provinces(
+        self,
+        state: GameState,
+        loser_code: str,
+        winner_code: str,
+        *,
+        count: int = 2,
+    ) -> list[str]:
+        """割地和约：把失败方 1–2 个边境省的 `owner_id` 与 `controller_id` 永久划归胜方。"""
+        provinces = state.provinces or {}
+        if not provinces or count <= 0:
+            return []
+        winner_owned = {
+            str(pid)
+            for pid, p in provinces.items()
+            if isinstance(p, dict) and str(p.get("owner_id") or "") == winner_code
+        }
+        candidates: list[tuple[str, dict[str, Any], bool]] = []
+        for pid, p in provinces.items():
+            if not isinstance(p, dict):
+                continue
+            if str(p.get("owner_id") or "") != loser_code:
+                continue
+            adjacency = [str(n) for n in (p.get("adjacency") or [])]
+            is_border = any(n in winner_owned for n in adjacency)
+            candidates.append((str(pid), p, is_border))
+        if not candidates:
+            return []
+        candidates.sort(key=lambda item: (0 if item[2] else 1, item[0]))
+        ceded: list[str] = []
+        for pid, province, _ in candidates[: int(count)]:
+            province["owner_id"] = winner_code
+            province["controller_id"] = winner_code
+            province["occupation_progress"] = 0.0
+            province.pop("war_occupation_enemy", None)
+            ceded.append(pid)
+        if ceded:
+            self._sync_province_aggregates(state)
+        return ceded
+
     def _clear_war_occupation(self, state: GameState, war: dict[str, Any]) -> None:
         player_code = str(state.config.get("player_country"))
         for c in war.get("contested_territories") or []:
@@ -3433,8 +4084,18 @@ class SimulationEngine:
 
     # -------------------------------------------------------------- next turn
     def next_turn(
-        self, sliders: dict[str, Any] | None, selected_event_option_id: str | None
+        self,
+        sliders: dict[str, Any] | None,
+        selected_event_option_id: str | None,
+        *,
+        enforce_event_locks: bool = False,
     ) -> dict[str, Any]:
+        """推进一回合。
+
+        ``enforce_event_locks`` 为 ``True`` 时（HTTP 入口），选中锁止选项直接 400；
+        为 ``False`` 时（引擎 / 脚本调用）回退到第一个可选项并写入回合摘要，
+        保证自动托管与离线推演不会因条件化选项中断。
+        """
         state = self._require_state()
         if state.game_over:
             raise EngineError("对局已结束，无法推进回合", 409)
@@ -3465,23 +4126,47 @@ class SimulationEngine:
                         f"事件 {event['id']} 不存在选项 {selected_event_option_id}", 400
                     )
             else:
+                # 默认选择：优先历史路径，其次任意已解锁选项（绝不自动选择锁止选项）
+                unlocked_options = [o for o in options if o.get("unlocked") is not False]
                 option = next(
-                    (o for o in options if o.get("is_historical")), options[0] if options else None
+                    (o for o in unlocked_options if o.get("is_historical")),
+                    unlocked_options[0] if unlocked_options else None,
                 )
             if option is not None:
-                applied_effects = copy.deepcopy(option.get("effects") or {})
-                self._apply_effects(state, applied_effects)
-                state.fired_events.append(str(event["id"]))
-                summary.append(
-                    f"【{event['title']}】采取「{option['text']}」"
-                    + ("（历史路径）" if option.get("is_historical") else "")
-                )
-                state.action_log.append(f"{_year_label(state.year)}事件 {event['title']}：{option['text']}")
+                # E4：条件化 / 外交专属选项必须先满足解锁条件
+                if option.get("unlocked") is False:
+                    if enforce_event_locks:
+                        raise EngineError("该外交专属选项尚未满足解锁条件", 400)
+                    fallback = next(
+                        (o for o in options if o.get("unlocked") is not False), None
+                    )
+                    summary.append(
+                        f"『{option.get('text') or option.get('id', '')}』尚未解锁，"
+                        f"已自动改行『{(fallback or {}).get('text') or '默认方案'}』。"
+                    )
+                    option = fallback
+                if bool(event.get("engine_managed")):
+                    applied_effects = self._apply_library_event_option(
+                        state, event, option, summary
+                    )
+                else:
+                    applied_effects = copy.deepcopy(option.get("effects") or {})
+                    self._apply_effects(state, applied_effects)
+                    state.fired_events.append(str(event["id"]))
+                    summary.append(
+                        f"【{event['title']}】采取「{option['text']}」"
+                        + ("（历史路径）" if option.get("is_historical") else "")
+                    )
+                    state.action_log.append(
+                        f"{_year_label(state.year)}事件 {event['title']}：{option['text']}"
+                    )
             state.active_event = None
 
         prediction = state.gateway.predict_cabinet_and_stacking(
             state.metrics, merged, state.neighbors
         )
+        # E4：缓存最近预测，供 _v2_payload 实时计算 Top 3 酝酿局势
+        state.last_prediction = copy.deepcopy(prediction)
         penalty = state.config.get("anomaly_penalty") or {}
         anomaly = bool(prediction["is_anomaly"])
         gmm_shield = int(state.regime_state.get("gmm_shield_turns", 0)) > 0
@@ -3547,7 +4232,14 @@ class SimulationEngine:
         self._step_systemic_pressure(state, summary)
         # 稳定度 / 外交声誉回合演进（在 _end_check 之前完成，终局门限才能读到最新值）
         if (state.config.get("feature_flags") or {}).get("stability", False):
-            event_stability_delta = float(applied_effects.get("stability", 0.0) or 0.0)
+            raw_stability_delta = applied_effects.get("stability", 0.0)
+            # 事件库选项返回的 `stability` 是 {before, after, delta} 明细，避免重复计入
+            event_stability_delta = (
+                float(raw_stability_delta)
+                if isinstance(raw_stability_delta, (int, float))
+                and not isinstance(raw_stability_delta, bool)
+                else 0.0
+            )
             state.stability = step_stability(
                 state.stability,
                 merged,
@@ -3652,6 +4344,8 @@ class SimulationEngine:
     ) -> None:
         if not state.active_wars:
             return
+        # 兼容历史遗留战局：先把缺邻居视图的敌国补齐，再逐回合格斗算
+        self._ensure_all_war_neighbors(state)
         stacking_risk = float(prediction["stacking_consensus"]["war_risk"])
         diff_mult = 1.25 if state.difficulty == "hardcore" else 1.0
         player_cinc = max(0.01, float(state.config.get("player_cinc", 0.1)))
@@ -4172,22 +4866,243 @@ class SimulationEngine:
                 else relation_status(float(neighbor["relation"]))
             )
 
+    # ------------------------------------------------- E4 事件库结算与外交记忆
+    def _apply_library_event_option(
+        self,
+        state: GameState,
+        event: dict[str, Any],
+        option: dict[str, Any],
+        summary: list[str],
+    ) -> dict[str, Any]:
+        """执行 94 事件库选项：四维 / 稳定度 / 声誉 / 人力 / 外交点 / 省份 / 条约 / 旗标 / 事件链。"""
+        callbacks = {
+            action: self._make_event_treaty_callback(action)
+            for action in (
+                "form_alliance",
+                "break_alliance",
+                "trade_pact",
+                "declare_war",
+                "force_peace",
+            )
+        }
+        payload: dict[str, Any] = option
+        if EVENT_EFFECT_SCALE != 1.0:
+            payload = copy.deepcopy(dict(option))
+            payload["effects"] = _scale_event_effects(
+                payload.get("effects") or {}, EVENT_EFFECT_SCALE
+            )
+        applied = event_engine.apply_event_option_effects(
+            state, event, payload, callbacks=callbacks
+        )
+        self._sync_countries_state(state)
+        state.map_states = self._build_map_states(state)
+        headline = (
+            f"【{event.get('title', event.get('id', ''))}】采取「{option.get('text', '')}」"
+        )
+        summary.append(headline)
+        for message in applied.get("messages") or []:
+            text = str(message or "")
+            if text:
+                summary.append(text)
+        state.action_log.append(
+            f"{_year_label(state.year)}事件 {event.get('title', '')}：{option.get('text', '')}"
+        )
+        return applied
+
+    def _make_event_treaty_callback(self, action: str) -> Callable[..., dict[str, Any]]:
+        """为事件选项的 ``treaty`` 效果构造回调，复用战局 / 条约正本实现。"""
+
+        def _callback(
+            state: GameState,
+            target_code: str,
+            event: dict[str, Any],
+            option: dict[str, Any],
+        ) -> dict[str, Any]:
+            code = str(target_code or "").strip().upper()
+            player_code = str(state.config.get("player_country", "PLAYER"))
+            result: dict[str, Any] = {"action": action, "target": code, "callback": True}
+            neighbor = self._ensure_war_neighbor(state, code)
+            if neighbor is None:
+                result["skipped"] = True
+                return result
+
+            def _drop_treaties(kinds: set[str]) -> None:
+                kept: list[Any] = []
+                for treaty in state.treaties:
+                    if not isinstance(treaty, dict):
+                        kept.append(treaty)
+                        continue
+                    kind = str(treaty.get("type") or "").lower()
+                    parties = {str(item).upper() for item in (treaty.get("parties") or [])}
+                    if kind in kinds and {player_code, code}.issubset(parties):
+                        continue
+                    kept.append(treaty)
+                state.treaties[:] = kept
+
+            def _shift_relation(delta: float) -> None:
+                after = adjust_relation(state.relations, player_code, code, float(delta))
+                neighbor["relation"] = round(float(after), 2)
+
+            def _add_treaty(kind: str, name: str) -> None:
+                state.treaties.append(
+                    {
+                        "type": kind,
+                        "parties": [player_code, code],
+                        "start_year": int(state.year),
+                        "name": name,
+                    }
+                )
+
+            if action == "declare_war":
+                if code in state.active_wars:
+                    result["skipped"] = True
+                    return result
+                outcome = self._war_outcome_for(state, neighbor, None)
+                self._start_war(
+                    state, neighbor, initiated_by="event", outcome=outcome, dispatches=[]
+                )
+                current = get_relation(state.relations, player_code, code)
+                _shift_relation(-100.0 - float(current))
+                result["name"] = "战争爆发"
+            elif action == "form_alliance":
+                _drop_treaties({"war", "truce"})
+                _add_treaty("alliance", f"{player_code}—{code} 攻守同盟")
+                neighbor["status"] = "allied"
+                neighbor["diplomacy_status"] = "同盟"
+                _shift_relation(15.0)
+                result["name"] = "攻守同盟"
+            elif action == "break_alliance":
+                _drop_treaties({"alliance"})
+                neighbor["status"] = "active"
+                neighbor["diplomacy_status"] = "敌对"
+                _shift_relation(-25.0)
+                result["name"] = "撕毁同盟"
+            elif action == "trade_pact":
+                if str(neighbor.get("status")) != "at_war":
+                    _add_treaty("trade", f"{player_code}—{code} 通商条约")
+                    if str(neighbor.get("status")) != "allied":
+                        neighbor["status"] = "trade"
+                        neighbor["diplomacy_status"] = "通商"
+                _shift_relation(8.0)
+                result["name"] = "通商条约"
+            elif action == "force_peace":
+                state.active_wars.pop(code, None)
+                _drop_treaties({"war"})
+                _add_treaty("truce", f"{player_code}—{code} 停战协定")
+                neighbor["status"] = "truce"
+                neighbor["diplomacy_status"] = "停战"
+                neighbor["truce_until_turn"] = int(state.current_turn) + 4
+                _shift_relation(10.0)
+                result["name"] = "停战协定"
+            result["relation"] = round(get_relation(state.relations, player_code, code), 2)
+            return result
+
+        return _callback
+
+    @staticmethod
+    def _register_player_treaty(
+        state: GameState,
+        code: str,
+        kind: str,
+        name: str,
+        *,
+        drop: set[str] | None = None,
+    ) -> None:
+        """把玩家与目标的条约写进正典 ``state.treaties``（事件引擎读取此列表）。"""
+        player_code = str(state.config.get("player_country", "PLAYER"))
+        parties = {player_code.upper(), str(code).upper()}
+        kinds = {str(kind).lower()} | {str(item).lower() for item in (drop or set())}
+        kept: list[Any] = []
+        for treaty in state.treaties:
+            if not isinstance(treaty, dict):
+                kept.append(treaty)
+                continue
+            existing_kind = str(treaty.get("type") or treaty.get("action") or "").lower()
+            existing_parties = {str(item).upper() for item in (treaty.get("parties") or [])}
+            if existing_kind in kinds and parties.issubset(existing_parties):
+                continue
+            kept.append(treaty)
+        state.treaties[:] = kept
+        state.treaties.append(
+            {
+                "type": str(kind),
+                "parties": [player_code, str(code)],
+                "start_year": int(state.year),
+                "name": name,
+            }
+        )
+
+    def _record_diplomacy_memory(
+        self,
+        state: GameState,
+        action: str,
+        target_code: str,
+        *,
+        extra: dict[str, Any] | None = None,
+    ) -> dict[str, Any] | None:
+        """把高烈度外交行动写入 4 回合外交记忆（非跟踪动作直接忽略）。"""
+        key = str(action or "").strip().lower()
+        if key not in event_engine.TRACKED_DIPLOMACY_ACTIONS:
+            return None
+        return event_engine.record_diplomacy_memory(
+            state, key, str(target_code or "").strip().upper(), extra=extra
+        )
+
+    @staticmethod
+    def _mark_event_fired_turn(state: GameState, card: dict[str, Any]) -> None:
+        """维护事件 / 分类最近触发回合（供冷却与前端「最近事件」提示）。"""
+        turn = int(state.current_turn)
+        state.last_event_turn = turn
+        state.event_last_turn = turn
+        event_id = str(card.get("id") or "").strip()
+        if event_id:
+            state.event_last_fired_turn[event_id] = turn
+        category = str(card.get("category") or "").strip()
+        if category:
+            state.category_last_fired_turn[category] = turn
+
     def _maybe_trigger_event(
         self, state: GameState, prediction: dict[str, Any]
     ) -> dict[str, Any] | None:
+        state.active_event = None
         if state.game_over:
-            state.active_event = None
             return None
         if state.current_turn >= int(state.config["era_meta"]["total_turns"]):
-            state.active_event = None
             return None
+        # 1) 旧版史实事件：按年份精确抢占，保持四时代剧本节奏与既有契约
         for event in state.config.get("historical_events", []):
             if str(event["id"]) in state.fired_events:
                 continue
             if int(event.get("year", 0)) == state.year:
-                state.active_event = copy.deepcopy(event)
-                return state.active_event
+                card = copy.deepcopy(event)
+                card.setdefault("category", "historical")
+                card.setdefault("source", "historical")
+                state.active_event = card
+                return card
+        # 2) 94 事件库：由双方数值 / ML 预测 / 外交记忆确定性抽取
+        card = None
+        try:
+            card = event_engine.select_turn_event(
+                state, prediction, catalog=_dynamic_event_catalog(state)
+            )
+        except Exception:  # pragma: no cover - 事件引擎异常绝不阻断回合推进
+            card = None
+        if card is not None:
+            card["engine_managed"] = True
+            card.setdefault("source", "event_library")
+            card.setdefault("category", "diplomacy")
+            # 触发源标签：GMM 异常 / 堆叠风险抬升的回合向前端如实标注 ML 驱动
+            policy = state.config.get("event_trigger_policy") or {}
+            risk = float((prediction.get("stacking_consensus") or {}).get("war_risk", 0.0))
+            if bool(prediction.get("is_anomaly")):
+                card["source"] = "gmm_anomaly"
+            elif risk >= float(policy.get("stacking_risk_threshold", 0.62)):
+                card["source"] = "stacking_risk"
+            state.active_event = card
+            self._mark_event_fired_turn(state, card)
+            return card
 
+        # 3) 旧版动态危机池兜底（GMM 异常 / 堆叠风险）
         policy = state.config.get("event_trigger_policy") or {}
         threshold = float(policy.get("stacking_risk_threshold", 0.62))
         risk = float(prediction["stacking_consensus"]["war_risk"])

@@ -12,7 +12,7 @@
       "is_hre_emperor": false,
       "hre_member": "none",
       "initial_metrics": {
-        "economy": 48.0,
+        "economy": 76.0,
         "military": 60.0,
         "society": 50.0,
         "diplomacy": 55.0
@@ -20,7 +20,7 @@
       "military_profile": {
         "discipline": 0.88,
         "morale": 0.76,
-        "technology": 82.0,
+        "technology": 84.0,
         "manpower_pool": 700.0,
         "standing_army": 660.0
       },
@@ -180,17 +180,17 @@
       "is_hre_emperor": false,
       "hre_member": "none",
       "initial_metrics": {
-        "economy": 18.0,
+        "economy": 10.0,
         "military": 46.0,
-        "society": 24.0,
+        "society": 18.0,
         "diplomacy": 20.0
       },
       "military_profile": {
         "discipline": 0.82,
         "morale": 0.74,
-        "technology": 44.0,
-        "manpower_pool": 850.0,
-        "standing_army": 1100.0
+        "technology": 22.0,
+        "manpower_pool": 620.0,
+        "standing_army": 980.0
       },
       "ai_profile": {
         "aggression": 0.62,

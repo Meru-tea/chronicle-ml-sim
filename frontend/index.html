@@ -5,11 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Chronicle ML Sim · 机器学习历史推演</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="vendor/leaflet.css">
   <link rel="stylesheet" href="styles/tokens.css">
   <link rel="stylesheet" href="styles/base.css">
   <link rel="stylesheet" href="styles/hud.css">
   <link rel="stylesheet" href="styles/overlays.css">
+  <link rel="stylesheet" href="styles/map-webgl.css">
+  <link rel="stylesheet" href="styles/hud-upgrade.css">
   <link rel="stylesheet" href="styles/era1.css">
   <link rel="stylesheet" href="styles/era2.css">
   <link rel="stylesheet" href="styles/era3.css">
@@ -44,6 +45,9 @@
 
       <div class="metrics" id="metrics" aria-label="核心国力指标"></div>
 
+      <!-- 顶栏稳定度胶囊宿主：由 hud/topbar.js 注入 renderStabilityBadgeHtml() -->
+      <div id="topbar-stability" class="topbar-stability-slot"></div>
+
       <div class="top-actions">
         <div class="resource-block" title="本回合可用外交点数">
           <span class="resource-label">外交点数</span>
@@ -63,6 +67,7 @@
 
     <div id="metric-tip" class="metric-tip" role="tooltip" hidden></div>
     <div id="crisis-tip" class="crisis-tip" role="tooltip" hidden></div>
+    <div id="stability-tip" class="stability-tip" role="tooltip" hidden></div>
 
     <!-- 战时指挥条：存在活跃战局时居中悬浮于顶栏下方 -->
     <section id="wartime-bar" class="wartime-bar" aria-label="战时指挥条" hidden></section>
@@ -78,13 +83,6 @@
       </button>
       <div id="map-legend" class="map-legend" hidden></div>
     </nav>
-
-    <!-- 左侧收起态微浮拉手（也可直接点击左上角国旗唤出） -->
-    <button id="dock-edge-pull" class="dock-edge-pull" type="button"
-            aria-controls="dock" title="展开国家政务面板（点击国旗或按 B）">
-      <span class="dep-icon" aria-hidden="true">›</span>
-      <span class="dep-text">国家政务</span>
-    </button>
 
     <!-- 欧陆风云风格左侧国家政务侧栏：点击左上角国旗丝滑唤出/收起 -->
     <section id="dock" class="dock" aria-label="治国面板">
@@ -153,6 +151,7 @@
         <div class="dock-panel is-active" id="panel-domestic" role="tabpanel"
              aria-labelledby="tab-domestic" data-panel="domestic">
           <div id="stability-rep-bar" class="stability-rep-bar" aria-label="国家稳定度与外交声誉"></div>
+          <div id="military-overview-root" class="military-overview-root"></div>
           <div class="domestic-col domestic-sliders">
             <div class="panel-head">
               <h2>内政政策</h2>
@@ -203,6 +202,7 @@
             <div class="panel-head"><h2>政局研判</h2></div>
             <div id="politics-summary" class="summary-grid"></div>
             <div id="event-decision" class="event-decision" hidden></div>
+            <div id="brewing-situations" class="brewing-situations" aria-label="酝酿中的局势"></div>
           </div>
           <div class="intel-col intel-neighbors">
             <div class="panel-head">
@@ -289,7 +289,6 @@
     <div id="overlay-root" class="overlay-root" hidden></div>
   </div>
 
-  <script src="vendor/leaflet.js"></script>
   <script src="vendor/echarts.min.js"></script>
   <script type="module" src="js/main.js"></script>
 </body>

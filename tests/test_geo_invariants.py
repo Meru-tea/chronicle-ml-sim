@@ -366,3 +366,35 @@ def test_provinces_do_not_overlap_materially(
                 continue
             worst = max(worst, overlap.area)
     assert worst < 1e-3, f"{era_key} 省份重叠面积过大：{worst}"
+
+
+# --------------------------------------------------------------------------- #
+# era4 朝韩经济梯度
+# --------------------------------------------------------------------------- #
+
+KOREA_ECONOMY_GAP = 3.5
+
+
+def test_era4_korea_economy_gap_over_prk(
+    datasets: dict[str, dict[str, Any]],
+) -> None:
+    """era4 中韩国省份的平均发展度与平均生产力均应达到朝鲜的 ``KOREA_ECONOMY_GAP`` 倍以上。"""
+
+    index = datasets["era4"]["index"]
+    buckets: dict[str, list[dict[str, Any]]] = {"KOR": [], "PRK": []}
+    for record in index.values():
+        owner = record["owner_id"]
+        if owner in buckets:
+            buckets[owner].append(record)
+
+    assert buckets["KOR"], "era4 缺少 KOR 省份"
+    assert buckets["PRK"], "era4 缺少 PRK 省份"
+
+    for key in ("development", "production"):
+        kor_avg = sum(rec[key] for rec in buckets["KOR"]) / len(buckets["KOR"])
+        prk_avg = sum(rec[key] for rec in buckets["PRK"]) / len(buckets["PRK"])
+        assert prk_avg > 0, f"era4 PRK 平均 {key} 非正：{prk_avg}"
+        assert kor_avg >= prk_avg * KOREA_ECONOMY_GAP, (
+            f"era4 KOR 平均 {key} {kor_avg:.2f} 未达到 PRK {prk_avg:.2f} 的 "
+            f"{KOREA_ECONOMY_GAP} 倍（实际 {kor_avg / prk_avg:.2f} 倍）"
+        )

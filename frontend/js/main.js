@@ -1,12 +1,12 @@
 /**
  * main.js — 入口：装配地图、HUD、覆盖层，绑定快捷键与刷新保护。
  *
- * 快捷键：空格 / 回车 = 推进回合；1–5 = 地图图层；Tab = 观图模式；
+ * 快捷键：空格 / 回车 = 推进回合；1–8 = 地图图层；Tab = 观图模式；
  * B = 折叠 / 展开底部坞；G = 模型图鉴；Esc = 关闭浮层（事件卡除外）。
  * Tab 被接管后原生焦点遍历失效，因此另设 F6 在三个 HUD 区块间循环。
  */
 
-import { onApiError } from './api.js';
+import { api, onApiError } from './api.js';
 import { store, restoreUi, subscribe } from './state.js';
 import { toast } from './toast.js';
 import { EraMap } from './map.js';
@@ -27,6 +27,7 @@ import {
   renderProjected,
   renderMiniChart,
   renderStabilityReputation,
+  renderMilitaryOverview,
 } from './hud/domestic.js';
 import {
   bindIntel,
@@ -44,6 +45,7 @@ import {
   renderLegend,
 } from './hud/shell.js';
 import { openDiplomacyCard } from './hud/diplomacy.js';
+import { bindProvincePanel, openProvincePanel } from './hud/province.js';
 import { openEventCard, loadEventArt } from './hud/event.js';
 import { openGuide } from './hud/guide.js';
 import { openMainMenu } from './hud/menu.js';
@@ -54,15 +56,76 @@ import { resizeAllCharts } from './charts.js';
 const HUD_REGIONS = ['#topbar', '#layer-bar', '#dock'];
 
 function ensureMap() {
-  if (typeof L === 'undefined') {
-    toast('Leaflet 本地库未载入，地图不可用。', 'error', 6000);
-    return null;
-  }
   const map = new EraMap('map', {
     onSelectCountry: (code) => openDiplomacyCard(code),
+    onSelectProvince: (province) => openProvincePanel(province),
   });
   setMapInstance(map);
   return map;
+}
+
+function phase2Enabled() {
+  if (store.game.featureFlags?.phase2_enabled === true) return true;
+  return store.game.eraMeta?.feature_flags?.phase2_enabled === true;
+}
+
+/** 省份建设 / 行动：Phase 2 预留接口，未解锁时只提示不请求。 */
+async function runProvinceAction(provinceId, action, label) {
+  if (!provinceId) return;
+  if (!phase2Enabled()) {
+    toast(`${label}：Phase 2 预留功能，解锁后开放。`, 'warn', 4200);
+    return;
+  }
+  try {
+    const data = await api.provinceAct(provinceId, action);
+    const gamePatch = {};
+    if (data?.province_overrides && typeof data.province_overrides === 'object') {
+      gamePatch.provinceOverrides = data.province_overrides;
+    }
+    if (data?.countries && typeof data.countries === 'object') {
+      gamePatch.countries = data.countries;
+    }
+    if (Object.keys(gamePatch).length) store.setGame(gamePatch);
+
+    const province = data?.province && typeof data.province === 'object' ? data.province : null;
+    if (province) {
+      const current = store.ui.selectedProvince;
+      if (current && String(current.province_id ?? current.id) === String(provinceId)) {
+        store.setUi({ selectedProvince: { ...current, ...province } });
+      }
+      const map = window.__eraMap;
+      const target = map?.getProvince?.(provinceId);
+      if (target) Object.assign(target, province);
+    }
+
+    window.__eraMap?.setStates(store.game.mapStates, store.game.playerCode, store.game.neighbors, {
+      territoryOverrides: store.game.territoryOverrides,
+      activeWars: store.game.activeWars,
+      countries: store.game.countries,
+      provinceOverrides: store.game.provinceOverrides,
+    });
+    if (data?.message) toast(String(data.message), 'ok', 4200);
+  } catch {
+    /* api.js 已统一提示 */
+  }
+}
+
+/** 省份浮卡：测试占领斜纹预览（仅本地视觉验证，不写后端）。 */
+function toggleProvinceTestOccupation(provinceId) {
+  const map = window.__eraMap;
+  if (!map?.setTestOccupation || !provinceId) return;
+  /* province.js 已先行切换过一次；此处按地图当前状态补一个可读的占领国代码。 */
+  const on = Boolean(map.lut?.testOccupations?.get?.(String(provinceId)));
+  store.setUi({ testOccupationMode: on });
+  if (!on) return;
+  const province = map.getProvince?.(provinceId) || store.ui.selectedProvince || {};
+  const owner = String(province.owner_id || '').toUpperCase();
+  const player = String(store.game.playerCode || '').toUpperCase();
+  const rival = (store.game.neighbors || [])
+    .map((item) => String(item?.code || '').toUpperCase())
+    .find((code) => code && code !== owner);
+  const occupier = owner && owner !== player ? (player || rival || 'DEMO') : (rival || 'DEMO');
+  map.setTestOccupation(provinceId, occupier);
 }
 
 function bindKeyboard() {
@@ -108,7 +171,7 @@ function bindKeyboard() {
       void nextTurn();
       return;
     }
-    if (/^[1-5]$/.test(event.key) && !inField) {
+    if (/^[1-8]$/.test(event.key) && !inField) {
       event.preventDefault();
       const mode = LAYER_MODES[Number(event.key) - 1];
       if (mode) selectLayer(mode.id);
@@ -141,7 +204,7 @@ function bindLifecycle(map) {
     }, 140);
   });
 
-  map?.map.on('move', reanchorDiplomacyCard);
+  map?.map?.on?.('move', reanchorDiplomacyCard);
 
   window.addEventListener('dock:settled', () => {
     resizeAllCharts();
@@ -179,6 +242,12 @@ async function boot() {
   bindXray();
   bindRegime();
   bindShell();
+  bindProvincePanel({
+    onOpenDiplomacy: (code) => openDiplomacyCard(code),
+    onDevelopInvest: (provinceId) => void runProvinceAction(provinceId, 'develop_invest', '发展投资'),
+    onFortify: (provinceId) => void runProvinceAction(provinceId, 'fortify', '修筑堡垒'),
+    onToggleTestOccupation: (provinceId) => toggleProvinceTestOccupation(provinceId),
+  });
   bindKeyboard();
   bindLifecycle(map);
   bindSubscriptions();
@@ -189,6 +258,7 @@ async function boot() {
   renderProjected();
   renderMiniChart();
   renderStabilityReputation();
+  renderMilitaryOverview();
   renderSummary();
   renderNeighbors();
   renderEventLog();

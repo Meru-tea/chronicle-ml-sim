@@ -1,0 +1,1375 @@
+{
+  "version": 1,
+  "era_id": "common",
+  "description": "跨时代动态外交 / 内政事件模板库：多维数值 + 外交全链路驱动，供 backend/event_engine.py 与各时代事件库合并使用。",
+  "events": [
+    {
+      "id": "evt_common_war_condemnation",
+      "title": "背信宣战 · 国际谴责",
+      "subtitle": "使节团递上联名抗议书，{target_name} 带头声讨我国的背信之举",
+      "description": "我国近期的宣战行动被各国史官记入《背信录》。{target_name} 联合周边宫廷要求我国公开解释，否则将推动商路封锁与使节驱逐。",
+      "category": "diplomacy",
+      "tone": "crisis",
+      "art_key": "dyn_isolation_autarky",
+      "base_weight": 1.25,
+      "once": true,
+      "cooldown_turns": 8,
+      "category_cooldown_turns": 4,
+      "trigger_hint": "近 3 回合的宣战行为正在发酵为国际谴责",
+      "mitigation_hint": "提升外交声誉、赔偿受害国或促成停战可平息声浪",
+      "trigger_reasons": [
+        "近 3 回合的宣战行为已被各国使节记录",
+        "{target_name} 正在联合邻邦声讨我国的背信之举"
+      ],
+      "conditions": {
+        "recent_diplomacy": ["declare_war"],
+        "target": {
+          "any_major": true
+        }
+      },
+      "weight_factors": [
+        {
+          "key": "reputation_lt",
+          "value": 40,
+          "mult": 1.35,
+          "reason": "外交声誉仅 {reputation}，谴责声浪更高"
+        },
+        {
+          "key": "ml_risk_gt",
+          "value": 0.55,
+          "mult": 1.2,
+          "reason": "ML 战争风险 {ml_risk} 放大周边敌意"
+        }
+      ],
+      "options": [
+        {
+          "id": "war_condemnation_apologize",
+          "text": "公开辩解，退还部分战利品",
+          "description": "在各国使节前宣读战事公报，归还部分缴获以换取体面收场。",
+          "outcome_hint": "声誉小幅回稳，财政承压",
+          "effects": {
+            "state": {
+              "diplomacy": 2,
+              "economy": -2
+            },
+            "reputation": 5,
+            "stability": -0.2,
+            "relations": {
+              "{target}": 6
+            },
+            "set_flags": ["war_apology_accepted"]
+          }
+        },
+        {
+          "id": "war_condemnation_defy",
+          "text": "强硬回击，无视国际谴责",
+          "description": "以「天命所归」回应抗议，拒绝任何赔偿，转而向军方示好。",
+          "outcome_hint": "军方振奋，声誉重挫",
+          "effects": {
+            "state": {
+              "diplomacy": -4,
+              "military": 2
+            },
+            "reputation": -8,
+            "stability": 0.2,
+            "relations": {
+              "{target}": -10
+            },
+            "set_flags": ["defiant_war_conduct"]
+          }
+        },
+        {
+          "id": "war_condemnation_mediate",
+          "text": "邀请中立国主持调停",
+          "description": "请第三方宫廷出面斡旋，以停战协定换取国际谅解。",
+          "is_diplomatic_unlock": true,
+          "badge_label": "需外交声誉 ≥ 45",
+          "unlock_conditions": {
+            "reputation_gt": 45
+          },
+          "outcome_hint": "声誉修复，战争收益缩水",
+          "effects": {
+            "state": {
+              "diplomacy": 3
+            },
+            "reputation": 10,
+            "diplomacy_points": -2,
+            "relations": {
+              "{target}": 10
+            },
+            "treaty": {
+              "action": "force_peace",
+              "target": "{enemy}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_common_annex_containment",
+      "title": "吞并余波 · 周边包围网",
+      "subtitle": "{target_name} 正在串联邻邦，试图织起针对我国的包围网",
+      "description": "我国吞并小国的消息传遍大陆。{target_name} 以「秩序守护者」自居，邀请周边列国共商遏制之策，边境哨所已能望见异国旌旗。",
+      "category": "diplomacy",
+      "tone": "crisis",
+      "art_key": "dyn_revolt_fleet",
+      "base_weight": 1.3,
+      "once": true,
+      "cooldown_turns": 8,
+      "category_cooldown_turns": 4,
+      "trigger_hint": "吞并行动正在催生针对我国的包围网",
+      "mitigation_hint": "安抚主要邻邦或与其中一国结盟可拆解包围网",
+      "trigger_reasons": [
+        "近 3 回合的吞并行动已被周边列国记为扩张威胁",
+        "{target_name} 正牵头组织遏制我国的同盟"
+      ],
+      "conditions": {
+        "recent_diplomacy": ["annex"],
+        "target": {
+          "any_major": true,
+          "relation_lt": 25
+        }
+      },
+      "weight_factors": [
+        {
+          "key": "ml_risk_gt",
+          "value": 0.5,
+          "mult": 1.3,
+          "reason": "ML 战争风险 {ml_risk} 印证包围网正在收紧"
+        },
+        {
+          "key": "reputation_lt",
+          "value": 35,
+          "mult": 1.2,
+          "reason": "外交声誉跌至 {reputation}，各国更易被说动"
+        }
+      ],
+      "options": [
+        {
+          "id": "containment_appease",
+          "text": "遣使安抚，承诺尊重剩余小国",
+          "description": "向周边列国递交互不侵犯书，并公开承诺不再吞并弱小邻邦。",
+          "outcome_hint": "缓和周边，外交点数消耗",
+          "effects": {
+            "state": {
+              "diplomacy": 4
+            },
+            "reputation": 4,
+            "diplomacy_points": -2,
+            "stability": 0.1,
+            "relations": {
+              "{target}": 12
+            },
+            "set_flags": ["containment_pledge"]
+          }
+        },
+        {
+          "id": "containment_mobilize",
+          "text": "增兵边境，准备两线作战",
+          "description": "把吞并所得税收全部投入边防，向包围网展示不惜一战的决心。",
+          "outcome_hint": "军事增强，财政与人力吃紧",
+          "effects": {
+            "state": {
+              "military": 5,
+              "economy": -3
+            },
+            "stability": -0.3,
+            "manpower": -50,
+            "relations": {
+              "{target}": -12
+            }
+          }
+        },
+        {
+          "id": "containment_break_league",
+          "text": "重金拉拢包围网中的动摇者",
+          "description": "以商路特许与王室联姻拉拢 {target_name}，把包围网撕开一道口子。",
+          "is_diplomatic_unlock": true,
+          "badge_label": "需外交声誉 ≥ 50",
+          "unlock_conditions": {
+            "reputation_gt": 50
+          },
+          "outcome_hint": "化敌为友，代价高昂",
+          "effects": {
+            "state": {
+              "diplomacy": 5,
+              "economy": -4
+            },
+            "reputation": 6,
+            "relations": {
+              "{target}": 15
+            },
+            "treaty": {
+              "action": "form_alliance",
+              "target": "{target}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_common_alliance_celebrated",
+      "title": "盟约同庆 · 军工协作",
+      "subtitle": "{target_name} 的使团携盟约副本抵达，两国工匠在广场上同台献技",
+      "description": "新近缔结的同盟让两国宫廷同时松了口气。{target_name} 提议举行联合军演并共享军工图纸，以盟约之名震慑周边。",
+      "category": "opportunity",
+      "tone": "opportunity",
+      "art_key": "dyn_arms_mediate",
+      "base_weight": 1.15,
+      "once": true,
+      "cooldown_turns": 6,
+      "category_cooldown_turns": 3,
+      "trigger_hint": "新缔结的同盟正在转化为军工与贸易红利",
+      "mitigation_hint": "疏远盟友或拒绝履约会让红利转为猜忌",
+      "trigger_reasons": [
+        "近 3 回合的结盟行动已落地为正式盟约",
+        "{target_name} 主动提议联合军演与军工共享"
+      ],
+      "conditions": {
+        "recent_diplomacy": ["alliance"],
+        "target": {
+          "status_in": ["allied"]
+        }
+      },
+      "weight_factors": [
+        {
+          "key": "reputation_gt",
+          "value": 55,
+          "mult": 1.2,
+          "reason": "外交声誉 {reputation} 让盟友更愿深化协作"
+        },
+        {
+          "key": "stability_gt",
+          "value": 1.0,
+          "mult": 1.15,
+          "reason": "稳定度 {stability} 支撑长期军工合作"
+        }
+      ],
+      "options": [
+        {
+          "id": "alliance_joint_drill",
+          "text": "举行联合军演并共享军工图纸",
+          "description": "两国舰队在边境港口合练，工匠交换火器与造船图纸。",
+          "outcome_hint": "军力与经贸双升",
+          "effects": {
+            "state": {
+              "military": 4,
+              "economy": 2
+            },
+            "relations": {
+              "{target}": 8
+            },
+            "treaty": {
+              "action": "trade_pact",
+              "target": "{target}"
+            }
+          }
+        },
+        {
+          "id": "alliance_resident_envoy",
+          "text": "互派常驻使节，设立联合议事厅",
+          "description": "把盟约制度化：常驻使节可提前预警危机，也让两国舆论更加亲近。",
+          "outcome_hint": "外交收益稳定",
+          "effects": {
+            "state": {
+              "diplomacy": 4
+            },
+            "reputation": 3,
+            "diplomacy_points": 2,
+            "relations": {
+              "{target}": 6
+            },
+            "set_flags": ["joint_council_established"]
+          }
+        },
+        {
+          "id": "alliance_secret_spheres",
+          "text": "秘密划分势力范围",
+          "description": "在盟约附件中划定彼此的小国势力范围，以默契换取盟友的军事支持。",
+          "is_diplomatic_unlock": true,
+          "badge_label": "需盟友且声誉 ≥ 55",
+          "unlock_conditions": {
+            "has_ally": true,
+            "reputation_gt": 55
+          },
+          "outcome_hint": "实力扩张，声誉受损",
+          "effects": {
+            "state": {
+              "economy": 3,
+              "military": 2
+            },
+            "reputation": -4,
+            "relations": {
+              "{target}": 10
+            },
+            "set_flags": ["secret_spheres"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_common_trade_charter_review",
+      "title": "商约重审 · 信誉赤字",
+      "subtitle": "{target_name} 的商会要求重谈关税，指责我国屡次违约",
+      "description": "我国近期的毁约与赖账让商誉跌至冰点。{target_name} 的商人公会联名要求重审商约，否则将把商路改道他国。",
+      "category": "diplomacy",
+      "tone": "crisis",
+      "art_key": "dyn_isolation_summit",
+      "base_weight": 1.1,
+      "once": true,
+      "cooldown_turns": 6,
+      "category_cooldown_turns": 3,
+      "trigger_hint": "低迷的外交声誉正在动摇既有商约",
+      "mitigation_hint": "履行旧约、让利续签可挽回商路",
+      "trigger_reasons": [
+        "外交声誉跌破 38，商界开始质疑我国的契约信用",
+        "{target_name} 的商会已把商约重审摆上谈判桌"
+      ],
+      "conditions": {
+        "reputation_lt": 38,
+        "target": {
+          "any_country": true,
+          "status_in": ["trade"]
+        }
+      },
+      "weight_factors": [
+        {
+          "key": "reputation_lt",
+          "value": 30,
+          "mult": 1.25,
+          "reason": "外交声誉仅 {reputation}，商约随时可能被撕毁"
+        },
+        {
+          "key": "economy_gt",
+          "value": 60,
+          "mult": 1.1,
+          "reason": "经济规模 {economy} 让商路成为双方必争"
+        }
+      ],
+      "options": [
+        {
+          "id": "charter_concede",
+          "text": "让利续约，补偿商会损失",
+          "description": "降低关税并支付赔偿金，以短期财政换取商路延续。",
+          "outcome_hint": "财政让利，声誉回稳",
+          "effects": {
+            "state": {
+              "economy": -4,
+              "diplomacy": 2
+            },
+            "reputation": 6,
+            "relations": {
+              "{target}": 10
+            },
+            "treaty": {
+              "action": "trade_pact",
+              "target": "{target}"
+            }
+          }
+        },
+        {
+          "id": "charter_hardline",
+          "text": "强硬重谈，以市场准入相要挟",
+          "description": "以关闭本国市场威胁对方接受新税率，短期获利却加深不信任。",
+          "outcome_hint": "财政获益，信誉再损",
+          "effects": {
+            "state": {
+              "economy": 3,
+              "diplomacy": -2
+            },
+            "reputation": -4,
+            "relations": {
+              "{target}": -12
+            }
+          }
+        },
+        {
+          "id": "charter_arbitration",
+          "text": "引入第三方仲裁，重塑契约信用",
+          "description": "请中立国商会共同见证新商约，把违约争议交给仲裁庭裁决。",
+          "is_diplomatic_unlock": true,
+          "badge_label": "需外交声誉 ≥ 45",
+          "unlock_conditions": {
+            "reputation_gt": 45
+          },
+          "outcome_hint": "信用修复，商路重开",
+          "effects": {
+            "state": {
+              "diplomacy": 4,
+              "economy": 2
+            },
+            "reputation": 8,
+            "diplomacy_points": -1,
+            "relations": {
+              "{target}": 8
+            },
+            "set_flags": ["charter_arbitrated"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_common_border_buildup",
+      "title": "强邻集结 · 边境施压",
+      "subtitle": "{target_name} 在边境集结重兵，旌旗遮天",
+      "description": "斥候回报：{target_name} 以「例行操演」为名在边境囤积粮草与攻城器械。我国必须在增兵威慑、外交抗议与战略让步之间作出抉择。",
+      "category": "crisis",
+      "tone": "crisis",
+      "art_key": "dyn_raid_sortie",
+      "base_weight": 1.45,
+      "once": true,
+      "cooldown_turns": 6,
+      "category_cooldown_turns": 3,
+      "trigger_hint": "{target_name} 的边境集结正在逼近临界规模",
+      "mitigation_hint": "提升关系、增派兵力或让出争议边境可降低开战概率",
+      "trigger_reasons": [
+        "{target_name} 对我方好感已跌至危险区间",
+        "边境斥候连续报告异国粮道与攻城器械集结"
+      ],
+      "conditions": {
+        "target": {
+          "any_major": true,
+          "relation_lt": -15
+        }
+      },
+      "weight_factors": [
+        {
+          "key": "ml_risk_gt",
+          "value": 0.5,
+          "mult": 1.3,
+          "reason": "ML 战争风险升至 {ml_risk}，边境摩擦随时可能失控"
+        },
+        {
+          "key": "military_gt",
+          "value": 60,
+          "mult": 1.15,
+          "reason": "我军军力 {military}，对方更倾向以武力试探"
+        }
+      ],
+      "options": [
+        {
+          "id": "buildup_counter",
+          "text": "对等增兵，展示决死决心",
+          "description": "征调边境军团并修筑烽燧，以对等部署回应对方的军事压力。",
+          "outcome_hint": "威慑增强，人力消耗",
+          "effects": {
+            "state": {
+              "military": 5
+            },
+            "stability": -0.2,
+            "manpower": -60,
+            "relations": {
+              "{target}": -6
+            }
+          }
+        },
+        {
+          "id": "buildup_call_ally",
+          "text": "外交抗议并请盟友公开声援",
+          "description": "向各国宫廷递交抗议书，并邀请盟友在边境举行联合巡航。",
+          "is_diplomatic_unlock": true,
+          "badge_label": "需存在同盟盟友",
+          "unlock_conditions": {
+            "has_ally": true
+          },
+          "outcome_hint": "以联盟威压逼退对手",
+          "effects": {
+            "state": {
+              "diplomacy": 4
+            },
+            "reputation": 2,
+            "relations": {
+              "{target}": 4
+            },
+            "set_flags": ["allied_support_declared"]
+          }
+        },
+        {
+          "id": "buildup_concede",
+          "text": "让步撤军，换取边境安宁",
+          "description": "撤出争议哨所并把边境集市开放给对方，以土地换和平。",
+          "outcome_hint": "短期安宁，威望受损",
+          "effects": {
+            "state": {
+              "military": -2,
+              "diplomacy": 1
+            },
+            "stability": 0.3,
+            "reputation": -4,
+            "relations": {
+              "{target}": 9
+            },
+            "province": {
+              "target": "border",
+              "development": -3,
+              "unrest": 6
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_common_ally_aid_request",
+      "title": "盟友求援 · 军费与远征",
+      "subtitle": "{target_name} 的密使星夜叩门，请求我国履行盟约",
+      "description": "{target_name} 正与邻国陷入消耗战，国库告急。密使带来盟约副本，请求我国提供军械、贷款或直接出兵。",
+      "category": "diplomacy",
+      "tone": "crisis",
+      "art_key": "dyn_grain_convoy",
+      "base_weight": 1.2,
+      "once": true,
+      "cooldown_turns": 6,
+      "category_cooldown_turns": 3,
+      "trigger_hint": "盟友 {target_name} 的战时求援已送达",
+      "mitigation_hint": "援助可巩固同盟，婉拒将重创关系与声誉",
+      "trigger_reasons": [
+        "盟友 {target_name} 正陷入消耗战",
+        "盟约条款要求我国在盟友受攻时提供支援"
+      ],
+      "conditions": {
+        "target": {
+          "status_in": ["allied"]
+        }
+      },
+      "weight_factors": [
+        {
+          "key": "stability_gt",
+          "value": 1.0,
+          "mult": 1.1,
+          "reason": "稳定度 {stability} 让我国有余力履行盟约"
+        },
+        {
+          "key": "reputation_gt",
+          "value": 60,
+          "mult": 1.15,
+          "reason": "外交声誉 {reputation} 期待我国作出表率"
+        }
+      ],
+      "options": [
+        {
+          "id": "ally_aid_troops",
+          "text": "提供军械与远征军",
+          "description": "抽调常备军与库存火器驰援盟友，以血盟巩固同盟。",
+          "outcome_hint": "同盟牢固，人力锐减",
+          "effects": {
+            "state": {
+              "military": -1,
+              "diplomacy": 3
+            },
+            "reputation": 5,
+            "manpower": -80,
+            "relations": {
+              "{target}": 12
+            },
+            "set_flags": ["ally_aid_granted"]
+          }
+        },
+        {
+          "id": "ally_aid_loan",
+          "text": "提供低息贷款与粮食",
+          "description": "以国库银币与粮仓存粮支援盟友，避免直接卷入战事。",
+          "outcome_hint": "财政承压，同盟稳固",
+          "effects": {
+            "state": {
+              "economy": -3,
+              "diplomacy": 1
+            },
+            "reputation": 2,
+            "budget_bonus": -8,
+            "relations": {
+              "{target}": 8
+            }
+          }
+        },
+        {
+          "id": "ally_aid_refuse",
+          "text": "婉拒求援，优先本国事务",
+          "description": "以国内动荡为由推脱盟约义务，把资源留给本国。",
+          "outcome_hint": "保住国力，同盟裂痕",
+          "effects": {
+            "stability": 0.1,
+            "reputation": -6,
+            "relations": {
+              "{target}": -14
+            },
+            "set_flags": ["ally_aid_refused"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_common_neutral_mediation",
+      "title": "中立调停 · 停战之门",
+      "subtitle": "{target_name} 愿以中立国身份调停，战火出现转机",
+      "description": "战事陷入胶着，{target_name} 的使节带着停战草案穿梭于两国军营。接受调停可止血，拒绝则意味着把战争推向全面化。",
+      "category": "diplomacy",
+      "tone": "crisis",
+      "art_key": "genoa_papal_mediation",
+      "base_weight": 1.15,
+      "once": true,
+      "cooldown_turns": 5,
+      "category_cooldown_turns": 3,
+      "trigger_hint": "{target_name} 的调停使团已抵达前线",
+      "mitigation_hint": "接受停战可恢复稳定度，拒绝将延长战争消耗",
+      "trigger_reasons": [
+        "我国正同时进行 {active_wars} 场战争",
+        "{target_name} 愿以中立身份主持停战谈判"
+      ],
+      "conditions": {
+        "active_wars_min": 1,
+        "target": {
+          "any_major": true,
+          "status_not_in": ["at_war", "allied"]
+        }
+      },
+      "weight_factors": [
+        {
+          "key": "ml_bayes_gt",
+          "value": 0.5,
+          "mult": 1.2,
+          "reason": "贝叶斯危机后验 {ml_bayes} 显示战争已难以为继"
+        },
+        {
+          "key": "reputation_gt",
+          "value": 55,
+          "mult": 1.15,
+          "reason": "外交声誉 {reputation} 让调停方更愿押注我国"
+        }
+      ],
+      "options": [
+        {
+          "id": "mediation_accept",
+          "text": "接受调停，坐到谈判桌前",
+          "description": "以现有战线为基础签署停战协定，把资源转回内政。",
+          "outcome_hint": "止战回血，战果有限",
+          "effects": {
+            "state": {
+              "diplomacy": 3
+            },
+            "stability": 0.5,
+            "reputation": 5,
+            "relations": {
+              "{target}": 8
+            },
+            "treaty": {
+              "action": "force_peace",
+              "target": "{enemy}"
+            }
+          }
+        },
+        {
+          "id": "mediation_reject",
+          "text": "拒绝调停，扩大战争",
+          "description": "撕毁停战草案，向前线增派预备队，誓要决出胜负。",
+          "outcome_hint": "战争升级，外交孤立",
+          "effects": {
+            "state": {
+              "military": 3
+            },
+            "stability": -0.4,
+            "reputation": -5,
+            "relations": {
+              "{target}": -10
+            }
+          }
+        },
+        {
+          "id": "mediation_stall",
+          "text": "假意和谈，争取整军时间",
+          "description": "在谈判桌上拖延，同时秘密调动军团与粮草。",
+          "is_diplomatic_unlock": true,
+          "badge_label": "需外交声誉 ≥ 55",
+          "unlock_conditions": {
+            "reputation_gt": 55
+          },
+          "outcome_hint": "争取时间，信誉透支",
+          "effects": {
+            "state": {
+              "military": 2,
+              "diplomacy": 2
+            },
+            "stability": 0.2,
+            "diplomacy_points": 3,
+            "relations": {
+              "{target}": 6
+            },
+            "set_flags": ["mediation_stalled"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_common_golden_route",
+      "title": "黄金商路 · 跨境红利",
+      "subtitle": "{target_name} 的商队带来香料与白银，两国市集彻夜不熄",
+      "description": "与 {target_name} 的商路进入黄金期：关税、汇兑与保险业务让国库充盈。如何分配这笔红利，将决定商路能走多远。",
+      "category": "opportunity",
+      "tone": "opportunity",
+      "art_key": "levant_alexandria",
+      "base_weight": 1.15,
+      "once": true,
+      "cooldown_turns": 5,
+      "category_cooldown_turns": 3,
+      "trigger_hint": "与 {target_name} 的商路正处在黄金窗口",
+      "mitigation_hint": "过度课税或关系恶化会让商路迅速枯萎",
+      "trigger_reasons": [
+        "{target_name} 与我方好感达 {reputation} 以上",
+        "边境市集的关税与货运量连续增长"
+      ],
+      "conditions": {
+        "player_metrics": {
+          "economy_gt": 55
+        },
+        "target": {
+          "relation_gt": 35
+        }
+      },
+      "weight_factors": [
+        {
+          "key": "economy_gt",
+          "value": 65,
+          "mult": 1.25,
+          "reason": "经济规模 {economy} 让商路红利被进一步放大"
+        },
+        {
+          "key": "stability_gt",
+          "value": 1.0,
+          "mult": 1.1,
+          "reason": "稳定度 {stability} 保障商队安全通行"
+        }
+      ],
+      "options": [
+        {
+          "id": "golden_route_expand",
+          "text": "扩建商站与护航舰队",
+          "description": "在沿线增建货栈、驿站与护航舰，把黄金商路变成常设财源。",
+          "outcome_hint": "经济与预算双增",
+          "effects": {
+            "state": {
+              "economy": 6
+            },
+            "budget_bonus": 4,
+            "relations": {
+              "{target}": 5
+            }
+          }
+        },
+        {
+          "id": "golden_route_tax",
+          "text": "课征商路重税",
+          "description": "对过往商队征收高额关税，短期填满国库却让商人心生退意。",
+          "outcome_hint": "国库充盈，商路受损",
+          "effects": {
+            "state": {
+              "economy": 4
+            },
+            "stability": -0.3,
+            "relations": {
+              "{target}": -8
+            }
+          }
+        },
+        {
+          "id": "golden_route_condominium",
+          "text": "与伙伴共管关税",
+          "description": "与 {target_name} 设立联合关税厅，按比例分成并共同护航。",
+          "is_diplomatic_unlock": true,
+          "badge_label": "需经济 ≥ 60",
+          "unlock_conditions": {
+            "economy_gt": 60
+          },
+          "outcome_hint": "长期互惠，外交加分",
+          "effects": {
+            "state": {
+              "economy": 3,
+              "diplomacy": 3
+            },
+            "diplomacy_points": 2,
+            "relations": {
+              "{target}": 9
+            },
+            "treaty": {
+              "action": "trade_pact",
+              "target": "{target}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_common_great_power_mediation",
+      "title": "双雄交恶 · 斡旋或选边",
+      "subtitle": "{third_a_name} 与 {third_b_name} 剑拔弩张，各国使节齐聚我国宫廷",
+      "description": "{third_a_name} 与 {third_b_name} 的关系降至冰点，双方都在争取我国的支持。是出面调停、选边站队，还是静观其变？",
+      "category": "diplomacy",
+      "tone": "crisis",
+      "art_key": "bosnia_international_conference",
+      "base_weight": 1.3,
+      "once": true,
+      "cooldown_turns": 7,
+      "category_cooldown_turns": 4,
+      "trigger_hint": "{third_a_name} 与 {third_b_name} 的对峙正在外溢",
+      "mitigation_hint": "及时斡旋可提升声望，选边则可能引火烧身",
+      "trigger_reasons": [
+        "{third_a_name} 与 {third_b_name} 的互信已经崩塌",
+        "两大强国都在逼迫我国表态"
+      ],
+      "conditions": {
+        "third_party_pair": {
+          "any_pair": true
+        }
+      },
+      "weight_factors": [
+        {
+          "key": "reputation_gt",
+          "value": 55,
+          "mult": 1.2,
+          "reason": "外交声誉 {reputation} 让双方都愿意听我国一句"
+        },
+        {
+          "key": "ml_risk_gt",
+          "value": 0.45,
+          "mult": 1.15,
+          "reason": "ML 战争风险 {ml_risk} 显示冲突可能外溢"
+        }
+      ],
+      "options": [
+        {
+          "id": "great_power_mediate",
+          "text": "出面调停，促成和会",
+          "description": "以高声誉作保，邀请双方在中立城市举行和会，把冲突关进谈判室。",
+          "is_diplomatic_unlock": true,
+          "badge_label": "高声誉专属调停（需外交声誉 ≥ 55）",
+          "unlock_conditions": {
+            "reputation_gt": 55
+          },
+          "outcome_hint": "声望大涨，外交资源消耗",
+          "effects": {
+            "state": {
+              "diplomacy": 5
+            },
+            "reputation": 8,
+            "diplomacy_points": -3,
+            "relations": {
+              "{third_a}": 6,
+              "{third_b}": 6
+            },
+            "set_flags": ["great_power_peacemaker"]
+          }
+        },
+        {
+          "id": "great_power_side_with_a",
+          "text": "选边支持 {third_a_name}",
+          "description": "向 {third_a_name} 提供军械与过境权，换取战后利益分赃。",
+          "outcome_hint": "一方欢喜，一方记恨",
+          "effects": {
+            "state": {
+              "military": 2,
+              "diplomacy": 2
+            },
+            "reputation": -6,
+            "relations": {
+              "{third_a}": 12,
+              "{third_b}": -15
+            },
+            "set_flags": ["great_power_side_picked"]
+          }
+        },
+        {
+          "id": "great_power_neutral",
+          "text": "保持中立，静观其变",
+          "description": "以国内事务为由拒绝表态，加固边防并等待两败俱伤。",
+          "outcome_hint": "避开战火，外交被动",
+          "effects": {
+            "stability": 0.2,
+            "relations": {
+              "{third_a}": -3,
+              "{third_b}": -3
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_common_third_party_conflict",
+      "title": "第三方战火 · 军贸与难民",
+      "subtitle": "{third_a_name} 与 {third_b_name} 爆发冲突，边境涌入难民与军火订单",
+      "description": "{third_a_name} 与 {third_b_name} 的战火点燃了整个区域。军火商、难民与投机者同时涌向我国边境，机会与风险并存。",
+      "category": "crisis",
+      "tone": "crisis",
+      "art_key": "dyn_arms_crackdown",
+      "base_weight": 1.25,
+      "once": true,
+      "cooldown_turns": 6,
+      "category_cooldown_turns": 3,
+      "trigger_hint": "{third_a_name} 与 {third_b_name} 的冲突正在外溢",
+      "mitigation_hint": "军售可获利但损声誉，接收难民可提升社会与声望",
+      "trigger_reasons": [
+        "{third_a_name} 与 {third_b_name} 已进入直接冲突",
+        "边境同时出现军火订单与难民潮"
+      ],
+      "conditions": {
+        "third_party_pair": {
+          "any_pair": true,
+          "relation_lt": -25
+        }
+      },
+      "weight_factors": [
+        {
+          "key": "ml_risk_gt",
+          "value": 0.5,
+          "mult": 1.3,
+          "reason": "ML 战争风险 {ml_risk} 印证区域冲突正在扩散"
+        },
+        {
+          "key": "ml_anomaly",
+          "value": true,
+          "mult": 1.15,
+          "reason": "GMM 侦测到局势异常，冲突可能突然升级"
+        }
+      ],
+      "options": [
+        {
+          "id": "third_party_arms_sales",
+          "text": "向双方出售军械",
+          "description": "让兵工厂昼夜开工，把军火卖给交战双方，坐收战争红利。",
+          "outcome_hint": "财政获益，声誉受损",
+          "effects": {
+            "state": {
+              "economy": 5,
+              "military": 1
+            },
+            "stability": 0.2,
+            "reputation": -5,
+            "set_flags": ["arms_profiteer"]
+          }
+        },
+        {
+          "id": "third_party_refugees",
+          "text": "开放边境接收难民",
+          "description": "在边境设立难民营并提供粮食与医药，以人道之名换取声望。",
+          "outcome_hint": "社会与声誉提升，财政承压",
+          "effects": {
+            "state": {
+              "society": 5,
+              "economy": -3,
+              "diplomacy": 2
+            },
+            "stability": -0.2,
+            "reputation": 6,
+            "set_flags": ["refugees_sheltered"]
+          }
+        },
+        {
+          "id": "third_party_seal_border",
+          "text": "封锁边境，增兵防备",
+          "description": "关闭边关并部署边防军，阻止难民与溃兵涌入。",
+          "outcome_hint": "边境稳定，人道声誉受损",
+          "effects": {
+            "state": {
+              "military": 3
+            },
+            "stability": 0.3,
+            "reputation": -4,
+            "relations": {
+              "{third_a}": -5
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_common_golden_age_festival",
+      "title": "黄金时代 · 盛世庆典",
+      "subtitle": "仓廪实而知礼节，京师张灯结彩，万国使节前来朝贺",
+      "description": "长期稳定让国家进入黄金时代：市镇繁荣、学派林立。朝廷可举办盛世大典、投资学府，或以减税与民休息。",
+      "category": "opportunity",
+      "tone": "opportunity",
+      "art_key": "chaebol_gold_campaign",
+      "base_weight": 1.2,
+      "once": true,
+      "cooldown_turns": 8,
+      "category_cooldown_turns": 4,
+      "trigger_hint": "稳定度已达黄金时代档位，盛世红利待分配",
+      "mitigation_hint": "过度挥霍或忽视民生会让黄金时代提前落幕",
+      "trigger_reasons": [
+        "稳定度达到 {stability}，进入黄金时代档位",
+        "四维指标同步走高，社会期待一场盛世庆典"
+      ],
+      "conditions": {
+        "stability_gt": 1.5
+      },
+      "weight_factors": [
+        {
+          "key": "stability_gt",
+          "value": 1.8,
+          "mult": 1.2,
+          "reason": "稳定度 {stability} 已站在黄金时代高位"
+        },
+        {
+          "key": "reputation_gt",
+          "value": 60,
+          "mult": 1.15,
+          "reason": "外交声誉 {reputation} 让庆典更具万国来朝之势"
+        }
+      ],
+      "options": [
+        {
+          "id": "golden_age_festival_grand",
+          "text": "举办盛世大典，大宴群臣",
+          "description": "连续七日开宴、放灯、赦免轻罪，把国力展示给所有使节。",
+          "outcome_hint": "民心大振，国库消耗",
+          "effects": {
+            "state": {
+              "society": 6,
+              "economy": -3
+            },
+            "stability": 0.4,
+            "reputation": 3
+          }
+        },
+        {
+          "id": "golden_age_festival_academy",
+          "text": "兴建学府与图书馆",
+          "description": "把庆典预算投入学府、译馆与天文台，为下一时代积累人才。",
+          "outcome_hint": "社会与外交长期受益",
+          "effects": {
+            "state": {
+              "society": 5,
+              "economy": 2,
+              "diplomacy": 2
+            },
+            "budget_bonus": -6,
+            "set_flags": ["golden_academy_founded"]
+          }
+        },
+        {
+          "id": "golden_age_festival_tax_cut",
+          "text": "减免赋税与徭役",
+          "description": "把盛世红利直接还给农户与工匠，以民心换取长期稳定。",
+          "outcome_hint": "稳定度上扬，财政收紧",
+          "effects": {
+            "state": {
+              "society": 3,
+              "economy": -4
+            },
+            "stability": 0.5,
+            "budget_bonus": -8,
+            "set_flags": ["golden_tax_relief"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_common_provincial_unrest",
+      "title": "地方骚乱 · 自治诉求",
+      "subtitle": "边境省份的请愿书堆满案头，地方议会要求更大的自治权",
+      "description": "连年征发与粮食短缺让地方怨气沸腾。{target_name} 的乡绅与行会联合递交请愿书，要求减税、自治甚至更换总督。",
+      "category": "crisis",
+      "tone": "crisis",
+      "art_key": "dyn_revolt_council",
+      "base_weight": 1.35,
+      "once": true,
+      "cooldown_turns": 6,
+      "category_cooldown_turns": 3,
+      "trigger_hint": "地方动荡与低稳定度正在相互强化",
+      "mitigation_hint": "赈济、减税或自治让步可平息骚乱",
+      "trigger_reasons": [
+        "稳定度跌至 {stability}，地方权威松动",
+        "地方平均动荡升至 {unrest}，请愿正在演变为骚乱"
+      ],
+      "conditions": {
+        "any_of": [
+          {
+            "stability_lt": -1.0
+          },
+          {
+            "unrest_gt": 35
+          }
+        ]
+      },
+      "weight_factors": [
+        {
+          "key": "unrest_gt",
+          "value": 45,
+          "mult": 1.3,
+          "reason": "地方平均动荡 {unrest}，骚乱已具备组织性"
+        },
+        {
+          "key": "economy_lt",
+          "value": 45,
+          "mult": 1.2,
+          "reason": "经济仅 {economy}，赈济与减税空间有限"
+        }
+      ],
+      "options": [
+        {
+          "id": "unrest_crackdown",
+          "text": "调兵镇压，逮捕为首者",
+          "description": "以常备军进驻骚乱省份，宵禁并逮捕请愿领袖。",
+          "outcome_hint": "短期压制动荡，社会受损",
+          "effects": {
+            "state": {
+              "military": 2,
+              "society": -4
+            },
+            "stability": 0.3,
+            "province": {
+              "target": "border",
+              "unrest": -18,
+              "development": -2
+            },
+            "set_flags": ["unrest_crushed"]
+          }
+        },
+        {
+          "id": "unrest_autonomy",
+          "text": "允诺地方自治，换取效忠",
+          "description": "授予地方议会征税与治安权，以分权换取社会稳定。",
+          "outcome_hint": "稳定回升，中央权威削弱",
+          "effects": {
+            "state": {
+              "society": 4,
+              "economy": -3
+            },
+            "stability": 0.5,
+            "province": {
+              "target": "border",
+              "unrest": -10
+            },
+            "set_flags": ["local_autonomy_granted"]
+          }
+        },
+        {
+          "id": "unrest_relief_commission",
+          "text": "派遣专员调查并开仓赈济",
+          "description": "由中央派员清查地方贪腐，开仓放粮并减免当年赋税。",
+          "is_diplomatic_unlock": true,
+          "badge_label": "需经济 ≥ 45",
+          "unlock_conditions": {
+            "economy_gt": 45
+          },
+          "outcome_hint": "民心回稳，财政承压",
+          "effects": {
+            "state": {
+              "society": 3,
+              "economy": -2
+            },
+            "stability": 0.2,
+            "province": {
+              "target": "border",
+              "unrest": -14,
+              "development": 1
+            },
+            "set_flags": ["relief_commission_sent"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_common_chain_caravan_clash",
+      "title": "边境商队冲突",
+      "subtitle": "我国商队与 {target_name} 巡骑在界河渡口爆发流血冲突",
+      "description": "一支携带重货的商队在界河渡口被 {target_name} 巡骑拦截，双方拔刀相向，数人殒命。对方要求我国给出交代，边境火药味骤浓。",
+      "category": "chain",
+      "tone": "chain",
+      "art_key": "dyn_border_apologize",
+      "base_weight": 1.2,
+      "once": true,
+      "cooldown_turns": 10,
+      "category_cooldown_turns": 5,
+      "chain_id": "evt_common_border_caravan",
+      "chain_step": 1,
+      "chain_next": "evt_common_chain_ultimatum",
+      "trigger_hint": "边境商队冲突正在升级为外交危机",
+      "mitigation_hint": "及时赔偿或提升关系可避免最后通牒",
+      "trigger_reasons": [
+        "边境商队与 {target_name} 巡骑发生流血冲突",
+        "双方边境驻军已进入戒备状态"
+      ],
+      "conditions": {
+        "target": {
+          "any_country": true,
+          "relation_lt": 15
+        }
+      },
+      "weight_factors": [
+        {
+          "key": "ml_risk_gt",
+          "value": 0.45,
+          "mult": 1.2,
+          "reason": "ML 战争风险 {ml_risk} 让边境摩擦更易失控"
+        },
+        {
+          "key": "reputation_lt",
+          "value": 40,
+          "mult": 1.1,
+          "reason": "外交声誉 {reputation} 不足以震慑对方"
+        }
+      ],
+      "options": [
+        {
+          "id": "caravan_clash_compensate",
+          "text": "赔偿损失，互签商约",
+          "description": "向死者家属支付抚恤金，并趁势与对方签订边贸商约。",
+          "outcome_hint": "化解冲突，商路重开",
+          "effects": {
+            "state": {
+              "economy": -3,
+              "diplomacy": 3
+            },
+            "reputation": 4,
+            "relations": {
+              "{target}": 10
+            },
+            "treaty": {
+              "action": "trade_pact",
+              "target": "{target}"
+            },
+            "queue_chain": {
+              "event_id": "evt_common_chain_ultimatum",
+              "due_in_turns": 2
+            }
+          }
+        },
+        {
+          "id": "caravan_clash_patrol",
+          "text": "加强边境巡逻，拒绝赔偿",
+          "description": "增派骑兵沿界河巡逻，以武力宣示主权，但拒绝支付任何赔偿。",
+          "outcome_hint": "边境强硬，事态延宕",
+          "effects": {
+            "state": {
+              "military": 2,
+              "diplomacy": -2
+            },
+            "relations": {
+              "{target}": -8
+            },
+            "queue_chain": {
+              "event_id": "evt_common_chain_ultimatum",
+              "due_in_turns": 2
+            }
+          }
+        },
+        {
+          "id": "caravan_clash_war",
+          "text": "立即宣战，以血还血",
+          "description": "把商队血案定为宣战理由，动员边境军团越过界河。",
+          "outcome_hint": "战争爆发，事态不可逆",
+          "effects": {
+            "state": {
+              "military": 2
+            },
+            "stability": 0.2,
+            "reputation": -6,
+            "manpower": -40,
+            "treaty": {
+              "action": "declare_war",
+              "target": "{target}"
+            },
+            "set_flags": ["caravan_war_declared"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "evt_common_chain_ultimatum",
+      "title": "最后通牒与决断",
+      "subtitle": "{target_name} 的使节把最后通牒拍在御案上",
+      "description": "商队冲突的余波未平。{target_name} 要求我国在期限内割让边贸特权、惩办肇事者并公开道歉，否则兵戎相见。",
+      "category": "chain",
+      "tone": "chain",
+      "art_key": "dyn_border_reinforce",
+      "base_weight": 1.0,
+      "once": true,
+      "cooldown_turns": 10,
+      "category_cooldown_turns": 5,
+      "chain_id": "evt_common_border_caravan",
+      "chain_step": 2,
+      "trigger_hint": "最后通牒的期限正在逼近",
+      "mitigation_hint": "接受通牒或请盟友施压可避免战争",
+      "trigger_reasons": [
+        "{target_name} 的最后通牒已送达御案",
+        "商队冲突的谈判窗口正在关闭"
+      ],
+      "conditions": {
+        "target": {
+          "any_country": true,
+          "relation_lt": 40
+        }
+      },
+      "weight_factors": [
+        {
+          "key": "ml_risk_gt",
+          "value": 0.5,
+          "mult": 1.2,
+          "reason": "ML 战争风险 {ml_risk} 显示对方已做好开战准备"
+        }
+      ],
+      "options": [
+        {
+          "id": "ultimatum_accept",
+          "text": "接受最后通牒，割让边贸特权",
+          "description": "惩办肇事者、支付赔款并开放边贸特权，以屈辱换取和平。",
+          "outcome_hint": "止战止损，威望受损",
+          "effects": {
+            "state": {
+              "economy": -5,
+              "diplomacy": -2
+            },
+            "stability": -0.4,
+            "reputation": -3,
+            "relations": {
+              "{target}": 15
+            },
+            "treaty": {
+              "action": "trade_pact",
+              "target": "{target}"
+            }
+          }
+        },
+        {
+          "id": "ultimatum_refuse",
+          "text": "断然拒绝并宣战",
+          "description": "撕毁通牒，向边境军团下达越过界河的命令。",
+          "outcome_hint": "战争爆发，民心振奋",
+          "effects": {
+            "state": {
+              "military": 3,
+              "diplomacy": -2
+            },
+            "stability": 0.2,
+            "reputation": -4,
+            "treaty": {
+              "action": "declare_war",
+              "target": "{target}"
+            },
+            "set_flags": ["ultimatum_rejected"]
+          }
+        },
+        {
+          "id": "ultimatum_call_ally",
+          "text": "请盟友共同施压",
+          "description": "把通牒副本送往盟友宫廷，请其陈兵边境迫使对方收回要求。",
+          "is_diplomatic_unlock": true,
+          "badge_label": "需存在同盟盟友",
+          "unlock_conditions": {
+            "has_ally": true
+          },
+          "outcome_hint": "以联盟逼退通牒",
+          "effects": {
+            "state": {
+              "diplomacy": 4
+            },
+            "reputation": 4,
+            "diplomacy_points": -2,
+            "relations": {
+              "{target}": 6
+            },
+            "set_flags": ["caravan_arbitration"]
+          }
+        }
+      ]
+    }
+  ]
+}

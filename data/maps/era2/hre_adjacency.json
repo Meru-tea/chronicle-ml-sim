@@ -1,88 +1,260 @@
 {
   "HRE_AUT": [
+    "HRE_BAD",
     "HRE_BAV",
     "HRE_BOH",
-    "HRE_MINOR"
+    "HRE_ITA",
+    "HRE_LOR",
+    "HRE_MINOR",
+    "HRE_SAL",
+    "HRE_SWI",
+    "HRE_TYR",
+    "HRE_WUR"
+  ],
+  "HRE_BAD": [
+    "HRE_AUT",
+    "HRE_MINOR",
+    "HRE_PAL"
   ],
   "HRE_BAV": [
     "HRE_AUT",
+    "HRE_BOH",
     "HRE_MINOR",
-    "HRE_PAL"
+    "HRE_NUR",
+    "HRE_PAL",
+    "HRE_SAL",
+    "HRE_TYR",
+    "HRE_WUR"
   ],
   "HRE_BOH": [
     "HRE_AUT",
-    "HRE_MINOR"
+    "HRE_BAV",
+    "HRE_BRA",
+    "HRE_NUR",
+    "HRE_PAL",
+    "HRE_THU"
   ],
   "HRE_BRA": [
+    "HRE_BOH",
+    "HRE_BRU",
+    "HRE_MEC",
+    "HRE_POM",
+    "HRE_SAX",
+    "HRE_THU"
+  ],
+  "HRE_BRB": [
+    "HRE_CLE",
+    "HRE_HOL_NL",
+    "HRE_LUX",
     "HRE_MINOR",
-    "HRE_SAX"
+    "HRE_UTR"
   ],
   "HRE_BRE": [
-    "HRE_MINOR"
+    "HRE_BRU",
+    "HRE_COL",
+    "HRE_HES",
+    "HRE_HOL",
+    "HRE_MUN",
+    "HRE_UTR"
+  ],
+  "HRE_BRU": [
+    "HRE_BRA",
+    "HRE_BRE",
+    "HRE_HES",
+    "HRE_MAI",
+    "HRE_MEC",
+    "HRE_MINOR",
+    "HRE_SAX",
+    "HRE_THU"
+  ],
+  "HRE_CLE": [
+    "HRE_BRB",
+    "HRE_COL",
+    "HRE_MINOR",
+    "HRE_MUN",
+    "HRE_UTR"
   ],
   "HRE_COL": [
-    "HRE_MINOR",
-    "HRE_MUN"
-  ],
-  "HRE_HES": [
-    "HRE_MAI",
-    "HRE_MINOR",
-    "HRE_PAL"
-  ],
-  "HRE_MAI": [
+    "HRE_BRE",
+    "HRE_CLE",
     "HRE_HES",
     "HRE_MINOR",
-    "HRE_PAL"
+    "HRE_MUN",
+    "HRE_TRI"
+  ],
+  "HRE_HES": [
+    "HRE_BRE",
+    "HRE_BRU",
+    "HRE_COL",
+    "HRE_MAI",
+    "HRE_MINOR",
+    "HRE_TRI",
+    "HRE_WRZ"
+  ],
+  "HRE_HOL": [
+    "HRE_BRE",
+    "HRE_MINOR"
+  ],
+  "HRE_HOL_NL": [
+    "HRE_BRB",
+    "HRE_UTR"
+  ],
+  "HRE_ITA": [
+    "HRE_AUT",
+    "HRE_SAL",
+    "HRE_SAV",
+    "HRE_SWI",
+    "HRE_TYR"
+  ],
+  "HRE_LOR": [
+    "HRE_AUT",
+    "HRE_LUX",
+    "HRE_MINOR",
+    "HRE_SAV",
+    "HRE_TRI"
+  ],
+  "HRE_LUX": [
+    "HRE_BRB",
+    "HRE_LOR",
+    "HRE_MINOR",
+    "HRE_TRI"
+  ],
+  "HRE_MAI": [
+    "HRE_BRU",
+    "HRE_HES",
+    "HRE_MINOR",
+    "HRE_PAL",
+    "HRE_TRI",
+    "HRE_WRZ",
+    "HRE_WUR"
+  ],
+  "HRE_MEC": [
+    "HRE_BRA",
+    "HRE_BRU",
+    "HRE_MINOR",
+    "HRE_POM"
   ],
   "HRE_MINOR": [
     "HRE_AUT",
+    "HRE_BAD",
     "HRE_BAV",
-    "HRE_BOH",
-    "HRE_BRA",
-    "HRE_BRE",
+    "HRE_BRB",
+    "HRE_BRU",
+    "HRE_CLE",
     "HRE_COL",
     "HRE_HES",
+    "HRE_HOL",
+    "HRE_LOR",
+    "HRE_LUX",
     "HRE_MAI",
+    "HRE_MEC",
     "HRE_MUN",
+    "HRE_NUR",
     "HRE_PAL",
-    "HRE_SAL",
     "HRE_SAV",
-    "HRE_SAX",
+    "HRE_SWI",
+    "HRE_THU",
     "HRE_TRI",
-    "HRE_UTR",
+    "HRE_TYR",
     "HRE_WRZ",
     "HRE_WUR"
   ],
   "HRE_MUN": [
+    "HRE_BRE",
+    "HRE_CLE",
     "HRE_COL",
-    "HRE_MINOR"
+    "HRE_MINOR",
+    "HRE_UTR"
+  ],
+  "HRE_NUR": [
+    "HRE_BAV",
+    "HRE_BOH",
+    "HRE_MINOR",
+    "HRE_PAL",
+    "HRE_THU",
+    "HRE_WRZ"
   ],
   "HRE_PAL": [
+    "HRE_BAD",
     "HRE_BAV",
-    "HRE_HES",
+    "HRE_BOH",
     "HRE_MAI",
-    "HRE_MINOR"
+    "HRE_MINOR",
+    "HRE_NUR",
+    "HRE_TRI"
+  ],
+  "HRE_POM": [
+    "HRE_BRA",
+    "HRE_MEC"
   ],
   "HRE_SAL": [
-    "HRE_MINOR"
+    "HRE_AUT",
+    "HRE_BAV",
+    "HRE_ITA",
+    "HRE_TYR"
   ],
   "HRE_SAV": [
-    "HRE_MINOR"
+    "HRE_ITA",
+    "HRE_LOR",
+    "HRE_MINOR",
+    "HRE_SWI"
   ],
   "HRE_SAX": [
     "HRE_BRA",
-    "HRE_MINOR"
+    "HRE_BRU",
+    "HRE_THU"
+  ],
+  "HRE_SWI": [
+    "HRE_AUT",
+    "HRE_ITA",
+    "HRE_MINOR",
+    "HRE_SAV"
+  ],
+  "HRE_THU": [
+    "HRE_BOH",
+    "HRE_BRA",
+    "HRE_BRU",
+    "HRE_MINOR",
+    "HRE_NUR",
+    "HRE_SAX",
+    "HRE_WRZ"
   ],
   "HRE_TRI": [
-    "HRE_MINOR"
+    "HRE_COL",
+    "HRE_HES",
+    "HRE_LOR",
+    "HRE_LUX",
+    "HRE_MAI",
+    "HRE_MINOR",
+    "HRE_PAL"
+  ],
+  "HRE_TYR": [
+    "HRE_AUT",
+    "HRE_BAV",
+    "HRE_ITA",
+    "HRE_MINOR",
+    "HRE_SAL"
   ],
   "HRE_UTR": [
-    "HRE_MINOR"
+    "HRE_BRB",
+    "HRE_BRE",
+    "HRE_CLE",
+    "HRE_HOL_NL",
+    "HRE_MUN"
   ],
   "HRE_WRZ": [
-    "HRE_MINOR"
+    "HRE_HES",
+    "HRE_MAI",
+    "HRE_MINOR",
+    "HRE_NUR",
+    "HRE_THU",
+    "HRE_WUR"
   ],
   "HRE_WUR": [
-    "HRE_MINOR"
+    "HRE_AUT",
+    "HRE_BAV",
+    "HRE_MAI",
+    "HRE_MINOR",
+    "HRE_WRZ"
   ]
 }

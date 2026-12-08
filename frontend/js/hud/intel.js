@@ -8,6 +8,7 @@
 import {
   escapeHtml,
   num,
+  clamp,
   riskText,
   riskPercent,
   riskTone,
@@ -97,18 +98,107 @@ export function renderEventDecision() {
     <span class="ed-line">《${escapeHtml(activeEvent.title || '事件')}》→《${escapeHtml(option?.text || '—')}》</span>`;
 }
 
+/* ------------------------------------------------------------------ 酝酿中的局势（Top 3 预警） */
+
+const BREWING_TONE = {
+  crisis: 'is-crisis',
+  opportunity: 'is-opportunity',
+  diplomacy: 'is-diplomacy',
+  chain: 'is-chain',
+};
+
+/** 酝酿中的局势：后端下发的 Top 3 数值预警卡（进度条 + 诱因 + 建议 + 外交快捷入口）。 */
+export function renderBrewingSituations() {
+  const box = document.querySelector('#brewing-situations');
+  if (!box) return;
+  const started = Boolean(store.game.eraId);
+  const list = Array.isArray(store.game.brewingSituations) ? store.game.brewingSituations : [];
+  if (!started || store.game.gameOver || !list.length) {
+    box.hidden = !started || store.game.gameOver;
+    box.innerHTML = started && !store.game.gameOver
+      ? '<p class="brewing-empty">当前国内外局势平稳，暂无高危事件酝酿</p>'
+      : '';
+    return;
+  }
+
+  const cards = list.slice(0, 3).map((item) => {
+    if (!item || typeof item !== 'object') return '';
+    const tone = BREWING_TONE[String(item.category || '').toLowerCase()] || 'is-crisis';
+    const pct = clamp(num(item.progress_pct, 0), 0, 100);
+    const target = String(item.target_code || '').trim();
+    const title = item.title || item.event_title || '未知局势';
+    const hint = item.trigger_hint ? `<span class="brewing-hint">诱因 ${escapeHtml(String(item.trigger_hint))}</span>` : '';
+    const mitigation = item.mitigation_hint ? `<span class="brewing-mitigation">建议 ${escapeHtml(String(item.mitigation_hint))}</span>` : '';
+    const goBtn = target
+      ? `<button type="button" class="brewing-btn" data-brewing-target="${escapeHtml(target)}"
+                 aria-label="前往外交：${escapeHtml(displayName(target))}">前往外交</button>`
+      : '';
+    return `
+      <div class="brewing-card ${tone}">
+        <div class="brewing-top">
+          <span class="brewing-title">${escapeHtml(String(title))}</span>
+          ${goBtn}
+        </div>
+        <div class="brewing-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100"
+             aria-valuenow="${Math.round(pct)}" aria-label="酝酿进度">
+          <span class="brewing-progress-fill" style="width:${Math.round(pct)}%"></span>
+          <span class="brewing-progress-num">${Math.round(pct)}%</span>
+        </div>
+        ${hint}
+        ${mitigation}
+      </div>`;
+  }).filter(Boolean).join('');
+
+  if (!cards) {
+    box.innerHTML = '<p class="brewing-empty">当前国内外局势平稳，暂无高危事件酝酿</p>';
+    return;
+  }
+  box.hidden = false;
+  box.innerHTML = `
+    <div class="panel-head"><h2>酝酿中的局势（数值预警）</h2></div>
+    ${cards}`;
+}
+
 /* ------------------------------------------------------------------ 邻国 */
+
+/** 外交声誉 → 对外交行动接受度的实时线性修正：0.35 × (声誉 - 50)。 */
+export function reputationModifier(reputation) {
+  return 0.35 * (clamp(num(reputation, 50), 0, 100) - 50);
+}
+
+/** 邻国名单顶部的「外交声誉总览条」（`.rep-banner`，无独立样式表，附默认排版）。 */
+function repBannerHtml() {
+  const rep = clamp(num(store.game.reputation, 50), 0, 100);
+  const delta = reputationModifier(rep);
+  const deltaSign = delta >= 0 ? '+' : '';
+  const tier = rep >= 70
+    ? { label: '威望崇隆', color: 'var(--ok, #6a9a72)' }
+    : rep >= 40
+      ? { label: '声望平稳', color: 'var(--accent-strong, var(--ink))' }
+      : { label: '声誉受损', color: 'var(--danger, #c24a3f)' };
+  return `
+    <div class="rep-banner" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 8px;padding:8px 12px;border:1px solid var(--panel-border-strong, var(--panel-border, currentColor));border-radius:var(--radius, 2px);background:var(--panel-inset, transparent);">
+      <span style="font-size:var(--fs-micro, 11px);letter-spacing:.08em;color:var(--ink-dim, currentColor);">外交声誉</span>
+      <strong style="font-family:var(--font-num, inherit);font-size:var(--fs-lead, 15px);color:${tier.color};">${Math.round(rep)}</strong>
+      <span style="font-size:var(--fs-micro, 11px);font-weight:600;color:${tier.color};border:1px solid currentColor;border-radius:999px;padding:1px 8px;">${tier.label}</span>
+      <span class="rep-mod-tag" style="font-family:var(--font-num, inherit);font-size:var(--fs-small, 12px);font-weight:700;color:${delta >= 0 ? 'var(--ok, #6a9a72)' : 'var(--danger, #c24a3f)'};">条约接受度修正 ${deltaSign}${delta.toFixed(1)}</span>
+      <span style="flex-basis:100%;font-size:var(--fs-micro, 11px);color:var(--ink-faint, currentColor);">履约参战/调停和谈可提升声誉，违约拒战/背信宣战将大幅扣减</span>
+    </div>`;
+}
 
 export function renderNeighbors() {
   const container = document.querySelector('#neighbor-brief');
   if (!container) return;
   const list = store.game.neighbors;
+  const started = Boolean(store.game.eraId);
   if (!Array.isArray(list) || !list.length) {
-    container.innerHTML = '<p class="empty-note">暂无邻国情报</p>';
+    container.innerHTML = started
+      ? `${repBannerHtml()}<p class="empty-note">暂无邻国情报</p>`
+      : '<p class="empty-note">暂无邻国情报</p>';
     return;
   }
 
-  container.innerHTML = list.map((neighbor) => {
+  container.innerHTML = repBannerHtml() + list.map((neighbor) => {
     const code = String(neighbor.code || '');
     const stateFor = mapStateFor(code);
     const relation = neighbor.relation ?? stateFor.relation;
@@ -203,6 +293,10 @@ export function bindIntel({ onSelectCountry, onReopenEvent }) {
     if (row) onSelectCountry?.(row.dataset.countryCode);
   });
   document.querySelector('#event-decision')?.addEventListener('click', () => onReopenEvent?.());
+  document.querySelector('#brewing-situations')?.addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-brewing-target]');
+    if (btn) onSelectCountry?.(btn.dataset.brewingTarget);
+  });
   document.querySelector('#intel-log-tabs')?.addEventListener('click', (event) => {
     const btn = event.target.closest('[data-log-filter]');
     if (!btn) return;
@@ -212,6 +306,7 @@ export function bindIntel({ onSelectCountry, onReopenEvent }) {
 
   subscribe(['preview', 'xray', 'budgetUsed', 'budgetLimit'], renderSummary);
   subscribe(['activeEvent', 'selectedEventOptionId', 'selectedEventOption'], renderEventDecision);
-  subscribe(['neighbors', 'mapStates', 'activeWars'], renderNeighbors);
+  subscribe(['brewingSituations', 'eraId', 'gameOver'], renderBrewingSituations);
+  subscribe(['neighbors', 'mapStates', 'activeWars', 'reputation'], renderNeighbors);
   subscribe(['log', 'dispatchHistory'], renderEventLog);
 }

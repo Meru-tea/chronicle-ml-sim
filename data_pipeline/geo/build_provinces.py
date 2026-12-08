@@ -14,7 +14,7 @@
 1. ``data/maps/world_*.geojson`` —— 各时代原始国界面；
 2. ``backend/code_aliases.py`` —— 截断 GeoJSON 码到逻辑国码的归一；
 3. ``backend/era_configs/era{1..4}_expansion.json`` —— 主要国 / 背景国 / HRE 名册；
-4. ``data/maps/era2/hre_entities.geojson`` —— era2 的 18 个 HRE 实体几何（只读）。
+4. ``data/maps/era2/hre_entities.geojson`` —— era2 的 33 个 HRE 实体几何（只读）。
 
 确定性与不变量
 --------------
@@ -158,8 +158,9 @@ MANUAL_PATCHES: dict[str, dict[str, dict[str, Any]]] = {
         },
     },
     "era2": {
+        # 米兰公国从“帝国意大利”剖出（1348 年米兰已在维斯孔蒂治下实质独立）。
         "MIL": {
-            "source": "HRE_MINOR",
+            "source": "HRE_ITA",
             "center": (9.4, 45.5),
             "radius": 0.9,
             "bbox": (8.4, 44.9, 10.4, 46.1),
@@ -744,22 +745,105 @@ def _terrain_for(area: float, anchor: Sequence[float], index: int) -> str:
     return TERRAIN_CYCLE[index % len(TERRAIN_CYCLE)]
 
 
-def _base_development(role: str, tier: str) -> float:
+# --------------------------------------------------------------------------- #
+# 省份指标映射
+# --------------------------------------------------------------------------- #
+#
+# 省份的 development / production 由国家的 ``initial_metrics.economy``、
+# ``initial_metrics.society`` 与 ``military_profile.technology`` 驱动，
+# 真实铺满 8..95 的量程：高经济高技术国家的省份落在 75..90，贫困/技术落后
+# 国家落在 10..20，而不是全部挤在 45..70 的“保底压缩带”。
+
+PROVINCE_METRIC_MIN = 8.0
+PROVINCE_METRIC_MAX = 95.0
+#: development / production 的加权指数（economy, technology, society）。
+DEVELOPMENT_WEIGHTS = (0.52, 0.33, 0.15)
+PRODUCTION_WEIGHTS = (0.58, 0.34, 0.08)
+#: 曲线指数与缩放：offset + scale * mix ** curve。
+DEVELOPMENT_CURVE = 1.33
+PRODUCTION_CURVE = 1.30
+DEVELOPMENT_SCALE = 105.0
+PRODUCTION_SCALE = 100.0
+DEVELOPMENT_OFFSET = 8.0
+PRODUCTION_OFFSET = 6.0
+#: 省内面积份额（首都/核心）对指标的加成幅度。
+PROVINCE_SHARE_SPREAD = 6.0
+
+
+def _fallback_metric_level(role: str, tier: str) -> float:
+    """配置缺字段时的指标保底（只用于未命名背景地块与残缺条目）。"""
+
     if role == "major" or tier == "major":
-        return 62.0
+        return 60.0
     if tier == "minor":
-        return 46.0
+        return 48.0
     if role == "world":
-        return 30.0
-    return 38.0
+        return 32.0
+    return 44.0
 
 
-def _manpower_for(entry: Mapping[str, Any], area: float, share: float) -> float:
+def _metric_number(payload: Any, key: str) -> float | None:
+    if not isinstance(payload, dict):
+        return None
+    value = payload.get(key)
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return float(value)
+
+
+def _country_metric_inputs(
+    entry: Mapping[str, Any], role: str, tier: str
+) -> tuple[float, float, float]:
+    """取国家的 ``(economy, technology, society)``，缺失时按角色兜底。"""
+
+    base = _fallback_metric_level(role, tier)
+    economy = _metric_number(entry.get("initial_metrics"), "economy")
+    society = _metric_number(entry.get("initial_metrics"), "society")
+    technology = _metric_number(entry.get("military_profile"), "technology")
+    if economy is None:
+        economy = base
+    if society is None:
+        society = base
+    if technology is None:
+        technology = base
+    return (
+        _clamp(economy, 0.0, 100.0),
+        _clamp(technology, 0.0, 100.0),
+        _clamp(society, 0.0, 100.0),
+    )
+
+
+def _metric_mix(
+    economy: float, technology: float, society: float, weights: Sequence[float]
+) -> float:
+    """加权合成 0..1 的国家发达度指数（越接近 1 越发达）。"""
+
+    value = (
+        weights[0] * economy + weights[1] * technology + weights[2] * society
+    ) / 100.0
+    return _clamp(value, 0.0, 1.0)
+
+
+def _metric_from_mix(mix: float, offset: float, scale: float, curve: float) -> float:
+    """把 0..1 指数拉成省份指标：``offset + scale * mix ** curve``。
+
+    ``curve > 1`` 让强弱差距在两端拉开：低经济/低技术国家的省份不会
+    因为保底值而被撑到 50 上下，高经济国家也不会挤在 70 一线。
+    """
+
+    raw = offset + scale * (max(mix, 0.0) ** curve)
+    return _clamp(raw, PROVINCE_METRIC_MIN, PROVINCE_METRIC_MAX)
+
+
+def _manpower_for(
+    entry: Mapping[str, Any], area: float, share: float, mix: float
+) -> float:
     profile = entry.get("military_profile") or {}
     pool = profile.get("manpower_pool")
-    if isinstance(pool, (int, float)) and pool > 0:
+    if isinstance(pool, (int, float)) and not isinstance(pool, bool) and pool > 0:
         return _round(float(pool) * share, 2)
-    estimate = _clamp(area * 4.0, 2.0, 240.0)
+    # 没有显式兵力池时按面积 + 发达度估一个（不把兵力硬拉高）。
+    estimate = _clamp(area * (2.0 + 6.0 * mix), 2.0, 240.0)
     return _round(estimate, 2)
 
 
@@ -778,10 +862,36 @@ def _province_properties(
     anchor = compute_label_anchor(geom)
     share = geom.area / actor_area if actor_area > 0 else 1.0
     tier = str(entry.get("tier") or "background")
-    base_dev = _base_development(role, tier)
-    development = _round(_clamp(base_dev - 8.0 + 26.0 * math.sqrt(max(share, 0.0)), 5.0, 96.0), 1)
-    production = _round(_clamp(development * 0.85 + 4.0, 1.0, 100.0), 1)
-    manpower = _manpower_for(entry, geom.area, share)
+    economy, technology, society = _country_metric_inputs(entry, role, tier)
+    development_mix = _metric_mix(
+        economy, technology, society, DEVELOPMENT_WEIGHTS
+    )
+    production_mix = _metric_mix(economy, technology, society, PRODUCTION_WEIGHTS)
+    # 面积份额只做小幅加成：首都 / 核心省份略强，但不影响国家间的真实梯度。
+    share_boost = PROVINCE_SHARE_SPREAD * (
+        math.sqrt(_clamp(share, 0.0, 1.0)) - 0.5
+    )
+    development = _round(
+        _metric_from_mix(
+            development_mix,
+            DEVELOPMENT_OFFSET,
+            DEVELOPMENT_SCALE,
+            DEVELOPMENT_CURVE,
+        )
+        + share_boost,
+        1,
+    )
+    production = _round(
+        _metric_from_mix(
+            production_mix,
+            PRODUCTION_OFFSET,
+            PRODUCTION_SCALE,
+            PRODUCTION_CURVE,
+        )
+        + share_boost,
+        1,
+    )
+    manpower = _manpower_for(entry, geom.area, share, development_mix)
     display = str(entry.get("display_name") or entry.get("name") or owner_id)
     label = display if total <= 1 else f"{display}省 {index}"
     name = f"{owner_id} Province {index}" if total > 1 else f"{owner_id} Province"

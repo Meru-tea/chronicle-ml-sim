@@ -24,6 +24,10 @@ const V2_DEFAULTS = Object.freeze({
   stabilityTier: '常态',
   reputation: 50,
   countries: {},
+  stabilityEffects: null,
+  provinceOverrides: {},
+  featureFlags: { phase2_enabled: false },
+  brewingSituations: [],
 });
 
 export function setMapInstance(instance) {
@@ -45,12 +49,16 @@ export async function loadEraMap(center, zoom) {
   try {
     const url = store.game.mapGeojsonUrl;
     if (!url) throw new Error('后端未下发地图地址。');
-    await map.load(url, { center, zoom });
+    await map.load(url, { center, zoom, eraId: store.game.eraId });
     if (token !== mapLoadToken) return;
     map.setPlayerName(store.game.playerName);
+    const provinces = map.getAllProvinces?.();
+    if (provinces) store.setGame({ provinces });
     map.setStates(store.game.mapStates, store.game.playerCode, store.game.neighbors, {
       territoryOverrides: store.game.territoryOverrides,
       activeWars: store.game.activeWars,
+      countries: store.game.countries,
+      provinceOverrides: store.game.provinceOverrides,
     });
     map.setMode(store.ui.mapMode);
     renderLegend();
@@ -70,6 +78,10 @@ export function extractV2State(data, fallback = store.game) {
   const score = num(data?.stability_score, NaN);
   const reputation = num(data?.reputation, NaN);
   const countries = data?.countries;
+  const stabilityEffects = data?.stability_effects;
+  const provinceOverrides = data?.province_overrides;
+  const featureFlags = data?.feature_flags;
+  const brewingSituations = data?.brewing_situations;
   return {
     stability: Number.isFinite(stability) ? clamp(stability, -3, 3) : num(base.stability, V2_DEFAULTS.stability),
     stabilityScore: Number.isFinite(score) ? clamp(score, 0, 100) : num(base.stabilityScore, V2_DEFAULTS.stabilityScore),
@@ -80,6 +92,18 @@ export function extractV2State(data, fallback = store.game) {
     countries: countries && typeof countries === 'object' && !Array.isArray(countries)
       ? countries
       : (base.countries || V2_DEFAULTS.countries),
+    stabilityEffects: stabilityEffects && typeof stabilityEffects === 'object' && !Array.isArray(stabilityEffects)
+      ? stabilityEffects
+      : (base.stabilityEffects ?? V2_DEFAULTS.stabilityEffects),
+    provinceOverrides: provinceOverrides && typeof provinceOverrides === 'object' && !Array.isArray(provinceOverrides)
+      ? provinceOverrides
+      : (base.provinceOverrides || V2_DEFAULTS.provinceOverrides),
+    featureFlags: featureFlags && typeof featureFlags === 'object' && !Array.isArray(featureFlags)
+      ? featureFlags
+      : (base.featureFlags || V2_DEFAULTS.featureFlags),
+    brewingSituations: Array.isArray(brewingSituations)
+      ? brewingSituations
+      : (Array.isArray(base.brewingSituations) ? base.brewingSituations : V2_DEFAULTS.brewingSituations),
   };
 }
 
@@ -224,6 +248,7 @@ export async function startEra(eraId, options = {}) {
       dockCollapsed: false,
       mapMode: 'political',
       startingEra: null,
+      selectedProvince: null,
     });
 
     closeMainMenu();
@@ -364,6 +389,8 @@ export async function nextTurn() {
     mapInstance?.setStates(store.game.mapStates, store.game.playerCode, store.game.neighbors, {
       territoryOverrides: store.game.territoryOverrides,
       activeWars: store.game.activeWars,
+      countries: store.game.countries,
+      provinceOverrides: store.game.provinceOverrides,
     });
     mapInstance?.setMode(store.ui.mapMode);
     renderLegend();
@@ -424,6 +451,8 @@ export async function performRegimeAction(actionId) {
     mapInstance?.setStates(store.game.mapStates, store.game.playerCode, store.game.neighbors, {
       territoryOverrides: store.game.territoryOverrides,
       activeWars: store.game.activeWars,
+      countries: store.game.countries,
+      provinceOverrides: store.game.provinceOverrides,
     });
     mapInstance?.setMode(store.ui.mapMode);
     schedulePreview({ immediate: true });

@@ -1,0 +1,145 @@
+/* ==========================================================================
+   map-webgl.css — WebGL 地图舞台 / 画布 / 标注层 / 悬停浮标
+
+   适配四时代皮肤 CSS 变量（--panel-solid / --ink / --accent / --tooltip-* 等），
+   全部为本地相对资源，零外链。
+   ========================================================================== */
+
+.webgl-map-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  background-color: var(--map-sea, #0b1a17);
+  contain: strict;
+}
+
+.webgl-map-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  outline: none;
+}
+
+.webgl-map-stage.is-dragging .webgl-map-canvas {
+  cursor: grabbing;
+}
+
+.webgl-map-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* 悬停浮标：与旧版 .map-hover-tip 同构，单例、pointer-events: none */
+.webgl-hover-tip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: var(--z-float, 400);
+  min-width: 132px;
+  max-width: 260px;
+  padding: 6px 9px 7px;
+  background: var(--tooltip-bg, #1a2720);
+  color: var(--tooltip-ink, #ece6d6);
+  border: 1px solid var(--panel-border-strong, #a06a3a);
+  box-shadow: var(--shadow-soft, 0 12px 34px -16px rgba(0, 0, 0, .75));
+  font-family: var(--font-body, Georgia, serif);
+  font-size: var(--fs-small, 12px);
+  line-height: 1.5;
+  white-space: nowrap;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.webgl-hover-tip[hidden] {
+  display: none;
+}
+
+.webgl-hover-tip .tip-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+
+.webgl-hover-tip .tip-name {
+  font-family: var(--font-display, "Cormorant Garamond", Georgia, serif);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  color: var(--tooltip-ink, #ece6d6);
+}
+
+.webgl-hover-tip .tip-row {
+  color: var(--ink-dim, #a7aa9e);
+  font-size: var(--fs-micro, 11px);
+}
+
+.webgl-hover-tip .tip-row b {
+  color: var(--tooltip-ink, #ece6d6);
+  font-weight: 600;
+}
+
+.webgl-hover-tip .tip-action {
+  color: var(--accent, #c08548);
+  font-size: var(--fs-micro, 11px);
+}
+
+.webgl-hover-tip .tip-tag {
+  display: inline-block;
+  padding: 0 4px;
+  border: 1px solid var(--panel-border, rgba(176, 113, 60, .30));
+  font-size: var(--fs-micro, 11px);
+  color: var(--ink-dim, #a7aa9e);
+}
+
+.webgl-hover-tip .tip-war {
+  color: var(--danger, #c24a3f);
+  font-size: var(--fs-micro, 11px);
+}
+
+/* 观图模式：隐藏浮标，保留画布 */
+body.hud-hidden .webgl-hover-tip {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* 羊皮纸时代：浮标改用实底纸色，避免与浅色底图对比不足 */
+body[data-era="era2"] .webgl-hover-tip {
+  background: var(--panel-solid, #f6ecd6);
+  color: var(--ink, #2d1e12);
+  border-color: var(--panel-border-strong, #8b2a25);
+}
+
+body[data-era="era2"] .webgl-hover-tip .tip-name,
+body[data-era="era2"] .webgl-hover-tip .tip-row b {
+  color: var(--ink, #2d1e12);
+}
+
+body[data-era="era2"] .webgl-hover-tip .tip-row,
+body[data-era="era2"] .webgl-hover-tip .tip-tag {
+  color: var(--ink-dim, #6b543c);
+}
+
+/* 参谋部地图桌 / 金融终端：略收紧圆角与描边 */
+body[data-era="era3"] .webgl-hover-tip,
+body[data-era="era4"] .webgl-hover-tip {
+  border-radius: var(--radius, 2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .webgl-map-canvas {
+    cursor: default;
+  }
+}
