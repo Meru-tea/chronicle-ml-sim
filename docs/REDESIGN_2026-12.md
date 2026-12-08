@@ -296,3 +296,34 @@ overlay 只保留主菜单 / 图鉴 / 终局复盘 / 教程 / 事件卡。
 > 说明：`--check-only` **不等于**打包可用。它只校验 `/` 与 `/api/models/guide`
 > 返回 200；bundle 缺失、模块缺失都会静默 fallback 并照样返回 200。
 > 验收时必须额外断言 `fallback_mode is False`。
+
+### 6.5 浏览器运行时验证（2026-12-08 收尾）
+
+首次实际在 Chromium 中打开应用，发现**界面完全起不来**：
+
+| 现象 | 根因 | 修复 |
+|---|---|---|
+| 打开即停在「等待剧本」；无主菜单、无地图 canvas，只剩静态外壳 | `frontend/js/game.js` 的 `extractV2State` 在对象字面量 `};` 后残留孤儿三元表达式（`? brewingSituations : …`）→ `Uncaught SyntaxError: Unexpected token '?'` → `main.js` 的 import 链整体失败 → `boot()` 从不执行 | 删除孤儿片段（提交 `0a434504b9`） |
+| 同一函数在语法修好后还会 `ReferenceError` | `subjects` / `colonies` / `wars` / `subjectIncome` / `peaceConference` 被引用但从未声明 | 补 `data?.<field>` 取值 |
+
+该缺陷由 `6deb8a1` 的重构交付引入（基线 `888e378` 无此段）。
+
+**为什么之前没发现**：`node --check <file>.js` 对**含 `export` 的文件静默放行**语法错误
+（Node v24 实测 exit 0），所以「全部 JS 通过 node --check」是假阳性；同期没有任何
+浏览器级测试。已补门禁：
+`tests/test_launcher.py::test_frontend_js_parses_as_es_modules`，逐文件执行
+`node --input-type=module --check`。
+
+**修复后的打包产物实测**（`dist/ChronicleML`，1440×900）：
+
+- 主菜单正常渲染（开始游戏 / 操作教程 / 模型图鉴 / 四个时代卡）
+- 选中「德意志帝国」开局：1905 年、回合 1/14、四维指标就位（工业 118 · CINC 16.2% · 稳定 60% · 外交 50）
+- 关闭御前简报 → 推进回合至 1906 年回合 2/14，指标变化与事件卡（无畏舰竞赛升级）正常
+- 地图 382 省载入、`__eraMap` 就绪、canvas 渲染、控制台零报错
+- `ChronicleML.exe --check-only` 退出 0
+
+> 注：御前简报抬头写「极难」与顶栏「历史标准」并存不是缺陷——前者是剧本固有难度
+> （`intro_briefing.difficulty`，era3 = 极难），后者是玩家选择的难度。同名易混淆，未改动。
+
+**仍未覆盖**：左栏 6 页签逐个切换、子页返回、右键省份进外交页、双击抑制、era2 浅色变体
+的目视确认（本轮只验证了开局 → 推进 → 事件这一条主链路）。
