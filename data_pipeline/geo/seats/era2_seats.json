@@ -246,8 +246,8 @@
       "name_zh": "希俄斯",
       "name_en": "Chios",
       "owner": "GEN",
-      "lng": 26.4861,
-      "lat": 38.2483,
+      "lng": 26.463,
+      "lat": 38.139,
       "region": "爱琴海",
       "terrain": "coast",
       "fort_level": 2,
@@ -3710,18 +3710,6 @@
       "historical_note": "帝国自由市，多瑙河航运与施瓦本同盟"
     },
     {
-      "code": "BEYLIK_A001",
-      "name_zh": "罗得岛",
-      "name_en": "Rhodes",
-      "owner": "BEYLIK",
-      "lng": 28.0,
-      "lat": 36.2,
-      "region": "巴尔干",
-      "terrain": "coast",
-      "fort_level": 0,
-      "historical_note": ""
-    },
-    {
       "code": "SELJUK_A001",
       "name_zh": "加拉太",
       "name_en": "Galatia",
@@ -5763,7 +5751,7 @@
     },
     {
       "code": "ALWA_B001",
-      "name_zh": "森纳尔省",
+      "name_zh": "森纳尔",
       "name_en": "Sennar",
       "owner": "ALWA",
       "lng": 33.6434,
@@ -5773,11 +5761,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "森纳尔省，阿勒瓦治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "森纳尔，阿勒瓦治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "ALWA_B002",
-      "name_zh": "白尼罗省",
+      "name_zh": "白尼罗",
       "name_en": "White Nile",
       "owner": "ALWA",
       "lng": 32.2711,
@@ -5787,11 +5775,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "白尼罗省，阿勒瓦治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "白尼罗，阿勒瓦治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "ALWA_B003",
-      "name_zh": "杰济拉省",
+      "name_zh": "杰济拉",
       "name_en": "Al Jazirah",
       "owner": "ALWA",
       "lng": 33.2982,
@@ -5801,11 +5789,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "杰济拉省，阿勒瓦治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "杰济拉，阿勒瓦治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "AMAZON_B001",
-      "name_zh": "马托格罗索州",
+      "name_zh": "马托格罗索",
       "name_en": "Mato Grosso",
       "owner": "AMAZON",
       "lng": -56.2431,
@@ -5815,7 +5803,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "马托格罗索州，亚马逊狩猎采集民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "马托格罗索，亚马逊狩猎采集民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "AMAZON_B002",
@@ -5833,7 +5821,7 @@
     },
     {
       "code": "AMAZON_B003",
-      "name_zh": "罗赖马州",
+      "name_zh": "罗赖马",
       "name_en": "Roraima",
       "owner": "AMAZON",
       "lng": -60.8596,
@@ -5843,7 +5831,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "罗赖马州，亚马逊狩猎采集民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "罗赖马，亚马逊狩猎采集民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "AMAZON_B004",
@@ -5861,7 +5849,7 @@
     },
     {
       "code": "ANDEAN_B001",
-      "name_zh": "皮乌拉地区",
+      "name_zh": "皮乌拉",
       "name_en": "Piura",
       "owner": "ANDEAN",
       "lng": -80.2381,
@@ -5871,11 +5859,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "皮乌拉地区，安第斯诸国与酋邦治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "皮乌拉，安第斯诸国与酋邦治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "ANDEAN_B002",
-      "name_zh": "胡宁大区",
+      "name_zh": "胡宁",
       "name_en": "Junín",
       "owner": "ANDEAN",
       "lng": -74.8653,
@@ -5885,11 +5873,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "胡宁大区，安第斯诸国与酋邦治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "胡宁，安第斯诸国与酋邦治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "ANDEAN_B003",
-      "name_zh": "阿雷基帕大区",
+      "name_zh": "阿雷基帕",
       "name_en": "Arequipa",
       "owner": "ANDEAN",
       "lng": -72.4572,
@@ -5899,11 +5887,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "阿雷基帕大区，安第斯诸国与酋邦治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "阿雷基帕，安第斯诸国与酋邦治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "ANDEAN_B004",
-      "name_zh": "阿亚库乔大区",
+      "name_zh": "阿亚库乔",
       "name_en": "Ayacucho",
       "owner": "ANDEAN",
       "lng": -74.203,
@@ -5913,11 +5901,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "阿亚库乔大区，安第斯诸国与酋邦治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "阿亚库乔，安第斯诸国与酋邦治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "ANDEAN_B005",
-      "name_zh": "卡哈马卡大区",
+      "name_zh": "卡哈马卡",
       "name_en": "Cajamarca",
       "owner": "ANDEAN",
       "lng": -78.8226,
@@ -5927,11 +5915,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "卡哈马卡大区，安第斯诸国与酋邦治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "卡哈马卡，安第斯诸国与酋邦治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "ANDEANHU_B001",
-      "name_zh": "波托西省",
+      "name_zh": "波托西·安第斯狩猎采集民",
       "name_en": "Potosí",
       "owner": "ANDEANHU",
       "lng": -66.9727,
@@ -5941,11 +5929,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "波托西省，安第斯狩猎采集民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "波托西·安第斯狩猎采集民，安第斯狩猎采集民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "ANDEANHU_B002",
-      "name_zh": "阿劳卡尼亚大区",
+      "name_zh": "阿劳卡尼亚",
       "name_en": "Araucanía",
       "owner": "ANDEANHU",
       "lng": -72.1539,
@@ -5955,11 +5943,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "阿劳卡尼亚大区，安第斯狩猎采集民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "阿劳卡尼亚，安第斯狩猎采集民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "ANDEANHU_B003",
-      "name_zh": "马乌莱大区",
+      "name_zh": "马乌莱",
       "name_en": "Maule",
       "owner": "ANDEANHU",
       "lng": -71.4925,
@@ -5969,11 +5957,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "马乌莱大区，安第斯狩猎采集民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "马乌莱，安第斯狩猎采集民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "ANDEANHU_B004",
-      "name_zh": "瓦尔帕莱索大区",
+      "name_zh": "瓦尔帕莱索",
       "name_en": "Valparaíso",
       "owner": "ANDEANHU",
       "lng": -71.197,
@@ -5983,11 +5971,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "瓦尔帕莱索大区，安第斯狩猎采集民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "瓦尔帕莱索，安第斯狩猎采集民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "ANDEANHU_B005",
-      "name_zh": "圣胡安省",
+      "name_zh": "圣胡安",
       "name_en": "San Juan",
       "owner": "ANDEANHU",
       "lng": -69.1598,
@@ -5997,11 +5985,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "圣胡安省，安第斯狩猎采集民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "圣胡安，安第斯狩猎采集民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "ARAGN_B001",
-      "name_zh": "穆尔西亚自治区",
+      "name_zh": "穆尔西亚·阿拉贡王冠",
       "name_en": "Murcia (Spain)",
       "owner": "ARAGN",
       "lng": -1.3156,
@@ -6011,11 +5999,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "穆尔西亚自治区，阿拉贡王冠治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "穆尔西亚·阿拉贡王冠，阿拉贡王冠治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "ARAGN_B002",
-      "name_zh": "塔拉戈纳省",
+      "name_zh": "塔拉戈纳",
       "name_en": "Tarragona",
       "owner": "ARAGN",
       "lng": 0.6439,
@@ -6025,11 +6013,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "塔拉戈纳省，阿拉贡王冠治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "塔拉戈纳，阿拉贡王冠治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "ARAGN_B003",
-      "name_zh": "特魯埃爾省",
+      "name_zh": "特魯埃爾",
       "name_en": "Teruel",
       "owner": "ARAGN",
       "lng": -0.9225,
@@ -6039,7 +6027,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "特魯埃爾省，阿拉贡王冠治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "特魯埃爾，阿拉贡王冠治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "ATHABA_B001",
@@ -6057,7 +6045,7 @@
     },
     {
       "code": "AUSTRA_B001",
-      "name_zh": "西巴布亞省",
+      "name_zh": "西巴布亞",
       "name_en": "West Papua",
       "owner": "AUSTRA",
       "lng": 134.0649,
@@ -6067,11 +6055,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "西巴布亞省，澳洲原住民狩猎采集者治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "西巴布亞，澳洲原住民狩猎采集者治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "AUSTRA_B002",
-      "name_zh": "新南威尔士州",
+      "name_zh": "新南威尔士",
       "name_en": "New South Wales",
       "owner": "AUSTRA",
       "lng": 146.4188,
@@ -6081,11 +6069,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "新南威尔士州，澳洲原住民狩猎采集者治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "新南威尔士，澳洲原住民狩猎采集者治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "AUSTRA_B003",
-      "name_zh": "巴布亚省",
+      "name_zh": "巴布亚",
       "name_en": "Papua",
       "owner": "AUSTRA",
       "lng": 139.4431,
@@ -6095,11 +6083,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "巴布亚省，澳洲原住民狩猎采集者治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "巴布亚，澳洲原住民狩猎采集者治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "AUSTRA_B004",
-      "name_zh": "东新不列颠省",
+      "name_zh": "东新不列颠",
       "name_en": "East New Britain",
       "owner": "AUSTRA",
       "lng": 151.5462,
@@ -6109,11 +6097,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "东新不列颠省，澳洲原住民狩猎采集者治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "东新不列颠，澳洲原住民狩猎采集者治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "AUSTRA_B005",
-      "name_zh": "北马鲁古省",
+      "name_zh": "北马鲁古",
       "name_en": "North Maluku",
       "owner": "AUSTRA",
       "lng": 128.0328,
@@ -6123,11 +6111,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "北马鲁古省，澳洲原住民狩猎采集者治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "北马鲁古，澳洲原住民狩猎采集者治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "AUSTRA_B006",
-      "name_zh": "中央省",
+      "name_zh": "中央",
       "name_en": "Central",
       "owner": "AUSTRA",
       "lng": 147.3351,
@@ -6137,7 +6125,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "中央省，澳洲原住民狩猎采集者治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "中央，澳洲原住民狩猎采集者治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "AUSTRA_B007",
@@ -6155,7 +6143,7 @@
     },
     {
       "code": "AUSTRA_B008",
-      "name_zh": "西部省",
+      "name_zh": "西部",
       "name_en": "Western",
       "owner": "AUSTRA",
       "lng": 142.1611,
@@ -6165,11 +6153,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "西部省，澳洲原住民狩猎采集者治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "西部，澳洲原住民狩猎采集者治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "AUSTRA_B009",
-      "name_zh": "马鲁古省",
+      "name_zh": "马鲁古",
       "name_en": "Maluku",
       "owner": "AUSTRA",
       "lng": 130.3121,
@@ -6179,11 +6167,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "马鲁古省，澳洲原住民狩猎采集者治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "马鲁古，澳洲原住民狩猎采集者治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "AUSTRA_B010",
-      "name_zh": "西新不列颠省",
+      "name_zh": "西新不列颠",
       "name_en": "West New Britain",
       "owner": "AUSTRA",
       "lng": 148.7396,
@@ -6193,11 +6181,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "西新不列颠省，澳洲原住民狩猎采集者治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "西新不列颠，澳洲原住民狩猎采集者治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "AUSTRA_B011",
-      "name_zh": "莫雷贝省",
+      "name_zh": "莫雷贝",
       "name_en": "Morobe",
       "owner": "AUSTRA",
       "lng": 146.4308,
@@ -6207,11 +6195,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "莫雷贝省，澳洲原住民狩猎采集者治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "莫雷贝，澳洲原住民狩猎采集者治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "AUSTRA_B012",
-      "name_zh": "桑道恩省",
+      "name_zh": "桑道恩",
       "name_en": "Sandaun",
       "owner": "AUSTRA",
       "lng": 141.2335,
@@ -6221,7 +6209,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "桑道恩省，澳洲原住民狩猎采集者治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "桑道恩，澳洲原住民狩猎采集者治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "AUSTRA_B013",
@@ -6239,7 +6227,7 @@
     },
     {
       "code": "AUSTRA_B014",
-      "name_zh": "米尔恩湾省",
+      "name_zh": "米尔恩湾",
       "name_en": "Milne Bay",
       "owner": "AUSTRA",
       "lng": 149.9023,
@@ -6249,11 +6237,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "米尔恩湾省，澳洲原住民狩猎采集者治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "米尔恩湾，澳洲原住民狩猎采集者治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "AUSTRA_B015",
-      "name_zh": "东塞皮克省",
+      "name_zh": "东塞皮克",
       "name_en": "East Sepik",
       "owner": "AUSTRA",
       "lng": 143.033,
@@ -6263,11 +6251,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "东塞皮克省，澳洲原住民狩猎采集者治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "东塞皮克，澳洲原住民狩猎采集者治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "AUSTRA_B016",
-      "name_zh": "海湾省",
+      "name_zh": "海湾",
       "name_en": "Gulf",
       "owner": "AUSTRA",
       "lng": 145.6618,
@@ -6277,11 +6265,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "海湾省，澳洲原住民狩猎采集者治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "海湾，澳洲原住民狩猎采集者治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "AUSTRA_B017",
-      "name_zh": "南高地省",
+      "name_zh": "南高地",
       "name_en": "Southern Highlands",
       "owner": "AUSTRA",
       "lng": 142.9946,
@@ -6291,11 +6279,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "南高地省，澳洲原住民狩猎采集者治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "南高地，澳洲原住民狩猎采集者治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "AUSTRA_B018",
-      "name_zh": "马当省",
+      "name_zh": "马当",
       "name_en": "Madang",
       "owner": "AUSTRA",
       "lng": 144.8646,
@@ -6305,11 +6293,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "马当省，澳洲原住民狩猎采集者治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "马当，澳洲原住民狩猎采集者治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "AUSTRA_B019",
-      "name_zh": "钦布省",
+      "name_zh": "钦布",
       "name_en": "Chimbu",
       "owner": "AUSTRA",
       "lng": 144.9356,
@@ -6319,11 +6307,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "钦布省，澳洲原住民狩猎采集者治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "钦布，澳洲原住民狩猎采集者治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "AUSTRA_B020",
-      "name_zh": "北部省",
+      "name_zh": "北部",
       "name_en": "Oro",
       "owner": "AUSTRA",
       "lng": 147.9832,
@@ -6333,7 +6321,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "北部省，澳洲原住民狩猎采集者治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "北部，澳洲原住民狩猎采集者治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "AUSTRA_B021",
@@ -6351,7 +6339,7 @@
     },
     {
       "code": "AUSTRA_B022",
-      "name_zh": "东高地省",
+      "name_zh": "东高地",
       "name_en": "Eastern Highlands",
       "owner": "AUSTRA",
       "lng": 145.5504,
@@ -6361,11 +6349,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "东高地省，澳洲原住民狩猎采集者治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "东高地，澳洲原住民狩猎采集者治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "AYMARA_B001",
-      "name_zh": "安托法加斯塔大区",
+      "name_zh": "安托法加斯塔",
       "name_en": "Antofagasta",
       "owner": "AYMARA",
       "lng": -69.222,
@@ -6375,11 +6363,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "安托法加斯塔大区，艾马拉诸王国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "安托法加斯塔，艾马拉诸王国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "AYMARA_B002",
-      "name_zh": "塔拉帕卡大区",
+      "name_zh": "塔拉帕卡",
       "name_en": "Tarapacá",
       "owner": "AYMARA",
       "lng": -69.4406,
@@ -6389,11 +6377,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "塔拉帕卡大区，艾马拉诸王国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "塔拉帕卡，艾马拉诸王国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "AYMARA_B003",
-      "name_zh": "奥鲁罗省",
+      "name_zh": "奥鲁罗",
       "name_en": "Oruro",
       "owner": "AYMARA",
       "lng": -68.1504,
@@ -6403,11 +6391,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "奥鲁罗省，艾马拉诸王国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "奥鲁罗，艾马拉诸王国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "AYMARA_B004",
-      "name_zh": "塔克纳大区",
+      "name_zh": "塔克纳",
       "name_en": "Tacna",
       "owner": "AYMARA",
       "lng": -70.2527,
@@ -6417,11 +6405,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "塔克纳大区，艾马拉诸王国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "塔克纳，艾马拉诸王国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "AYMARA_B005",
-      "name_zh": "莫克瓜大区",
+      "name_zh": "莫克瓜",
       "name_en": "Moquegua",
       "owner": "AYMARA",
       "lng": -70.9418,
@@ -6431,7 +6419,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "莫克瓜大区，艾马拉诸王国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "莫克瓜，艾马拉诸王国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "AYUTTH_B001",
@@ -6505,7 +6493,7 @@
     },
     {
       "code": "BANTUP_B002",
-      "name_zh": "东方省",
+      "name_zh": "东方",
       "name_en": "Orientale",
       "owner": "BANTUP",
       "lng": 26.5905,
@@ -6515,7 +6503,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "东方省，班图人治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "东方，班图人治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "BANTUP_B003",
@@ -6533,7 +6521,7 @@
     },
     {
       "code": "BANTUP_B004",
-      "name_zh": "恩古涅省",
+      "name_zh": "恩古涅",
       "name_en": "Ngounié",
       "owner": "BANTUP",
       "lng": 11.0001,
@@ -6543,7 +6531,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "恩古涅省，班图人治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "恩古涅，班图人治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "BANTUP_B005",
@@ -6561,7 +6549,7 @@
     },
     {
       "code": "BANTUP_B006",
-      "name_zh": "东开赛省",
+      "name_zh": "东开赛",
       "name_en": "Kasaï-Oriental",
       "owner": "BANTUP",
       "lng": 23.9863,
@@ -6571,11 +6559,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "东开赛省，班图人治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "东开赛，班图人治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "BANTUP_B007",
-      "name_zh": "宽多-库邦戈省",
+      "name_zh": "宽多-库邦戈",
       "name_en": "Cuando Cubango",
       "owner": "BANTUP",
       "lng": 19.4312,
@@ -6585,11 +6573,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "宽多-库邦戈省，班图人治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "宽多-库邦戈，班图人治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "BANTUP_B008",
-      "name_zh": "瓦卡省",
+      "name_zh": "瓦卡",
       "name_en": "Ouaka Prefecture",
       "owner": "BANTUP",
       "lng": 20.248,
@@ -6599,11 +6587,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "瓦卡省，班图人治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "瓦卡，班图人治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "BANTUP_B009",
-      "name_zh": "穆欽加省",
+      "name_zh": "穆欽加",
       "name_en": "Muchinga",
       "owner": "BANTUP",
       "lng": 32.05,
@@ -6613,11 +6601,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "穆欽加省，班图人治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "穆欽加，班图人治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "BANTUP_B010",
-      "name_zh": "桑加省",
+      "name_zh": "桑加",
       "name_en": "Sangha",
       "owner": "BANTUP",
       "lng": 15.6155,
@@ -6627,11 +6615,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "桑加省，班图人治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "桑加，班图人治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "BANTUP_B011",
-      "name_zh": "赤道省",
+      "name_zh": "赤道",
       "name_en": "Équateur",
       "owner": "BANTUP",
       "lng": 20.3259,
@@ -6641,11 +6629,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "赤道省，班图人治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "赤道，班图人治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "BANTUP_B012",
-      "name_zh": "威热省",
+      "name_zh": "威热",
       "name_en": "Uíge",
       "owner": "BANTUP",
       "lng": 15.414,
@@ -6655,7 +6643,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "威热省，班图人治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "威热，班图人治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "BANTUP_B013",
@@ -6673,7 +6661,7 @@
     },
     {
       "code": "BANTUP_B014",
-      "name_zh": "南隆达省",
+      "name_zh": "南隆达",
       "name_en": "Lunda Sul",
       "owner": "BANTUP",
       "lng": 20.9245,
@@ -6683,11 +6671,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "南隆达省，班图人治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "南隆达，班图人治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "BANTUP_B015",
-      "name_zh": "西方省",
+      "name_zh": "西方",
       "name_en": "Western (Zambia)",
       "owner": "BANTUP",
       "lng": 23.6295,
@@ -6697,11 +6685,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "西方省，班图人治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "西方，班图人治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "BANTUP_B016",
-      "name_zh": "德尔加杜角省",
+      "name_zh": "德尔加杜角",
       "name_en": "Cabo Delgado",
       "owner": "BANTUP",
       "lng": 39.2731,
@@ -6711,11 +6699,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "德尔加杜角省，班图人治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "德尔加杜角，班图人治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "BANTUP_B017",
-      "name_zh": "北马塔贝莱兰省",
+      "name_zh": "北马塔贝莱兰",
       "name_en": "Matabeleland North",
       "owner": "BANTUP",
       "lng": 26.7878,
@@ -6725,7 +6713,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "北马塔贝莱兰省，班图人治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "北马塔贝莱兰，班图人治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "BANTUP_B018",
@@ -6743,7 +6731,7 @@
     },
     {
       "code": "BANTUP_B019",
-      "name_zh": "威拉省",
+      "name_zh": "威拉",
       "name_en": "Huíla",
       "owner": "BANTUP",
       "lng": 14.9855,
@@ -6753,11 +6741,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "威拉省，班图人治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "威拉，班图人治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "BANTUP_B020",
-      "name_zh": "马尼卡省",
+      "name_zh": "马尼卡",
       "name_en": "Manica",
       "owner": "BANTUP",
       "lng": 33.435,
@@ -6767,11 +6755,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "马尼卡省，班图人治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "马尼卡，班图人治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "BANTUP_B021",
-      "name_zh": "马涅马省",
+      "name_zh": "马涅马",
       "name_en": "Maniema",
       "owner": "BANTUP",
       "lng": 25.9646,
@@ -6781,11 +6769,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "马涅马省，班图人治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "马涅马，班图人治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "BENIN_B001",
-      "name_zh": "科吉州",
+      "name_zh": "科吉",
       "name_en": "Kogi State",
       "owner": "BENIN",
       "lng": 6.6813,
@@ -6795,11 +6783,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "科吉州，贝宁王国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "科吉，贝宁王国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "BENIN_B002",
-      "name_zh": "巴耶尔萨州",
+      "name_zh": "巴耶尔萨",
       "name_en": "Bayelsa State",
       "owner": "BENIN",
       "lng": 5.9073,
@@ -6809,53 +6797,53 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "巴耶尔萨州，贝宁王国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "巴耶尔萨，贝宁王国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "BEYLIK_B001",
-      "name_zh": "屈塔希亚省",
-      "name_en": "Kütahya",
+      "name_zh": "安塔利亚",
+      "name_en": "Antalya",
       "owner": "BEYLIK",
-      "lng": 29.5693,
-      "lat": 39.2538,
+      "lng": 31.9493,
+      "lat": 36.7525,
       "region": "安纳托利亚诸贝伊国",
       "terrain": "plains",
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "屈塔希亚省，安纳托利亚诸贝伊国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "安塔利亚，安纳托利亚诸贝伊国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "BEYLIK_B002",
-      "name_zh": "伊茲密爾次分區",
-      "name_en": "İzmir",
+      "name_zh": "巴勒克埃西尔",
+      "name_en": "Balıkesir",
       "owner": "BEYLIK",
-      "lng": 27.0229,
-      "lat": 38.6754,
+      "lng": 27.8908,
+      "lat": 39.7794,
       "region": "安纳托利亚诸贝伊国",
       "terrain": "plains",
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "伊茲密爾次分區，安纳托利亚诸贝伊国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "巴勒克埃西尔，安纳托利亚诸贝伊国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "BEYLIK_B003",
-      "name_zh": "布尔杜尔省",
-      "name_en": "Burdur",
+      "name_zh": "阿菲永卡拉希萨尔",
+      "name_en": "Afyonkarahisar",
       "owner": "BEYLIK",
-      "lng": 30.1233,
-      "lat": 37.3575,
+      "lng": 30.6283,
+      "lat": 38.5482,
       "region": "安纳托利亚诸贝伊国",
       "terrain": "plains",
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "布尔杜尔省，安纳托利亚诸贝伊国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "阿菲永卡拉希萨尔，安纳托利亚诸贝伊国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "BLUEHO_B001",
-      "name_zh": "特维尔州",
+      "name_zh": "特维尔",
       "name_en": "Tver",
       "owner": "BLUEHO",
       "lng": 33.4126,
@@ -6865,11 +6853,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "特维尔州，蓝帐汗国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "特维尔，蓝帐汗国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "BLUEHO_B002",
-      "name_zh": "下诺夫哥罗德州",
+      "name_zh": "下诺夫哥罗德",
       "name_en": "Nizhny Novgorod",
       "owner": "BLUEHO",
       "lng": 44.3164,
@@ -6879,11 +6867,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "下诺夫哥罗德州，蓝帐汗国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "下诺夫哥罗德，蓝帐汗国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "BLUEHO_B003",
-      "name_zh": "克拉斯诺达尔边疆区",
+      "name_zh": "克拉斯诺达尔",
       "name_en": "Krasnodar Krai",
       "owner": "BLUEHO",
       "lng": 38.2869,
@@ -6893,11 +6881,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "克拉斯诺达尔边疆区，蓝帐汗国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "克拉斯诺达尔，蓝帐汗国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "BLUEHO_B004",
-      "name_zh": "敖德萨州",
+      "name_zh": "敖德萨",
       "name_en": "Odessa",
       "owner": "BLUEHO",
       "lng": 30.4422,
@@ -6907,11 +6895,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "敖德萨州，蓝帐汗国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "敖德萨，蓝帐汗国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "BLUEHO_B005",
-      "name_zh": "沃罗涅日州",
+      "name_zh": "沃罗涅日",
       "name_en": "Voronezh",
       "owner": "BLUEHO",
       "lng": 40.0351,
@@ -6921,11 +6909,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "沃罗涅日州，蓝帐汗国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "沃罗涅日，蓝帐汗国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "BLUEHO_B006",
-      "name_zh": "萨拉托夫州",
+      "name_zh": "萨拉托夫",
       "name_en": "Saratov",
       "owner": "BLUEHO",
       "lng": 46.0392,
@@ -6935,11 +6923,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "萨拉托夫州，蓝帐汗国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "萨拉托夫，蓝帐汗国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "BLUEHO_B007",
-      "name_zh": "沃洛格达州",
+      "name_zh": "沃洛格达",
       "name_en": "Vologda",
       "owner": "BLUEHO",
       "lng": 41.5643,
@@ -6949,11 +6937,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "沃洛格达州，蓝帐汗国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "沃洛格达，蓝帐汗国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "BLUEHO_B008",
-      "name_zh": "莫斯科州",
+      "name_zh": "莫斯科",
       "name_en": "Moscow",
       "owner": "BLUEHO",
       "lng": 38.8868,
@@ -6963,11 +6951,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "莫斯科州，蓝帐汗国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "莫斯科，蓝帐汗国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "BLUEHO_B009",
-      "name_zh": "斯塔夫罗波尔边疆区",
+      "name_zh": "斯塔夫罗波尔",
       "name_en": "Stavropol Krai",
       "owner": "BLUEHO",
       "lng": 43.6544,
@@ -6977,11 +6965,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "斯塔夫罗波尔边疆区，蓝帐汗国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "斯塔夫罗波尔，蓝帐汗国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "BLUEHO_B010",
-      "name_zh": "第聂伯罗彼得罗夫斯克州",
+      "name_zh": "第聂伯罗彼得罗夫斯克",
       "name_en": "Dnipropetrovsk",
       "owner": "BLUEHO",
       "lng": 35.189,
@@ -6991,11 +6979,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "第聂伯罗彼得罗夫斯克州，蓝帐汗国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "第聂伯罗彼得罗夫斯克，蓝帐汗国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "BLUEHO_B011",
-      "name_zh": "罗斯托夫州",
+      "name_zh": "罗斯托夫",
       "name_en": "Rostov",
       "owner": "BLUEHO",
       "lng": 40.9388,
@@ -7005,11 +6993,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "罗斯托夫州，蓝帐汗国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "罗斯托夫，蓝帐汗国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "BLUEHO_B012",
-      "name_zh": "奥廖尔州",
+      "name_zh": "奥廖尔",
       "name_en": "Oryol",
       "owner": "BLUEHO",
       "lng": 36.3638,
@@ -7019,11 +7007,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "奥廖尔州，蓝帐汗国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "奥廖尔，蓝帐汗国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "BLUEHO_B013",
-      "name_zh": "伏尔加格勒州",
+      "name_zh": "伏尔加格勒",
       "name_en": "Volgograd",
       "owner": "BLUEHO",
       "lng": 44.4328,
@@ -7033,11 +7021,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "伏尔加格勒州，蓝帐汗国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "伏尔加格勒，蓝帐汗国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "BOSNIA_B001",
-      "name_zh": "斯库台州",
+      "name_zh": "斯库台",
       "name_en": "Shkodër",
       "owner": "BOSNIA",
       "lng": 19.5744,
@@ -7047,11 +7035,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "斯库台州，波斯尼亚治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "斯库台，波斯尼亚治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "BOSNIA_B002",
-      "name_zh": "黑塞哥维那-涅雷特瓦州",
+      "name_zh": "黑塞哥维那-涅雷特瓦",
       "name_en": "Herzegovina-Neretva Canton",
       "owner": "BOSNIA",
       "lng": 17.8932,
@@ -7061,11 +7049,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "黑塞哥维那-涅雷特瓦州，波斯尼亚治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "黑塞哥维那-涅雷特瓦，波斯尼亚治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "BRITAN_B001",
-      "name_zh": "菲尼斯泰尔省",
+      "name_zh": "菲尼斯泰尔",
       "name_en": "Finistère",
       "owner": "BRITAN",
       "lng": -4.0453,
@@ -7075,11 +7063,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "菲尼斯泰尔省，布列塔尼治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "菲尼斯泰尔，布列塔尼治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "BULGAR_B001",
-      "name_zh": "多布里奇州",
+      "name_zh": "多布里奇",
       "name_en": "Dobrich",
       "owner": "BULGAR",
       "lng": 27.8618,
@@ -7089,11 +7077,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "多布里奇州，第二保加利亚帝国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "多布里奇，第二保加利亚帝国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "BULGAR_B002",
-      "name_zh": "布尔加斯州",
+      "name_zh": "布尔加斯",
       "name_en": "Burgas",
       "owner": "BULGAR",
       "lng": 27.1815,
@@ -7103,11 +7091,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "布尔加斯州，第二保加利亚帝国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "布尔加斯，第二保加利亚帝国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "BULGAR_B003",
-      "name_zh": "斯莫梁州",
+      "name_zh": "斯莫梁",
       "name_en": "Smolyan",
       "owner": "BULGAR",
       "lng": 24.5861,
@@ -7117,35 +7105,35 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "斯莫梁州，第二保加利亚帝国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "斯莫梁，第二保加利亚帝国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "BYZ_B001",
-      "name_zh": "奥尔杜省",
-      "name_en": "Ordu",
-      "owner": "BYZ",
-      "lng": 37.5407,
-      "lat": 40.7279,
-      "region": "拜占庭帝国",
-      "terrain": "plains",
-      "fort_level": 0,
-      "is_colonial": false,
-      "colonial_owner": null,
-      "historical_note": "奥尔杜省，拜占庭帝国治下的一级行政区区域（1400 年底图内）。"
-    },
-    {
-      "code": "BYZ_B002",
       "name_zh": "南爱琴",
       "name_en": "South Aegean",
       "owner": "BYZ",
-      "lng": 25.4733,
-      "lat": 37.059,
+      "lng": 27.9085,
+      "lat": 36.1725,
       "region": "拜占庭帝国",
       "terrain": "plains",
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
       "historical_note": "南爱琴，拜占庭帝国治下的一级行政区区域（1400 年底图内）。"
+    },
+    {
+      "code": "BYZ_B002",
+      "name_zh": "奥尔杜",
+      "name_en": "Ordu",
+      "owner": "BYZ",
+      "lng": 37.5247,
+      "lat": 40.7138,
+      "region": "拜占庭帝国",
+      "terrain": "plains",
+      "fort_level": 0,
+      "is_colonial": false,
+      "colonial_owner": null,
+      "historical_note": "奥尔杜，拜占庭帝国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "BYZ_B003",
@@ -7163,7 +7151,7 @@
     },
     {
       "code": "CARIBB_B001",
-      "name_zh": "法尔孔州",
+      "name_zh": "法尔孔",
       "name_en": "Falcón",
       "owner": "CARIBB",
       "lng": -69.5393,
@@ -7173,11 +7161,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "法尔孔州，加勒比狩猎采集民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "法尔孔，加勒比狩猎采集民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "CARIBB_B002",
-      "name_zh": "阿马库罗三角洲州",
+      "name_zh": "阿马库罗三角洲",
       "name_en": "Delta Amacuro",
       "owner": "CARIBB",
       "lng": -61.6345,
@@ -7187,11 +7175,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "阿马库罗三角洲州，加勒比狩猎采集民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "阿马库罗三角洲，加勒比狩猎采集民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "CARIBB_B003",
-      "name_zh": "瓜里科州",
+      "name_zh": "瓜里科",
       "name_en": "Guárico State",
       "owner": "CARIBB",
       "lng": -66.4112,
@@ -7201,11 +7189,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "瓜里科州，加勒比狩猎采集民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "瓜里科，加勒比狩猎采集民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "CARIBB_B004",
-      "name_zh": "安索阿特吉州",
+      "name_zh": "安索阿特吉",
       "name_en": "Anzoátegui",
       "owner": "CARIBB",
       "lng": -64.5574,
@@ -7215,11 +7203,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "安索阿特吉州，加勒比狩猎采集民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "安索阿特吉，加勒比狩猎采集民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "CASTIL_B001",
-      "name_zh": "拉科鲁尼亚省",
+      "name_zh": "拉科鲁尼亚",
       "name_en": "A Coruña",
       "owner": "CASTIL",
       "lng": -8.5645,
@@ -7229,11 +7217,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "拉科鲁尼亚省，卡斯蒂利亚治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "拉科鲁尼亚，卡斯蒂利亚治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "CASTIL_B002",
-      "name_zh": "卡塞雷斯省",
+      "name_zh": "卡塞雷斯",
       "name_en": "Cáceres",
       "owner": "CASTIL",
       "lng": -6.0755,
@@ -7243,11 +7231,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "卡塞雷斯省，卡斯蒂利亚治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "卡塞雷斯，卡斯蒂利亚治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "CASTIL_B003",
-      "name_zh": "瓜达拉哈拉省",
+      "name_zh": "瓜达拉哈拉",
       "name_en": "Guadalajara",
       "owner": "CASTIL",
       "lng": -2.6937,
@@ -7257,11 +7245,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "瓜达拉哈拉省，卡斯蒂利亚治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "瓜达拉哈拉，卡斯蒂利亚治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "CASTIL_B004",
-      "name_zh": "哈恩省",
+      "name_zh": "哈恩",
       "name_en": "Jaén",
       "owner": "CASTIL",
       "lng": -3.4849,
@@ -7271,11 +7259,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "哈恩省，卡斯蒂利亚治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "哈恩，卡斯蒂利亚治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "CASTIL_B005",
-      "name_zh": "奥伦塞省",
+      "name_zh": "奥伦塞",
       "name_en": "Ourense",
       "owner": "CASTIL",
       "lng": -7.485,
@@ -7285,11 +7273,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "奥伦塞省，卡斯蒂利亚治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "奥伦塞，卡斯蒂利亚治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "CHAGAT_B001",
-      "name_zh": "卡拉干达州",
+      "name_zh": "卡拉干达",
       "name_en": "Karaganda",
       "owner": "CHAGAT",
       "lng": 72.4358,
@@ -7299,11 +7287,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "卡拉干达州，察合台汗国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "卡拉干达，察合台汗国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "CHAGAT_B002",
-      "name_zh": "东哈萨克斯坦州",
+      "name_zh": "东哈萨克斯坦",
       "name_en": "East Kazakhstan",
       "owner": "CHAGAT",
       "lng": 81.3406,
@@ -7313,11 +7301,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "东哈萨克斯坦州，察合台汗国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "东哈萨克斯坦，察合台汗国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "CHAGAT_B003",
-      "name_zh": "阿拉木图州",
+      "name_zh": "阿拉木图",
       "name_en": "Almaty",
       "owner": "CHAGAT",
       "lng": 77.3963,
@@ -7327,11 +7315,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "阿拉木图州，察合台汗国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "阿拉木图，察合台汗国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "CHAGAT_B004",
-      "name_zh": "楚河州",
+      "name_zh": "楚河",
       "name_en": "Chuy",
       "owner": "CHAGAT",
       "lng": 74.6169,
@@ -7341,11 +7329,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "楚河州，察合台汗国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "楚河，察合台汗国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "CHAGAT_B005",
-      "name_zh": "伊塞克湖州",
+      "name_zh": "伊塞克湖",
       "name_en": "Issyk-Kul",
       "owner": "CHAGAT",
       "lng": 78.1449,
@@ -7355,11 +7343,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "伊塞克湖州，察合台汗国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "伊塞克湖，察合台汗国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "CHAGAT_B006",
-      "name_zh": "巴彦乌列盖省",
+      "name_zh": "巴彦乌列盖",
       "name_en": "Bayan-Ölgii",
       "owner": "CHAGAT",
       "lng": 89.615,
@@ -7369,7 +7357,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "巴彦乌列盖省，察合台汗国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "巴彦乌列盖，察合台汗国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "CHAGAT_B007",
@@ -7387,7 +7375,7 @@
     },
     {
       "code": "CHAGAT_B008",
-      "name_zh": "纳伦州",
+      "name_zh": "纳伦",
       "name_en": "Naryn",
       "owner": "CHAGAT",
       "lng": 76.0582,
@@ -7397,11 +7385,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "纳伦州，察合台汗国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "纳伦，察合台汗国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "CHAGAT_B009",
-      "name_zh": "阿拉木图",
+      "name_zh": "阿拉木图·察合台汗国",
       "name_en": "Almaty (Kazakhstan)",
       "owner": "CHAGAT",
       "lng": 76.9479,
@@ -7411,7 +7399,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "阿拉木图，察合台汗国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "阿拉木图·察合台汗国，察合台汗国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "CHAGAT_B010",
@@ -7429,7 +7417,7 @@
     },
     {
       "code": "CHAMPA_B001",
-      "name_zh": "承天顺化省",
+      "name_zh": "承天顺化",
       "name_en": "Thừa Thiên Huế",
       "owner": "CHAMPA",
       "lng": 107.3924,
@@ -7439,11 +7427,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "承天顺化省，占城治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "承天顺化，占城治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "CHAMPA_B002",
-      "name_zh": "昆嵩省",
+      "name_zh": "昆嵩",
       "name_en": "Kon Tum",
       "owner": "CHAMPA",
       "lng": 108.0686,
@@ -7453,11 +7441,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "昆嵩省，占城治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "昆嵩，占城治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "CHIMEM_B001",
-      "name_zh": "利马省",
+      "name_zh": "利马",
       "name_en": "Lima",
       "owner": "CHIMEM",
       "lng": -76.8986,
@@ -7467,11 +7455,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "利马省，奇穆帝国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "利马，奇穆帝国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "CHIMEM_B002",
-      "name_zh": "安卡什大区",
+      "name_zh": "安卡什",
       "name_en": "Áncash",
       "owner": "CHIMEM",
       "lng": -77.7374,
@@ -7481,7 +7469,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "安卡什大区，奇穆帝国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "安卡什，奇穆帝国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "CHOLAE_B001",
@@ -7496,20 +7484,6 @@
       "is_colonial": false,
       "colonial_owner": null,
       "historical_note": "本地治里，朱罗帝国治下的一级行政区区域（1400 年底图内）。"
-    },
-    {
-      "code": "CORSIC_B001",
-      "name_zh": "上科西嘉",
-      "name_en": "Haute-Corse",
-      "owner": "CORSIC",
-      "lng": 9.1768,
-      "lat": 42.2946,
-      "region": "科西嘉",
-      "terrain": "mountains",
-      "fort_level": 0,
-      "is_colonial": false,
-      "colonial_owner": null,
-      "historical_note": "上科西嘉，科西嘉治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "CYPRUS_B001",
@@ -7527,7 +7501,7 @@
     },
     {
       "code": "EASTER_B001",
-      "name_zh": "明尼苏达州",
+      "name_zh": "明尼苏达",
       "name_en": "Minnesota",
       "owner": "EASTER",
       "lng": -93.2599,
@@ -7537,11 +7511,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "明尼苏达州，北美东部狩猎采集民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "明尼苏达，北美东部狩猎采集民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "EASTER_B002",
-      "name_zh": "密歇根州",
+      "name_zh": "密歇根",
       "name_en": "Michigan",
       "owner": "EASTER",
       "lng": -84.7824,
@@ -7551,11 +7525,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "密歇根州，北美东部狩猎采集民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "密歇根，北美东部狩猎采集民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "EASTER_B003",
-      "name_zh": "路易斯安那州",
+      "name_zh": "路易斯安那",
       "name_en": "Louisiana",
       "owner": "EASTER",
       "lng": -92.5842,
@@ -7565,11 +7539,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "路易斯安那州，北美东部狩猎采集民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "路易斯安那，北美东部狩猎采集民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "EASTER_B004",
-      "name_zh": "亚拉巴马州",
+      "name_zh": "亚拉巴马",
       "name_en": "Alabama",
       "owner": "EASTER",
       "lng": -86.7236,
@@ -7579,11 +7553,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "亚拉巴马州，北美东部狩猎采集民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "亚拉巴马，北美东部狩猎采集民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "EASTER_B005",
-      "name_zh": "纽约州",
+      "name_zh": "纽约",
       "name_en": "New York",
       "owner": "EASTER",
       "lng": -76.091,
@@ -7593,11 +7567,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "纽约州，北美东部狩猎采集民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "纽约，北美东部狩猎采集民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "EASTER_B006",
-      "name_zh": "肯塔基州",
+      "name_zh": "肯塔基",
       "name_en": "Kentucky",
       "owner": "EASTER",
       "lng": -84.7362,
@@ -7607,11 +7581,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "肯塔基州，北美东部狩猎采集民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "肯塔基，北美东部狩猎采集民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "EASTER_B007",
-      "name_zh": "北卡罗来纳州",
+      "name_zh": "北卡罗来纳",
       "name_en": "North Carolina",
       "owner": "EASTER",
       "lng": -80.4404,
@@ -7621,11 +7595,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "北卡罗来纳州，北美东部狩猎采集民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "北卡罗来纳，北美东部狩猎采集民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "EASTER_B008",
-      "name_zh": "艾奥瓦州",
+      "name_zh": "艾奥瓦",
       "name_en": "Iowa",
       "owner": "EASTER",
       "lng": -92.1646,
@@ -7635,11 +7609,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "艾奥瓦州，北美东部狩猎采集民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "艾奥瓦，北美东部狩猎采集民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "EASTER_B009",
-      "name_zh": "缅因州",
+      "name_zh": "缅因",
       "name_en": "Maine",
       "owner": "EASTER",
       "lng": -69.1698,
@@ -7649,11 +7623,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "缅因州，北美东部狩猎采集民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "缅因，北美东部狩猎采集民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "EASTER_B010",
-      "name_zh": "阿肯色州",
+      "name_zh": "阿肯色",
       "name_en": "Arkansas",
       "owner": "EASTER",
       "lng": -92.4595,
@@ -7663,11 +7637,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "阿肯色州，北美东部狩猎采集民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "阿肯色，北美东部狩猎采集民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "EASTER_B011",
-      "name_zh": "佐治亚州",
+      "name_zh": "佐治亚",
       "name_en": "Georgia",
       "owner": "EASTER",
       "lng": -83.2576,
@@ -7677,11 +7651,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "佐治亚州，北美东部狩猎采集民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "佐治亚，北美东部狩猎采集民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "EASTER_B012",
-      "name_zh": "威斯康星州",
+      "name_zh": "威斯康星",
       "name_en": "Wisconsin",
       "owner": "EASTER",
       "lng": -90.3692,
@@ -7691,11 +7665,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "威斯康星州，北美东部狩猎采集民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "威斯康星，北美东部狩猎采集民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "EASTER_B013",
-      "name_zh": "西維吉尼亞州",
+      "name_zh": "西維吉尼亞",
       "name_en": "West Virginia",
       "owner": "EASTER",
       "lng": -80.2936,
@@ -7705,11 +7679,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "西維吉尼亞州，北美东部狩猎采集民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "西維吉尼亞，北美东部狩猎采集民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "EASTER_B014",
-      "name_zh": "密西西比州",
+      "name_zh": "密西西比·北美东部狩猎采集民",
       "name_en": "Mississippi (United States of America)",
       "owner": "EASTER",
       "lng": -89.7717,
@@ -7719,11 +7693,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "密西西比州，北美东部狩猎采集民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "密西西比·北美东部狩猎采集民，北美东部狩猎采集民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "EASTER_B015",
-      "name_zh": "印第安纳州",
+      "name_zh": "印第安纳",
       "name_en": "Indiana",
       "owner": "EASTER",
       "lng": -86.1708,
@@ -7733,11 +7707,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "印第安纳州，北美东部狩猎采集民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "印第安纳，北美东部狩猎采集民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "EASTER_B016",
-      "name_zh": "俄亥俄州",
+      "name_zh": "俄亥俄",
       "name_en": "Ohio",
       "owner": "EASTER",
       "lng": -82.7562,
@@ -7747,7 +7721,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "俄亥俄州，北美东部狩猎采集民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "俄亥俄，北美东部狩猎采集民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "ENGLIS_B001",
@@ -7807,7 +7781,7 @@
     },
     {
       "code": "ENGLIS_B005",
-      "name_zh": "上维埃纳省",
+      "name_zh": "上维埃纳",
       "name_en": "Haute-Vienne",
       "owner": "ENGLIS",
       "lng": 1.2094,
@@ -7817,7 +7791,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "上维埃纳省，英格兰领地治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "上维埃纳，英格兰领地治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "ETHIOP_B001",
@@ -7835,7 +7809,7 @@
     },
     {
       "code": "FRANCE_B001",
-      "name_zh": "瓦尔省",
+      "name_zh": "瓦尔",
       "name_en": "Var",
       "owner": "FRANCE",
       "lng": 6.3129,
@@ -7845,11 +7819,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "瓦尔省，法国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "瓦尔，法国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "FRANCE_B002",
-      "name_zh": "阿登省",
+      "name_zh": "阿登",
       "name_en": "Ardennes",
       "owner": "FRANCE",
       "lng": 4.5875,
@@ -7859,11 +7833,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "阿登省，法国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "阿登，法国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "FRANCE_B003",
-      "name_zh": "德塞夫勒省",
+      "name_zh": "德塞夫勒",
       "name_en": "Deux-Sèvres",
       "owner": "FRANCE",
       "lng": -0.3083,
@@ -7873,11 +7847,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "德塞夫勒省，法国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "德塞夫勒，法国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "FRANCE_B004",
-      "name_zh": "阿列省",
+      "name_zh": "阿列",
       "name_en": "Allier",
       "owner": "FRANCE",
       "lng": 3.143,
@@ -7887,11 +7861,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "阿列省，法国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "阿列，法国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "FRANCE_B005",
-      "name_zh": "科雷兹省",
+      "name_zh": "科雷兹",
       "name_en": "Corrèze",
       "owner": "FRANCE",
       "lng": 1.8478,
@@ -7901,11 +7875,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "科雷兹省，法国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "科雷兹，法国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "FRANCE_B006",
-      "name_zh": "约讷省",
+      "name_zh": "约讷",
       "name_en": "Yonne",
       "owner": "FRANCE",
       "lng": 3.6384,
@@ -7915,11 +7889,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "约讷省，法国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "约讷，法国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "GEN_B001",
-      "name_zh": "因佩里亚省",
+      "name_zh": "因佩里亚",
       "name_en": "Imperia",
       "owner": "GEN",
       "lng": 7.8417,
@@ -7929,11 +7903,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "因佩里亚省，热那亚共和国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "因佩里亚，热那亚共和国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "GEN_B002",
-      "name_zh": "萨沃纳省",
+      "name_zh": "萨沃纳·热那亚共和国",
       "name_en": "Savona (Italy)",
       "owner": "GEN",
       "lng": 8.2524,
@@ -7943,11 +7917,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "萨沃纳省，热那亚共和国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "萨沃纳·热那亚共和国，热那亚共和国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "GEORGI_B001",
-      "name_zh": "姆茨赫塔-姆季阿涅季州",
+      "name_zh": "姆茨赫塔-姆季阿涅季",
       "name_en": "Mtskheta-Mtianeti",
       "owner": "GEORGI",
       "lng": 44.69,
@@ -7957,11 +7931,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "姆茨赫塔-姆季阿涅季州，格鲁吉亚治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "姆茨赫塔-姆季阿涅季，格鲁吉亚治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "GEORGI_B002",
-      "name_zh": "萨梅格列罗-上斯瓦涅季亚州",
+      "name_zh": "萨梅格列罗-上斯瓦涅季亚",
       "name_en": "Samegrelo-Zemo Svaneti",
       "owner": "GEORGI",
       "lng": 42.135,
@@ -7971,11 +7945,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "萨梅格列罗-上斯瓦涅季亚州，格鲁吉亚治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "萨梅格列罗-上斯瓦涅季亚，格鲁吉亚治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "GRANAD_B001",
-      "name_zh": "加的斯省",
+      "name_zh": "加的斯",
       "name_en": "Cádiz",
       "owner": "GRANAD",
       "lng": -5.9135,
@@ -7985,301 +7959,301 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "加的斯省，格拉纳达治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "加的斯，格拉纳达治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "GREATK_B001",
-      "name_zh": "伊爾庫茨克州",
+      "name_zh": "伊爾庫茨克",
       "name_en": "Irkutsk",
       "owner": "GREATK",
       "lng": 102.3207,
       "lat": 54.3617,
-      "region": "明朝",
+      "region": "元朝",
       "terrain": "forest",
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "伊爾庫茨克州，明朝治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "伊爾庫茨克，元朝治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "GREATK_B002",
-      "name_zh": "黑龙江省",
+      "name_zh": "黑龙江",
       "name_en": "Heilongjiang",
       "owner": "GREATK",
       "lng": 127.5795,
       "lat": 48.5003,
-      "region": "明朝",
+      "region": "元朝",
       "terrain": "plains",
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "黑龙江省，明朝治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "黑龙江，元朝治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "GREATK_B003",
-      "name_zh": "甘肃省",
+      "name_zh": "甘肃",
       "name_en": "Gansu",
       "owner": "GREATK",
       "lng": 102.8893,
       "lat": 37.6786,
-      "region": "明朝",
+      "region": "元朝",
       "terrain": "mountains",
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "甘肃省，明朝治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "甘肃，元朝治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "GREATK_B004",
-      "name_zh": "东戈壁省",
+      "name_zh": "东戈壁",
       "name_en": "Dornogovi",
       "owner": "GREATK",
       "lng": 109.6925,
       "lat": 44.7214,
-      "region": "明朝",
+      "region": "元朝",
       "terrain": "plains",
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "东戈壁省，明朝治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "东戈壁，元朝治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "GREATK_B005",
-      "name_zh": "云南省",
+      "name_zh": "云南",
       "name_en": "Yunnan",
       "owner": "GREATK",
       "lng": 102.0291,
       "lat": 24.9211,
-      "region": "明朝",
+      "region": "元朝",
       "terrain": "plains",
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "云南省，明朝治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "云南，元朝治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "GREATK_B006",
-      "name_zh": "外贝加尔边疆区",
+      "name_zh": "外贝加尔",
       "name_en": "Zabaykalsky Krai",
       "owner": "GREATK",
       "lng": 117.4096,
       "lat": 53.0429,
-      "region": "明朝",
+      "region": "元朝",
       "terrain": "forest",
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "外贝加尔边疆区，明朝治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "外贝加尔，元朝治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "GREATK_B007",
-      "name_zh": "戈壁阿尔泰省",
+      "name_zh": "戈壁阿尔泰",
       "name_en": "Govi-Altai",
       "owner": "GREATK",
       "lng": 95.7548,
       "lat": 45.2193,
-      "region": "明朝",
+      "region": "元朝",
       "terrain": "plains",
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "戈壁阿尔泰省，明朝治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "戈壁阿尔泰，元朝治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "GREATK_B008",
-      "name_zh": "阿穆尔州",
+      "name_zh": "阿穆尔·元朝",
       "name_en": "Amur (Russia)",
       "owner": "GREATK",
       "lng": 129.6176,
       "lat": 52.5998,
-      "region": "明朝",
+      "region": "元朝",
       "terrain": "forest",
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "阿穆尔州，明朝治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "阿穆尔·元朝，元朝治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "GREATK_B009",
-      "name_zh": "滨海边疆区",
+      "name_zh": "滨海",
       "name_en": "Primorsky Krai",
       "owner": "GREATK",
       "lng": 135.1148,
       "lat": 45.4567,
-      "region": "明朝",
+      "region": "元朝",
       "terrain": "plains",
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "滨海边疆区，明朝治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "滨海，元朝治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "GREATK_B010",
-      "name_zh": "辽宁省",
+      "name_zh": "辽宁",
       "name_en": "Liaoning",
       "owner": "GREATK",
       "lng": 122.3862,
       "lat": 41.0995,
-      "region": "明朝",
+      "region": "元朝",
       "terrain": "plains",
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "辽宁省，明朝治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "辽宁，元朝治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "GREATK_B011",
-      "name_zh": "湖北省",
+      "name_zh": "湖北",
       "name_en": "Hubei",
       "owner": "GREATK",
       "lng": 112.8594,
       "lat": 31.1811,
-      "region": "明朝",
+      "region": "元朝",
       "terrain": "plains",
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "湖北省，明朝治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "湖北，元朝治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "GREATK_B012",
-      "name_zh": "图瓦共和国",
+      "name_zh": "图瓦",
       "name_en": "Tuva Republic",
       "owner": "GREATK",
       "lng": 94.7262,
       "lat": 51.7495,
-      "region": "明朝",
+      "region": "元朝",
       "terrain": "plains",
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "图瓦共和国，明朝治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "图瓦，元朝治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "GREATK_B013",
-      "name_zh": "东方省·明朝",
+      "name_zh": "东方·元朝",
       "name_en": "Dornod",
       "owner": "GREATK",
       "lng": 114.1712,
       "lat": 48.3156,
-      "region": "明朝",
+      "region": "元朝",
       "terrain": "plains",
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "东方省·明朝，明朝治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "东方·元朝，元朝治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "GREATK_B014",
-      "name_zh": "江西省",
+      "name_zh": "江西",
       "name_en": "Jiangxi",
       "owner": "GREATK",
       "lng": 115.5,
       "lat": 27.2779,
-      "region": "明朝",
+      "region": "元朝",
       "terrain": "plains",
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "江西省，明朝治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "江西，元朝治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "GREATK_B015",
-      "name_zh": "广西壮族自治区",
+      "name_zh": "广西壮族",
       "name_en": "Guangxi",
       "owner": "GREATK",
       "lng": 108.9902,
       "lat": 23.8856,
-      "region": "明朝",
+      "region": "元朝",
       "terrain": "plains",
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "广西壮族自治区，明朝治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "广西壮族，元朝治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "GREATK_B016",
-      "name_zh": "山西省",
+      "name_zh": "山西",
       "name_en": "Shanxi",
       "owner": "GREATK",
       "lng": 112.4457,
       "lat": 37.6639,
-      "region": "明朝",
+      "region": "元朝",
       "terrain": "plains",
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "山西省，明朝治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "山西，元朝治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "GREATK_B017",
-      "name_zh": "南戈壁省",
+      "name_zh": "南戈壁",
       "name_en": "Ömnögovi",
       "owner": "GREATK",
       "lng": 103.7436,
       "lat": 43.5264,
-      "region": "明朝",
+      "region": "元朝",
       "terrain": "plains",
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "南戈壁省，明朝治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "南戈壁，元朝治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "GREATK_B018",
-      "name_zh": "湖南省",
+      "name_zh": "湖南",
       "name_en": "Hunan",
       "owner": "GREATK",
       "lng": 111.3589,
       "lat": 27.3636,
-      "region": "明朝",
+      "region": "元朝",
       "terrain": "plains",
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "湖南省，明朝治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "湖南，元朝治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "GREATK_B019",
-      "name_zh": "色楞格省",
+      "name_zh": "色楞格",
       "name_en": "Selenge",
       "owner": "GREATK",
       "lng": 107.5274,
       "lat": 49.4977,
-      "region": "明朝",
+      "region": "元朝",
       "terrain": "plains",
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "色楞格省，明朝治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "色楞格，元朝治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "GREATK_B020",
-      "name_zh": "贵州省",
+      "name_zh": "贵州",
       "name_en": "Guizhou",
       "owner": "GREATK",
       "lng": 106.6237,
       "lat": 26.9269,
-      "region": "明朝",
+      "region": "元朝",
       "terrain": "plains",
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "贵州省，明朝治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "贵州，元朝治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "GREATK_B021",
-      "name_zh": "山东省",
+      "name_zh": "山东",
       "name_en": "Shandong",
       "owner": "GREATK",
       "lng": 117.953,
       "lat": 36.3008,
-      "region": "明朝",
+      "region": "元朝",
       "terrain": "plains",
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "山东省，明朝治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "山东，元朝治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "GREATK_B022",
@@ -8288,26 +8262,26 @@
       "owner": "GREATK",
       "lng": 127.0515,
       "lat": 34.8804,
-      "region": "明朝",
+      "region": "元朝",
       "terrain": "plains",
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "全罗南道，明朝治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "全罗南道，元朝治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "GREATK_B023",
-      "name_zh": "巴彦洪戈尔省",
+      "name_zh": "巴彦洪戈尔",
       "name_en": "Bayankhongor",
       "owner": "GREATK",
       "lng": 99.7584,
       "lat": 45.1156,
-      "region": "明朝",
+      "region": "元朝",
       "terrain": "plains",
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "巴彦洪戈尔省，明朝治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "巴彦洪戈尔，元朝治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "GREATK_B024",
@@ -8316,72 +8290,72 @@
       "owner": "GREATK",
       "lng": 97.8999,
       "lat": 27.1417,
-      "region": "明朝",
+      "region": "元朝",
       "terrain": "mountains",
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "克钦邦，明朝治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "克钦邦，元朝治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "GREATK_B025",
-      "name_zh": "库苏古尔省",
+      "name_zh": "库苏古尔",
       "name_en": "Khövsgöl",
       "owner": "GREATK",
       "lng": 100.3059,
       "lat": 50.2346,
-      "region": "明朝",
+      "region": "元朝",
       "terrain": "plains",
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "库苏古尔省，明朝治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "库苏古尔，元朝治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "GREATK_B026",
-      "name_zh": "安徽省",
+      "name_zh": "安徽",
       "name_en": "Anhui",
       "owner": "GREATK",
       "lng": 117.1609,
       "lat": 32.0139,
-      "region": "明朝",
+      "region": "元朝",
       "terrain": "plains",
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "安徽省，明朝治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "安徽，元朝治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "GREATK_B027",
-      "name_zh": "重庆市",
+      "name_zh": "重庆",
       "name_en": "Chongqing",
       "owner": "GREATK",
       "lng": 107.8598,
       "lat": 30.2015,
-      "region": "明朝",
+      "region": "元朝",
       "terrain": "plains",
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "重庆市，明朝治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "重庆，元朝治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "GREATK_B028",
-      "name_zh": "扎布汗省",
+      "name_zh": "扎布汗",
       "name_en": "Zavkhan",
       "owner": "GREATK",
       "lng": 96.3526,
       "lat": 48.2828,
-      "region": "明朝",
+      "region": "元朝",
       "terrain": "plains",
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "扎布汗省，明朝治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "扎布汗，元朝治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "GREATZ_B001",
-      "name_zh": "南马塔贝莱兰省",
+      "name_zh": "南马塔贝莱兰",
       "name_en": "Matabeleland South",
       "owner": "GREATZ",
       "lng": 28.9694,
@@ -8391,11 +8365,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "南马塔贝莱兰省，大津巴布韦治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "南马塔贝莱兰，大津巴布韦治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "GREATZ_B002",
-      "name_zh": "马尼卡兰省",
+      "name_zh": "马尼卡兰",
       "name_en": "Manicaland",
       "owner": "GREATZ",
       "lng": 32.6344,
@@ -8405,11 +8379,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "马尼卡兰省，大津巴布韦治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "马尼卡兰，大津巴布韦治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "GREATZ_B003",
-      "name_zh": "中部省",
+      "name_zh": "中部",
       "name_en": "Midlands",
       "owner": "GREATZ",
       "lng": 30.0013,
@@ -8419,11 +8393,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "中部省，大津巴布韦治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "中部，大津巴布韦治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "GUANAH_B001",
-      "name_zh": "玛雅贝克省",
+      "name_zh": "玛雅贝克",
       "name_en": "Mayabeque",
       "owner": "GUANAH",
       "lng": -82.0667,
@@ -8433,11 +8407,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "玛雅贝克省，瓜纳哈塔贝人治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "玛雅贝克，瓜纳哈塔贝人治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "GUANCH_B001",
-      "name_zh": "圣克鲁斯-德特内里费省",
+      "name_zh": "圣克鲁斯-德特内里费",
       "name_en": "Santa Cruz de Tenerife",
       "owner": "GUANCH",
       "lng": -16.6201,
@@ -8447,11 +8421,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "圣克鲁斯-德特内里费省，关契人治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "圣克鲁斯-德特内里费，关契人治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "HADRAM_B001",
-      "name_zh": "佐法尔省",
+      "name_zh": "佐法尔",
       "name_en": "Dhofar",
       "owner": "HADRAM",
       "lng": 54.4675,
@@ -8461,11 +8435,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "佐法尔省，哈德拉毛治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "佐法尔，哈德拉毛治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "HADRAM_B002",
-      "name_zh": "迈赫拉省",
+      "name_zh": "迈赫拉",
       "name_en": "Al Mahrah",
       "owner": "HADRAM",
       "lng": 51.8568,
@@ -8475,11 +8449,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "迈赫拉省，哈德拉毛治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "迈赫拉，哈德拉毛治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "HADRAM_B003",
-      "name_zh": "舍卜沃省",
+      "name_zh": "舍卜沃",
       "name_en": "Shabwah",
       "owner": "HADRAM",
       "lng": 47.0486,
@@ -8489,11 +8463,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "舍卜沃省，哈德拉毛治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "舍卜沃，哈德拉毛治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "HAFSID_B001",
-      "name_zh": "纳马省",
+      "name_zh": "纳马",
       "name_en": "Naama",
       "owner": "HAFSID",
       "lng": -0.7932,
@@ -8503,11 +8477,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "纳马省，哈夫斯王朝治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "纳马，哈夫斯王朝治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "HAFSID_B002",
-      "name_zh": "蘇爾特省",
+      "name_zh": "蘇爾特",
       "name_en": "Sirte",
       "owner": "HAFSID",
       "lng": 17.1728,
@@ -8517,11 +8491,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "蘇爾特省，哈夫斯王朝治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "蘇爾特，哈夫斯王朝治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "HAFSID_B003",
-      "name_zh": "姆西拉省",
+      "name_zh": "姆西拉",
       "name_en": "M'Sila",
       "owner": "HAFSID",
       "lng": 4.2304,
@@ -8531,11 +8505,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "姆西拉省，哈夫斯王朝治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "姆西拉，哈夫斯王朝治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "HAFSID_B004",
-      "name_zh": "瓦迪省",
+      "name_zh": "瓦迪",
       "name_en": "El Oued",
       "owner": "HAFSID",
       "lng": 6.9974,
@@ -8545,11 +8519,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "瓦迪省，哈夫斯王朝治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "瓦迪，哈夫斯王朝治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "HAFSID_B005",
-      "name_zh": "泰塔温省",
+      "name_zh": "泰塔温",
       "name_en": "Tataouine",
       "owner": "HAFSID",
       "lng": 9.9222,
@@ -8559,11 +8533,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "泰塔温省，哈夫斯王朝治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "泰塔温，哈夫斯王朝治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "HAFSID_B006",
-      "name_zh": "迈尔盖卜省",
+      "name_zh": "迈尔盖卜",
       "name_en": "Murqub",
       "owner": "HAFSID",
       "lng": 14.0121,
@@ -8573,11 +8547,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "迈尔盖卜省，哈夫斯王朝治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "迈尔盖卜，哈夫斯王朝治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "HAFSID_B007",
-      "name_zh": "提亚雷特省",
+      "name_zh": "提亚雷特",
       "name_en": "Tiaret",
       "owner": "HAFSID",
       "lng": 1.6065,
@@ -8587,11 +8561,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "提亚雷特省，哈夫斯王朝治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "提亚雷特，哈夫斯王朝治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "HRE_AUT_B001",
-      "name_zh": "福拉尔贝格州",
+      "name_zh": "福拉尔贝格",
       "name_en": "Vorarlberg",
       "owner": "HRE_AUT",
       "lng": 9.7798,
@@ -8601,11 +8575,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "福拉尔贝格州，奥地利公国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "福拉尔贝格，奥地利公国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "HRE_BOH_B001",
-      "name_zh": "奥波莱省",
+      "name_zh": "奥波莱",
       "name_en": "Opole Voivodeship",
       "owner": "HRE_BOH",
       "lng": 17.8025,
@@ -8615,11 +8589,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "奥波莱省，波希米亚王国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "奥波莱，波希米亚王国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "HRE_BRA_B001",
-      "name_zh": "卢布斯卡省",
+      "name_zh": "卢布斯卡",
       "name_en": "Lubusz Voivodeship",
       "owner": "HRE_BRA",
       "lng": 15.2737,
@@ -8629,11 +8603,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "卢布斯卡省，勃兰登堡藩侯治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "卢布斯卡，勃兰登堡藩侯治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "HRE_BRB_B001",
-      "name_zh": "诺尔省",
+      "name_zh": "诺尔",
       "name_en": "Nord",
       "owner": "HRE_BRB",
       "lng": 3.674,
@@ -8643,11 +8617,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "诺尔省，布拉班特公国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "诺尔，布拉班特公国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "HRE_BRB_B002",
-      "name_zh": "北布拉班特省",
+      "name_zh": "北布拉班特",
       "name_en": "North Brabant",
       "owner": "HRE_BRB",
       "lng": 4.8075,
@@ -8657,11 +8631,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "北布拉班特省，布拉班特公国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "北布拉班特，布拉班特公国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "HRE_HOL_NL_B001",
-      "name_zh": "加来海峡省",
+      "name_zh": "加来海峡",
       "name_en": "Pas-de-Calais",
       "owner": "HRE_HOL_NL",
       "lng": 2.3071,
@@ -8671,11 +8645,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "加来海峡省，荷兰与泽兰伯国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "加来海峡，荷兰与泽兰伯国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "HRE_HOL_NL_B002",
-      "name_zh": "西弗兰德省",
+      "name_zh": "西弗兰德",
       "name_en": "West Flanders",
       "owner": "HRE_HOL_NL",
       "lng": 2.9925,
@@ -8685,11 +8659,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "西弗兰德省，荷兰与泽兰伯国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "西弗兰德，荷兰与泽兰伯国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "HRE_LOR_B001",
-      "name_zh": "上索恩省",
+      "name_zh": "上索恩",
       "name_en": "Haute-Saône",
       "owner": "HRE_LOR",
       "lng": 6.3086,
@@ -8699,11 +8673,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "上索恩省，洛林公国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "上索恩，洛林公国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "HRE_LOR_B002",
-      "name_zh": "孚日省",
+      "name_zh": "孚日",
       "name_en": "Vosges",
       "owner": "HRE_LOR",
       "lng": 6.5705,
@@ -8713,11 +8687,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "孚日省，洛林公国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "孚日，洛林公国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "HRE_LUX_B001",
-      "name_zh": "林堡省",
+      "name_zh": "林堡",
       "name_en": "Limburg",
       "owner": "HRE_LUX",
       "lng": 5.425,
@@ -8727,7 +8701,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "林堡省，卢森堡伯国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "林堡，卢森堡伯国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "HRE_LUX_B002",
@@ -8759,7 +8733,7 @@
     },
     {
       "code": "HRE_MINOR_B002",
-      "name_zh": "上莱茵省",
+      "name_zh": "上莱茵",
       "name_en": "Haut-Rhin",
       "owner": "HRE_MINOR",
       "lng": 7.2348,
@@ -8769,7 +8743,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "上莱茵省，帝国自由市与小邦治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "上莱茵，帝国自由市与小邦治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "HRE_SAV_B001",
@@ -8787,7 +8761,7 @@
     },
     {
       "code": "HRE_SAV_B002",
-      "name_zh": "瓦莱州",
+      "name_zh": "瓦莱",
       "name_en": "Valais",
       "owner": "HRE_SAV",
       "lng": 7.4493,
@@ -8797,11 +8771,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "瓦莱州，萨伏依伯爵领治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "瓦莱，萨伏依伯爵领治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "HRE_SWI_B001",
-      "name_zh": "格劳宾登州",
+      "name_zh": "格劳宾登",
       "name_en": "Grisons",
       "owner": "HRE_SWI",
       "lng": 9.2224,
@@ -8811,11 +8785,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "格劳宾登州，瑞士联邦治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "格劳宾登，瑞士联邦治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "HRE_SWI_B002",
-      "name_zh": "韦尔巴诺-库西亚-奥索拉省",
+      "name_zh": "韦尔巴诺-库西亚-奥索拉",
       "name_en": "Verbano-Cusio-Ossola",
       "owner": "HRE_SWI",
       "lng": 8.2605,
@@ -8825,7 +8799,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "韦尔巴诺-库西亚-奥索拉省，瑞士联邦治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "韦尔巴诺-库西亚-奥索拉，瑞士联邦治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "HRE_THU_B001",
@@ -8871,35 +8845,35 @@
     },
     {
       "code": "HRE_TYR_B001",
-      "name_zh": "特倫托自治省",
+      "name_zh": "特倫托",
       "name_en": "Trentino",
       "owner": "HRE_TYR",
-      "lng": 11.2445,
-      "lat": 46.1584,
+      "lng": 11.2292,
+      "lat": 46.1373,
       "region": "蒂罗尔伯国",
       "terrain": "mountains",
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "特倫托自治省，蒂罗尔伯国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "特倫托，蒂罗尔伯国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "HRE_TYR_B002",
-      "name_zh": "贝卢诺省",
-      "name_en": "Belluno",
+      "name_zh": "特伦蒂诺-上阿迪杰",
+      "name_en": "Trentino-South Tyrol",
       "owner": "HRE_TYR",
-      "lng": 12.1245,
-      "lat": 46.3305,
+      "lng": 11.2329,
+      "lat": 46.6524,
       "region": "蒂罗尔伯国",
       "terrain": "mountains",
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "贝卢诺省，蒂罗尔伯国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "特伦蒂诺-上阿迪杰，蒂罗尔伯国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "HRE_UTR_B001",
-      "name_zh": "格罗宁根省",
+      "name_zh": "格罗宁根",
       "name_en": "Groningen",
       "owner": "HRE_UTR",
       "lng": 6.8956,
@@ -8909,11 +8883,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "格罗宁根省，乌得勒支主教领治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "格罗宁根，乌得勒支主教领治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "HRE_UTR_B002",
-      "name_zh": "弗里斯兰省",
+      "name_zh": "弗里斯兰",
       "name_en": "Friesland",
       "owner": "HRE_UTR",
       "lng": 5.855,
@@ -8923,7 +8897,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "弗里斯兰省，乌得勒支主教领治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "弗里斯兰，乌得勒支主教领治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "HUN_B001",
@@ -8955,7 +8929,7 @@
     },
     {
       "code": "HUN_B003",
-      "name_zh": "外喀尔巴阡州",
+      "name_zh": "外喀尔巴阡",
       "name_en": "Zakarpattia",
       "owner": "HUN",
       "lng": 23.0296,
@@ -8965,11 +8939,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "外喀尔巴阡州，匈牙利王国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "外喀尔巴阡，匈牙利王国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "HUN_B004",
-      "name_zh": "切尔诺夫策州",
+      "name_zh": "切尔诺夫策",
       "name_en": "Chernivtsi",
       "owner": "HUN",
       "lng": 25.5902,
@@ -8979,11 +8953,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "切尔诺夫策州，匈牙利王国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "切尔诺夫策，匈牙利王国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "HUN_B005",
-      "name_zh": "亚斯-瑙吉孔-索尔诺克州",
+      "name_zh": "亚斯-瑙吉孔-索尔诺克",
       "name_en": "Jász-Nagykun-Szolnok",
       "owner": "HUN",
       "lng": 20.6322,
@@ -8993,7 +8967,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "亚斯-瑙吉孔-索尔诺克州，匈牙利王国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "亚斯-瑙吉孔-索尔诺克，匈牙利王国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "ISLAMI_B001",
@@ -9011,7 +8985,7 @@
     },
     {
       "code": "ISLAMI_B002",
-      "name_zh": "滨海省",
+      "name_zh": "滨海·伊斯兰城邦",
       "name_en": "Coast",
       "owner": "ISLAMI",
       "lng": 39.5336,
@@ -9021,11 +8995,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "滨海省，伊斯兰城邦治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "滨海·伊斯兰城邦，伊斯兰城邦治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "ISLAMI_B003",
-      "name_zh": "下朱巴州",
+      "name_zh": "下朱巴",
       "name_en": "Lower Juba",
       "owner": "ISLAMI",
       "lng": 41.8258,
@@ -9035,7 +9009,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "下朱巴州，伊斯兰城邦治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "下朱巴，伊斯兰城邦治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "ISLAMI_B004",
@@ -9053,7 +9027,7 @@
     },
     {
       "code": "IVIT_B001",
-      "name_zh": "占巴塞省",
+      "name_zh": "占巴塞",
       "name_en": "Champasak",
       "owner": "IVIT",
       "lng": 106.0565,
@@ -9063,11 +9037,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "占巴塞省，大越治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "占巴塞，大越治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "IVIT_B002",
-      "name_zh": "万象省",
+      "name_zh": "万象",
       "name_en": "Vientiane",
       "owner": "IVIT",
       "lng": 102.666,
@@ -9077,11 +9051,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "万象省，大越治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "万象，大越治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "IVIT_B003",
-      "name_zh": "甘蒙省",
+      "name_zh": "甘蒙",
       "name_en": "Khammouane",
       "owner": "IVIT",
       "lng": 105.2048,
@@ -9091,11 +9065,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "甘蒙省，大越治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "甘蒙，大越治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "IVIT_B004",
-      "name_zh": "华潘省",
+      "name_zh": "华潘",
       "name_en": "Houaphanh",
       "owner": "IVIT",
       "lng": 103.9405,
@@ -9105,7 +9079,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "华潘省，大越治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "华潘，大越治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "KALINA_B001",
@@ -9207,7 +9181,7 @@
     },
     {
       "code": "KALMAR_B007",
-      "name_zh": "耶姆特兰省",
+      "name_zh": "耶姆特兰",
       "name_en": "Jämtland",
       "owner": "KALMAR",
       "lng": 14.1597,
@@ -9217,7 +9191,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "耶姆特兰省，卡尔马联盟治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "耶姆特兰，卡尔马联盟治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "KALMAR_B008",
@@ -9249,7 +9223,7 @@
     },
     {
       "code": "KALMAR_B010",
-      "name_zh": "西诺尔兰省",
+      "name_zh": "西诺尔兰",
       "name_en": "Västernorrland",
       "owner": "KALMAR",
       "lng": 17.6503,
@@ -9259,7 +9233,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "西诺尔兰省，卡尔马联盟治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "西诺尔兰，卡尔马联盟治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "KALMAR_B011",
@@ -9291,7 +9265,7 @@
     },
     {
       "code": "KALMAR_B013",
-      "name_zh": "西约塔兰省",
+      "name_zh": "西约塔兰",
       "name_en": "Västra Götaland",
       "owner": "KALMAR",
       "lng": 13.1422,
@@ -9301,11 +9275,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "西约塔兰省，卡尔马联盟治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "西约塔兰，卡尔马联盟治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "KALMAR_B014",
-      "name_zh": "中日德兰大区",
+      "name_zh": "中日德兰",
       "name_en": "Central Denmark",
       "owner": "KALMAR",
       "lng": 9.1895,
@@ -9315,11 +9289,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "中日德兰大区，卡尔马联盟治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "中日德兰，卡尔马联盟治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "KALMAR_B015",
-      "name_zh": "西博滕省",
+      "name_zh": "西博滕",
       "name_en": "Västerbotten",
       "owner": "KALMAR",
       "lng": 16.1061,
@@ -9329,7 +9303,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "西博滕省，卡尔马联盟治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "西博滕，卡尔马联盟治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "KALMAR_B016",
@@ -9347,7 +9321,7 @@
     },
     {
       "code": "KALMAR_B017",
-      "name_zh": "达拉纳省",
+      "name_zh": "达拉纳",
       "name_en": "Dalarna",
       "owner": "KALMAR",
       "lng": 14.2592,
@@ -9357,7 +9331,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "达拉纳省，卡尔马联盟治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "达拉纳，卡尔马联盟治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "KALMAR_B018",
@@ -9403,7 +9377,7 @@
     },
     {
       "code": "KALMAR_B021",
-      "name_zh": "耶夫勒堡省",
+      "name_zh": "耶夫勒堡",
       "name_en": "Gävleborg",
       "owner": "KALMAR",
       "lng": 16.3658,
@@ -9413,11 +9387,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "耶夫勒堡省，卡尔马联盟治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "耶夫勒堡，卡尔马联盟治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "KALMAR_B022",
-      "name_zh": "东约特兰省",
+      "name_zh": "东约特兰",
       "name_en": "Östergötland",
       "owner": "KALMAR",
       "lng": 15.5835,
@@ -9427,11 +9401,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "东约特兰省，卡尔马联盟治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "东约特兰，卡尔马联盟治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "KANEMB_B001",
-      "name_zh": "南比奥科省",
+      "name_zh": "南比奥科",
       "name_en": "Bioko Sur",
       "owner": "KANEMB",
       "lng": 8.6117,
@@ -9441,11 +9415,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "南比奥科省，卡涅姆-博尔努治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "南比奥科，卡涅姆-博尔努治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "KANEMB_B002",
-      "name_zh": "迪法大区",
+      "name_zh": "迪法",
       "name_en": "Diffa",
       "owner": "KANEMB",
       "lng": 13.0504,
@@ -9455,11 +9429,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "迪法大区，卡涅姆-博尔努治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "迪法，卡涅姆-博尔努治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "KANEMB_B003",
-      "name_zh": "约贝州",
+      "name_zh": "约贝",
       "name_en": "Yobe State",
       "owner": "KANEMB",
       "lng": 11.5424,
@@ -9469,7 +9443,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "约贝州，卡涅姆-博尔努治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "约贝，卡涅姆-博尔努治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "KANEMB_B004",
@@ -9487,7 +9461,7 @@
     },
     {
       "code": "KANEMB_B005",
-      "name_zh": "博尔诺州",
+      "name_zh": "博尔诺",
       "name_en": "Borno State",
       "owner": "KANEMB",
       "lng": 13.2703,
@@ -9497,7 +9471,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "博尔诺州，卡涅姆-博尔努治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "博尔诺，卡涅姆-博尔努治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "KASHMI_B001",
@@ -9557,7 +9531,7 @@
     },
     {
       "code": "KEDIRI_B001",
-      "name_zh": "东努沙登加拉省",
+      "name_zh": "东努沙登加拉",
       "name_en": "East Nusa Tenggara",
       "owner": "KEDIRI",
       "lng": 120.475,
@@ -9567,11 +9541,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "东努沙登加拉省，谏义里治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "东努沙登加拉，谏义里治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "KEDIRI_B002",
-      "name_zh": "南加里曼丹省",
+      "name_zh": "南加里曼丹",
       "name_en": "South Kalimantan",
       "owner": "KEDIRI",
       "lng": 115.134,
@@ -9581,11 +9555,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "南加里曼丹省，谏义里治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "南加里曼丹，谏义里治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "KEDIRI_B003",
-      "name_zh": "西努沙登加拉省",
+      "name_zh": "西努沙登加拉",
       "name_en": "West Nusa Tenggara",
       "owner": "KEDIRI",
       "lng": 117.1576,
@@ -9595,11 +9569,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "西努沙登加拉省，谏义里治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "西努沙登加拉，谏义里治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "KHMERE_B001",
-      "name_zh": "平顺省",
+      "name_zh": "平顺",
       "name_en": "Bình Thuận",
       "owner": "KHMERE",
       "lng": 107.927,
@@ -9609,11 +9583,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "平顺省，高棉帝国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "平顺，高棉帝国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "KHMERE_B002",
-      "name_zh": "腊塔纳基里省",
+      "name_zh": "腊塔纳基里",
       "name_en": "Ratanakiri",
       "owner": "KHMERE",
       "lng": 106.9907,
@@ -9623,11 +9597,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "腊塔纳基里省，高棉帝国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "腊塔纳基里，高棉帝国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "KHMERE_B003",
-      "name_zh": "金瓯省",
+      "name_zh": "金瓯",
       "name_en": "Cà Mau",
       "owner": "KHMERE",
       "lng": 105.0969,
@@ -9637,11 +9611,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "金瓯省，高棉帝国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "金瓯，高棉帝国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "KHMERE_B004",
-      "name_zh": "戈公省",
+      "name_zh": "戈公",
       "name_en": "Koh Kong",
       "owner": "KHMERE",
       "lng": 103.6179,
@@ -9651,7 +9625,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "戈公省，高棉帝国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "戈公，高棉帝国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "KHOISA_B001",
@@ -9669,7 +9643,7 @@
     },
     {
       "code": "KHOISA_B002",
-      "name_zh": "东开普省",
+      "name_zh": "东开普",
       "name_en": "Eastern Cape",
       "owner": "KHOISA",
       "lng": 26.5799,
@@ -9679,11 +9653,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "东开普省，科伊桑人治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "东开普，科伊桑人治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "KHOISA_B003",
-      "name_zh": "北开普省",
+      "name_zh": "北开普",
       "name_en": "Northern Cape",
       "owner": "KHOISA",
       "lng": 22.02,
@@ -9693,11 +9667,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "北开普省，科伊桑人治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "北开普，科伊桑人治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "KHOISA_B004",
-      "name_zh": "夸祖鲁-纳塔尔省",
+      "name_zh": "夸祖鲁-纳塔尔",
       "name_en": "KwaZulu-Natal",
       "owner": "KHOISA",
       "lng": 30.4111,
@@ -9707,7 +9681,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "夸祖鲁-纳塔尔省，科伊桑人治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "夸祖鲁-纳塔尔，科伊桑人治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "KHOISA_B005",
@@ -9725,7 +9699,7 @@
     },
     {
       "code": "KHOISA_B006",
-      "name_zh": "伊尼扬巴内省",
+      "name_zh": "伊尼扬巴内",
       "name_en": "Inhambane",
       "owner": "KHOISA",
       "lng": 34.5653,
@@ -9735,7 +9709,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "伊尼扬巴内省，科伊桑人治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "伊尼扬巴内，科伊桑人治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "KHOISA_B007",
@@ -9753,7 +9727,7 @@
     },
     {
       "code": "KHOISA_B008",
-      "name_zh": "西北省",
+      "name_zh": "西北",
       "name_en": "North West",
       "owner": "KHOISA",
       "lng": 25.25,
@@ -9763,7 +9737,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "西北省，科伊桑人治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "西北，科伊桑人治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "KHOISA_B009",
@@ -9781,7 +9755,7 @@
     },
     {
       "code": "KHOISA_B010",
-      "name_zh": "自由邦省",
+      "name_zh": "自由邦",
       "name_en": "Free State",
       "owner": "KHOISA",
       "lng": 26.6052,
@@ -9791,7 +9765,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "自由邦省，科伊桑人治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "自由邦，科伊桑人治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "KHOISA_B011",
@@ -9809,7 +9783,7 @@
     },
     {
       "code": "KHOISA_B012",
-      "name_zh": "马普托省",
+      "name_zh": "马普托",
       "name_en": "Maputo",
       "owner": "KHOISA",
       "lng": 32.4478,
@@ -9819,7 +9793,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "马普托省，科伊桑人治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "马普托，科伊桑人治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "MADAGA_B001",
@@ -9851,7 +9825,7 @@
     },
     {
       "code": "MADAGA_B003",
-      "name_zh": "图阿马西纳省",
+      "name_zh": "图阿马西纳",
       "name_en": "Toamasina",
       "owner": "MADAGA",
       "lng": 48.865,
@@ -9861,7 +9835,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "图阿马西纳省，马达加斯加治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "图阿马西纳，马达加斯加治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "MADAGA_B004",
@@ -9893,7 +9867,7 @@
     },
     {
       "code": "MAKKUR_B001",
-      "name_zh": "红海省",
+      "name_zh": "红海",
       "name_en": "Red Sea",
       "owner": "MAKKUR",
       "lng": 35.8469,
@@ -9903,11 +9877,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "红海省，马库拉治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "红海，马库拉治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "MAKKUR_B002",
-      "name_zh": "喀土穆省",
+      "name_zh": "喀土穆",
       "name_en": "Khartoum",
       "owner": "MAKKUR",
       "lng": 32.7226,
@@ -9917,11 +9891,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "喀土穆省，马库拉治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "喀土穆，马库拉治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "MAKKUR_B003",
-      "name_zh": "尼罗省",
+      "name_zh": "尼罗",
       "name_en": "River Nile",
       "owner": "MAKKUR",
       "lng": 33.4228,
@@ -9931,11 +9905,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "尼罗省，马库拉治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "尼罗，马库拉治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "MAKKUR_B004",
-      "name_zh": "卡萨拉省",
+      "name_zh": "卡萨拉",
       "name_en": "Kassala",
       "owner": "MAKKUR",
       "lng": 35.4881,
@@ -9945,7 +9919,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "卡萨拉省，马库拉治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "卡萨拉，马库拉治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "MALI_B001",
@@ -9963,7 +9937,7 @@
     },
     {
       "code": "MALI_B002",
-      "name_zh": "西胡德省",
+      "name_zh": "西胡德",
       "name_en": "Hodh El Gharbi",
       "owner": "MALI",
       "lng": -9.7376,
@@ -9973,7 +9947,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "西胡德省，马里帝国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "西胡德，马里帝国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "MALI_B003",
@@ -9991,7 +9965,7 @@
     },
     {
       "code": "MALI_B004",
-      "name_zh": "蒂拉贝里大区",
+      "name_zh": "蒂拉贝里",
       "name_en": "Tillabéri",
       "owner": "MALI",
       "lng": 2.1644,
@@ -10001,7 +9975,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "蒂拉贝里大区，马里帝国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "蒂拉贝里，马里帝国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "MALI_B005",
@@ -10033,7 +10007,7 @@
     },
     {
       "code": "MALI_B007",
-      "name_zh": "卜拉克納省",
+      "name_zh": "卜拉克納",
       "name_en": "Brakna",
       "owner": "MALI",
       "lng": -13.6771,
@@ -10043,7 +10017,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "卜拉克納省，马里帝国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "卜拉克納，马里帝国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "MALI_B008",
@@ -10061,7 +10035,7 @@
     },
     {
       "code": "MALI_B009",
-      "name_zh": "阿萨巴省",
+      "name_zh": "阿萨巴",
       "name_en": "Assaba",
       "owner": "MALI",
       "lng": -11.6655,
@@ -10071,11 +10045,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "阿萨巴省，马里帝国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "阿萨巴，马里帝国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "MAM_B001",
-      "name_zh": "艾季达比亚省",
+      "name_zh": "艾季达比亚",
       "name_en": "Ajdabiya",
       "owner": "MAM",
       "lng": 20.8877,
@@ -10085,11 +10059,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "艾季达比亚省，马穆鲁克苏丹国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "艾季达比亚，马穆鲁克苏丹国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "MAM_B002",
-      "name_zh": "塔布克省",
+      "name_zh": "塔布克",
       "name_en": "Tabuk",
       "owner": "MAM",
       "lng": 36.5391,
@@ -10099,11 +10073,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "塔布克省，马穆鲁克苏丹国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "塔布克，马穆鲁克苏丹国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "MAM_B003",
-      "name_zh": "红海省·马穆鲁克苏丹国",
+      "name_zh": "红海·马穆鲁克苏丹国",
       "name_en": "Red Sea (Egypt)",
       "owner": "MAM",
       "lng": 32.8875,
@@ -10113,11 +10087,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "红海省·马穆鲁克苏丹国，马穆鲁克苏丹国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "红海·马穆鲁克苏丹国，马穆鲁克苏丹国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "MAM_B004",
-      "name_zh": "马特鲁省",
+      "name_zh": "马特鲁",
       "name_en": "Matrouh",
       "owner": "MAM",
       "lng": 27.2911,
@@ -10127,11 +10101,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "马特鲁省，马穆鲁克苏丹国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "马特鲁，马穆鲁克苏丹国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "MAM_B005",
-      "name_zh": "布特南省",
+      "name_zh": "布特南",
       "name_en": "Butnan",
       "owner": "MAM",
       "lng": 23.9065,
@@ -10141,11 +10115,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "布特南省，马穆鲁克苏丹国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "布特南，马穆鲁克苏丹国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "MAM_B006",
-      "name_zh": "麦地那省",
+      "name_zh": "麦地那",
       "name_en": "Al Madinah",
       "owner": "MAM",
       "lng": 38.7086,
@@ -10155,11 +10129,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "麦地那省，马穆鲁克苏丹国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "麦地那，马穆鲁克苏丹国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "MAM_B007",
-      "name_zh": "南西奈省",
+      "name_zh": "南西奈",
       "name_en": "South Sinai",
       "owner": "MAM",
       "lng": 33.9139,
@@ -10169,11 +10143,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "南西奈省，马穆鲁克苏丹国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "南西奈，马穆鲁克苏丹国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "MAM_B008",
-      "name_zh": "吉萨省",
+      "name_zh": "吉萨",
       "name_en": "Giza",
       "owner": "MAM",
       "lng": 29.412,
@@ -10183,7 +10157,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "吉萨省，马穆鲁克苏丹国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "吉萨，马穆鲁克苏丹国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "MAM_B009",
@@ -10201,7 +10175,7 @@
     },
     {
       "code": "MAORI_B001",
-      "name_zh": "南地大区",
+      "name_zh": "南地",
       "name_en": "Southland",
       "owner": "MAORI",
       "lng": 168.2141,
@@ -10211,7 +10185,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "南地大区，毛利人治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "南地，毛利人治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "MAORI_B002",
@@ -10229,7 +10203,7 @@
     },
     {
       "code": "MAORI_B003",
-      "name_zh": "北地大区",
+      "name_zh": "北地",
       "name_en": "Northland",
       "owner": "MAORI",
       "lng": 173.9392,
@@ -10239,7 +10213,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "北地大区，毛利人治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "北地，毛利人治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "MAORI_B004",
@@ -10271,7 +10245,7 @@
     },
     {
       "code": "MAYACI_B002",
-      "name_zh": "金塔纳罗奥州",
+      "name_zh": "金塔纳罗奥",
       "name_en": "Quintana Roo",
       "owner": "MAYACI",
       "lng": -88.5968,
@@ -10281,7 +10255,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "金塔纳罗奥州，玛雅城邦治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "金塔纳罗奥，玛雅城邦治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "MERINA_B001",
@@ -10327,35 +10301,35 @@
     },
     {
       "code": "MIL_B001",
-      "name_zh": "诺瓦拉省",
-      "name_en": "Novara",
+      "name_zh": "帕爾馬",
+      "name_en": "Parma",
       "owner": "MIL",
-      "lng": 8.5514,
-      "lat": 45.563,
+      "lng": 10.097,
+      "lat": 44.6938,
       "region": "MIL",
       "terrain": "mountains",
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "诺瓦拉省，MIL治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "帕爾馬，MIL治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "MIL_B002",
-      "name_zh": "皮亚琴察省",
-      "name_en": "Piacenza",
+      "name_zh": "松德里奥",
+      "name_en": "Sondrio",
       "owner": "MIL",
-      "lng": 9.6941,
-      "lat": 44.9941,
+      "lng": 10.2558,
+      "lat": 46.3159,
       "region": "MIL",
       "terrain": "mountains",
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "皮亚琴察省，MIL治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "松德里奥，MIL治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "MINORH_B001",
-      "name_zh": "伊莎贝拉省",
+      "name_zh": "伊莎贝拉",
       "name_en": "Isabela",
       "owner": "MINORH",
       "lng": 121.9663,
@@ -10365,11 +10339,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "伊莎贝拉省，印度教与佛教小国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "伊莎贝拉，印度教与佛教小国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "MINORH_B002",
-      "name_zh": "东南苏拉威西省",
+      "name_zh": "东南苏拉威西",
       "name_en": "Southeast Sulawesi",
       "owner": "MINORH",
       "lng": 121.7309,
@@ -10379,11 +10353,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "东南苏拉威西省，印度教与佛教小国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "东南苏拉威西，印度教与佛教小国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "MINORH_B003",
-      "name_zh": "布基农省",
+      "name_zh": "布基农",
       "name_en": "Bukidnon",
       "owner": "MINORH",
       "lng": 125.012,
@@ -10393,7 +10367,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "布基农省，印度教与佛教小国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "布基农，印度教与佛教小国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "MINORH_B004",
@@ -10411,7 +10385,7 @@
     },
     {
       "code": "MINORH_B005",
-      "name_zh": "北苏拉威西省",
+      "name_zh": "北苏拉威西",
       "name_en": "North Sulawesi",
       "owner": "MINORH",
       "lng": 124.6443,
@@ -10421,11 +10395,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "北苏拉威西省，印度教与佛教小国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "北苏拉威西，印度教与佛教小国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "MINORH_B006",
-      "name_zh": "中苏拉威西省",
+      "name_zh": "中苏拉威西",
       "name_en": "Central Sulawesi",
       "owner": "MINORH",
       "lng": 119.827,
@@ -10435,7 +10409,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "中苏拉威西省，印度教与佛教小国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "中苏拉威西，印度教与佛教小国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "MINORH_B007",
@@ -10453,7 +10427,7 @@
     },
     {
       "code": "MIXTEC_B001",
-      "name_zh": "莫雷洛斯州",
+      "name_zh": "莫雷洛斯",
       "name_en": "Morelos",
       "owner": "MIXTEC",
       "lng": -99.1326,
@@ -10463,11 +10437,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "莫雷洛斯州，米斯特克帝国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "莫雷洛斯，米斯特克帝国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "MIXTEC_B002",
-      "name_zh": "墨西哥州",
+      "name_zh": "墨西哥",
       "name_en": "State of Mexico",
       "owner": "MIXTEC",
       "lng": -99.8647,
@@ -10477,7 +10451,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "墨西哥州，米斯特克帝国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "墨西哥，米斯特克帝国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "MOLDOV_B001",
@@ -10509,7 +10483,7 @@
     },
     {
       "code": "MOROCC_B001",
-      "name_zh": "东部大区",
+      "name_zh": "东部",
       "name_en": "Oriental",
       "owner": "MOROCC",
       "lng": -2.3889,
@@ -10519,11 +10493,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "东部大区，摩洛哥治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "东部，摩洛哥治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "MOROCC_B002",
-      "name_zh": "沙维雅-瓦拉迪格大区",
+      "name_zh": "沙维雅-瓦拉迪格",
       "name_en": "Chaouia-Ouardigha",
       "owner": "MOROCC",
       "lng": -7.1906,
@@ -10533,11 +10507,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "沙维雅-瓦拉迪格大区，摩洛哥治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "沙维雅-瓦拉迪格，摩洛哥治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "MOROCC_B003",
-      "name_zh": "梅克内斯-塔菲拉勒特大区",
+      "name_zh": "梅克内斯-塔菲拉勒特",
       "name_en": "Meknès-Tafilalet",
       "owner": "MOROCC",
       "lng": -5.3731,
@@ -10547,11 +10521,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "梅克内斯-塔菲拉勒特大区，摩洛哥治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "梅克内斯-塔菲拉勒特，摩洛哥治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "MOROCC_B004",
-      "name_zh": "塔德莱-艾济拉勒大区",
+      "name_zh": "塔德莱-艾济拉勒",
       "name_en": "Tadla-Azilal",
       "owner": "MOROCC",
       "lng": -6.4673,
@@ -10561,7 +10535,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "塔德莱-艾济拉勒大区，摩洛哥治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "塔德莱-艾济拉勒，摩洛哥治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "MUSCAT_B001",
@@ -10607,7 +10581,7 @@
     },
     {
       "code": "NAVARR_B001",
-      "name_zh": "吉普斯夸省",
+      "name_zh": "吉普斯夸",
       "name_en": "Gipuzkoa",
       "owner": "NAVARR",
       "lng": -2.1886,
@@ -10617,11 +10591,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "吉普斯夸省，纳瓦拉治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "吉普斯夸，纳瓦拉治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "NORTHA_B001",
-      "name_zh": "俄勒冈州",
+      "name_zh": "俄勒冈",
       "name_en": "Oregon",
       "owner": "NORTHA",
       "lng": -122.2301,
@@ -10631,11 +10605,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "俄勒冈州，北美太平洋沿岸渔猎民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "俄勒冈，北美太平洋沿岸渔猎民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "NOVGOR_B001",
-      "name_zh": "基洛夫州",
+      "name_zh": "基洛夫",
       "name_en": "Kirov",
       "owner": "NOVGOR",
       "lng": 51.5522,
@@ -10645,11 +10619,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "基洛夫州，诺夫哥罗德治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "基洛夫，诺夫哥罗德治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "NOVGOR_B002",
-      "name_zh": "阿尔汉格尔斯克州",
+      "name_zh": "阿尔汉格尔斯克",
       "name_en": "Arkhangelsk",
       "owner": "NOVGOR",
       "lng": 41.4949,
@@ -10659,11 +10633,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "阿尔汉格尔斯克州，诺夫哥罗德治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "阿尔汉格尔斯克，诺夫哥罗德治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "NOVGOR_B003",
-      "name_zh": "卡累利阿共和国",
+      "name_zh": "卡累利阿",
       "name_en": "Karelia",
       "owner": "NOVGOR",
       "lng": 33.805,
@@ -10673,7 +10647,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "卡累利阿共和国，诺夫哥罗德治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "卡累利阿，诺夫哥罗德治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "NOVGOR_B004",
@@ -10691,7 +10665,7 @@
     },
     {
       "code": "NOVGOR_B005",
-      "name_zh": "列宁格勒州",
+      "name_zh": "列宁格勒",
       "name_en": "Leningrad",
       "owner": "NOVGOR",
       "lng": 32.9567,
@@ -10701,7 +10675,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "列宁格勒州，诺夫哥罗德治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "列宁格勒，诺夫哥罗德治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "NOVGOR_B006",
@@ -10719,7 +10693,7 @@
     },
     {
       "code": "NOVGOR_B007",
-      "name_zh": "卡爾薩瓦自治市",
+      "name_zh": "卡爾薩瓦自治",
       "name_en": "Kārsava",
       "owner": "NOVGOR",
       "lng": 27.7455,
@@ -10729,11 +10703,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "卡爾薩瓦自治市，诺夫哥罗德治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "卡爾薩瓦自治，诺夫哥罗德治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "NOVGOR_B008",
-      "name_zh": "維拉卡自治市",
+      "name_zh": "維拉卡自治",
       "name_en": "Viļaka",
       "owner": "NOVGOR",
       "lng": 27.6937,
@@ -10743,11 +10717,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "維拉卡自治市，诺夫哥罗德治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "維拉卡自治，诺夫哥罗德治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "NOVGOR_B009",
-      "name_zh": "巴爾季納瓦自治市",
+      "name_zh": "巴爾季納瓦自治",
       "name_en": "Baltinava",
       "owner": "NOVGOR",
       "lng": 27.6309,
@@ -10757,11 +10731,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "巴爾季納瓦自治市，诺夫哥罗德治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "巴爾季納瓦自治，诺夫哥罗德治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "OTT_B001",
-      "name_zh": "卡斯塔莫努省",
+      "name_zh": "卡斯塔莫努",
       "name_en": "Kastamonu",
       "owner": "OTT",
       "lng": 33.781,
@@ -10771,7 +10745,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "卡斯塔莫努省，奥斯曼帝国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "卡斯塔莫努，奥斯曼帝国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "OTT_B002",
@@ -10789,17 +10763,17 @@
     },
     {
       "code": "OTT_B003",
-      "name_zh": "博卢省",
-      "name_en": "Bolu",
+      "name_zh": "埃斯基谢希尔",
+      "name_en": "Eskişehir",
       "owner": "OTT",
-      "lng": 31.6255,
-      "lat": 40.5851,
+      "lng": 31.018,
+      "lat": 39.6297,
       "region": "奥斯曼帝国",
       "terrain": "plains",
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "博卢省，奥斯曼帝国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "埃斯基谢希尔，奥斯曼帝国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "PAGAN_B001",
@@ -10817,7 +10791,7 @@
     },
     {
       "code": "PAGAN_B002",
-      "name_zh": "伊洛瓦底省",
+      "name_zh": "伊洛瓦底",
       "name_en": "Ayeyarwady",
       "owner": "PAGAN",
       "lng": 95.1432,
@@ -10827,11 +10801,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "伊洛瓦底省，蒲甘治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "伊洛瓦底，蒲甘治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "PAGAN_B003",
-      "name_zh": "实皆省",
+      "name_zh": "实皆",
       "name_en": "Sagaing",
       "owner": "PAGAN",
       "lng": 95.3398,
@@ -10841,7 +10815,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "实皆省，蒲甘治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "实皆，蒲甘治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "PAGAN_B004",
@@ -10887,7 +10861,7 @@
     },
     {
       "code": "PAGAN_B007",
-      "name_zh": "勃固省",
+      "name_zh": "勃固",
       "name_en": "Bago",
       "owner": "PAGAN",
       "lng": 96.2553,
@@ -10897,11 +10871,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "勃固省，蒲甘治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "勃固，蒲甘治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "PAMPAS_B001",
-      "name_zh": "丘布特省",
+      "name_zh": "丘布特",
       "name_en": "Chubut",
       "owner": "PAMPAS",
       "lng": -68.4887,
@@ -10911,11 +10885,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "丘布特省，潘帕斯文化治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "丘布特，潘帕斯文化治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "PAMPAS_B002",
-      "name_zh": "内格罗河省",
+      "name_zh": "内格罗河·潘帕斯文化",
       "name_en": "Río Negro",
       "owner": "PAMPAS",
       "lng": -66.4141,
@@ -10925,11 +10899,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "内格罗河省，潘帕斯文化治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "内格罗河·潘帕斯文化，潘帕斯文化治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "PAMPAS_B003",
-      "name_zh": "塞罗拉尔戈省",
+      "name_zh": "塞罗拉尔戈",
       "name_en": "Cerro Largo",
       "owner": "PAMPAS",
       "lng": -54.2567,
@@ -10939,11 +10913,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "塞罗拉尔戈省，潘帕斯文化治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "塞罗拉尔戈，潘帕斯文化治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "PAMPAS_B004",
-      "name_zh": "圣路易省",
+      "name_zh": "圣路易",
       "name_en": "San Luis",
       "owner": "PAMPAS",
       "lng": -65.9609,
@@ -10953,11 +10927,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "圣路易省，潘帕斯文化治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "圣路易，潘帕斯文化治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "PAMPAS_B005",
-      "name_zh": "恩特雷里奥斯省",
+      "name_zh": "恩特雷里奥斯",
       "name_en": "Entre Ríos",
       "owner": "PAMPAS",
       "lng": -59.4132,
@@ -10967,11 +10941,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "恩特雷里奥斯省，潘帕斯文化治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "恩特雷里奥斯，潘帕斯文化治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "PAMPAS_B006",
-      "name_zh": "拉潘帕省",
+      "name_zh": "拉潘帕",
       "name_en": "La Pampa",
       "owner": "PAMPAS",
       "lng": -65.8196,
@@ -10981,11 +10955,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "拉潘帕省，潘帕斯文化治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "拉潘帕，潘帕斯文化治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "PAMPAS_B007",
-      "name_zh": "科尔多瓦省",
+      "name_zh": "科尔多瓦·潘帕斯文化",
       "name_en": "Córdoba (Argentina)",
       "owner": "PAMPAS",
       "lng": -63.3996,
@@ -10995,11 +10969,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "科尔多瓦省，潘帕斯文化治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "科尔多瓦·潘帕斯文化，潘帕斯文化治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "PAMPAS_B008",
-      "name_zh": "内乌肯省",
+      "name_zh": "内乌肯",
       "name_en": "Neuquén",
       "owner": "PAMPAS",
       "lng": -69.4551,
@@ -11009,11 +10983,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "内乌肯省，潘帕斯文化治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "内乌肯，潘帕斯文化治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "PAMPAS_B009",
-      "name_zh": "圣大非省",
+      "name_zh": "圣大非",
       "name_en": "Santa Fe",
       "owner": "PAMPAS",
       "lng": -61.4481,
@@ -11023,11 +10997,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "圣大非省，潘帕斯文化治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "圣大非，潘帕斯文化治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "PAMPAS_B010",
-      "name_zh": "阿蒂加斯省",
+      "name_zh": "阿蒂加斯",
       "name_en": "Artigas",
       "owner": "PAMPAS",
       "lng": -57.0121,
@@ -11037,11 +11011,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "阿蒂加斯省，潘帕斯文化治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "阿蒂加斯，潘帕斯文化治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "PAMPAS_B011",
-      "name_zh": "圣何塞省",
+      "name_zh": "圣何塞",
       "name_en": "San José",
       "owner": "PAMPAS",
       "lng": -56.7651,
@@ -11051,7 +11025,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "圣何塞省，潘帕斯文化治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "圣何塞，潘帕斯文化治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "PANDYA_B001",
@@ -11069,7 +11043,7 @@
     },
     {
       "code": "PAP_B001",
-      "name_zh": "弗罗西诺内省",
+      "name_zh": "弗罗西诺内",
       "name_en": "Frosinone",
       "owner": "PAP",
       "lng": 13.5447,
@@ -11079,11 +11053,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "弗罗西诺内省，教皇国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "弗罗西诺内，教皇国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "PAP_B002",
-      "name_zh": "列蒂省",
+      "name_zh": "列蒂",
       "name_en": "Rieti",
       "owner": "PAP",
       "lng": 12.876,
@@ -11093,7 +11067,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "列蒂省，教皇国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "列蒂，教皇国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "PATAGO_B001",
@@ -11111,7 +11085,7 @@
     },
     {
       "code": "PATAGO_B002",
-      "name_zh": "伊瓦涅斯将军艾森大区",
+      "name_zh": "伊瓦涅斯将军艾森",
       "name_en": "Aysén",
       "owner": "PATAGO",
       "lng": -72.9492,
@@ -11121,11 +11095,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "伊瓦涅斯将军艾森大区，巴塔哥尼亚渔猎民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "伊瓦涅斯将军艾森，巴塔哥尼亚渔猎民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "PATAGO_B003",
-      "name_zh": "火地岛省",
+      "name_zh": "火地岛·巴塔哥尼亚渔猎民",
       "name_en": "Tierra del Fuego (Argentina)",
       "owner": "PATAGO",
       "lng": -67.922,
@@ -11135,11 +11109,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "火地岛省，巴塔哥尼亚渔猎民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "火地岛·巴塔哥尼亚渔猎民，巴塔哥尼亚渔猎民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "PLAINB_B001",
-      "name_zh": "蒙大拿州",
+      "name_zh": "蒙大拿",
       "name_en": "Montana",
       "owner": "PLAINB",
       "lng": -108.7826,
@@ -11149,11 +11123,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "蒙大拿州，平原野牛猎手治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "蒙大拿，平原野牛猎手治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "PLAINB_B002",
-      "name_zh": "贝尼省",
+      "name_zh": "贝尼",
       "name_en": "Beni",
       "owner": "PLAINB",
       "lng": -66.142,
@@ -11163,11 +11137,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "贝尼省，平原野牛猎手治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "贝尼，平原野牛猎手治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "PLAINB_B003",
-      "name_zh": "哈利斯科州",
+      "name_zh": "哈利斯科",
       "name_en": "Jalisco",
       "owner": "PLAINB",
       "lng": -103.2255,
@@ -11177,11 +11151,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "哈利斯科州，平原野牛猎手治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "哈利斯科，平原野牛猎手治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "PLAINB_B004",
-      "name_zh": "奇瓦瓦州",
+      "name_zh": "奇瓦瓦",
       "name_en": "Chihuahua",
       "owner": "PLAINB",
       "lng": -106.0736,
@@ -11191,7 +11165,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "奇瓦瓦州，平原野牛猎手治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "奇瓦瓦，平原野牛猎手治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "PLAINB_B005",
@@ -11223,7 +11197,7 @@
     },
     {
       "code": "PLAINB_B007",
-      "name_zh": "安蒂奥基亚省",
+      "name_zh": "安蒂奥基亚",
       "name_en": "Antioquia",
       "owner": "PLAINB",
       "lng": -75.4492,
@@ -11233,7 +11207,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "安蒂奥基亚省，平原野牛猎手治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "安蒂奥基亚，平原野牛猎手治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "PLAINB_B008",
@@ -11251,7 +11225,7 @@
     },
     {
       "code": "PLAINB_B009",
-      "name_zh": "北达科他州",
+      "name_zh": "北达科他",
       "name_en": "North Dakota",
       "owner": "PLAINB",
       "lng": -100.4536,
@@ -11261,11 +11235,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "北达科他州，平原野牛猎手治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "北达科他，平原野牛猎手治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "PLAINB_B010",
-      "name_zh": "阿克里州",
+      "name_zh": "阿克里",
       "name_en": "Acre",
       "owner": "PLAINB",
       "lng": -70.6739,
@@ -11275,11 +11249,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "阿克里州，平原野牛猎手治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "阿克里，平原野牛猎手治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "PLAINB_B011",
-      "name_zh": "塔毛利帕斯州",
+      "name_zh": "塔毛利帕斯",
       "name_en": "Tamaulipas",
       "owner": "PLAINB",
       "lng": -98.4326,
@@ -11289,7 +11263,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "塔毛利帕斯州，平原野牛猎手治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "塔毛利帕斯，平原野牛猎手治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "PLAINB_B012",
@@ -11307,7 +11281,7 @@
     },
     {
       "code": "PLAINB_B013",
-      "name_zh": "堪萨斯州",
+      "name_zh": "堪萨斯",
       "name_en": "Kansas",
       "owner": "PLAINB",
       "lng": -98.3325,
@@ -11317,11 +11291,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "堪萨斯州，平原野牛猎手治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "堪萨斯，平原野牛猎手治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "PLAINB_B014",
-      "name_zh": "新墨西哥州",
+      "name_zh": "新墨西哥",
       "name_en": "New Mexico",
       "owner": "PLAINB",
       "lng": -106.0504,
@@ -11331,11 +11305,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "新墨西哥州，平原野牛猎手治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "新墨西哥，平原野牛猎手治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "PLAINB_B015",
-      "name_zh": "瓜伊尼亚省",
+      "name_zh": "瓜伊尼亚",
       "name_en": "Guainía",
       "owner": "PLAINB",
       "lng": -69.1023,
@@ -11345,11 +11319,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "瓜伊尼亚省，平原野牛猎手治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "瓜伊尼亚，平原野牛猎手治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "PLAINB_B016",
-      "name_zh": "圣保罗州",
+      "name_zh": "圣保罗",
       "name_en": "São Paulo",
       "owner": "PLAINB",
       "lng": -47.7499,
@@ -11359,11 +11333,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "圣保罗州，平原野牛猎手治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "圣保罗，平原野牛猎手治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "PLAINB_B017",
-      "name_zh": "怀俄明州",
+      "name_zh": "怀俄明",
       "name_en": "Wyoming",
       "owner": "PLAINB",
       "lng": -107.5528,
@@ -11373,11 +11347,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "怀俄明州，平原野牛猎手治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "怀俄明，平原野牛猎手治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "PLAINB_B018",
-      "name_zh": "科阿韦拉州",
+      "name_zh": "科阿韦拉",
       "name_en": "Coahuila",
       "owner": "PLAINB",
       "lng": -102.2555,
@@ -11387,11 +11361,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "科阿韦拉州，平原野牛猎手治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "科阿韦拉，平原野牛猎手治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "PLAINB_B019",
-      "name_zh": "索诺拉州",
+      "name_zh": "索诺拉",
       "name_en": "Sonora",
       "owner": "PLAINB",
       "lng": -110.4621,
@@ -11401,11 +11375,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "索诺拉州，平原野牛猎手治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "索诺拉，平原野牛猎手治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "PLAINB_B020",
-      "name_zh": "皮奥伊州",
+      "name_zh": "皮奥伊",
       "name_en": "Piauí",
       "owner": "PLAINB",
       "lng": -42.3044,
@@ -11415,11 +11389,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "皮奥伊州，平原野牛猎手治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "皮奥伊，平原野牛猎手治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "PLAINB_B021",
-      "name_zh": "圣马丁大区",
+      "name_zh": "圣马丁",
       "name_en": "San Martín",
       "owner": "PLAINB",
       "lng": -76.7959,
@@ -11429,11 +11403,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "圣马丁大区，平原野牛猎手治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "圣马丁，平原野牛猎手治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "PLAINB_B022",
-      "name_zh": "下加利福尼亚州",
+      "name_zh": "下加利福尼亚·平原野牛猎手",
       "name_en": "Baja California (Mexico)",
       "owner": "PLAINB",
       "lng": -115.283,
@@ -11443,11 +11417,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "下加利福尼亚州，平原野牛猎手治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "下加利福尼亚·平原野牛猎手，平原野牛猎手治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "PLAINB_B023",
-      "name_zh": "卡克塔省",
+      "name_zh": "卡克塔",
       "name_en": "Caquetá",
       "owner": "PLAINB",
       "lng": -74.7799,
@@ -11457,11 +11431,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "卡克塔省，平原野牛猎手治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "卡克塔，平原野牛猎手治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "PLAINB_B024",
-      "name_zh": "杜兰戈州",
+      "name_zh": "杜兰戈",
       "name_en": "Durango",
       "owner": "PLAINB",
       "lng": -104.5913,
@@ -11471,11 +11445,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "杜兰戈州，平原野牛猎手治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "杜兰戈，平原野牛猎手治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "PLAINB_B025",
-      "name_zh": "奥兰乔省",
+      "name_zh": "奥兰乔",
       "name_en": "Olancho",
       "owner": "PLAINB",
       "lng": -85.9561,
@@ -11485,11 +11459,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "奥兰乔省，平原野牛猎手治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "奥兰乔，平原野牛猎手治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "PLAINB_B026",
-      "name_zh": "坎佩切州",
+      "name_zh": "坎佩切",
       "name_en": "Campeche",
       "owner": "PLAINB",
       "lng": -90.1971,
@@ -11499,7 +11473,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "坎佩切州，平原野牛猎手治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "坎佩切，平原野牛猎手治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "PLAINB_B027",
@@ -11517,7 +11491,7 @@
     },
     {
       "code": "PLAINB_B028",
-      "name_zh": "犹他州",
+      "name_zh": "犹他",
       "name_en": "Utah",
       "owner": "PLAINB",
       "lng": -109.5271,
@@ -11527,11 +11501,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "犹他州，平原野牛猎手治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "犹他，平原野牛猎手治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "PLAINB_B029",
-      "name_zh": "瓜希拉省",
+      "name_zh": "瓜希拉",
       "name_en": "La Guajira",
       "owner": "PLAINB",
       "lng": -72.6857,
@@ -11541,11 +11515,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "瓜希拉省，平原野牛猎手治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "瓜希拉，平原野牛猎手治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "PLATEA_B001",
-      "name_zh": "爱达荷州",
+      "name_zh": "爱达荷",
       "name_en": "Idaho",
       "owner": "PLATEA",
       "lng": -115.441,
@@ -11555,11 +11529,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "爱达荷州，高原渔猎民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "爱达荷，高原渔猎民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "POLAND_B001",
-      "name_zh": "哈尔科夫州",
+      "name_zh": "哈尔科夫",
       "name_en": "Kharkiv",
       "owner": "POLAND",
       "lng": 36.1075,
@@ -11569,11 +11543,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "哈尔科夫州，波兰-立陶宛治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "哈尔科夫，波兰-立陶宛治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "POLAND_B002",
-      "name_zh": "莫吉廖夫州",
+      "name_zh": "莫吉廖夫",
       "name_en": "Mahilioŭ",
       "owner": "POLAND",
       "lng": 30.6872,
@@ -11583,11 +11557,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "莫吉廖夫州，波兰-立陶宛治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "莫吉廖夫，波兰-立陶宛治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "POLAND_B003",
-      "name_zh": "文尼察州",
+      "name_zh": "文尼察",
       "name_en": "Vinnytsia",
       "owner": "POLAND",
       "lng": 28.5248,
@@ -11597,7 +11571,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "文尼察州，波兰-立陶宛治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "文尼察，波兰-立陶宛治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "POLAND_B004",
@@ -11615,7 +11589,7 @@
     },
     {
       "code": "POLAND_B005",
-      "name_zh": "明斯克州",
+      "name_zh": "明斯克",
       "name_en": "Minsk",
       "owner": "POLAND",
       "lng": 27.8231,
@@ -11625,11 +11599,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "明斯克州，波兰-立陶宛治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "明斯克，波兰-立陶宛治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "POLAND_B006",
-      "name_zh": "罗夫诺州",
+      "name_zh": "罗夫诺",
       "name_en": "Rivne",
       "owner": "POLAND",
       "lng": 26.646,
@@ -11639,11 +11613,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "罗夫诺州，波兰-立陶宛治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "罗夫诺，波兰-立陶宛治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "POLAND_B007",
-      "name_zh": "布良斯克州",
+      "name_zh": "布良斯克",
       "name_en": "Bryansk",
       "owner": "POLAND",
       "lng": 33.0113,
@@ -11653,7 +11627,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "布良斯克州，波兰-立陶宛治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "布良斯克，波兰-立陶宛治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "POLAND_B008",
@@ -11671,7 +11645,7 @@
     },
     {
       "code": "POLAND_B009",
-      "name_zh": "布列斯特州",
+      "name_zh": "布列斯特",
       "name_en": "Brest",
       "owner": "POLAND",
       "lng": 25.2447,
@@ -11681,11 +11655,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "布列斯特州，波兰-立陶宛治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "布列斯特，波兰-立陶宛治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "POLYNE_B001",
-      "name_zh": "夏威夷州",
+      "name_zh": "夏威夷",
       "name_en": "Hawaii",
       "owner": "POLYNE",
       "lng": -155.5157,
@@ -11695,7 +11669,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "夏威夷州，波利尼西亚人治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "夏威夷，波利尼西亚人治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "PORTUG_B001",
@@ -11744,8 +11718,8 @@
       "name_zh": "梅赫丁茨县",
       "name_en": "Mehedinți",
       "owner": "PRINCI",
-      "lng": 22.8998,
-      "lat": 44.4759,
+      "lng": 22.9186,
+      "lat": 44.4914,
       "region": "瓦拉几亚公国",
       "terrain": "plains",
       "fort_level": 0,
@@ -11769,7 +11743,7 @@
     },
     {
       "code": "SARDIN_B001",
-      "name_zh": "奥尔比亚-坦皮奥省",
+      "name_zh": "奥尔比亚-坦皮奥",
       "name_en": "Olbia-Tempio",
       "owner": "SARDIN",
       "lng": 9.2839,
@@ -11779,11 +11753,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "奥尔比亚-坦皮奥省，撒丁岛治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "奥尔比亚-坦皮奥，撒丁岛治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "SARDIN_B002",
-      "name_zh": "奥里亚斯特拉省",
+      "name_zh": "奥里亚斯特拉",
       "name_en": "Ogliastra",
       "owner": "SARDIN",
       "lng": 9.4706,
@@ -11793,11 +11767,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "奥里亚斯特拉省，撒丁岛治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "奥里亚斯特拉，撒丁岛治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "SAVANN_B001",
-      "name_zh": "拉里奥哈省",
+      "name_zh": "拉里奥哈",
       "name_en": "La Rioja",
       "owner": "SAVANN",
       "lng": -67.1802,
@@ -11807,11 +11781,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "拉里奥哈省，稀树草原狩猎采集民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "拉里奥哈，稀树草原狩猎采集民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "SAVANN_B002",
-      "name_zh": "南里奥格兰德州",
+      "name_zh": "南里奥格兰德",
       "name_en": "Rio Grande do Sul",
       "owner": "SAVANN",
       "lng": -53.2854,
@@ -11821,11 +11795,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "南里奥格兰德州，稀树草原狩猎采集民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "南里奥格兰德，稀树草原狩猎采集民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "SAVANN_B003",
-      "name_zh": "圣克鲁斯省",
+      "name_zh": "圣克鲁斯",
       "name_en": "Santa Cruz",
       "owner": "SAVANN",
       "lng": -61.4189,
@@ -11835,11 +11809,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "圣克鲁斯省，稀树草原狩猎采集民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "圣克鲁斯，稀树草原狩猎采集民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "SAVANN_B004",
-      "name_zh": "萨尔塔省",
+      "name_zh": "萨尔塔",
       "name_en": "Salta",
       "owner": "SAVANN",
       "lng": -63.2482,
@@ -11849,11 +11823,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "萨尔塔省，稀树草原狩猎采集民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "萨尔塔，稀树草原狩猎采集民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "SAVANN_B005",
-      "name_zh": "巴拉那州",
+      "name_zh": "巴拉那·稀树草原狩猎采集民",
       "name_en": "Paraná",
       "owner": "SAVANN",
       "lng": -51.9091,
@@ -11863,11 +11837,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "巴拉那州，稀树草原狩猎采集民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "巴拉那·稀树草原狩猎采集民，稀树草原狩猎采集民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "SAVANN_B006",
-      "name_zh": "圣地亚哥－德尔埃斯特罗省",
+      "name_zh": "圣地亚哥－德尔埃斯特罗",
       "name_en": "Santiago del Estero",
       "owner": "SAVANN",
       "lng": -63.3721,
@@ -11877,11 +11851,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "圣地亚哥－德尔埃斯特罗省，稀树草原狩猎采集民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "圣地亚哥－德尔埃斯特罗，稀树草原狩猎采集民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "SAVANN_B007",
-      "name_zh": "科连特斯省",
+      "name_zh": "科连特斯",
       "name_en": "Corrientes",
       "owner": "SAVANN",
       "lng": -57.5542,
@@ -11891,11 +11865,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "科连特斯省，稀树草原狩猎采集民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "科连特斯，稀树草原狩猎采集民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "SAVANN_B008",
-      "name_zh": "圣卡塔琳娜州",
+      "name_zh": "圣卡塔琳娜",
       "name_en": "Santa Catarina",
       "owner": "SAVANN",
       "lng": -50.3019,
@@ -11905,11 +11879,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "圣卡塔琳娜州，稀树草原狩猎采集民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "圣卡塔琳娜，稀树草原狩猎采集民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "SAVANN_B009",
-      "name_zh": "上巴拉圭省",
+      "name_zh": "上巴拉圭",
       "name_en": "Alto Paraguay",
       "owner": "SAVANN",
       "lng": -58.8576,
@@ -11919,11 +11893,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "上巴拉圭省，稀树草原狩猎采集民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "上巴拉圭，稀树草原狩猎采集民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "SAVANN_B010",
-      "name_zh": "查科省",
+      "name_zh": "查科",
       "name_en": "Chaco",
       "owner": "SAVANN",
       "lng": -60.6905,
@@ -11933,11 +11907,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "查科省，稀树草原狩猎采集民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "查科，稀树草原狩猎采集民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "SAVANN_B011",
-      "name_zh": "科金博大区",
+      "name_zh": "科金博",
       "name_en": "Coquimbo",
       "owner": "SAVANN",
       "lng": -70.973,
@@ -11947,11 +11921,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "科金博大区，稀树草原狩猎采集民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "科金博，稀树草原狩猎采集民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "SAVANN_B012",
-      "name_zh": "阿耶斯总统省",
+      "name_zh": "阿耶斯总统",
       "name_en": "Presidente Hayes",
       "owner": "SAVANN",
       "lng": -59.0394,
@@ -11961,11 +11935,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "阿耶斯总统省，稀树草原狩猎采集民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "阿耶斯总统，稀树草原狩猎采集民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "SAVANN_B013",
-      "name_zh": "阿塔卡马大区",
+      "name_zh": "阿塔卡马",
       "name_en": "Atacama",
       "owner": "SAVANN",
       "lng": -70.0908,
@@ -11975,11 +11949,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "阿塔卡马大区，稀树草原狩猎采集民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "阿塔卡马，稀树草原狩猎采集民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "SAVANN_B014",
-      "name_zh": "博克龙省",
+      "name_zh": "博克龙",
       "name_en": "Boquerón",
       "owner": "SAVANN",
       "lng": -61.2567,
@@ -11989,7 +11963,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "博克龙省，稀树草原狩猎采集民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "博克龙，稀树草原狩猎采集民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "SCOTLA_B001",
@@ -12035,21 +12009,21 @@
     },
     {
       "code": "SELJUK_B001",
-      "name_zh": "尚勒乌尔法省",
-      "name_en": "Şanlıurfa",
+      "name_zh": "埃尔津詹",
+      "name_en": "Erzincan",
       "owner": "SELJUK",
-      "lng": 38.9396,
-      "lat": 37.3338,
+      "lng": 39.076,
+      "lat": 39.5461,
       "region": "罗姆苏丹国残余",
       "terrain": "plains",
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "尚勒乌尔法省，罗姆苏丹国残余治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "埃尔津詹，罗姆苏丹国残余治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "SELJUK_B002",
-      "name_zh": "阿达纳省",
+      "name_zh": "阿达纳",
       "name_en": "Adana",
       "owner": "SELJUK",
       "lng": 35.4139,
@@ -12059,11 +12033,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "阿达纳省，罗姆苏丹国残余治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "阿达纳，罗姆苏丹国残余治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "SELJUK_B003",
-      "name_zh": "萨姆松省",
+      "name_zh": "萨姆松",
       "name_en": "Samsun",
       "owner": "SELJUK",
       "lng": 35.8435,
@@ -12073,39 +12047,39 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "萨姆松省，罗姆苏丹国残余治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "萨姆松，罗姆苏丹国残余治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "SELJUK_B004",
-      "name_zh": "安塔利亚省",
-      "name_en": "Antalya",
+      "name_zh": "锡瓦斯",
+      "name_en": "Sivas",
       "owner": "SELJUK",
-      "lng": 31.938,
-      "lat": 36.7546,
+      "lng": 37.1975,
+      "lat": 39.5499,
       "region": "罗姆苏丹国残余",
       "terrain": "plains",
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "安塔利亚省，罗姆苏丹国残余治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "锡瓦斯，罗姆苏丹国残余治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "SELJUK_B005",
-      "name_zh": "锡瓦斯省",
-      "name_en": "Sivas",
+      "name_zh": "科尼亚",
+      "name_en": "Konya",
       "owner": "SELJUK",
-      "lng": 37.1685,
-      "lat": 39.4296,
+      "lng": 32.4356,
+      "lat": 37.9441,
       "region": "罗姆苏丹国残余",
       "terrain": "plains",
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "锡瓦斯省，罗姆苏丹国残余治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "科尼亚，罗姆苏丹国残余治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "SERBIA_B001",
-      "name_zh": "西巴奇卡州",
+      "name_zh": "西巴奇卡",
       "name_en": "West Bačka",
       "owner": "SERBIA",
       "lng": 19.2393,
@@ -12115,11 +12089,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "西巴奇卡州，塞尔维亚帝国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "西巴奇卡，塞尔维亚帝国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "SERBIA_B002",
-      "name_zh": "中巴纳特州",
+      "name_zh": "中巴纳特",
       "name_en": "Central Banat",
       "owner": "SERBIA",
       "lng": 20.537,
@@ -12129,11 +12103,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "中巴纳特州，塞尔维亚帝国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "中巴纳特，塞尔维亚帝国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "SERBIA_B003",
-      "name_zh": "博尔州",
+      "name_zh": "博尔",
       "name_en": "Bor",
       "owner": "SERBIA",
       "lng": 22.2701,
@@ -12143,11 +12117,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "博尔州，塞尔维亚帝国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "博尔，塞尔维亚帝国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "SHOA_B001",
-      "name_zh": "迪基尔州",
+      "name_zh": "迪基尔",
       "name_en": "Dikhil",
       "owner": "SHOA",
       "lng": 42.1938,
@@ -12157,11 +12131,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "迪基尔州，绍阿治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "迪基尔，绍阿治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "SHOA_B002",
-      "name_zh": "阿里萨比州",
+      "name_zh": "阿里萨比",
       "name_en": "Ali Sabieh",
       "owner": "SHOA",
       "lng": 42.9293,
@@ -12171,7 +12145,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "阿里萨比州，绍阿治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "阿里萨比，绍阿治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "SHOGUN_B001",
@@ -12231,7 +12205,7 @@
     },
     {
       "code": "SIBERI_B001",
-      "name_zh": "哈巴罗夫斯克边疆区",
+      "name_zh": "哈巴罗夫斯克",
       "name_en": "Khabarovsk Krai",
       "owner": "SIBERI",
       "lng": 136.2287,
@@ -12241,11 +12215,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "哈巴罗夫斯克边疆区，西伯利亚诸族治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "哈巴罗夫斯克，西伯利亚诸族治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "SIBERI_B002",
-      "name_zh": "马加丹州",
+      "name_zh": "马加丹",
       "name_en": "Magadan",
       "owner": "SIBERI",
       "lng": 154.0633,
@@ -12255,11 +12229,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "马加丹州，西伯利亚诸族治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "马加丹，西伯利亚诸族治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "SIBERI_B003",
-      "name_zh": "汉特-曼西自治区",
+      "name_zh": "汉特-曼西",
       "name_en": "Khanty-Mansi Autonomous Okrug",
       "owner": "SIBERI",
       "lng": 67.7702,
@@ -12269,11 +12243,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "汉特-曼西自治区，西伯利亚诸族治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "汉特-曼西，西伯利亚诸族治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "SIBERI_B004",
-      "name_zh": "彼尔姆边疆区",
+      "name_zh": "彼尔姆·西伯利亚诸族",
       "name_en": "Perm Krai",
       "owner": "SIBERI",
       "lng": 56.4615,
@@ -12283,11 +12257,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "彼尔姆边疆区，西伯利亚诸族治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "彼尔姆·西伯利亚诸族，西伯利亚诸族治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "SIBERI_B005",
-      "name_zh": "科米共和国",
+      "name_zh": "科米",
       "name_en": "Komi Republic",
       "owner": "SIBERI",
       "lng": 55.0289,
@@ -12297,11 +12271,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "科米共和国，西伯利亚诸族治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "科米，西伯利亚诸族治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "SICILY_B001",
-      "name_zh": "福贾省",
+      "name_zh": "福贾",
       "name_en": "Foggia",
       "owner": "SICILY",
       "lng": 15.4699,
@@ -12311,11 +12285,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "福贾省，西西里治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "福贾，西西里治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "SICILY_B002",
-      "name_zh": "莱切省",
+      "name_zh": "莱切",
       "name_en": "Lecce",
       "owner": "SICILY",
       "lng": 18.2299,
@@ -12325,11 +12299,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "莱切省，西西里治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "莱切，西西里治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "SICILY_B003",
-      "name_zh": "科森札省",
+      "name_zh": "科森札",
       "name_en": "Cosenza",
       "owner": "SICILY",
       "lng": 16.3247,
@@ -12339,7 +12313,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "科森札省，西西里治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "科森札，西西里治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "SINHAL_B001",
@@ -12385,7 +12359,7 @@
     },
     {
       "code": "SMI_B002",
-      "name_zh": "摩尔曼斯克州",
+      "name_zh": "摩尔曼斯克",
       "name_en": "Murmansk",
       "owner": "SMI",
       "lng": 34.533,
@@ -12395,11 +12369,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "摩尔曼斯克州，萨米人治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "摩尔曼斯克，萨米人治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "SMI_B003",
-      "name_zh": "北博滕省",
+      "name_zh": "北博滕",
       "name_en": "Norrbotten",
       "owner": "SMI",
       "lng": 21.049,
@@ -12409,7 +12383,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "北博滕省，萨米人治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "北博滕，萨米人治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "SMI_B004",
@@ -12497,7 +12471,7 @@
     },
     {
       "code": "SRIVIJ_B003",
-      "name_zh": "西爪哇省",
+      "name_zh": "西爪哇",
       "name_en": "West Java",
       "owner": "SRIVIJ",
       "lng": 107.6028,
@@ -12507,11 +12481,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "西爪哇省，三佛齐帝国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "西爪哇，三佛齐帝国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "SRIVIJ_B004",
-      "name_zh": "廖内省",
+      "name_zh": "廖内",
       "name_en": "Riau",
       "owner": "SRIVIJ",
       "lng": 101.3091,
@@ -12521,7 +12495,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "廖内省，三佛齐帝国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "廖内，三佛齐帝国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "SRIVIJ_B005",
@@ -12539,7 +12513,7 @@
     },
     {
       "code": "SRIVIJ_B006",
-      "name_zh": "明古鲁省",
+      "name_zh": "明古鲁",
       "name_en": "Bengkulu",
       "owner": "SRIVIJ",
       "lng": 102.4992,
@@ -12549,11 +12523,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "明古鲁省，三佛齐帝国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "明古鲁，三佛齐帝国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "SUBARC_B001",
-      "name_zh": "阿尔伯塔省",
+      "name_zh": "阿尔伯塔",
       "name_en": "Alberta",
       "owner": "SUBARC",
       "lng": -115.0003,
@@ -12563,7 +12537,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "阿尔伯塔省，亚寒带森林狩猎采集民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "阿尔伯塔，亚寒带森林狩猎采集民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "SUBARC_B002",
@@ -12651,7 +12625,7 @@
     },
     {
       "code": "SULTAN_B002",
-      "name_zh": "信德省",
+      "name_zh": "信德",
       "name_en": "Sindh",
       "owner": "SULTAN",
       "lng": 68.7618,
@@ -12661,7 +12635,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "信德省，德里苏丹国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "信德，德里苏丹国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "SULTAN_B003",
@@ -12819,7 +12793,7 @@
     },
     {
       "code": "TAINO_B001",
-      "name_zh": "马坦萨斯省",
+      "name_zh": "马坦萨斯",
       "name_en": "Matanzas",
       "owner": "TAINO",
       "lng": -80.9486,
@@ -12829,11 +12803,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "马坦萨斯省，泰诺人治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "马坦萨斯，泰诺人治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "TAINO_B002",
-      "name_zh": "奥尔金省",
+      "name_zh": "奥尔金",
       "name_en": "Holguín",
       "owner": "TAINO",
       "lng": -76.2423,
@@ -12843,11 +12817,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "奥尔金省，泰诺人治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "奥尔金，泰诺人治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "TAINO_B003",
-      "name_zh": "谢戈德阿维拉省",
+      "name_zh": "谢戈德阿维拉",
       "name_en": "Ciego de Ávila",
       "owner": "TAINO",
       "lng": -78.6465,
@@ -12857,7 +12831,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "谢戈德阿维拉省，泰诺人治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "谢戈德阿维拉，泰诺人治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "TEUTON_B001",
@@ -12903,7 +12877,7 @@
     },
     {
       "code": "TEUTON_B004",
-      "name_zh": "庫爾迪加自治市",
+      "name_zh": "庫爾迪加自治",
       "name_en": "Kuldīga",
       "owner": "TEUTON",
       "lng": 22.0248,
@@ -12913,7 +12887,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "庫爾迪加自治市，条顿骑士团治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "庫爾迪加自治，条顿骑士团治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "THULE_B001",
@@ -12931,7 +12905,7 @@
     },
     {
       "code": "TIBET_B001",
-      "name_zh": "青海省",
+      "name_zh": "青海",
       "name_en": "Qinghai",
       "owner": "TIBET",
       "lng": 95.335,
@@ -12941,7 +12915,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "青海省，西藏治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "青海，西藏治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "TIBET_B002",
@@ -13085,7 +13059,7 @@
     },
     {
       "code": "TIMURI_B001",
-      "name_zh": "利雅得省",
+      "name_zh": "利雅得",
       "name_en": "Riyadh",
       "owner": "TIMURI",
       "lng": 45.2342,
@@ -13095,11 +13069,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "利雅得省，帖木儿帝国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "利雅得，帖木儿帝国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "TIMURI_B002",
-      "name_zh": "克尔曼省",
+      "name_zh": "克尔曼",
       "name_en": "Kerman",
       "owner": "TIMURI",
       "lng": 57.2086,
@@ -13109,11 +13083,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "克尔曼省，帖木儿帝国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "克尔曼，帖木儿帝国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "TIMURI_B003",
-      "name_zh": "俾路支省",
+      "name_zh": "俾路支",
       "name_en": "Balochistan",
       "owner": "TIMURI",
       "lng": 64.8242,
@@ -13123,11 +13097,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "俾路支省，帖木儿帝国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "俾路支，帖木儿帝国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "TIMURI_B004",
-      "name_zh": "焦夫省",
+      "name_zh": "焦夫",
       "name_en": "Al-Jowf",
       "owner": "TIMURI",
       "lng": 39.3362,
@@ -13137,11 +13111,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "焦夫省，帖木儿帝国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "焦夫，帖木儿帝国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "TIMURI_B005",
-      "name_zh": "塞姆南省",
+      "name_zh": "塞姆南",
       "name_en": "Semnan",
       "owner": "TIMURI",
       "lng": 55.0073,
@@ -13151,11 +13125,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "塞姆南省，帖木儿帝国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "塞姆南，帖木儿帝国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "TIMURI_B006",
-      "name_zh": "开伯尔-普什图省",
+      "name_zh": "开伯尔-普什图",
       "name_en": "Khyber Pakhtunkhwa",
       "owner": "TIMURI",
       "lng": 72.6095,
@@ -13165,11 +13139,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "开伯尔-普什图省，帖木儿帝国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "开伯尔-普什图，帖木儿帝国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "TIMURI_B007",
-      "name_zh": "江布尔州",
+      "name_zh": "江布尔",
       "name_en": "Jambyl",
       "owner": "TIMURI",
       "lng": 71.3018,
@@ -13179,11 +13153,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "江布尔州，帖木儿帝国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "江布尔，帖木儿帝国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "TIMURI_B008",
-      "name_zh": "克孜勒奥尔达州",
+      "name_zh": "克孜勒奥尔达",
       "name_en": "Kyzylorda",
       "owner": "TIMURI",
       "lng": 64.3323,
@@ -13193,11 +13167,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "克孜勒奥尔达州，帖木儿帝国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "克孜勒奥尔达，帖木儿帝国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "TIMURI_B009",
-      "name_zh": "尼尼微省",
+      "name_zh": "尼尼微",
       "name_en": "Nineveh",
       "owner": "TIMURI",
       "lng": 42.342,
@@ -13207,11 +13181,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "尼尼微省，帖木儿帝国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "尼尼微，帖木儿帝国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "TIMURI_B010",
-      "name_zh": "奈季兰省",
+      "name_zh": "奈季兰",
       "name_en": "Najran",
       "owner": "TIMURI",
       "lng": 45.6222,
@@ -13221,11 +13195,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "奈季兰省，帖木儿帝国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "奈季兰，帖木儿帝国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "TIMURI_B011",
-      "name_zh": "阿哈尔州",
+      "name_zh": "阿哈尔",
       "name_en": "Ahal",
       "owner": "TIMURI",
       "lng": 59.3565,
@@ -13235,11 +13209,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "阿哈尔州，帖木儿帝国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "阿哈尔，帖木儿帝国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "TIMURI_B012",
-      "name_zh": "伊斯法罕省",
+      "name_zh": "伊斯法罕",
       "name_en": "Isfahan",
       "owner": "TIMURI",
       "lng": 51.4776,
@@ -13249,11 +13223,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "伊斯法罕省，帖木儿帝国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "伊斯法罕，帖木儿帝国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "TIMURI_B013",
-      "name_zh": "锡斯坦－俾路支斯坦省",
+      "name_zh": "锡斯坦－俾路支斯坦",
       "name_en": "Sistan and Baluchestan",
       "owner": "TIMURI",
       "lng": 60.785,
@@ -13263,11 +13237,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "锡斯坦－俾路支斯坦省，帖木儿帝国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "锡斯坦－俾路支斯坦，帖木儿帝国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "TIMURI_B014",
-      "name_zh": "中部省·帖木儿帝国",
+      "name_zh": "中部·帖木儿帝国",
       "name_en": "Al Wusta",
       "owner": "TIMURI",
       "lng": 56.3914,
@@ -13277,11 +13251,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "中部省·帖木儿帝国，帖木儿帝国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "中部·帖木儿帝国，帖木儿帝国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "TIMURI_B015",
-      "name_zh": "巴尔坎州",
+      "name_zh": "巴尔坎",
       "name_en": "Balkan",
       "owner": "TIMURI",
       "lng": 55.3041,
@@ -13291,11 +13265,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "巴尔坎州，帖木儿帝国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "巴尔坎，帖木儿帝国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "TIMURI_B016",
-      "name_zh": "哈伊勒省",
+      "name_zh": "哈伊勒",
       "name_en": "Ha'il",
       "owner": "TIMURI",
       "lng": 41.7511,
@@ -13305,11 +13279,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "哈伊勒省，帖木儿帝国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "哈伊勒，帖木儿帝国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "TIMURI_B017",
-      "name_zh": "法尔斯省",
+      "name_zh": "法尔斯",
       "name_en": "Fars",
       "owner": "TIMURI",
       "lng": 53.1371,
@@ -13319,11 +13293,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "法尔斯省，帖木儿帝国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "法尔斯，帖木儿帝国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "TIMURI_B018",
-      "name_zh": "亚兹德省",
+      "name_zh": "亚兹德",
       "name_en": "Yazd",
       "owner": "TIMURI",
       "lng": 55.5345,
@@ -13333,11 +13307,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "亚兹德省，帖木儿帝国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "亚兹德，帖木儿帝国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "TIMURI_B019",
-      "name_zh": "加兹尼省",
+      "name_zh": "加兹尼",
       "name_en": "Ghazni",
       "owner": "TIMURI",
       "lng": 67.7559,
@@ -13347,11 +13321,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "加兹尼省，帖木儿帝国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "加兹尼，帖木儿帝国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "TIMURI_B020",
-      "name_zh": "安巴尔省",
+      "name_zh": "安巴尔",
       "name_en": "Al Anbar",
       "owner": "TIMURI",
       "lng": 41.5403,
@@ -13361,11 +13335,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "安巴尔省，帖木儿帝国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "安巴尔，帖木儿帝国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "TIMURI_B021",
-      "name_zh": "库尔德斯坦省",
+      "name_zh": "库尔德斯坦",
       "name_en": "Kurdistan",
       "owner": "TIMURI",
       "lng": 46.9101,
@@ -13375,7 +13349,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "库尔德斯坦省，帖木儿帝国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "库尔德斯坦，帖木儿帝国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "TUITON_B001",
@@ -13393,7 +13367,7 @@
     },
     {
       "code": "VEN_B001",
-      "name_zh": "泰拉莫省",
+      "name_zh": "泰拉莫",
       "name_en": "Teramo",
       "owner": "VEN",
       "lng": 13.7097,
@@ -13403,7 +13377,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "泰拉莫省，威尼斯共和国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "泰拉莫，威尼斯共和国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "VEN_B002",
@@ -13449,7 +13423,7 @@
     },
     {
       "code": "WESTAF_B001",
-      "name_zh": "西赤道省",
+      "name_zh": "西赤道",
       "name_en": "Western Equatoria",
       "owner": "WESTAF",
       "lng": 29.0932,
@@ -13459,11 +13433,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "西赤道省，西非谷物农民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "西赤道，西非谷物农民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "WESTAF_B002",
-      "name_zh": "阿德拉尔省",
+      "name_zh": "阿德拉尔",
       "name_en": "Adrar",
       "owner": "WESTAF",
       "lng": -1.9674,
@@ -13473,11 +13447,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "阿德拉尔省，西非谷物农民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "阿德拉尔，西非谷物农民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "WESTAF_B003",
-      "name_zh": "北达尔富尔省",
+      "name_zh": "北达尔富尔",
       "name_en": "North Darfur",
       "owner": "WESTAF",
       "lng": 25.4782,
@@ -13487,11 +13461,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "北达尔富尔省，西非谷物农民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "北达尔富尔，西非谷物农民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "WESTAF_B004",
-      "name_zh": "津德尔大区",
+      "name_zh": "津德尔",
       "name_en": "Zinder",
       "owner": "WESTAF",
       "lng": 9.2819,
@@ -13501,11 +13475,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "津德尔大区，西非谷物农民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "津德尔，西非谷物农民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "WESTAF_B005",
-      "name_zh": "瓦姆省",
+      "name_zh": "瓦姆",
       "name_en": "Ouham Prefecture",
       "owner": "WESTAF",
       "lng": 17.9907,
@@ -13515,11 +13489,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "瓦姆省，西非谷物农民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "瓦姆，西非谷物农民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "WESTAF_B006",
-      "name_zh": "南方各族州",
+      "name_zh": "南方各族",
       "name_en": "Southern Nations",
       "owner": "WESTAF",
       "lng": 36.3414,
@@ -13529,11 +13503,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "南方各族州，西非谷物农民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "南方各族，西非谷物农民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "WESTAF_B007",
-      "name_zh": "苏斯-马塞-德拉大区",
+      "name_zh": "苏斯-马塞-德拉",
       "name_en": "Suss-Massa-Draa",
       "owner": "WESTAF",
       "lng": -8.4346,
@@ -13543,11 +13517,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "苏斯-马塞-德拉大区，西非谷物农民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "苏斯-马塞-德拉，西非谷物农民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "WESTAF_B008",
-      "name_zh": "阿法尔州",
+      "name_zh": "阿法尔",
       "name_en": "Afar",
       "owner": "WESTAF",
       "lng": 41.1715,
@@ -13557,11 +13531,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "阿法尔州，西非谷物农民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "阿法尔，西非谷物农民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "WESTAF_B009",
-      "name_zh": "阿加德兹大区",
+      "name_zh": "阿加德兹",
       "name_en": "Agadez",
       "owner": "WESTAF",
       "lng": 8.4709,
@@ -13571,7 +13545,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "阿加德兹大区，西非谷物农民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "阿加德兹，西非谷物农民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "WESTAF_B010",
@@ -13603,7 +13577,7 @@
     },
     {
       "code": "WESTAF_B012",
-      "name_zh": "贝沙尔省",
+      "name_zh": "贝沙尔",
       "name_en": "Béchar",
       "owner": "WESTAF",
       "lng": -2.3231,
@@ -13613,11 +13587,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "贝沙尔省，西非谷物农民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "贝沙尔，西非谷物农民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "WESTAF_B013",
-      "name_zh": "南科尔多凡省",
+      "name_zh": "南科尔多凡",
       "name_en": "South Kordofan",
       "owner": "WESTAF",
       "lng": 29.8419,
@@ -13627,11 +13601,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "南科尔多凡省，西非谷物农民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "南科尔多凡，西非谷物农民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "WESTAF_B014",
-      "name_zh": "巴里州",
+      "name_zh": "巴里",
       "name_en": "Bari",
       "owner": "WESTAF",
       "lng": 49.9097,
@@ -13641,7 +13615,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "巴里州，西非谷物农民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "巴里，西非谷物农民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "WESTAF_B015",
@@ -13659,7 +13633,7 @@
     },
     {
       "code": "WESTAF_B016",
-      "name_zh": "南达尔富尔省",
+      "name_zh": "南达尔富尔",
       "name_en": "South Darfur",
       "owner": "WESTAF",
       "lng": 24.43,
@@ -13669,11 +13643,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "南达尔富尔省，西非谷物农民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "南达尔富尔，西非谷物农民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "WESTAF_B017",
-      "name_zh": "伊利济省",
+      "name_zh": "伊利济",
       "name_en": "Illizi",
       "owner": "WESTAF",
       "lng": 7.8374,
@@ -13683,11 +13657,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "伊利济省，西非谷物农民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "伊利济，西非谷物农民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "WESTAF_B018",
-      "name_zh": "塔拉巴州",
+      "name_zh": "塔拉巴",
       "name_en": "Taraba State",
       "owner": "WESTAF",
       "lng": 10.4262,
@@ -13697,11 +13671,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "塔拉巴州，西非谷物农民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "塔拉巴，西非谷物农民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "WESTAF_B019",
-      "name_zh": "特拉扎省",
+      "name_zh": "特拉扎",
       "name_en": "Trarza",
       "owner": "WESTAF",
       "lng": -14.5192,
@@ -13711,11 +13685,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "特拉扎省，西非谷物农民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "特拉扎，西非谷物农民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "WESTAF_B020",
-      "name_zh": "提里斯-宰穆尔省",
+      "name_zh": "提里斯-宰穆尔",
       "name_en": "Tiris Zemmour",
       "owner": "WESTAF",
       "lng": -9.2836,
@@ -13725,11 +13699,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "提里斯-宰穆尔省，西非谷物农民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "提里斯-宰穆尔，西非谷物农民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "WESTAF_B021",
-      "name_zh": "加达里夫省",
+      "name_zh": "加达里夫",
       "name_en": "Al Qadarif",
       "owner": "WESTAF",
       "lng": 35.5138,
@@ -13739,7 +13713,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "加达里夫省，西非谷物农民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "加达里夫，西非谷物农民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "WESTAF_B022",
@@ -13771,7 +13745,7 @@
     },
     {
       "code": "WESTAF_B024",
-      "name_zh": "奥罗米亚州",
+      "name_zh": "奥罗米亚",
       "name_en": "Oromia",
       "owner": "WESTAF",
       "lng": 39.9934,
@@ -13781,11 +13755,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "奥罗米亚州，西非谷物农民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "奥罗米亚，西非谷物农民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "WESTAF_B025",
-      "name_zh": "库夫拉省",
+      "name_zh": "库夫拉",
       "name_en": "Kufra",
       "owner": "WESTAF",
       "lng": 22.0794,
@@ -13795,7 +13769,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "库夫拉省，西非谷物农民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "库夫拉，西非谷物农民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "WESTAF_B026",
@@ -13813,7 +13787,7 @@
     },
     {
       "code": "WESTAF_B027",
-      "name_zh": "北科尔多凡省",
+      "name_zh": "北科尔多凡",
       "name_en": "North Kordofan",
       "owner": "WESTAF",
       "lng": 29.1239,
@@ -13823,11 +13797,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "北科尔多凡省，西非谷物农民治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "北科尔多凡，西非谷物农民治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "WHITEH_B001",
-      "name_zh": "阿克莫拉州",
+      "name_zh": "阿克莫拉",
       "name_en": "Akmola",
       "owner": "WHITEH",
       "lng": 69.8882,
@@ -13837,11 +13811,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "阿克莫拉州，白帐汗国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "阿克莫拉，白帐汗国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "WHITEH_B002",
-      "name_zh": "新西伯利亚州",
+      "name_zh": "新西伯利亚",
       "name_en": "Novosibirsk",
       "owner": "WHITEH",
       "lng": 80.0334,
@@ -13851,11 +13825,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "新西伯利亚州，白帐汗国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "新西伯利亚，白帐汗国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "WHITEH_B003",
-      "name_zh": "曼格斯套州",
+      "name_zh": "曼格斯套",
       "name_en": "Mangystau",
       "owner": "WHITEH",
       "lng": 53.4748,
@@ -13865,11 +13839,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "曼格斯套州，白帐汗国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "曼格斯套，白帐汗国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "WHITEH_B004",
-      "name_zh": "库斯塔奈州",
+      "name_zh": "库斯塔奈",
       "name_en": "Kostanay",
       "owner": "WHITEH",
       "lng": 63.5251,
@@ -13879,11 +13853,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "库斯塔奈州，白帐汗国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "库斯塔奈，白帐汗国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "WHITEH_B005",
-      "name_zh": "斯维尔德洛夫斯克州",
+      "name_zh": "斯维尔德洛夫斯克",
       "name_en": "Sverdlovsk",
       "owner": "WHITEH",
       "lng": 62.4474,
@@ -13893,11 +13867,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "斯维尔德洛夫斯克州，白帐汗国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "斯维尔德洛夫斯克，白帐汗国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "WHITEH_B006",
-      "name_zh": "阿克托贝州",
+      "name_zh": "阿克托贝",
       "name_en": "Aktobe",
       "owner": "WHITEH",
       "lng": 59.3238,
@@ -13907,11 +13881,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "阿克托贝州，白帐汗国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "阿克托贝，白帐汗国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "WHITEH_B007",
-      "name_zh": "秋明州",
+      "name_zh": "秋明",
       "name_en": "Tyumen",
       "owner": "WHITEH",
       "lng": 67.8166,
@@ -13921,11 +13895,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "秋明州，白帐汗国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "秋明，白帐汗国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "WHITEH_B008",
-      "name_zh": "鄂木斯克州",
+      "name_zh": "鄂木斯克",
       "name_en": "Omsk",
       "owner": "WHITEH",
       "lng": 73.2016,
@@ -13935,11 +13909,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "鄂木斯克州，白帐汗国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "鄂木斯克，白帐汗国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "WHITEH_B009",
-      "name_zh": "巴甫洛达尔州",
+      "name_zh": "巴甫洛达尔",
       "name_en": "Pavlodar",
       "owner": "WHITEH",
       "lng": 76.4543,
@@ -13949,11 +13923,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "巴甫洛达尔州，白帐汗国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "巴甫洛达尔，白帐汗国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "WHITEH_B010",
-      "name_zh": "阿尔泰共和国",
+      "name_zh": "阿尔泰·白帐汗国",
       "name_en": "Altai Republic",
       "owner": "WHITEH",
       "lng": 82.6587,
@@ -13963,11 +13937,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "阿尔泰共和国，白帐汗国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "阿尔泰·白帐汗国，白帐汗国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "WHITEH_B011",
-      "name_zh": "科麦罗沃州",
+      "name_zh": "科麦罗沃",
       "name_en": "Kemerovo",
       "owner": "WHITEH",
       "lng": 86.812,
@@ -13977,11 +13951,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "科麦罗沃州，白帐汗国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "科麦罗沃，白帐汗国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "WHITEH_B012",
-      "name_zh": "托木斯克州",
+      "name_zh": "托木斯克",
       "name_en": "Tomsk",
       "owner": "WHITEH",
       "lng": 79.9887,
@@ -13991,11 +13965,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "托木斯克州，白帐汗国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "托木斯克，白帐汗国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "WHITEH_B013",
-      "name_zh": "西哈萨克斯坦州",
+      "name_zh": "西哈萨克斯坦",
       "name_en": "West Kazakhstan",
       "owner": "WHITEH",
       "lng": 52.0038,
@@ -14005,11 +13979,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "西哈萨克斯坦州，白帐汗国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "西哈萨克斯坦，白帐汗国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "WHITEH_B014",
-      "name_zh": "车里雅宾斯克州",
+      "name_zh": "车里雅宾斯克",
       "name_en": "Chelyabinsk",
       "owner": "WHITEH",
       "lng": 61.5299,
@@ -14019,11 +13993,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "车里雅宾斯克州，白帐汗国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "车里雅宾斯克，白帐汗国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "WHITEH_B015",
-      "name_zh": "库尔干州",
+      "name_zh": "库尔干",
       "name_en": "Kurgan",
       "owner": "WHITEH",
       "lng": 65.4505,
@@ -14033,11 +14007,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "库尔干州，白帐汗国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "库尔干，白帐汗国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "WHITEH_B016",
-      "name_zh": "乌德穆尔特共和国",
+      "name_zh": "乌德穆尔特",
       "name_en": "Udmurt Republic",
       "owner": "WHITEH",
       "lng": 52.7082,
@@ -14047,11 +14021,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "乌德穆尔特共和国，白帐汗国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "乌德穆尔特，白帐汗国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "WHITEH_B017",
-      "name_zh": "巴什科尔托斯坦共和国",
+      "name_zh": "巴什科尔托斯坦",
       "name_en": "Bashkortostan",
       "owner": "WHITEH",
       "lng": 56.3356,
@@ -14061,11 +14035,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "巴什科尔托斯坦共和国，白帐汗国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "巴什科尔托斯坦，白帐汗国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "WHITEH_B018",
-      "name_zh": "萨马拉州",
+      "name_zh": "萨马拉",
       "name_en": "Samara",
       "owner": "WHITEH",
       "lng": 50.4711,
@@ -14075,11 +14049,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "萨马拉州，白帐汗国治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "萨马拉，白帐汗国治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "YEMEN_B001",
-      "name_zh": "焦夫省·也门",
+      "name_zh": "焦夫·也门",
       "name_en": "Al Jawf",
       "owner": "YEMEN",
       "lng": 45.3238,
@@ -14089,11 +14063,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "焦夫省·也门，也门治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "焦夫·也门，也门治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "YEMEN_B002",
-      "name_zh": "阿比扬省",
+      "name_zh": "阿比扬",
       "name_en": "Abyan",
       "owner": "YEMEN",
       "lng": 46.0502,
@@ -14103,11 +14077,11 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "阿比扬省，也门治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "阿比扬，也门治下的一级行政区区域（1400 年底图内）。"
     },
     {
       "code": "YEMEN_B003",
-      "name_zh": "塔伊兹省",
+      "name_zh": "塔伊兹",
       "name_en": "Ta'izz",
       "owner": "YEMEN",
       "lng": 43.8701,
@@ -14117,7 +14091,7 @@
       "fort_level": 0,
       "is_colonial": false,
       "colonial_owner": null,
-      "historical_note": "塔伊兹省，也门治下的一级行政区区域（1400 年底图内）。"
+      "historical_note": "塔伊兹，也门治下的一级行政区区域（1400 年底图内）。"
     }
   ]
 }

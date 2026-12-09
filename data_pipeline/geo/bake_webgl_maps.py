@@ -1033,6 +1033,7 @@ COUNTRY_NAME_OVERRIDES: dict[str, dict[str, str]] = {
         "SERBIA": "塞尔维亚帝国",
         "BULGAR": "第二保加利亚帝国",
         "VOLGAB": "伏尔加保加尔汗国",
+        "GREATK": "元朝",
         "NOVGOR": "诺夫哥罗德共和国",
         "AYUTTH": "阿瑜陀耶王国",
         "BRITAN": "不列颠",

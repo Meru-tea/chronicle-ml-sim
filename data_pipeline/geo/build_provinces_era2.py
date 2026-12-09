@@ -67,6 +67,26 @@ ERA2_BARRIERS: list[tuple[str, list[tuple[float, float]]]] = [*ERA1_BARRIERS, *E
 
 _GENERATED_CODE_RE = re.compile(r"_B\d{3}$")
 
+def _strip_admin_suffix_era2(name_zh: str) -> str:
+    """剥离现代一级行政区后缀（省/州/市/自治区……），只保留真实地名根部。
+
+    1348 年的省份名不应出现「山西省」「广西壮族自治区」式现代建制名；
+    剥离后如「山西」「广西」既是地名也是当时行省治下区域的通称。
+    """
+
+    name = str(name_zh or "").strip()
+    for _ in range(3):
+        stripped = name
+        for suffix in ("特别行政区", "自治区", "自治州", "自治省", "共和国", "边疆区", "大区", "地区", "省", "州", "市"):
+            if name.endswith(suffix) and len(name) - len(suffix) >= 2:
+                stripped = name[: -len(suffix)]
+                break
+        if stripped == name:
+            break
+        name = stripped
+    return name
+
+
 #: 重点手调区域（意大利 / 巴尔干 / 莱茵）：命中的政体至少补 2 个治所（若有候选单元）。
 _FOCUS_BOXES: tuple[tuple[float, float, float, float], ...] = (
     (7.0, 37.5, 19.0, 47.0),   # 意大利半岛
@@ -234,7 +254,7 @@ def refresh_era2_seats(spec: EraSpec, *, target_total: int = TARGET_SEATS_TOTAL)
         seq = 0
         for cand in chosen:
             props = cand["props"]
-            name_zh = cand["name_zh"]
+            name_zh = _strip_admin_suffix_era2(cand["name_zh"])
             name_en = str(props.get("name_en") or props.get("name") or "").strip()
             if name_zh in used_zh:
                 alt_zh = f"{name_zh}·{label}"
@@ -302,11 +322,63 @@ def _ne_country_union(codes: Sequence[str]):
     return pl.clean(unary_union(parts))
 
 
+def _ne_named_union(a3: str, names: Sequence[str]):
+    """Natural Earth 单元按 adm0_a3 + 英文/本地名精确匹配并集（历史疆域近似）。
+
+    用于替代矩形框 territory_boxes：边界沿现代一级行政区轮廓，与真实海岸线/
+    山脊线贴合，不再出现跨陆地的直线方块边。名称取 NE ``name`` 字段原文。
+    """
+    wanted = {pl._normalize(str(n)) for n in names}
+    units = pl.geojson_features("data/raw/ne_10m_admin_1.geojson")
+    parts = []
+    for unit in units:
+        props = unit.get("properties") or {}
+        if str(props.get("adm0_a3") or "") != a3:
+            continue
+        keys = {pl._normalize(str(props.get(k) or "")) for k in ("name", "name_en")}
+        if keys & wanted:
+            parts.append(pl.feature_geometry(unit))
+    if not parts:
+        raise ValueError(f"_ne_named_union({a3}): 未匹配到任何单元 {list(names)}")
+    return pl.clean(unary_union(parts))
+
+
 #: 1348 年巴尔干历史疆域：不再用矩形框，改用现代国家轮廓的并集，
 #: 避免塞尔维亚/保加利亚在图上成为标准方块。
 ERA2_POLYGONS = [
     ("SERBIA", _ne_country_union(("SRB", "KOS", "MKD"))),
     ("BULGAR", _ne_country_union(("BGR",))),
+    # 米兰公国（维斯孔蒂领地）：伦巴底各省 + 帕尔马/皮亚琴察 + 诺瓦拉/韦尔切利/亚历山德里亚。
+    ("MIL", _ne_named_union("ITA", (
+        "Milano", "Monza e Brianza", "Como", "Bergamo", "Brescia", "Cremona", "Mantova",
+        "Pavia", "Lodi", "Varese", "Lecco", "Sondrio", "Parma", "Piacenza",
+        "Novara", "Vercelli", "Alessandria",
+    ))),
+    # 热那亚本土：利古里亚四省；北科西嘉另以 Haute-Corse 单元认领。
+    ("GEN", _ne_named_union("ITA", ("Genova", "Savona", "Imperia", "La Spezia"))),
+    ("GEN", _ne_named_union("FRA", ("Haute-Corse",))),
+    # 教宗阿维尼翁：沃克吕兹省（康塔-韦纳桑近似），替代矩形_enclave。
+    ("PAP", _ne_named_union("FRA", ("Vaucluse",))),
+    # 威尼斯本土（Terraferma 起点）：威尼斯 + 特雷维索 + 贝卢诺。
+    ("VEN", _ne_named_union("ITA", ("Venezia", "Treviso", "Belluno"))),
+    # 撒丁（阿尔博雷亚裁判区）：全岛 NE 单元并集扣除卡利亚里单元（南端仍归阿拉贡，
+    # 由其矩形框在多边形之后认领），海岸轮廓远比底图简化形细致。
+    ("SARDIN", _ne_named_union("ITA", (
+        "Sassari", "Nuoro", "Olbia-Tempio", "Oristrano",
+        "Medio Campidano", "Carbonia-Iglesias", "Ogliastra",
+    ))),
+    # 特拉比松帝国：庞图斯沿海诸省。
+    ("BYZ", _ne_named_union("TUR", ("Trabzon", "Rize", "Giresun", "Ordu", "Gümüshane", "Bayburt"))),
+    # 罗姆残余（塞尔柱中间带）：中安纳托利亚诸省。
+    ("SELJUK", _ne_named_union("TUR", (
+        "Konya", "Karaman", "Aksaray", "Nigde", "Nevsehir", "Kayseri", "Kirsehir",
+        "Ankara", "Çankiri", "Yozgat", "Sivas",
+    ))),
+    # 安纳托利亚诸贝伊国：西部沿海内陆诸省（不含奥斯曼比提尼亚 Bursa 一带）。
+    ("BEYLIK", _ne_named_union("TUR", (
+        "Izmir", "Aydin", "Mugla", "Denizli", "Burdur", "Isparta", "Afyonkarahisar",
+        "Usak", "Kütahya", "Manisa", "Balikesir", "Antalya",
+    ))),
 ]
 
 #: 开局归属覆盖（按优先级排序，先到先得）。
@@ -323,28 +395,17 @@ ERA2_BOXES: list[tuple[str, tuple[float, float, float, float]]] = [
     ("BYZ", (22.40, 40.30, 23.60, 41.00)),
     ("BYZ", (21.40, 36.40, 23.40, 37.70)),
     ("BYZ", (19.90, 38.80, 21.60, 40.40)),
-    ("BYZ", (37.00, 39.90, 41.70, 41.50)),
     # --- 奥斯曼：色雷斯 + 比提尼亚（不给保加利亚、不给安纳托利亚内陆） ---
     ("OTT", (25.60, 40.40, 28.50, 42.10)),
     ("OTT", (29.00, 39.90, 31.30, 41.20)),
-    # --- 威尼斯：威尼斯城 + 特雷维索（帕多瓦/维罗纳/弗留利不在威尼斯） ---
-    ("VEN", (11.95, 45.25, 12.60, 45.90)),
-    # --- 热那亚：利古里亚、科西嘉北端、希俄斯、卡法 ---
-    ("GEN", (7.50, 43.80, 9.95, 44.70)),
-    ("GEN", (9.20, 42.55, 9.60, 43.15)),
+    # --- 热那亚海外据点：希俄斯、卡法（本土与北科西嘉已由多边形认领） ---
     ("GEN", (25.90, 38.00, 26.60, 38.60)),  # 希俄斯 + 旧福西亚（对岸的热那亚据点福西亚）
     ("GEN", (34.80, 44.70, 35.90, 45.40)),
     # --- 教宗国：罗马、拉文纳、阿维尼翁 ---
     ("PAP", (11.80, 41.50, 13.20, 42.40)),
     ("PAP", (11.90, 44.20, 12.60, 44.70)),
-    ("PAP", (4.60, 43.70, 5.10, 44.10)),
-    # --- 米兰公国：伦巴底（从帝国意大利代牧区切出） ---
-    ("MIL", (8.30, 44.90, 10.60, 46.10)),
-    # --- 阿拉贡：撒丁的卡利亚里（阿尔博雷亚裁判区另立 SARDIN） ---
+    # --- 阿拉贡：撒丁的卡利亚里（阿尔博雷亚裁判区另立 SARDIN，岛体已多边形认领） ---
     ("ARAGN", (8.70, 38.80, 9.60, 39.60)),
-    # --- 诸贝伊国：西安纳托利亚；罗姆残余：中安纳托利亚 ---
-    ("BEYLIK", (26.30, 36.00, 30.70, 39.80)),
-    ("SELJUK", (30.60, 36.40, 40.50, 40.40)),
 ]
 
 ERA2_OWNER_NAMES: dict[str, str] = {
@@ -361,6 +422,8 @@ ERA2_OWNER_NAMES: dict[str, str] = {
     "VOLGAB": "伏尔加保加尔汗国",
     "PRINCI": "瓦拉几亚公国",
     "MOLDOV": "摩尔达维亚公国",
+    # 1348 年中国为元朝（1400 年底图作明朝，属年份错位，显示名以 1348 为准）。
+    "GREATK": "元朝",
 }
 
 ERA2_OWNER_TIERS: dict[str, str] = {
