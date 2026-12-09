@@ -852,6 +852,9 @@ class SimulationEngine:
             )
             polities[code]["is_synthetic"] = True
 
+        # 1c) 首都分配（地图星标 + 攻占首都战分加成的依据；幂等，已有首都保留）
+        polity_registry.assign_capital_provinces(state)
+
         # 2) 刷新动态字段：关系 / 条约 / 停战 / 交战 / 领土 / 小国 FSM 视图
         at_war_codes = {
             str(code)
@@ -2228,6 +2231,13 @@ class SimulationEngine:
                 "display_name_suffix": suffix,
             }
 
+        # 首都省 id（地图星标）：注册表已在 _sync_polities 中分配。
+        for _code, _item in map_states.items():
+            if isinstance(_item, dict):
+                _polity = state.polities.get(str(_code)) if isinstance(state.polities, dict) else None
+                if isinstance(_polity, dict) and _polity.get("capital_province"):
+                    _item["capital_province"] = _polity["capital_province"]
+
         self._attach_country_attributes(state, map_states)
         self._compute_diplomacy_availability(state, player_cluster_id, neighbor_clusters, svm_rates)
         return map_states
@@ -2765,7 +2775,7 @@ class SimulationEngine:
                 method = str(outcome.get("method") or "lanchester_prior")
                 for side_key in (player_code, code, "attackers", "defenders"):
                     record["svm_method"][side_key] = method
-                wars_module.recalc_warscore(record)
+                wars_module.recalc_warscore(record, wars_module.capital_map(state))
         neighbor["relation"] = -100.0
         neighbor["status"] = "at_war"
         neighbor["diplomacy_status"] = "交战"
@@ -6476,7 +6486,7 @@ class SimulationEngine:
         for ec in enemy_codes:
             record["svm_win_rate"][ec] = round(1.0 - svm, 4)
         if enemy_codes:
-            wars_module.recalc_warscore(record)
+            wars_module.recalc_warscore(record, wars_module.capital_map(state))
 
     def _act_war_intervention(
         self,

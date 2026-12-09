@@ -23,6 +23,21 @@ import { renderFlagSvg } from '../flags.js';
 
 const ERA_PREFIXES = ['era1', 'era2', 'era3', 'era4'];
 
+/** 地形英文键 -> 中文（悬停浮标与图例统一用中文表述）。 */
+const TERRAIN_LABELS = {
+  plains: '平原',
+  hills: '丘陵',
+  mountains: '山地',
+  forest: '森林',
+  desert: '沙漠',
+  coast: '海岸',
+  swamp: '沼泽',
+};
+
+function terrainLabelOf(terrain) {
+  return TERRAIN_LABELS[String(terrain || '').toLowerCase()] || '平原';
+}
+
 const ERA_ID_ALIASES = {
   era1: 'era1',
   era1_ancient: 'era1',
@@ -677,7 +692,7 @@ export class EraMap {
     const state = this.states?.[ownerCode] || {};
     switch (this.mode) {
       case 'terrain':
-        return `地形：<b>${escapeHtml(province.terrain || 'plains')}</b>`;
+        return `自然地形：<b>${escapeHtml(terrainLabelOf(province.terrain))}</b>`;
       case 'manpower':
         return `人力：<b>${escapeHtml(num(province.manpower))}</b>`;
       case 'prov_development':
@@ -711,6 +726,10 @@ export class EraMap {
       `<span class="tip-tag">${escapeHtml(this._ownerDisplayName(ownerCode) || ownerCode)}</span>`,
       this._modeRow(province, ownerCode),
     ];
+    const capitalPid = this.states?.[ownerCode]?.capital_province || this.states?.[normalizeCode(ownerCode)]?.capital_province;
+    if (capitalPid && String(capitalPid) === String(province.province_id)) {
+      rows.push(`<span class="tip-war">★ ${escapeHtml(this._ownerDisplayName(ownerCode) || ownerCode)}首都 · 攻占可获战分加成</span>`);
+    }
     if (occupation) {
       rows.push(`<span class="tip-war">⚔ 被 ${escapeHtml(this._ownerDisplayName(occupation.code))} 占领</span>`);
     }

@@ -422,6 +422,8 @@ function panelHtml(province) {
         <div class="pp-tags">
           <span class="pp-tag pp-terrain">${escapeHtml(terrainLabel(province?.terrain))}</span>
           ${isCore ? '<span class="pp-tag pp-core">核心省</span>' : ''}
+          ${(province?.is_capital === true || String(store.game.mapStates?.[ownerId]?.capital_province || '') === id)
+            ? '<span class="pp-tag pp-capital" title="首都：攻占敌方首都可获得额外战争分数">★ 首都</span>' : ''}
           ${isOccupied(province) ? '<span class="pp-tag pp-occupied-tag">军事占领中</span>' : ''}
           ${province?.is_colonial === true ? '<span class="pp-tag pp-colonial">殖民地</span>' : ''}
         </div>

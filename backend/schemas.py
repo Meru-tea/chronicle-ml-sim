@@ -842,10 +842,10 @@ class SubjectState(ResponseModel):
     tribute_rate: float = 0.0
     created_turn: int = 0
     integration_progress: float = 0.0
-    troops_available: int = 0
-    garrison: int = 0
+    troops_available: bool = True
+    garrison: float = 0.0
     provinces: list[str] = Field(default_factory=list)
-    history: list[dict[str, Any]] = Field(default_factory=list)
+    history: list[str] = Field(default_factory=list)
 
 
 class ColonyState(ResponseModel):
@@ -857,12 +857,12 @@ class ColonyState(ResponseModel):
     provinces: list[str] = Field(default_factory=list)
     loyalty: float = 50.0
     investment: float = 0.0
-    governor: str = ""
-    garrison: int = 0
+    governor: str | None = None
+    garrison: float = 0.0
     unrest: float = 0.0
     independence_progress: float = 0.0
     created_turn: int = 0
-    history: list[dict[str, Any]] = Field(default_factory=list)
+    history: list[str] = Field(default_factory=list)
 
 
 class SubjectActRequest(RequestModel):

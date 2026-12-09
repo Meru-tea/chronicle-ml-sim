@@ -588,8 +588,32 @@ def war_side_of(war: Mapping[str, Any], code: str) -> str | None:
     return None
 
 
-def recalc_warscore(war: dict[str, Any]) -> None:
-    """按方重算 ``warscore`` / ``frontline`` 镜像值（就地修改）。"""
+#: 攻占敌方首都的战分加成（占领首都省一方 warscore +12，钳制在 ±100 内）。
+CAPITAL_OCCUPATION_BONUS = 12.0
+
+
+def capital_map(state: Any) -> dict[str, str]:
+    """{政体码: 首都 province_id}：优先注册表 ``capital_province``，回退省份 ``is_capital`` 标记。"""
+
+    out: dict[str, str] = {}
+    polities = _as_mapping(_field(state, "polities", {}))
+    for code, polity in polities.items():
+        pid = str(_field(polity, "capital_province", "") or "")
+        if pid:
+            out[str(code).upper()] = pid
+    if not out:
+        for pid, province in _provinces(state).items():
+            if isinstance(province, Mapping) and province.get("is_capital"):
+                out[str(province.get("owner_id") or "").upper()] = str(pid)
+    return out
+
+
+def recalc_warscore(war: dict[str, Any], capitals: Mapping[str, str] | None = None) -> None:
+    """按方重算 ``warscore`` / ``frontline`` 镜像值（就地修改）。
+
+    攻占敌方首都省（``provinces_occupied`` 中敌方首都由本方占领）时，
+    本方战分额外 ``+CAPITAL_OCCUPATION_BONUS``。
+    """
     fl_att = side_mean(war, "frontline", SIDE_ATTACKERS, 0.0)
     att_supply = side_mean(war, "supply", SIDE_ATTACKERS, SUPPLY_START)
     def_supply = side_mean(war, "supply", SIDE_DEFENDERS, SUPPLY_START)
@@ -598,6 +622,21 @@ def recalc_warscore(war: dict[str, Any]) -> None:
 
     att_ws = warscore_for_side(fl_att, def_supply, att_morale)
     def_ws = warscore_for_side(-fl_att, att_supply, def_morale)
+    if capitals:
+        occupied = _as_mapping(war.get("provinces_occupied"))
+
+        def _captured(own_side: str, enemy_side: str) -> bool:
+            own = {str(c).upper() for c in side_codes(war, own_side)}
+            for code in side_codes(war, enemy_side):
+                pid = str(capitals.get(str(code).upper(), "") or "")
+                if pid and str(occupied.get(pid) or "").upper() in own:
+                    return True
+            return False
+
+        if _captured(SIDE_ATTACKERS, SIDE_DEFENDERS):
+            att_ws = round(_clamp(att_ws + CAPITAL_OCCUPATION_BONUS, -100.0, 100.0), 1)
+        if _captured(SIDE_DEFENDERS, SIDE_ATTACKERS):
+            def_ws = round(_clamp(def_ws + CAPITAL_OCCUPATION_BONUS, -100.0, 100.0), 1)
 
     _set_side(war, "frontline", SIDE_ATTACKERS, round(fl_att, 1))
     _set_side(war, "frontline", SIDE_DEFENDERS, round(-fl_att, 1))
@@ -633,7 +672,15 @@ def _contested_provinces(
                 border.append(str(pid))
             else:
                 inland.append(str(pid))
-        picks = (border + inland)[:limit]
+        # 守方首都优先列为争议省：攻占首都可触发战分加成（见 recalc_warscore）。
+        capitals = capital_map(state)
+        capital_picks = [
+            str(capitals[str(code).upper()])
+            for code in defenders
+            if str(capitals.get(str(code).upper(), "") or "") in provinces
+            and str(provinces[str(capitals[str(code).upper()])].get("owner_id") or "") in defenders
+        ]
+        picks = (capital_picks + [pid for pid in border + inland if pid not in capital_picks])[:limit]
         if picks:
             return picks
     # 回退：扩张配置里的争议领土（旧 ``_select_contested_territories``）
@@ -791,7 +838,7 @@ def new_war_record(
         war["frontline"][code] = -initial_fl
     war["svm_method"]["attackers"] = method
     war["svm_method"]["defenders"] = method
-    recalc_warscore(war)
+    recalc_warscore(war, capital_map(state))
     war["last_battle_report"] = (
         f"战争爆发！{_display_name(state, att[0]) if att else '?'} 对阵 "
         f"{_display_name(state, dfn[0]) if dfn else '?'}"
@@ -1403,9 +1450,11 @@ def _advance_war(
     new_fl = round(_clamp(base_fl + swing, -100.0, 100.0), 1)
     _set_side(war, "frontline", SIDE_ATTACKERS, new_fl)
     _set_side(war, "frontline", SIDE_DEFENDERS, round(-new_fl, 1))
-    recalc_warscore(war)
+    recalc_warscore(war, capital_map(state))
 
     newly, released = _apply_occupation(state, war)
+    # 占领结算后重算：攻占敌方都城的战分加成在同一回合生效。
+    recalc_warscore(war, capital_map(state))
 
     att_ws = side_mean(war, "warscore", SIDE_ATTACKERS, 0.0)
     report = (
@@ -1556,7 +1605,7 @@ def join_war(
         "defenders": method,
         **{c: method for c in side_codes(war, SIDE_ATTACKERS) + side_codes(war, SIDE_DEFENDERS)},
     }
-    recalc_warscore(war)
+    recalc_warscore(war, capital_map(state))
     _set_status(state, joiner, "at_war")
     dispatch = _dispatch(
         state,

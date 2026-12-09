@@ -561,6 +561,122 @@ def territorial_codes(polities: Any) -> set[str]:
     }
 
 
+# ---------------------------------------------------------------- 首都分配
+#: 各时代主要政体的首都治所中文名提示（按 era 前缀 -> 政体码 -> 名称子串，
+#: 与省份 ``seat`` / ``display_name`` 匹配）。未列出的政体回落到发展度最高省，
+#: 保证每个有领土的政体都有一省首都（地图星标与攻占首都战分加成的依据）。
+CAPITAL_SEAT_HINTS: dict[str, dict[str, tuple[str, ...]]] = {
+    "era1": {
+        "ATH": ("雅典",), "SPA": ("斯巴达",), "COR": ("科林斯",), "THE": ("底比斯",),
+        "MAC": ("佩拉",), "PER": ("波斯波利斯", "苏萨"), "CAR": ("迦太基",),
+        "ROMANR": ("罗马",), "SYR": ("叙拉古",), "MAGADH": ("华氏城", "王舍城"),
+        "ZHOUST": ("洛邑", "镐京"), "ETRURI": ("塔尔奎尼亚", "凯勒"),
+    },
+    "era2": {
+        "VEN": ("威尼斯",), "GEN": ("热那亚",), "PAP": ("罗马",), "MIL": ("米兰",),
+        "OTT": ("布尔萨", "埃迪尔内"), "BYZ": ("君士坦丁堡",), "HUN": ("布达",),
+        "FRANCE": ("巴黎",), "CASTIL": ("托莱多",), "ARAGN": ("萨拉戈萨",),
+        "POLAND": ("克拉科夫",), "MAM": ("开罗",), "SERBIA": ("拉斯", "克拉列沃"),
+        "BULGAR": ("特尔诺沃",), "GREATK": ("大都",), "VOLGAB": ("保加尔",),
+        "BOSNIA": ("亚伊采",), "PRINCI": ("特尔戈维什泰",), "MOLDOV": ("苏恰波", "苏恰瓦"),
+        "HRE_BOH": ("布拉格",), "HRE_AUT": ("维也纳",), "HRE_BRA": ("柏林",),
+        "HRE_PAL": ("海德堡",), "HRE_BAV": ("慕尼黑",), "HRE_SAX": ("德累斯顿",),
+        "HRE_MAI": ("美因茨",), "HRE_TRI": ("特里尔",), "HRE_COL": ("科隆",),
+        "CYPRUS": ("尼科西亚",), "SICILY": ("巴勒莫",), "PORTUG": ("里斯本",),
+        "ENGLIS": ("伦敦",), "NAVARR": ("潘普洛纳",), "GRANAD": ("格拉纳达",),
+    },
+    "era3": {
+        "DEU": ("柏林",), "GBR": ("伦敦",), "FRA": ("巴黎",), "RUS": ("圣彼得堡",),
+        "AUT": ("维也纳",), "ITA": ("罗马",), "OTT": ("君士坦丁堡",), "JPN": ("东京",),
+        "QNG": ("北京",), "USA": ("华盛顿",), "SPAIN": ("马德里",), "PORTUG": ("里斯本",),
+        "BELGIU": ("布鲁塞尔",), "NETHER": ("阿姆斯特丹",), "SWITZE": ("伯尔尼",),
+        "SWEDEN": ("斯德哥尔摩",), "NORWAY": ("奥斯陆",), "DENMAR": ("哥本哈根",),
+        "SERBIA": ("贝尔格莱德",), "BULGAR": ("索非亚",), "ROMANI": ("布加勒斯特",),
+        "GREECE": ("雅典",), "ALBANI": ("地拉那",), "LUXEMB": ("卢森堡",),
+        "PERSIA": ("德黑兰",), "MOROCC": ("拉巴特", "非斯"), "MEXICO": ("墨西哥城",),
+        "BRAZIL": ("里约热内卢",),
+    },
+    "era4": {
+        "KOR": ("京畿",), "PRK": ("平安道", "平壤"), "CHN": ("北京",),
+        "USA": ("华盛顿",), "RUS": ("莫斯科",), "JPN": ("东京",),
+        "INDIA": ("新德里", "德里"), "INDONE": ("雅加达",), "THAILA": ("曼谷",),
+        "VIETNA": ("河内",), "PHILIP": ("马尼拉",), "MALAYS": ("吉隆坡",),
+        "MONGOL": ("乌兰巴托",), "KAZAKH": ("阿斯塔纳", "阿拉木图"),
+        "PAKIST": ("伊斯兰堡",), "BANGLA": ("达卡",), "BURMA": ("仰光",),
+        "CAMBOD": ("金边",), "LAOS": ("万象",), "AFGHAN": ("喀布尔",),
+        "SERBIA": ("贝尔格莱德",),
+    },
+}
+
+
+def assign_capital_provinces(state: Any) -> dict[str, str]:
+    """为每个有领土的政体指定首都省（幂等）：写回 ``capital_province`` 并在省份上标 ``is_capital``。
+
+    优先级：配置已有 ``capital_province`` → ``CAPITAL_SEAT_HINTS`` 按治所/省名匹配 →
+    本政体发展度（其次生产/人力）最高省。返回 ``{政体码: province_id}``。
+    """
+
+    polities = _as_mapping(_field(state, "polities", {}))
+    provinces = _field(state, "provinces", None)
+    if not isinstance(provinces, dict) or not polities:
+        return {}
+    era_key = str(_field(state, "era_id", "") or "").split("_", 1)[0].lower()
+    hints_by_era = CAPITAL_SEAT_HINTS.get(era_key, {})
+
+    by_owner: dict[str, list[str]] = {}
+    for pid, province in provinces.items():
+        if isinstance(province, dict):
+            province["is_capital"] = False
+            owner = str(province.get("owner_id") or "").strip().upper()
+            if owner:
+                by_owner.setdefault(owner, []).append(str(pid))
+
+    result: dict[str, str] = {}
+    for code, polity in polities.items():
+        if not isinstance(polity, dict) or not is_territorial(polity):
+            continue
+        key = str(code).strip().upper()
+        owned = sorted(by_owner.get(key, ()))
+        if not owned:
+            continue
+        chosen: str | None = None
+        existing = str(_field(polity, "capital_province", "") or "")
+        if existing in owned:
+            chosen = existing
+        if chosen is None:
+            for hint in hints_by_era.get(key, ()):
+                exact = [
+                    pid for pid in owned
+                    if hint in (
+                        str(provinces[pid].get("display_name") or ""),
+                        str(provinces[pid].get("seat") or ""),
+                    )
+                ]
+                partial = [
+                    pid for pid in owned
+                    if hint in str(provinces[pid].get("display_name") or "")
+                    or hint in str(provinces[pid].get("seat") or "")
+                ]
+                picked = exact or partial
+                if picked:
+                    chosen = sorted(picked)[0]
+                    break
+        if chosen is None:
+            chosen = max(
+                owned,
+                key=lambda pid: (
+                    _as_float(provinces[pid].get("development"), 0.0),
+                    _as_float(provinces[pid].get("production"), 0.0),
+                    _as_float(provinces[pid].get("manpower"), 0.0),
+                    pid,
+                ),
+            )
+        polity["capital_province"] = chosen
+        provinces[chosen]["is_capital"] = True
+        result[key] = chosen
+    return result
+
+
 # ---------------------------------------------------------------- API 载荷组装
 def _compact_polity(code: str, polity: Any) -> dict[str, Any]:
     availability = _as_mapping(_field(polity, "action_availability", {}))
@@ -581,6 +697,7 @@ def _compact_polity(code: str, polity: Any) -> dict[str, Any]:
         "sovereign_of": _field(polity, "sovereign_of"),
         "subject_type": _field(polity, "subject_type"),
         "cinc": round(_as_float(_field(polity, "cinc"), 0.0), 4),
+        "capital_province": _field(polity, "capital_province"),
         "provinces": len(list(_field(polity, "provinces", []) or [])),
         "treaties": list(_field(polity, "treaties", []) or []),
         "available_actions": sorted(

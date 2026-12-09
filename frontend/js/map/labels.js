@@ -318,10 +318,13 @@ export class MapLabels {
     const key = String(code || '').toUpperCase();
     if (COUNTRY_LABEL_OVERRIDES[key]) return COUNTRY_LABEL_OVERRIDES[key];
     const state = this.states?.[code] || this.states?.[code.toUpperCase()];
-    if (state?.display_name) return state.display_name;
+    // 后端自动入册的底图政体可能以代码本身作 display_name（如 SERBIA）：
+    // 此时优先 meta 中的中文国名，避免地图上出现英文代码标签。
+    if (state?.display_name && String(state.display_name).toUpperCase() !== key) return state.display_name;
     const neighbor = this.neighbors.find((item) => String(item?.code || '').toUpperCase() === code);
-    if (neighbor?.display_name || neighbor?.name) return neighbor.display_name || neighbor.name;
-    return this.countries?.[code]?.display_name || code;
+    const neighborName = neighbor?.display_name || neighbor?.name;
+    if (neighborName && String(neighborName).toUpperCase() !== key) return neighborName;
+    return this.countries?.[code]?.display_name || state?.display_name || neighborName || code;
   }
 
   /* ------------------------------------------------------------ 绘制 */
@@ -339,6 +342,7 @@ export class MapLabels {
     const placed = [];
     this._drawCountryLabels(ctx, placed);
     this._drawColonialLabels(ctx, placed);
+    this._drawCapitalMarkers(ctx, placed);
     this._drawProvinceLabels(ctx, placed);
   }
 
@@ -649,6 +653,56 @@ export class MapLabels {
     ctx.globalAlpha = 1;
   }
 
+  /** 五角星路径（首都标记，屏幕像素半径 r）。 */
+  _starPath(ctx, cx, cy, r) {
+    ctx.beginPath();
+    for (let i = 0; i < 10; i += 1) {
+      const rad = i % 2 === 0 ? r : r * 0.45;
+      const angle = -Math.PI / 2 + (i * Math.PI) / 5;
+      const x = cx + rad * Math.cos(angle);
+      const y = cy + rad * Math.sin(angle);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+  }
+
+  /**
+   * 首都星标：map_states[code].capital_province 指向的省份省份面位置绘金星。
+   * zoom ≥ 1.6 起渐显（低于此国名层级已足够）；与已放置标签盒碰撞时跳过。
+   */
+  _drawCapitalMarkers(ctx, placed) {
+    if (this._isInteracting()) return;
+    const zoom = this.renderer.zoom;
+    const alpha = smoothstep(1.6, 2.2, zoom);
+    if (alpha <= 0.01 || !this.states) return;
+    const byId = new Map(this.provinces.map((p) => [String(p.province_id || ''), p]));
+    const radius = 6.5;
+    for (const [code, state] of Object.entries(this.states)) {
+      const capitalPid = state?.capital_province;
+      if (!capitalPid) continue;
+      const province = byId.get(String(capitalPid));
+      if (!province || !province.polylabel_uv) continue;
+      const uv = this._uv(province.polylabel_uv);
+      const copies = this.renderer.uvToLocalCopies(uv.u, uv.v);
+      for (const point of copies) {
+        if (point.x < -20 || point.x > this.width + 20 || point.y < -20 || point.y > this.height + 20) continue;
+        const box = { x0: point.x - radius - 2, y0: point.y - radius - 2, x1: point.x + radius + 2, y1: point.y + radius + 2 };
+        if (placed.some((other) => boxesOverlap(box, other))) continue;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        this._starPath(ctx, point.x, point.y, radius);
+        ctx.fillStyle = '#e8b73a';
+        ctx.strokeStyle = 'rgba(46,28,14,0.9)';
+        ctx.lineWidth = 1.2;
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+      void code;
+    }
+  }
+
   _drawProvinceLabels(ctx, placed) {
     /* 拖拽 / 缩放动画中跳过省名（逐省投影 + 碰撞最贵）；停稳后的
        首帧重绘（move 收尾 / dragend）会恢复，至多滞后一帧。 */
@@ -663,8 +717,16 @@ export class MapLabels {
     ctx.lineJoin = 'round';
     ctx.font = `500 ${fontPx.toFixed(1)}px ${FONT_STACK}`;
 
+    const capitalPids = new Set(
+      Object.values(this.states || {})
+        .map((state) => state?.capital_province)
+        .filter(Boolean)
+        .map(String),
+    );
     for (const province of this.provinces) {
-      const name = province.display_name;
+      const name = capitalPids.has(String(province.province_id || ''))
+        ? `★ ${province.display_name}`
+        : province.display_name;
       if (!name) continue;
       const uv = this._uv(province.polylabel_uv);
       const copies = this.renderer.uvToLocalCopies(uv.u, uv.v);

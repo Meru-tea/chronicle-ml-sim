@@ -1377,12 +1377,17 @@ const POLITY_KIND_LABELS = {
 };
 
 const POLITY_TIER_LABELS = {
+  great: '强国',
   great_power: '列强',
+  superpower: '超级大国',
+  major: '大国',
+  regional: '区域国家',
   regional_power: '区域强权',
   minor_power: '小国',
   minor: '小国',
+  background: '背景政体',
   city_state: '城邦',
-  organization: '组织',
+  organization: '国际组织',
   aggregate: '联合体',
 };
 

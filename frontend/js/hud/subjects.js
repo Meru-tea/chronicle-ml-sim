@@ -167,9 +167,18 @@ function subjectAvailability(subject, actionId) {
   return { allowed: !reason, gate_reason: reason, cost: meta.cost, hint: meta.hint };
 }
 
-/** 殖民地动作本地硬门控。 */
+/** 殖民地动作本地硬门控。他国殖民地一律不可管理（与后端 colony_action_availability 对齐）。 */
 function colonyAvailability(colony, actionId) {
   const meta = COLONY_ACTION_LIST.find((item) => item.id === actionId) || { cost: 0 };
+  const owner = String(colony?.owner || '').toUpperCase();
+  if (owner && owner !== playerCode()) {
+    return {
+      allowed: false,
+      gate_reason: `该殖民地隶属于${countryName(owner)}，你无权管理`,
+      cost: meta.cost,
+      hint: meta.hint,
+    };
+  }
   let reason = pointsShortfall(meta.cost);
   if (!reason && actionId === 'suppress_independence') {
     const independence = num(colony?.independence_progress, 0);
@@ -300,7 +309,16 @@ function colonyCardHtml(colony, { link = true } = {}) {
         · 省份 <b>${provinces.length}</b>
         · 总督 <b>${escapeHtml(governor || '未任命')}</b>
       </p>
-      <div class="subj-acts">${actionButtonsHtml(COLONY_ACTION_LIST, (id) => colonyAvailability(colony, id), 'data-colony-act', colonyId)}</div>
+      ${String(colony.owner || '').toUpperCase() !== playerCode() ? `
+      <p class="subj-foreign-colony">
+        <span class="subj-type-tag is-colony-tag">他国殖民地</span>
+        该殖民地隶属于 ${escapeHtml(countryName(colony.owner))}，殖民地管理（投资 / 任命总督 / 驻军）仅限宗主执行；
+        如欲争夺本区，请通过对宗主宣战或和谈处理。
+      </p>
+      <div class="subj-acts">
+        <button type="button" class="subj-act" data-colony-owner="${escapeHtml(String(colony.owner || '').toUpperCase())}">前往宗主外交页</button>
+      </div>` : `
+      <div class="subj-acts">${actionButtonsHtml(COLONY_ACTION_LIST, (id) => colonyAvailability(colony, id), 'data-colony-act', colonyId)}</div>`}
     </article>`;
 }
 
@@ -413,7 +431,6 @@ function renderColonyHtml(colonyId) {
         <button type="button" class="subj-province-row" data-colony-province="${escapeHtml(String(pid))}"
                 title="打开省份详情">
           <span>${escapeHtml(provinceName(pid))}</span>
-          <code class="subj-province-id">${escapeHtml(String(pid))}</code>
         </button>`).join('')
     : '<p class="empty-note">该殖民地暂未映射到具体省份（见属国总览的「待映射」提示）。</p>';
 
@@ -479,6 +496,13 @@ function handleSubjectsClick(event) {
   if (colActBtn && !colActBtn.disabled) {
     event.preventDefault();
     void runColonyAct(colActBtn.dataset.colonyAct, colActBtn.dataset.actId);
+    return;
+  }
+  const ownerBtn = target.closest('[data-colony-owner]');
+  if (ownerBtn) {
+    event.preventDefault();
+    const ownerCode = ownerBtn.dataset.colonyOwner;
+    if (ownerCode) pushDockPage('country', { code: ownerCode });
     return;
   }
   const provinceBtn = target.closest('[data-colony-province]');
