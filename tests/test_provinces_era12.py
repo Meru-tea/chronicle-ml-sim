@@ -28,8 +28,8 @@ CODE_RE = re.compile(r"^[A-Z][A-Z0-9_]*$")
 BAD_NAME_RE = re.compile(r"^(BG_|其他|未命名|None$|$)")
 TERRAIN = {"plains", "hills", "mountains", "forest", "desert", "coast", "swamp"}
 
-#: 各时代省份数量区间（era1 已扩容到约 900 省，era2 已扩容到约 600 省）。
-PROVINCE_BANDS = {"era1": (800, 950), "era2": (550, 700)}
+#: 各时代省份数量区间（era1 已扩容到约 900 省，era2 已扩容到约 980 省）。
+PROVINCE_BANDS = {"era1": (800, 950), "era2": (900, 1000)}
 MIN_PROVINCES, MAX_PROVINCES = 300, 400
 
 

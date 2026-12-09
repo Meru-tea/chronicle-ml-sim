@@ -40,9 +40,9 @@ from data_pipeline.geo.build_provinces_era1 import (
 
 ROOT = Path(__file__).resolve().parents[2]
 
-#: --refresh-seats 后的治所总数目标（基础手工/既有治所约 380 条，补足到约 610，
-#: Voronoi 后最终省份数目标约 600）。
-TARGET_SEATS_TOTAL = 610
+#: --refresh-seats 后的治所总数目标（基础手工/既有治所约 385 条，补足到约 1150（名义）；
+#: HRE 每实体 4 省上限与候选单元数会使实际约 970 条，Voronoi 后省份数目标约 950）。
+TARGET_SEATS_TOTAL = 1150
 
 #: era2 追加硬边界（意大利半岛 / 巴尔干 / 莱茵-易北-奥得河系），
 #: 与 ERA1_BARRIERS 合并后传给引擎；era1 本身不受影响。
@@ -57,6 +57,11 @@ ERA2_EXTRA_BARRIERS: list[tuple[str, list[tuple[float, float]]]] = [
     ("Elbe", [(9.5, 53.3), (11.0, 53.2), (12.5, 53.0), (13.5, 52.2), (14.5, 51.5)]),
     ("Oder", [(14.2, 53.8), (14.6, 52.8), (15.0, 51.8), (16.0, 50.8)]),
     ("Moselle", [(6.0, 49.6), (6.4, 49.9), (6.8, 50.3), (7.2, 50.6)]),
+    ("Sava", [(15.0, 45.8), (17.0, 45.2), (19.5, 44.9), (20.9, 44.8)]),
+    ("Maritsa", [(23.0, 42.2), (25.0, 41.9), (26.5, 41.3)]),
+    ("Oxus", [(62.0, 37.5), (65.0, 38.5), (68.0, 39.5), (70.0, 40.0)]),
+    ("SyrDarya", [(60.0, 44.0), (65.0, 43.0), (70.0, 42.0), (75.0, 41.0)]),
+    ("AnatolianRidge", [(30.0, 38.0), (33.0, 37.5), (36.0, 38.0), (39.0, 38.5)]),
 ]
 ERA2_BARRIERS: list[tuple[str, list[tuple[float, float]]]] = [*ERA1_BARRIERS, *ERA2_EXTRA_BARRIERS]
 
@@ -521,7 +526,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="重建 era2（1348 年）省份数据")
     parser.add_argument("--no-bake", action="store_true", help="跳过 WebGL 贴图烘焙")
     parser.add_argument("--quiet", action="store_true", help="少打印")
-    parser.add_argument("--refresh-seats", action="store_true", help="在既有治所表基础上补足 admin-1 治所（约 650 条）")
+    parser.add_argument("--refresh-seats", action="store_true", help="在既有治所表基础上补足 admin-1 治所（名义约 1150 条）")
     args = parser.parse_args(argv)
     if args.refresh_seats:
         refresh_era2_seats(ERA2_SPEC)
