@@ -3,7 +3,7 @@
  "generated_by": "data_pipeline/geo/build_provinces_era4.py",
  "admin_source": "data/raw/ne_10m_admin_1.geojson",
  "base_map": "data/maps/world_1994.geojson",
- "area_scale_deg2": 3.2363,
+ "area_scale_deg2": 3.2671,
  "target": 800,
  "planned_total": 800,
  "seats": [
@@ -310,6 +310,139 @@
    "terrain": "mountains",
    "fort_level": 0,
    "historical_note": "咸镜南北道 + 罗先直辖市：清津为金策制铁所与化工基地，1990 年代重工业几近崩溃、饥荒重灾区；罗先（罗津-先锋）1991 年设自由经济贸易地带；兴南肥料/维尼纶联合企业在咸镜南道。"
+  },
+  {
+   "code": "CHN-HAINAN",
+   "name_zh": "海南省",
+   "name_en": "Hainan",
+   "admin_name": "Hainan",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 110.32,
+   "lat": 20.03,
+   "seat": "海口",
+   "extra": {
+    "units": [
+     "CHN-1775"
+    ],
+    "piece_of": null,
+    "manual": true
+   },
+   "development": 36,
+   "production": 30,
+   "manpower": 30,
+   "terrain": "coast",
+   "fort_level": 1,
+   "historical_note": "海南岛，1988 年建省，1997 年以旅游、橡胶与热带农业为支柱，海口为省会。"
+  },
+  {
+   "code": "CHN-TAIWAN",
+   "name_zh": "台湾省",
+   "name_en": "Taiwan",
+   "admin_name": "Taipei City",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 121.56,
+   "lat": 25.03,
+   "seat": "台北",
+   "extra": {
+    "units": [
+     "TWN-1168",
+     "TWN-1162",
+     "TWN-1161",
+     "TWN-1165",
+     "TWN-1174",
+     "TWN-1169",
+     "TWN-1176",
+     "TWN-1170",
+     "TWN-1160",
+     "TWN-1156",
+     "TWN-1158",
+     "TWN-1177",
+     "TWN-1172",
+     "TWN-1163",
+     "TWN-1167",
+     "TWN-1164",
+     "TWN-3415",
+     "TWN-3414",
+     "TWN-1173",
+     "TWN-1166",
+     "TWN-1171"
+    ],
+    "piece_of": null,
+    "manual": true
+   },
+   "development": 58,
+   "production": 50,
+   "manpower": 44,
+   "terrain": "hills",
+   "fort_level": 1,
+   "historical_note": "覆盖全岛及澎湖、金门等离岛的省级单元；本图按 1994 年底图边界并入中国版图绘制（1997 年由台湾当局实际管辖）。"
+  },
+  {
+   "code": "CHN-HONGKONG",
+   "name_zh": "香港特别行政区",
+   "name_en": "Hong Kong SAR",
+   "admin_name": "Central and Western",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 114.17,
+   "lat": 22.32,
+   "seat": "香港",
+   "extra": {
+    "units": [
+     "HKG-5168",
+     "HKG-5170",
+     "HKG-5156",
+     "HKG-5153",
+     "HKG-5154",
+     "HKG-5155",
+     "HKG-5165",
+     "HKG-5169",
+     "HKG-5163",
+     "HKG-5162",
+     "HKG-5161",
+     "HKG-5158",
+     "HKG-5157",
+     "HKG-5159",
+     "HKG-5164",
+     "HKG-5166",
+     "HKG-5167",
+     "HKG-5160"
+    ],
+    "piece_of": null,
+    "manual": true
+   },
+   "development": 88,
+   "production": 62,
+   "manpower": 34,
+   "terrain": "coast",
+   "fort_level": 0,
+   "historical_note": "1997-07-01 香港回归中国，设香港特别行政区；亚洲金融危机中联系汇率制度经受投机冲击，维多利亚港为国际金融与转口贸易中心。"
+  },
+  {
+   "code": "CHN-MACAO",
+   "name_zh": "澳门",
+   "name_en": "Macao",
+   "admin_name": "Macau",
+   "owner": "CHN",
+   "region": "中国",
+   "lng": 113.56,
+   "lat": 22.15,
+   "seat": "澳门",
+   "extra": {
+    "units": [
+     "MAC+00?"
+    ],
+    "piece_of": null,
+    "manual": true
+   },
+   "development": 48,
+   "production": 34,
+   "manpower": 20,
+   "terrain": "coast",
+   "fort_level": 0,
+   "historical_note": "澳门 1997 年仍为葡萄牙管治（1976 年《澳门组织章程》后称『葡萄牙管治下的中国领土』），将于 1999-12-20 回归中国并设澳门特别行政区。"
   },
   {
    "code": "AFGHANS01",
@@ -3191,25 +3324,6 @@
   },
   {
    "code": "CHNS118",
-   "name_zh": "海南省",
-   "name_en": "Hainan",
-   "admin_name": "Hainan",
-   "owner": "CHN",
-   "region": "中国",
-   "lng": 109.7305,
-   "lat": 19.1475,
-   "seat": "海南省",
-   "terrain": "plains",
-   "extra": {
-    "units": [
-     "CHN-1775"
-    ],
-    "piece_of": null,
-    "manual": false
-   }
-  },
-  {
-   "code": "CHNS119",
    "name_zh": "北京市",
    "name_en": "Beijing",
    "admin_name": "Beijing",
@@ -3229,7 +3343,7 @@
    }
   },
   {
-   "code": "CHNS120",
+   "code": "CHNS119",
    "name_zh": "上海市",
    "name_en": "Shanghai",
    "admin_name": "Shanghai",
@@ -3248,7 +3362,7 @@
    }
   },
   {
-   "code": "CHNS121",
+   "code": "CHNS120",
    "name_zh": "加萨宗",
    "name_en": "Gasa",
    "admin_name": "Gasa",
@@ -3267,98 +3381,6 @@
      "BTN-2439",
      "BTN-2436",
      "BTN-2437"
-    ],
-    "piece_of": null,
-    "manual": false
-   }
-  },
-  {
-   "code": "CHNS122",
-   "name_zh": "花莲县",
-   "name_en": "Hualien",
-   "admin_name": "Hualien",
-   "owner": "CHN",
-   "region": "中国",
-   "lng": 121.2328,
-   "lat": 23.3767,
-   "seat": "花莲县",
-   "terrain": "hills",
-   "extra": {
-    "units": [
-     "TWN-1168",
-     "TWN-1162",
-     "TWN-1161",
-     "TWN-1165",
-     "TWN-1174",
-     "TWN-1169",
-     "TWN-1176",
-     "TWN-1170",
-     "TWN-1160",
-     "TWN-1156",
-     "TWN-1158",
-     "TWN-1177",
-     "TWN-1172",
-     "TWN-1163",
-     "TWN-1167",
-     "TWN-1164",
-     "TWN-1173",
-     "TWN-1166",
-     "TWN-1171"
-    ],
-    "piece_of": null,
-    "manual": false
-   }
-  },
-  {
-   "code": "CHNS123",
-   "name_zh": "元朗",
-   "name_en": "Yuen Long",
-   "admin_name": "Yuen Long",
-   "owner": "CHN",
-   "region": "中国",
-   "lng": 114.0589,
-   "lat": 22.4464,
-   "seat": "元朗",
-   "terrain": "coast",
-   "extra": {
-    "units": [
-     "HKG-5168",
-     "HKG-5170",
-     "HKG-5156",
-     "HKG-5153",
-     "HKG-5154",
-     "HKG-5155",
-     "HKG-5165",
-     "HKG-5169",
-     "HKG-5163",
-     "HKG-5162",
-     "HKG-5161",
-     "HKG-5158",
-     "HKG-5157",
-     "HKG-5159",
-     "HKG-5164",
-     "HKG-5166",
-     "HKG-5167",
-     "HKG-5160"
-    ],
-    "piece_of": null,
-    "manual": false
-   }
-  },
-  {
-   "code": "CHNS124",
-   "name_zh": "金门县",
-   "name_en": "Kinmen",
-   "admin_name": "Kinmen",
-   "owner": "CHN",
-   "region": "中国",
-   "lng": 118.3217,
-   "lat": 24.4423,
-   "seat": "金门县",
-   "terrain": "coast",
-   "extra": {
-    "units": [
-     "TWN-3415"
     ],
     "piece_of": null,
     "manual": false
@@ -6023,8 +6045,8 @@
    "extra": {
     "units": [
      "JPN-1867",
-     "JPN-1868",
-     "JPN-1864"
+     "JPN-1864",
+     "JPN-1844"
     ],
     "piece_of": null,
     "manual": false
@@ -6032,20 +6054,22 @@
   },
   {
    "code": "JPNS06",
-   "name_zh": "长野县",
-   "name_en": "Nagano Prefecture",
-   "admin_name": "Nagano",
+   "name_zh": "岐阜县",
+   "name_en": "Gifu Prefecture",
+   "admin_name": "Gifu",
    "owner": "JPN",
    "region": "日本",
-   "lng": 138.0301,
-   "lat": 36.2217,
-   "seat": "长野县",
+   "lng": 137.0851,
+   "lat": 35.9931,
+   "seat": "岐阜县",
    "terrain": "mountains",
    "extra": {
     "units": [
+     "JPN-1849",
+     "JPN-1850",
      "JPN-1845",
-     "JPN-3503",
-     "JPN-1844",
+     "JPN-1840",
+     "JPN-1843",
      "JPN-1841"
     ],
     "piece_of": null,
@@ -6054,23 +6078,19 @@
   },
   {
    "code": "JPNS07",
-   "name_zh": "兵库县",
-   "name_en": "Hyōgo Prefecture",
-   "admin_name": "Hyōgo",
+   "name_zh": "山形县",
+   "name_en": "Yamagata Prefecture",
+   "admin_name": "Yamagata",
    "owner": "JPN",
    "region": "日本",
-   "lng": 134.7431,
-   "lat": 35.0699,
-   "seat": "兵库县",
+   "lng": 140.1324,
+   "lat": 38.6201,
+   "seat": "山形县",
    "terrain": "mountains",
    "extra": {
     "units": [
-     "JPN-1833",
-     "JPN-1824",
-     "JPN-1826",
-     "JPN-1849",
-     "JPN-1822",
-     "JPN-1821"
+     "JPN-1868",
+     "JPN-1866"
     ],
     "piece_of": null,
     "manual": false
@@ -6078,18 +6098,24 @@
   },
   {
    "code": "JPNS08",
-   "name_zh": "宫城县",
-   "name_en": "Miyagi Prefecture",
-   "admin_name": "Miyagi",
+   "name_zh": "广岛县",
+   "name_en": "Hiroshima Prefecture",
+   "admin_name": "Hiroshima",
    "owner": "JPN",
    "region": "日本",
-   "lng": 140.8893,
-   "lat": 38.5925,
-   "seat": "宫城县",
+   "lng": 132.9912,
+   "lat": 34.7175,
+   "seat": "广岛县",
    "terrain": "mountains",
    "extra": {
     "units": [
-     "JPN-1866"
+     "JPN-1833",
+     "JPN-1832",
+     "JPN-1834",
+     "JPN-1824",
+     "JPN-1826",
+     "JPN-1822",
+     "JPN-1821"
     ],
     "piece_of": null,
     "manual": false
@@ -6111,9 +6137,10 @@
      "JPN-3501",
      "JPN-1835",
      "JPN-1829",
+     "JPN-1827",
+     "JPN-3500",
      "JPN-1830",
-     "JPN-1831",
-     "JPN-1832"
+     "JPN-1831"
     ],
     "piece_of": null,
     "manual": false
@@ -6121,26 +6148,6 @@
   },
   {
    "code": "JPNS10",
-   "name_zh": "高知县",
-   "name_en": "Kōchi Prefecture",
-   "admin_name": "Kōchi",
-   "owner": "JPN",
-   "region": "日本",
-   "lng": 133.3037,
-   "lat": 33.5833,
-   "seat": "高知县",
-   "terrain": "mountains",
-   "extra": {
-    "units": [
-     "JPN-1836",
-     "JPN-1834"
-    ],
-    "piece_of": null,
-    "manual": false
-   }
-  },
-  {
-   "code": "JPNS11",
    "name_zh": "栃木县",
    "name_en": "Tochigi Prefecture",
    "admin_name": "Tochigi",
@@ -6156,6 +6163,7 @@
      "JPN-1855",
      "JPN-1860",
      "JPN-1857",
+     "JPN-3503",
      "JPN-1859",
      "JPN-1858",
      "JPN-1861"
@@ -6165,26 +6173,21 @@
    }
   },
   {
-   "code": "JPNS12",
-   "name_zh": "三重县",
-   "name_en": "Mie Prefecture",
-   "admin_name": "Mie",
+   "code": "JPNS11",
+   "name_zh": "富山县",
+   "name_en": "Toyama Prefecture",
+   "admin_name": "Toyama",
    "owner": "JPN",
    "region": "日本",
-   "lng": 136.4124,
-   "lat": 34.4518,
-   "seat": "三重县",
+   "lng": 136.9975,
+   "lat": 36.5899,
+   "seat": "富山县",
    "terrain": "mountains",
    "extra": {
     "units": [
-     "JPN-1850",
      "JPN-1848",
      "JPN-1842",
      "JPN-1846",
-     "JPN-1840",
-     "JPN-1843",
-     "JPN-1854",
-     "JPN-1852",
      "JPN-1853"
     ],
     "piece_of": null,
@@ -6192,38 +6195,20 @@
    }
   },
   {
-   "code": "JPNS13",
-   "name_zh": "长崎县",
-   "name_en": "Nagasaki Prefecture",
-   "admin_name": "Nagasaki",
+   "code": "JPNS12",
+   "name_zh": "和歌山县",
+   "name_en": "Wakayama Prefecture",
+   "admin_name": "Wakayama",
    "owner": "JPN",
    "region": "日本",
-   "lng": 130.2882,
-   "lat": 32.763,
-   "seat": "长崎县",
-   "terrain": "plains",
-   "extra": {
-    "units": [
-     "JPN-1827",
-     "JPN-3500"
-    ],
-    "piece_of": null,
-    "manual": false
-   }
-  },
-  {
-   "code": "JPNS14",
-   "name_zh": "奈良县",
-   "name_en": "Nara Prefecture",
-   "admin_name": "Nara",
-   "owner": "JPN",
-   "region": "日本",
-   "lng": 135.8735,
-   "lat": 34.3456,
-   "seat": "奈良县",
+   "lng": 135.3606,
+   "lat": 33.9649,
+   "seat": "和歌山县",
    "terrain": "mountains",
    "extra": {
     "units": [
+     "JPN-1854",
+     "JPN-1852",
      "JPN-1851"
     ],
     "piece_of": null,
@@ -6231,7 +6216,26 @@
    }
   },
   {
-   "code": "JPNS15",
+   "code": "JPNS13",
+   "name_zh": "德岛县",
+   "name_en": "Tokushima Prefecture",
+   "admin_name": "Tokushima",
+   "owner": "JPN",
+   "region": "日本",
+   "lng": 134.2728,
+   "lat": 33.8949,
+   "seat": "德岛县",
+   "terrain": "mountains",
+   "extra": {
+    "units": [
+     "JPN-1836"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "JPNS14",
    "name_zh": "鸟取县",
    "name_en": "Tottori Prefecture",
    "admin_name": "Tottori",
@@ -6710,14 +6714,14 @@
   },
   {
    "code": "KAZAKHS28",
-   "name_zh": "东哈萨克斯坦西部",
-   "name_en": "East Kazakhstan (W)",
+   "name_zh": "东哈萨克斯坦西偏南部",
+   "name_en": "East Kazakhstan (WSW)",
    "admin_name": "East Kazakhstan",
    "owner": "KAZAKH",
    "region": "哈萨克斯坦",
-   "lng": 77.0712,
-   "lat": 49.5187,
-   "seat": "东哈萨克斯坦西部",
+   "lng": 78.0181,
+   "lat": 47.8617,
+   "seat": "东哈萨克斯坦西偏南部",
    "terrain": "plains",
    "extra": {
     "units": [],
@@ -6727,14 +6731,14 @@
   },
   {
    "code": "KAZAKHS29",
-   "name_zh": "东哈萨克斯坦西偏南部",
-   "name_en": "East Kazakhstan (WSW)",
+   "name_zh": "东哈萨克斯坦西偏北部",
+   "name_en": "East Kazakhstan (WNW)",
    "admin_name": "East Kazakhstan",
    "owner": "KAZAKH",
    "region": "哈萨克斯坦",
-   "lng": 77.9535,
-   "lat": 47.7541,
-   "seat": "东哈萨克斯坦西偏南部",
+   "lng": 78.0181,
+   "lat": 49.7124,
+   "seat": "东哈萨克斯坦西偏北部",
    "terrain": "plains",
    "extra": {
     "units": [],
@@ -6749,8 +6753,8 @@
    "admin_name": "East Kazakhstan",
    "owner": "KAZAKH",
    "region": "哈萨克斯坦",
-   "lng": 79.7181,
-   "lat": 46.8718,
+   "lng": 79.8688,
+   "lat": 46.9364,
    "seat": "东哈萨克斯坦西南部",
    "terrain": "plains",
    "extra": {
@@ -6761,14 +6765,14 @@
   },
   {
    "code": "KAZAKHS31",
-   "name_zh": "东哈萨克斯坦西部·2",
+   "name_zh": "东哈萨克斯坦西部",
    "name_en": "East Kazakhstan (W)",
    "admin_name": "East Kazakhstan",
    "owner": "KAZAKH",
    "region": "哈萨克斯坦",
-   "lng": 79.7181,
-   "lat": 48.6364,
-   "seat": "东哈萨克斯坦西部·2",
+   "lng": 79.8688,
+   "lat": 48.7871,
+   "seat": "东哈萨克斯坦西部",
    "terrain": "plains",
    "extra": {
     "units": [],
@@ -6778,14 +6782,14 @@
   },
   {
    "code": "KAZAKHS32",
-   "name_zh": "东哈萨克斯坦西北部",
-   "name_en": "East Kazakhstan (NW)",
+   "name_zh": "东哈萨克斯坦北偏西部",
+   "name_en": "East Kazakhstan (NNW)",
    "admin_name": "East Kazakhstan",
    "owner": "KAZAKH",
    "region": "哈萨克斯坦",
-   "lng": 79.7181,
-   "lat": 50.4009,
-   "seat": "东哈萨克斯坦西北部",
+   "lng": 80.7941,
+   "lat": 50.6378,
+   "seat": "东哈萨克斯坦北偏西部",
    "terrain": "plains",
    "extra": {
     "units": [],
@@ -6800,8 +6804,8 @@
    "admin_name": "East Kazakhstan",
    "owner": "KAZAKH",
    "region": "哈萨克斯坦",
-   "lng": 81.4826,
-   "lat": 48.6364,
+   "lng": 81.46,
+   "lat": 48.6226,
    "seat": "东哈萨克斯坦南偏西部",
    "terrain": "plains",
    "extra": {
@@ -6812,14 +6816,14 @@
   },
   {
    "code": "KAZAKHS34",
-   "name_zh": "东哈萨克斯坦北部",
-   "name_en": "East Kazakhstan (N)",
+   "name_zh": "东哈萨克斯坦南部",
+   "name_en": "East Kazakhstan (S)",
    "admin_name": "East Kazakhstan",
    "owner": "KAZAKH",
    "region": "哈萨克斯坦",
-   "lng": 81.4826,
-   "lat": 50.4009,
-   "seat": "东哈萨克斯坦北部",
+   "lng": 81.7195,
+   "lat": 46.9364,
+   "seat": "东哈萨克斯坦南部",
    "terrain": "plains",
    "extra": {
     "units": [],
@@ -6829,30 +6833,13 @@
   },
   {
    "code": "KAZAKHS35",
-   "name_zh": "东哈萨克斯坦南偏东部",
-   "name_en": "East Kazakhstan (SSE)",
-   "admin_name": "East Kazakhstan",
-   "owner": "KAZAKH",
-   "region": "哈萨克斯坦",
-   "lng": 82.3649,
-   "lat": 45.9895,
-   "seat": "东哈萨克斯坦南偏东部",
-   "terrain": "plains",
-   "extra": {
-    "units": [],
-    "piece_of": "KAZ-3206",
-    "manual": false
-   }
-  },
-  {
-   "code": "KAZAKHS36",
    "name_zh": "东哈萨克斯坦东偏南部",
    "name_en": "East Kazakhstan (ESE)",
    "admin_name": "East Kazakhstan",
    "owner": "KAZAKH",
    "region": "哈萨克斯坦",
-   "lng": 84.1295,
-   "lat": 47.7541,
+   "lng": 83.5702,
+   "lat": 47.8617,
    "seat": "东哈萨克斯坦东偏南部",
    "terrain": "plains",
    "extra": {
@@ -6862,15 +6849,15 @@
    }
   },
   {
-   "code": "KAZAKHS37",
-   "name_zh": "东哈萨克斯坦东偏北部",
-   "name_en": "East Kazakhstan (ENE)",
+   "code": "KAZAKHS36",
+   "name_zh": "东哈萨克斯坦东北部",
+   "name_en": "East Kazakhstan (NE)",
    "admin_name": "East Kazakhstan",
    "owner": "KAZAKH",
    "region": "哈萨克斯坦",
-   "lng": 84.1295,
-   "lat": 50.4009,
-   "seat": "东哈萨克斯坦东偏北部",
+   "lng": 83.5702,
+   "lat": 50.6378,
+   "seat": "东哈萨克斯坦东北部",
    "terrain": "plains",
    "extra": {
     "units": [],
@@ -6879,14 +6866,14 @@
    }
   },
   {
-   "code": "KAZAKHS38",
+   "code": "KAZAKHS37",
    "name_zh": "东哈萨克斯坦东部",
    "name_en": "East Kazakhstan (E)",
    "admin_name": "East Kazakhstan",
    "owner": "KAZAKH",
    "region": "哈萨克斯坦",
-   "lng": 86.7763,
-   "lat": 49.5187,
+   "lng": 86.3462,
+   "lat": 48.7871,
    "seat": "东哈萨克斯坦东部",
    "terrain": "plains",
    "extra": {
@@ -6896,7 +6883,7 @@
    }
   },
   {
-   "code": "KAZAKHS39",
+   "code": "KAZAKHS38",
    "name_zh": "库斯塔奈西北部",
    "name_en": "Kostanay (NW)",
    "admin_name": "Qostanay",
@@ -6913,7 +6900,7 @@
    }
   },
   {
-   "code": "KAZAKHS40",
+   "code": "KAZAKHS39",
    "name_zh": "库斯塔奈西偏北部",
    "name_en": "Kostanay (WNW)",
    "admin_name": "Qostanay",
@@ -6930,7 +6917,7 @@
    }
   },
   {
-   "code": "KAZAKHS41",
+   "code": "KAZAKHS40",
    "name_zh": "库斯塔奈南部",
    "name_en": "Kostanay (S)",
    "admin_name": "Qostanay",
@@ -6947,7 +6934,7 @@
    }
   },
   {
-   "code": "KAZAKHS42",
+   "code": "KAZAKHS41",
    "name_zh": "库斯塔奈南部·2",
    "name_en": "Kostanay (S)",
    "admin_name": "Qostanay",
@@ -6964,7 +6951,7 @@
    }
   },
   {
-   "code": "KAZAKHS43",
+   "code": "KAZAKHS42",
    "name_zh": "库斯塔奈东南部",
    "name_en": "Kostanay (SE)",
    "admin_name": "Qostanay",
@@ -6981,7 +6968,7 @@
    }
   },
   {
-   "code": "KAZAKHS44",
+   "code": "KAZAKHS43",
    "name_zh": "库斯塔奈东偏北部",
    "name_en": "Kostanay (ENE)",
    "admin_name": "Qostanay",
@@ -6998,7 +6985,7 @@
    }
   },
   {
-   "code": "KAZAKHS45",
+   "code": "KAZAKHS44",
    "name_zh": "库斯塔奈东北部",
    "name_en": "Kostanay (NE)",
    "admin_name": "Qostanay",
@@ -7015,7 +7002,7 @@
    }
   },
   {
-   "code": "KAZAKHS46",
+   "code": "KAZAKHS45",
    "name_zh": "库斯塔奈东偏南部",
    "name_en": "Kostanay (ESE)",
    "admin_name": "Qostanay",
@@ -7032,7 +7019,7 @@
    }
   },
   {
-   "code": "KAZAKHS47",
+   "code": "KAZAKHS46",
    "name_zh": "克孜勒奥尔达西偏北部",
    "name_en": "Kyzylorda (WNW)",
    "admin_name": "Qyzylorda",
@@ -7049,7 +7036,7 @@
    }
   },
   {
-   "code": "KAZAKHS48",
+   "code": "KAZAKHS47",
    "name_zh": "克孜勒奥尔达西部",
    "name_en": "Kyzylorda (W)",
    "admin_name": "Qyzylorda",
@@ -7066,7 +7053,7 @@
    }
   },
   {
-   "code": "KAZAKHS49",
+   "code": "KAZAKHS48",
    "name_zh": "克孜勒奥尔达西南部",
    "name_en": "Kyzylorda (SW)",
    "admin_name": "Qyzylorda",
@@ -7083,7 +7070,7 @@
    }
   },
   {
-   "code": "KAZAKHS50",
+   "code": "KAZAKHS49",
    "name_zh": "克孜勒奥尔达西北部",
    "name_en": "Kyzylorda (NW)",
    "admin_name": "Qyzylorda",
@@ -7100,7 +7087,7 @@
    }
   },
   {
-   "code": "KAZAKHS51",
+   "code": "KAZAKHS50",
    "name_zh": "克孜勒奥尔达南部",
    "name_en": "Kyzylorda (S)",
    "admin_name": "Qyzylorda",
@@ -7117,7 +7104,7 @@
    }
   },
   {
-   "code": "KAZAKHS52",
+   "code": "KAZAKHS51",
    "name_zh": "克孜勒奥尔达东北部",
    "name_en": "Kyzylorda (NE)",
    "admin_name": "Qyzylorda",
@@ -7134,7 +7121,7 @@
    }
   },
   {
-   "code": "KAZAKHS53",
+   "code": "KAZAKHS52",
    "name_zh": "克孜勒奥尔达东偏南部",
    "name_en": "Kyzylorda (ESE)",
    "admin_name": "Qyzylorda",
@@ -7151,7 +7138,7 @@
    }
   },
   {
-   "code": "KAZAKHS54",
+   "code": "KAZAKHS53",
    "name_zh": "克孜勒奥尔达东偏南部·2",
    "name_en": "Kyzylorda (ESE)",
    "admin_name": "Qyzylorda",
@@ -7168,7 +7155,7 @@
    }
   },
   {
-   "code": "KAZAKHS55",
+   "code": "KAZAKHS54",
    "name_zh": "阿拉木图西部",
    "name_en": "Almaty (W)",
    "admin_name": "Almaty",
@@ -7185,7 +7172,7 @@
    }
   },
   {
-   "code": "KAZAKHS56",
+   "code": "KAZAKHS55",
    "name_zh": "阿拉木图西南部",
    "name_en": "Almaty (SW)",
    "admin_name": "Almaty",
@@ -7202,7 +7189,7 @@
    }
   },
   {
-   "code": "KAZAKHS57",
+   "code": "KAZAKHS56",
    "name_zh": "阿拉木图西偏北部",
    "name_en": "Almaty (WNW)",
    "admin_name": "Almaty",
@@ -7219,7 +7206,7 @@
    }
   },
   {
-   "code": "KAZAKHS58",
+   "code": "KAZAKHS57",
    "name_zh": "阿拉木图东南部",
    "name_en": "Almaty (SE)",
    "admin_name": "Almaty",
@@ -7236,7 +7223,7 @@
    }
   },
   {
-   "code": "KAZAKHS59",
+   "code": "KAZAKHS58",
    "name_zh": "阿拉木图北偏东部",
    "name_en": "Almaty (NNE)",
    "admin_name": "Almaty",
@@ -7253,7 +7240,7 @@
    }
   },
   {
-   "code": "KAZAKHS60",
+   "code": "KAZAKHS59",
    "name_zh": "阿拉木图东南部·2",
    "name_en": "Almaty (SE)",
    "admin_name": "Almaty",
@@ -7270,7 +7257,7 @@
    }
   },
   {
-   "code": "KAZAKHS61",
+   "code": "KAZAKHS60",
    "name_zh": "阿拉木图东偏北部",
    "name_en": "Almaty (ENE)",
    "admin_name": "Almaty",
@@ -7287,7 +7274,7 @@
    }
   },
   {
-   "code": "KAZAKHS62",
+   "code": "KAZAKHS61",
    "name_zh": "阿拉木图东部",
    "name_en": "Almaty (E)",
    "admin_name": "Almaty",
@@ -7304,7 +7291,7 @@
    }
   },
   {
-   "code": "KAZAKHS63",
+   "code": "KAZAKHS62",
    "name_zh": "西哈萨克斯坦西偏南部",
    "name_en": "West Kazakhstan (WSW)",
    "admin_name": "West Kazakhstan",
@@ -7321,7 +7308,7 @@
    }
   },
   {
-   "code": "KAZAKHS64",
+   "code": "KAZAKHS63",
    "name_zh": "西哈萨克斯坦西部",
    "name_en": "West Kazakhstan (W)",
    "admin_name": "West Kazakhstan",
@@ -7338,7 +7325,7 @@
    }
   },
   {
-   "code": "KAZAKHS65",
+   "code": "KAZAKHS64",
    "name_zh": "西哈萨克斯坦西南部",
    "name_en": "West Kazakhstan (SW)",
    "admin_name": "West Kazakhstan",
@@ -7355,7 +7342,7 @@
    }
   },
   {
-   "code": "KAZAKHS66",
+   "code": "KAZAKHS65",
    "name_zh": "西哈萨克斯坦北偏西部",
    "name_en": "West Kazakhstan (NNW)",
    "admin_name": "West Kazakhstan",
@@ -7372,7 +7359,7 @@
    }
   },
   {
-   "code": "KAZAKHS67",
+   "code": "KAZAKHS66",
    "name_zh": "西哈萨克斯坦东偏南部",
    "name_en": "West Kazakhstan (ESE)",
    "admin_name": "West Kazakhstan",
@@ -7389,7 +7376,7 @@
    }
   },
   {
-   "code": "KAZAKHS68",
+   "code": "KAZAKHS67",
    "name_zh": "西哈萨克斯坦东偏北部",
    "name_en": "West Kazakhstan (ENE)",
    "admin_name": "West Kazakhstan",
@@ -7406,7 +7393,7 @@
    }
   },
   {
-   "code": "KAZAKHS69",
+   "code": "KAZAKHS68",
    "name_zh": "阿克莫拉西部",
    "name_en": "Akmola (W)",
    "admin_name": "Aqmola",
@@ -7423,7 +7410,7 @@
    }
   },
   {
-   "code": "KAZAKHS70",
+   "code": "KAZAKHS69",
    "name_zh": "阿克莫拉西偏南部",
    "name_en": "Akmola (WSW)",
    "admin_name": "Aqmola",
@@ -7440,7 +7427,7 @@
    }
   },
   {
-   "code": "KAZAKHS71",
+   "code": "KAZAKHS70",
    "name_zh": "阿克莫拉西北部",
    "name_en": "Akmola (NW)",
    "admin_name": "Aqmola",
@@ -7457,7 +7444,7 @@
    }
   },
   {
-   "code": "KAZAKHS72",
+   "code": "KAZAKHS71",
    "name_zh": "阿克莫拉东北部",
    "name_en": "Akmola (NE)",
    "admin_name": "Aqmola",
@@ -7474,7 +7461,7 @@
    }
   },
   {
-   "code": "KAZAKHS73",
+   "code": "KAZAKHS72",
    "name_zh": "阿克莫拉东偏南部",
    "name_en": "Akmola (ESE)",
    "admin_name": "Aqmola",
@@ -7491,7 +7478,7 @@
    }
   },
   {
-   "code": "KAZAKHS74",
+   "code": "KAZAKHS73",
    "name_zh": "阿克莫拉东部",
    "name_en": "Akmola (E)",
    "admin_name": "Aqmola",
@@ -7508,7 +7495,7 @@
    }
   },
   {
-   "code": "KAZAKHS75",
+   "code": "KAZAKHS74",
    "name_zh": "曼格斯套西偏北部",
    "name_en": "Mangystau (WNW)",
    "admin_name": "Mangghystau",
@@ -7525,7 +7512,7 @@
    }
   },
   {
-   "code": "KAZAKHS76",
+   "code": "KAZAKHS75",
    "name_zh": "曼格斯套西偏北部·2",
    "name_en": "Mangystau (WNW)",
    "admin_name": "Mangghystau",
@@ -7542,7 +7529,7 @@
    }
   },
   {
-   "code": "KAZAKHS77",
+   "code": "KAZAKHS76",
    "name_zh": "曼格斯套南偏西部",
    "name_en": "Mangystau (SSW)",
    "admin_name": "Mangghystau",
@@ -7559,7 +7546,7 @@
    }
   },
   {
-   "code": "KAZAKHS78",
+   "code": "KAZAKHS77",
    "name_zh": "曼格斯套北部",
    "name_en": "Mangystau (N)",
    "admin_name": "Mangghystau",
@@ -7576,7 +7563,7 @@
    }
   },
   {
-   "code": "KAZAKHS79",
+   "code": "KAZAKHS78",
    "name_zh": "曼格斯套东南部",
    "name_en": "Mangystau (SE)",
    "admin_name": "Mangghystau",
@@ -7593,7 +7580,7 @@
    }
   },
   {
-   "code": "KAZAKHS80",
+   "code": "KAZAKHS79",
    "name_zh": "曼格斯套东偏北部",
    "name_en": "Mangystau (ENE)",
    "admin_name": "Mangghystau",
@@ -7610,7 +7597,7 @@
    }
   },
   {
-   "code": "KAZAKHS81",
+   "code": "KAZAKHS80",
    "name_zh": "卡拉卡尔帕克斯坦自治西南部",
    "name_en": "Karakalpakstan (SW)",
    "admin_name": "Karakalpakstan",
@@ -7627,7 +7614,7 @@
    }
   },
   {
-   "code": "KAZAKHS82",
+   "code": "KAZAKHS81",
    "name_zh": "卡拉卡尔帕克斯坦自治西部",
    "name_en": "Karakalpakstan (W)",
    "admin_name": "Karakalpakstan",
@@ -7644,7 +7631,7 @@
    }
   },
   {
-   "code": "KAZAKHS83",
+   "code": "KAZAKHS82",
    "name_zh": "卡拉卡尔帕克斯坦自治西偏北部",
    "name_en": "Karakalpakstan (WNW)",
    "admin_name": "Karakalpakstan",
@@ -7661,7 +7648,7 @@
    }
   },
   {
-   "code": "KAZAKHS84",
+   "code": "KAZAKHS83",
    "name_zh": "卡拉卡尔帕克斯坦自治东南部",
    "name_en": "Karakalpakstan (SE)",
    "admin_name": "Karakalpakstan",
@@ -7678,7 +7665,7 @@
    }
   },
   {
-   "code": "KAZAKHS85",
+   "code": "KAZAKHS84",
    "name_zh": "卡拉卡尔帕克斯坦自治东偏北部",
    "name_en": "Karakalpakstan (ENE)",
    "admin_name": "Karakalpakstan",
@@ -7695,7 +7682,7 @@
    }
   },
   {
-   "code": "KAZAKHS86",
+   "code": "KAZAKHS85",
    "name_zh": "卡拉卡尔帕克斯坦自治东南部·2",
    "name_en": "Karakalpakstan (SE)",
    "admin_name": "Karakalpakstan",
@@ -7712,7 +7699,7 @@
    }
   },
   {
-   "code": "KAZAKHS87",
+   "code": "KAZAKHS86",
    "name_zh": "巴甫洛达尔西偏北部",
    "name_en": "Pavlodar (WNW)",
    "admin_name": "Pavlodar",
@@ -7729,7 +7716,7 @@
    }
   },
   {
-   "code": "KAZAKHS88",
+   "code": "KAZAKHS87",
    "name_zh": "巴甫洛达尔北偏西部",
    "name_en": "Pavlodar (NNW)",
    "admin_name": "Pavlodar",
@@ -7746,7 +7733,7 @@
    }
   },
   {
-   "code": "KAZAKHS89",
+   "code": "KAZAKHS88",
    "name_zh": "巴甫洛达尔西偏北部·2",
    "name_en": "Pavlodar (WNW)",
    "admin_name": "Pavlodar",
@@ -7763,7 +7750,7 @@
    }
   },
   {
-   "code": "KAZAKHS90",
+   "code": "KAZAKHS89",
    "name_zh": "巴甫洛达尔南偏东部",
    "name_en": "Pavlodar (SSE)",
    "admin_name": "Pavlodar",
@@ -7780,7 +7767,7 @@
    }
   },
   {
-   "code": "KAZAKHS91",
+   "code": "KAZAKHS90",
    "name_zh": "巴甫洛达尔东南部",
    "name_en": "Pavlodar (SE)",
    "admin_name": "Pavlodar",
@@ -7797,7 +7784,7 @@
    }
   },
   {
-   "code": "KAZAKHS92",
+   "code": "KAZAKHS91",
    "name_zh": "江布尔西偏北部",
    "name_en": "Jambyl (WNW)",
    "admin_name": "Zhambyl",
@@ -7814,7 +7801,7 @@
    }
   },
   {
-   "code": "KAZAKHS93",
+   "code": "KAZAKHS92",
    "name_zh": "江布尔西南部",
    "name_en": "Jambyl (SW)",
    "admin_name": "Zhambyl",
@@ -7831,7 +7818,7 @@
    }
   },
   {
-   "code": "KAZAKHS94",
+   "code": "KAZAKHS93",
    "name_zh": "江布尔东偏北部",
    "name_en": "Jambyl (ENE)",
    "admin_name": "Zhambyl",
@@ -7848,7 +7835,7 @@
    }
   },
   {
-   "code": "KAZAKHS95",
+   "code": "KAZAKHS94",
    "name_zh": "江布尔南偏东部",
    "name_en": "Jambyl (SSE)",
    "admin_name": "Zhambyl",
@@ -7865,7 +7852,7 @@
    }
   },
   {
-   "code": "KAZAKHS96",
+   "code": "KAZAKHS95",
    "name_zh": "江布尔东偏南部",
    "name_en": "Jambyl (ESE)",
    "admin_name": "Zhambyl",
@@ -7882,7 +7869,7 @@
    }
   },
   {
-   "code": "KAZAKHS97",
+   "code": "KAZAKHS96",
    "name_zh": "北哈萨克斯坦西偏南部",
    "name_en": "North Kazakhstan (WSW)",
    "admin_name": "North Kazakhstan",
@@ -7899,7 +7886,7 @@
    }
   },
   {
-   "code": "KAZAKHS98",
+   "code": "KAZAKHS97",
    "name_zh": "北哈萨克斯坦西南部",
    "name_en": "North Kazakhstan (SW)",
    "admin_name": "North Kazakhstan",
@@ -7916,7 +7903,7 @@
    }
   },
   {
-   "code": "KAZAKHS99",
+   "code": "KAZAKHS98",
    "name_zh": "北哈萨克斯坦北部",
    "name_en": "North Kazakhstan (N)",
    "admin_name": "North Kazakhstan",
@@ -7933,7 +7920,7 @@
    }
   },
   {
-   "code": "KAZAKHS100",
+   "code": "KAZAKHS99",
    "name_zh": "北哈萨克斯坦东部",
    "name_en": "North Kazakhstan (E)",
    "admin_name": "North Kazakhstan",
@@ -7950,7 +7937,7 @@
    }
   },
   {
-   "code": "KAZAKHS101",
+   "code": "KAZAKHS100",
    "name_zh": "阿特劳西部",
    "name_en": "Atyrau (W)",
    "admin_name": "Atyrau",
@@ -7967,7 +7954,7 @@
    }
   },
   {
-   "code": "KAZAKHS102",
+   "code": "KAZAKHS101",
    "name_zh": "阿特劳西偏南部",
    "name_en": "Atyrau (WSW)",
    "admin_name": "Atyrau",
@@ -7984,7 +7971,7 @@
    }
   },
   {
-   "code": "KAZAKHS103",
+   "code": "KAZAKHS102",
    "name_zh": "阿特劳南部",
    "name_en": "Atyrau (S)",
    "admin_name": "Atyrau",
@@ -8001,7 +7988,7 @@
    }
   },
   {
-   "code": "KAZAKHS104",
+   "code": "KAZAKHS103",
    "name_zh": "阿特劳东部",
    "name_en": "Atyrau (E)",
    "admin_name": "Atyrau",
@@ -8018,7 +8005,7 @@
    }
   },
   {
-   "code": "KAZAKHS105",
+   "code": "KAZAKHS104",
    "name_zh": "南哈萨克斯坦北偏西部",
    "name_en": "Turkistan (NNW)",
    "admin_name": "South Kazakhstan",
@@ -8035,7 +8022,7 @@
    }
   },
   {
-   "code": "KAZAKHS106",
+   "code": "KAZAKHS105",
    "name_zh": "南哈萨克斯坦西南部",
    "name_en": "Turkistan (SW)",
    "admin_name": "South Kazakhstan",
@@ -8052,7 +8039,7 @@
    }
   },
   {
-   "code": "KAZAKHS107",
+   "code": "KAZAKHS106",
    "name_zh": "南哈萨克斯坦北偏东部",
    "name_en": "Turkistan (NNE)",
    "admin_name": "South Kazakhstan",
@@ -8069,7 +8056,7 @@
    }
   },
   {
-   "code": "KAZAKHS108",
+   "code": "KAZAKHS107",
    "name_zh": "南哈萨克斯坦东南部",
    "name_en": "Turkistan (SE)",
    "admin_name": "South Kazakhstan",
@@ -8086,7 +8073,7 @@
    }
   },
   {
-   "code": "KAZAKHS109",
+   "code": "KAZAKHS108",
    "name_zh": "楚河州",
    "name_en": "Chuy",
    "admin_name": "Chuy",
@@ -8107,7 +8094,7 @@
    }
   },
   {
-   "code": "KAZAKHS110",
+   "code": "KAZAKHS109",
    "name_zh": "塔什干州",
    "name_en": "Tashkent",
    "admin_name": "Tashkent",
@@ -8128,7 +8115,7 @@
    }
   },
   {
-   "code": "KAZAKHS111",
+   "code": "KAZAKHS110",
    "name_zh": "拜科努尔",
    "name_en": "Baikonur",
    "admin_name": "Baykonur lease in Qyzylorda",
@@ -8147,7 +8134,7 @@
    }
   },
   {
-   "code": "KAZAKHS112",
+   "code": "KAZAKHS111",
    "name_zh": "努尔苏丹",
    "name_en": "Nur-Sultan",
    "admin_name": "Astana",
@@ -8707,14 +8694,14 @@
   },
   {
    "code": "MONGOLS12",
-   "name_zh": "东方西偏北部",
-   "name_en": "Dornod (WNW)",
+   "name_zh": "东方西部",
+   "name_en": "Dornod (W)",
    "admin_name": "Dornod",
    "owner": "MONGOL",
    "region": "蒙古",
-   "lng": 112.557,
-   "lat": 49.3119,
-   "seat": "东方西偏北部",
+   "lng": 112.6078,
+   "lat": 48.7049,
+   "seat": "东方西部",
    "terrain": "plains",
    "extra": {
     "units": [],
@@ -8724,14 +8711,14 @@
   },
   {
    "code": "MONGOLS13",
-   "name_zh": "东方西偏南部",
-   "name_en": "Dornod (WSW)",
+   "name_zh": "东方北偏西部",
+   "name_en": "Dornod (NNW)",
    "admin_name": "Dornod",
    "owner": "MONGOL",
    "region": "蒙古",
-   "lng": 113.4181,
-   "lat": 47.5897,
-   "seat": "东方西偏南部",
+   "lng": 114.5333,
+   "lat": 49.6677,
+   "seat": "东方北偏西部",
    "terrain": "plains",
    "extra": {
     "units": [],
@@ -8741,14 +8728,14 @@
   },
   {
    "code": "MONGOLS14",
-   "name_zh": "东方西北部",
-   "name_en": "Dornod (NW)",
+   "name_zh": "东方南部",
+   "name_en": "Dornod (S)",
    "admin_name": "Dornod",
    "owner": "MONGOL",
    "region": "蒙古",
-   "lng": 115.1403,
-   "lat": 48.4508,
-   "seat": "东方西北部",
+   "lng": 115.496,
+   "lat": 47.7421,
+   "seat": "东方南部",
    "terrain": "plains",
    "extra": {
     "units": [],
@@ -8758,30 +8745,13 @@
   },
   {
    "code": "MONGOLS15",
-   "name_zh": "东方东南部",
-   "name_en": "Dornod (SE)",
-   "admin_name": "Dornod",
-   "owner": "MONGOL",
-   "region": "蒙古",
-   "lng": 116.8625,
-   "lat": 46.7286,
-   "seat": "东方东南部",
-   "terrain": "plains",
-   "extra": {
-    "units": [],
-    "piece_of": "MNG-3332",
-    "manual": false
-   }
-  },
-  {
-   "code": "MONGOLS16",
    "name_zh": "东方东偏南部",
    "name_en": "Dornod (ESE)",
    "admin_name": "Dornod",
    "owner": "MONGOL",
    "region": "蒙古",
-   "lng": 119.4459,
-   "lat": 46.7286,
+   "lng": 119.3471,
+   "lat": 46.7794,
    "seat": "东方东偏南部",
    "terrain": "plains",
    "extra": {
@@ -8791,7 +8761,7 @@
    }
   },
   {
-   "code": "MONGOLS17",
+   "code": "MONGOLS16",
    "name_zh": "巴彦洪戈尔南偏西部",
    "name_en": "Bayankhongor (SSW)",
    "admin_name": "Bayanhongor",
@@ -8808,7 +8778,7 @@
    }
   },
   {
-   "code": "MONGOLS18",
+   "code": "MONGOLS17",
    "name_zh": "巴彦洪戈尔西北部",
    "name_en": "Bayankhongor (NW)",
    "admin_name": "Bayanhongor",
@@ -8825,7 +8795,7 @@
    }
   },
   {
-   "code": "MONGOLS19",
+   "code": "MONGOLS18",
    "name_zh": "巴彦洪戈尔北偏东部",
    "name_en": "Bayankhongor (NNE)",
    "admin_name": "Bayanhongor",
@@ -8842,7 +8812,7 @@
    }
   },
   {
-   "code": "MONGOLS20",
+   "code": "MONGOLS19",
    "name_zh": "巴彦洪戈尔东南部",
    "name_en": "Bayankhongor (SE)",
    "admin_name": "Bayanhongor",
@@ -8859,7 +8829,7 @@
    }
   },
   {
-   "code": "MONGOLS21",
+   "code": "MONGOLS20",
    "name_zh": "东戈壁西南部",
    "name_en": "Dornogovi (SW)",
    "admin_name": "Dornogovi",
@@ -8876,7 +8846,7 @@
    }
   },
   {
-   "code": "MONGOLS22",
+   "code": "MONGOLS21",
    "name_zh": "东戈壁北偏西部",
    "name_en": "Dornogovi (NNW)",
    "admin_name": "Dornogovi",
@@ -8893,7 +8863,7 @@
    }
   },
   {
-   "code": "MONGOLS23",
+   "code": "MONGOLS22",
    "name_zh": "东戈壁东偏北部",
    "name_en": "Dornogovi (ENE)",
    "admin_name": "Dornogovi",
@@ -8910,7 +8880,7 @@
    }
   },
   {
-   "code": "MONGOLS24",
+   "code": "MONGOLS23",
    "name_zh": "东戈壁东偏南部",
    "name_en": "Dornogovi (ESE)",
    "admin_name": "Dornogovi",
@@ -8927,7 +8897,7 @@
    }
   },
   {
-   "code": "MONGOLS25",
+   "code": "MONGOLS24",
    "name_zh": "库苏古尔西偏南部",
    "name_en": "Khövsgöl (WSW)",
    "admin_name": "Hövsgöl",
@@ -8944,7 +8914,7 @@
    }
   },
   {
-   "code": "MONGOLS26",
+   "code": "MONGOLS25",
    "name_zh": "库苏古尔西偏北部",
    "name_en": "Khövsgöl (WNW)",
    "admin_name": "Hövsgöl",
@@ -8961,7 +8931,7 @@
    }
   },
   {
-   "code": "MONGOLS27",
+   "code": "MONGOLS26",
    "name_zh": "库苏古尔西北部",
    "name_en": "Khövsgöl (NW)",
    "admin_name": "Hövsgöl",
@@ -8978,7 +8948,7 @@
    }
   },
   {
-   "code": "MONGOLS28",
+   "code": "MONGOLS27",
    "name_zh": "库苏古尔东偏北部",
    "name_en": "Khövsgöl (ENE)",
    "admin_name": "Hövsgöl",
@@ -8995,7 +8965,7 @@
    }
   },
   {
-   "code": "MONGOLS29",
+   "code": "MONGOLS28",
    "name_zh": "扎布汗西部",
    "name_en": "Zavkhan (W)",
    "admin_name": "Dzavhan",
@@ -9012,7 +8982,7 @@
    }
   },
   {
-   "code": "MONGOLS30",
+   "code": "MONGOLS29",
    "name_zh": "扎布汗南部",
    "name_en": "Zavkhan (S)",
    "admin_name": "Dzavhan",
@@ -9029,7 +8999,7 @@
    }
   },
   {
-   "code": "MONGOLS31",
+   "code": "MONGOLS30",
    "name_zh": "扎布汗东偏北部",
    "name_en": "Zavkhan (ENE)",
    "admin_name": "Dzavhan",
@@ -9046,7 +9016,7 @@
    }
   },
   {
-   "code": "MONGOLS32",
+   "code": "MONGOLS31",
    "name_zh": "肯特西北部",
    "name_en": "Khentii (NW)",
    "admin_name": "Hentiy",
@@ -9063,7 +9033,7 @@
    }
   },
   {
-   "code": "MONGOLS33",
+   "code": "MONGOLS32",
    "name_zh": "肯特南偏东部",
    "name_en": "Khentii (SSE)",
    "admin_name": "Hentiy",
@@ -9080,7 +9050,7 @@
    }
   },
   {
-   "code": "MONGOLS34",
+   "code": "MONGOLS33",
    "name_zh": "肯特东偏北部",
    "name_en": "Khentii (ENE)",
    "admin_name": "Hentiy",
@@ -9097,7 +9067,7 @@
    }
   },
   {
-   "code": "MONGOLS35",
+   "code": "MONGOLS34",
    "name_zh": "苏赫巴托尔西偏北部",
    "name_en": "Sükhbaatar (WNW)",
    "admin_name": "Sühbaatar",
@@ -9114,7 +9084,7 @@
    }
   },
   {
-   "code": "MONGOLS36",
+   "code": "MONGOLS35",
    "name_zh": "苏赫巴托尔南偏西部",
    "name_en": "Sükhbaatar (SSW)",
    "admin_name": "Sühbaatar",
@@ -9131,7 +9101,7 @@
    }
   },
   {
-   "code": "MONGOLS37",
+   "code": "MONGOLS36",
    "name_zh": "苏赫巴托尔东部",
    "name_en": "Sükhbaatar (E)",
    "admin_name": "Sühbaatar",
@@ -9148,7 +9118,7 @@
    }
   },
   {
-   "code": "MONGOLS38",
+   "code": "MONGOLS37",
    "name_zh": "科布多西南部",
    "name_en": "Khovd (SW)",
    "admin_name": "Hovd",
@@ -9165,7 +9135,7 @@
    }
   },
   {
-   "code": "MONGOLS39",
+   "code": "MONGOLS38",
    "name_zh": "科布多西北部",
    "name_en": "Khovd (NW)",
    "admin_name": "Hovd",
@@ -9182,7 +9152,7 @@
    }
   },
   {
-   "code": "MONGOLS40",
+   "code": "MONGOLS39",
    "name_zh": "科布多南偏东部",
    "name_en": "Khovd (SSE)",
    "admin_name": "Hovd",
@@ -9199,7 +9169,7 @@
    }
   },
   {
-   "code": "MONGOLS41",
+   "code": "MONGOLS40",
    "name_zh": "中央西偏南部",
    "name_en": "Töv (WSW)",
    "admin_name": "Töv",
@@ -9216,7 +9186,7 @@
    }
   },
   {
-   "code": "MONGOLS42",
+   "code": "MONGOLS41",
    "name_zh": "中央西部",
    "name_en": "Töv (W)",
    "admin_name": "Töv",
@@ -9233,7 +9203,7 @@
    }
   },
   {
-   "code": "MONGOLS43",
+   "code": "MONGOLS42",
    "name_zh": "中央东偏北部",
    "name_en": "Töv (ENE)",
    "admin_name": "Töv",
@@ -9250,7 +9220,7 @@
    }
   },
   {
-   "code": "MONGOLS44",
+   "code": "MONGOLS43",
    "name_zh": "中戈壁西部",
    "name_en": "Dundgovi (W)",
    "admin_name": "Dundgovi",
@@ -9267,7 +9237,7 @@
    }
   },
   {
-   "code": "MONGOLS45",
+   "code": "MONGOLS44",
    "name_zh": "中戈壁东南部",
    "name_en": "Dundgovi (SE)",
    "admin_name": "Dundgovi",
@@ -9284,7 +9254,7 @@
    }
   },
   {
-   "code": "MONGOLS46",
+   "code": "MONGOLS45",
    "name_zh": "中戈壁东偏北部",
    "name_en": "Dundgovi (ENE)",
    "admin_name": "Dundgovi",
@@ -9301,7 +9271,7 @@
    }
   },
   {
-   "code": "MONGOLS47",
+   "code": "MONGOLS46",
    "name_zh": "乌布苏西部",
    "name_en": "Uvs (W)",
    "admin_name": "Uvs",
@@ -9318,7 +9288,7 @@
    }
   },
   {
-   "code": "MONGOLS48",
+   "code": "MONGOLS47",
    "name_zh": "乌布苏北偏东部",
    "name_en": "Uvs (NNE)",
    "admin_name": "Uvs",
@@ -9335,7 +9305,7 @@
    }
   },
   {
-   "code": "MONGOLS49",
+   "code": "MONGOLS48",
    "name_zh": "乌布苏东偏南部",
    "name_en": "Uvs (ESE)",
    "admin_name": "Uvs",
@@ -9352,7 +9322,7 @@
    }
   },
   {
-   "code": "MONGOLS50",
+   "code": "MONGOLS49",
    "name_zh": "前杭爱西南部",
    "name_en": "Övörkhangai (SW)",
    "admin_name": "Övörhangay",
@@ -9369,7 +9339,7 @@
    }
   },
   {
-   "code": "MONGOLS51",
+   "code": "MONGOLS50",
    "name_zh": "前杭爱东偏北部",
    "name_en": "Övörkhangai (ENE)",
    "admin_name": "Övörhangay",
@@ -9386,7 +9356,7 @@
    }
   },
   {
-   "code": "MONGOLS52",
+   "code": "MONGOLS51",
    "name_zh": "后杭爱东部",
    "name_en": "Arkhangai (E)",
    "admin_name": "Arhangay",
@@ -9403,7 +9373,7 @@
    }
   },
   {
-   "code": "MONGOLS53",
+   "code": "MONGOLS52",
    "name_zh": "后杭爱东偏南部",
    "name_en": "Arkhangai (ESE)",
    "admin_name": "Arhangay",
@@ -9420,7 +9390,7 @@
    }
   },
   {
-   "code": "MONGOLS54",
+   "code": "MONGOLS53",
    "name_zh": "布尔干西部",
    "name_en": "Bulgan (W)",
    "admin_name": "Bulgan",
@@ -9437,7 +9407,7 @@
    }
   },
   {
-   "code": "MONGOLS55",
+   "code": "MONGOLS54",
    "name_zh": "布尔干东南部",
    "name_en": "Bulgan (SE)",
    "admin_name": "Bulgan",
@@ -9454,41 +9424,26 @@
    }
   },
   {
+   "code": "MONGOLS55",
+   "name_zh": "巴彦乌列盖省",
+   "name_en": "Bayan-Ölgii",
+   "admin_name": "Bayan-Ölgiy",
+   "owner": "MONGOL",
+   "region": "蒙古",
+   "lng": 89.8343,
+   "lat": 48.8455,
+   "seat": "巴彦乌列盖省",
+   "terrain": "plains",
+   "extra": {
+    "units": [
+     "MNG-3208"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
    "code": "MONGOLS56",
-   "name_zh": "巴彦乌列盖西部",
-   "name_en": "Bayan-Ölgii (W)",
-   "admin_name": "Bayan-Ölgiy",
-   "owner": "MONGOL",
-   "region": "蒙古",
-   "lng": 88.1563,
-   "lat": 48.6521,
-   "seat": "巴彦乌列盖西部",
-   "terrain": "plains",
-   "extra": {
-    "units": [],
-    "piece_of": "MNG-3208",
-    "manual": false
-   }
-  },
-  {
-   "code": "MONGOLS57",
-   "name_zh": "巴彦乌列盖北部",
-   "name_en": "Bayan-Ölgii (N)",
-   "admin_name": "Bayan-Ölgiy",
-   "owner": "MONGOL",
-   "region": "蒙古",
-   "lng": 89.83,
-   "lat": 48.6521,
-   "seat": "巴彦乌列盖北部",
-   "terrain": "plains",
-   "extra": {
-    "units": [],
-    "piece_of": "MNG-3208",
-    "manual": false
-   }
-  },
-  {
-   "code": "MONGOLS58",
    "name_zh": "色楞格省",
    "name_en": "Selenge",
    "admin_name": "Selenge",
@@ -9507,7 +9462,7 @@
    }
   },
   {
-   "code": "MONGOLS59",
+   "code": "MONGOLS57",
    "name_zh": "乌兰巴托",
    "name_en": "Ulaanbaatar",
    "admin_name": "Ulaanbaatar",
@@ -9526,7 +9481,7 @@
    }
   },
   {
-   "code": "MONGOLS60",
+   "code": "MONGOLS58",
    "name_zh": "达尔汗乌勒省",
    "name_en": "Darkhan-Uul",
    "admin_name": "Darhan-Uul",
@@ -9545,7 +9500,7 @@
    }
   },
   {
-   "code": "MONGOLS61",
+   "code": "MONGOLS59",
    "name_zh": "鄂尔浑省",
    "name_en": "Orkhon",
    "admin_name": "Orhon",
@@ -9564,7 +9519,7 @@
    }
   },
   {
-   "code": "MONGOLS62",
+   "code": "MONGOLS60",
    "name_zh": "戈壁苏木贝尔省",
    "name_en": "Govisümber",
    "admin_name": "Govĭ-Sümber",
@@ -10083,15 +10038,14 @@
    "extra": {
     "units": [
      "PHL-2572",
-     "PHL-5560",
+     "PHL-2558",
+     "PHL-2562",
      "PHL-2545",
      "PHL-2550",
      "PHL-2557",
-     "PHL-5537",
      "PHL-2553",
      "PHL-2546",
-     "PHL-2542",
-     "PHL-5538"
+     "PHL-2542"
     ],
     "piece_of": null,
     "manual": false
@@ -10110,10 +10064,12 @@
    "terrain": "forest",
    "extra": {
     "units": [
-     "PHL-2591",
      "PHL-2594",
+     "PHL-2574",
      "PHL-2576",
      "PHL-2580",
+     "PHL-5528",
+     "PHL-2592",
      "PHL-2597",
      "PHL-2588",
      "PHL-2589",
@@ -10172,8 +10128,7 @@
      "PHL-2522",
      "PHL-2523",
      "PHL-2520",
-     "PHL-4932",
-     "PHL-2574"
+     "PHL-4932"
     ],
     "piece_of": null,
     "manual": false
@@ -10195,34 +10150,24 @@
      "PHL-2549",
      "PHL-2564",
      "PHL-2563",
-     "PHL-5556",
      "PHL-5555",
-     "PHL-5554",
-     "PHL-5543",
      "PHL-2565",
+     "PHL-2555",
      "PHL-5540",
      "PHL-2560",
-     "PHL-2562",
-     "PHL-5541",
      "PHL-2548",
+     "PHL-2547",
      "PHL-2571",
      "PHL-2570",
-     "PHL-5557",
-     "PHL-5545",
-     "PHL-5547",
-     "PHL-5549",
      "PHL-2566",
      "PHL-2567",
-     "PHL-5558",
-     "PHL-5550",
-     "PHL-5552",
      "PHL-2554",
      "PHL-2559",
+     "PHL-2551",
+     "PHL-2552",
      "PHL-2556",
-     "PHL-5539",
-     "PHL-5553",
-     "PHL-5559",
-     "PHL-5542"
+     "PHL-4931",
+     "PHL-5559"
     ],
     "piece_of": null,
     "manual": false
@@ -10257,22 +10202,21 @@
   },
   {
    "code": "PHILIPS08",
-   "name_zh": "康波斯特拉谷省",
-   "name_en": "Davao de Oro",
-   "admin_name": "Compostela Valley",
+   "name_zh": "南达沃省",
+   "name_en": "Davao del Sur",
+   "admin_name": "Davao del Sur",
    "owner": "PHILIP",
    "region": "菲律宾",
-   "lng": 126.0513,
-   "lat": 7.3515,
-   "seat": "康波斯特拉谷省",
+   "lng": 125.319,
+   "lat": 6.4693,
+   "seat": "南达沃省",
    "terrain": "forest",
    "extra": {
     "units": [
+     "PHL-2591",
      "PHL-2598",
      "PHL-5529",
      "PHL-2596",
-     "PHL-5528",
-     "PHL-2592",
      "PHL-2599"
     ],
     "piece_of": null,
@@ -10281,48 +10225,6 @@
   },
   {
    "code": "PHILIPS09",
-   "name_zh": "北伊罗戈",
-   "name_en": "Ilocos Norte",
-   "admin_name": "Ilocos Norte",
-   "owner": "PHILIP",
-   "region": "菲律宾",
-   "lng": 120.7253,
-   "lat": 18.13,
-   "seat": "北伊罗戈",
-   "terrain": "forest",
-   "extra": {
-    "units": [
-     "PHL-2547",
-     "PHL-2551",
-     "PHL-2552",
-     "PHL-4931"
-    ],
-    "piece_of": null,
-    "manual": false
-   }
-  },
-  {
-   "code": "PHILIPS10",
-   "name_zh": "邦板牙",
-   "name_en": "Pampanga",
-   "admin_name": "Pampanga",
-   "owner": "PHILIP",
-   "region": "菲律宾",
-   "lng": 120.7556,
-   "lat": 15.058,
-   "seat": "邦板牙",
-   "terrain": "forest",
-   "extra": {
-    "units": [
-     "PHL-2558",
-     "PHL-2555"
-    ],
-    "piece_of": null,
-    "manual": false
-   }
-  },
-  {
-   "code": "PHILIPS11",
    "name_zh": "拉乌尼翁省",
    "name_en": "La Union",
    "admin_name": "La Union",
@@ -10334,7 +10236,60 @@
    "terrain": "forest",
    "extra": {
     "units": [
-     "PHL-2561"
+     "PHL-2561",
+     "PHL-5539"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "PHILIPS10",
+   "name_zh": "圣地亚哥河",
+   "name_en": "Santiago",
+   "admin_name": "Santiago",
+   "owner": "PHILIP",
+   "region": "菲律宾",
+   "lng": 121.4547,
+   "lat": 16.7722,
+   "seat": "圣地亚哥河",
+   "terrain": "coast",
+   "extra": {
+    "units": [
+     "PHL-5537"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "PHILIPS11",
+   "name_zh": "奎松市",
+   "name_en": "Quezon City",
+   "admin_name": "Quezon City",
+   "owner": "PHILIP",
+   "region": "菲律宾",
+   "lng": 121.0934,
+   "lat": 14.6894,
+   "seat": "奎松市",
+   "terrain": "coast",
+   "extra": {
+    "units": [
+     "PHL-5556",
+     "PHL-5554",
+     "PHL-5543",
+     "PHL-5544",
+     "PHL-5557",
+     "PHL-5545",
+     "PHL-5546",
+     "PHL-5547",
+     "PHL-5549",
+     "PHL-5558",
+     "PHL-5550",
+     "PHL-5552",
+     "PHL-5553",
+     "PHL-5542",
+     "PHL-5551"
     ],
     "piece_of": null,
     "manual": false
@@ -10361,19 +10316,18 @@
   },
   {
    "code": "PHILIPS13",
-   "name_zh": "纳沃塔斯",
-   "name_en": "Navotas",
-   "admin_name": "Navotas",
+   "name_zh": "卢塞纳",
+   "name_en": "Lucena",
+   "admin_name": "Lucena",
    "owner": "PHILIP",
    "region": "菲律宾",
-   "lng": 120.9547,
-   "lat": 14.6392,
-   "seat": "纳沃塔斯",
+   "lng": 121.5678,
+   "lat": 13.9334,
+   "seat": "卢塞纳",
    "terrain": "coast",
    "extra": {
     "units": [
-     "PHL-5544",
-     "PHL-5546"
+     "PHL-5560"
     ],
     "piece_of": null,
     "manual": false
@@ -10381,18 +10335,37 @@
   },
   {
    "code": "PHILIPS14",
-   "name_zh": "圣胡安河",
-   "name_en": "San Juan",
-   "admin_name": "San Juan",
+   "name_zh": "达古潘",
+   "name_en": "Dagupan",
+   "admin_name": "Dagupan",
    "owner": "PHILIP",
    "region": "菲律宾",
-   "lng": 121.0491,
-   "lat": 14.5953,
-   "seat": "圣胡安河",
+   "lng": 120.3345,
+   "lat": 16.0231,
+   "seat": "达古潘",
    "terrain": "coast",
    "extra": {
     "units": [
-     "PHL-5551"
+     "PHL-5541"
+    ],
+    "piece_of": null,
+    "manual": false
+   }
+  },
+  {
+   "code": "PHILIPS15",
+   "name_zh": "安赫莱斯",
+   "name_en": "Angeles",
+   "admin_name": "Angeles",
+   "owner": "PHILIP",
+   "region": "菲律宾",
+   "lng": 120.6017,
+   "lat": 15.145,
+   "seat": "安赫莱斯",
+   "terrain": "coast",
+   "extra": {
+    "units": [
+     "PHL-5538"
     ],
     "piece_of": null,
     "manual": false

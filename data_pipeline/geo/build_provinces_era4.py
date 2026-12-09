@@ -460,6 +460,94 @@ MANUAL_SEATS_ERA4.extend(
     ]
 )
 
+# --------------------------------------------------------------------------- #
+# 中国（CHN）：海南 / 台湾独立设省，香港 / 澳门独立设区（手工省级单元）
+# --------------------------------------------------------------------------- #
+
+
+def _manual_chn(
+    code: str,
+    name_zh: str,
+    name_en: str,
+    admin_name: str,
+    units: Sequence[str],
+    lng: float,
+    lat: float,
+    seat: str,
+    **opts: Any,
+) -> dict[str, Any]:
+    row = _manual(code, name_zh, name_en, admin_name, units, lng, lat, seat, "中国", **opts)
+    row["owner"] = "CHN"
+    return row
+
+
+MANUAL_SEATS_ERA4.extend(
+    [
+        _manual_chn(
+            "CHN-HAINAN",
+            "海南省",
+            "Hainan",
+            "Hainan",
+            ["CHN-1775"],
+            110.320, 20.030,
+            "海口",
+            development=36, production=30, manpower=30, terrain="coast", fort_level=1,
+            historical_note="海南岛，1988 年建省，1997 年以旅游、橡胶与热带农业为支柱，海口为省会。",
+        ),
+        _manual_chn(
+            "CHN-TAIWAN",
+            "台湾省",
+            "Taiwan",
+            "Taipei City",
+            [
+                "TWN-1168", "TWN-1162", "TWN-1161", "TWN-1165", "TWN-1174", "TWN-1169",
+                "TWN-1176", "TWN-1170", "TWN-1160", "TWN-1156", "TWN-1158", "TWN-1177",
+                "TWN-1172", "TWN-1163", "TWN-1167", "TWN-1164", "TWN-3415", "TWN-3414",
+                "TWN-1173", "TWN-1166", "TWN-1171",
+            ],
+            121.560, 25.030,
+            "台北",
+            development=58, production=50, manpower=44, terrain="hills", fort_level=1,
+            historical_note=(
+                "覆盖全岛及澎湖、金门等离岛的省级单元；本图按 1994 年底图边界并入中国版图绘制"
+                "（1997 年由台湾当局实际管辖）。"
+            ),
+        ),
+        _manual_chn(
+            "CHN-HONGKONG",
+            "香港特别行政区",
+            "Hong Kong SAR",
+            "Central and Western",
+            [
+                "HKG-5168", "HKG-5170", "HKG-5156", "HKG-5153", "HKG-5154", "HKG-5155",
+                "HKG-5165", "HKG-5169", "HKG-5163", "HKG-5162", "HKG-5161", "HKG-5158",
+                "HKG-5157", "HKG-5159", "HKG-5164", "HKG-5166", "HKG-5167", "HKG-5160",
+            ],
+            114.170, 22.320,
+            "香港",
+            development=88, production=62, manpower=34, terrain="coast", fort_level=0,
+            historical_note=(
+                "1997-07-01 香港回归中国，设香港特别行政区；亚洲金融危机中联系汇率制度"
+                "经受投机冲击，维多利亚港为国际金融与转口贸易中心。"
+            ),
+        ),
+        _manual_chn(
+            "CHN-MACAO",
+            "澳门",
+            "Macao",
+            "Macau",
+            ["MAC+00?"],
+            113.560, 22.150,
+            "澳门",
+            development=48, production=34, manpower=20, terrain="coast", fort_level=0,
+            historical_note=(
+                "澳门 1997 年仍为葡萄牙管治（1976 年《澳门组织章程》后称『葡萄牙管治下的"
+                "中国领土』），将于 1999-12-20 回归中国并设澳门特别行政区。"
+            ),
+        ),
+    ]
+)
+
 #: 关键点位注记：最终几何包含该点的省份会追加历史注记
 POINT_NOTES: tuple[tuple[tuple[float, float], str], ...] = (
     (
@@ -802,6 +890,8 @@ def build_owner_masks(base_features: Mapping[str, Any], admin: Sequence[Mapping[
     for owner, spec in OWNER_SPECS.items():
         for a3 in spec["adm0_a3"]:
             owner_by_a3[a3] = owner
+    # 1994 底图把台湾/香港/澳门画在中国版图内：三者 NE 单元归 CHN（手工设省/特区）。
+    owner_by_a3.update({"TWN": "CHN", "HKG": "CHN", "MAC": "CHN"})
 
     masks: dict[str, Any] = {}
     for owner, spec in OWNER_SPECS.items():
@@ -822,7 +912,9 @@ def build_owner_masks(base_features: Mapping[str, Any], admin: Sequence[Mapping[
             overlap = geom.intersection(masks[owner]).area
         except Exception:  # pragma: no cover - GEOS 退化
             continue
-        if overlap >= 0.05 * geom.area and overlap > 1e-6:
+        # 台湾/香港/澳门三地按 1994 底图归中国：澳门底图要素缺失，强制纳入掩膜。
+        forced = owner == "CHN" and a3 in ("TWN", "HKG", "MAC")
+        if forced or (overlap >= 0.05 * geom.area and overlap > 1e-6):
             extensions[owner].append(geom)
 
     extended: dict[str, Any] = {}
@@ -851,6 +943,7 @@ def classify_admin_units(admin: Sequence[Mapping[str, Any]], masks: Mapping[str,
     for owner, spec in OWNER_SPECS.items():
         for a3 in spec["adm0_a3"]:
             owner_by_a3[a3] = owner
+    owner_by_a3.update({"TWN": "CHN", "HKG": "CHN", "MAC": "CHN"})
     owners = sorted(masks)
     geoms = [masks[owner] for owner in owners]
     tree = STRtree(geoms)
