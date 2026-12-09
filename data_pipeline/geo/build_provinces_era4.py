@@ -63,9 +63,10 @@ ERA_ID = "era4_modern"
 ERA_NUMBER = 4
 ERA_PREFIX = "ERA4"
 
-#: 省份数目标：最终约 650 省（计划值按合并损耗上浮，见 build_seats）
-TOTAL_RANGE = (680, 880)
-TARGET_TOTAL = 790
+#: 主政体计划省数（合并损耗后最终约 680 省）；加世界背景后总量目标约 978（见
+#: ``BACKGROUND_TARGET_TOTAL``），控制在前端 LUT 1023 以内。
+TOTAL_RANGE = (720, 900)
+TARGET_TOTAL = 800
 
 #: 单政体省份数上限（防止美国/俄罗斯吃掉全部预算）
 MAX_PER_OWNER = 120
@@ -135,9 +136,41 @@ OWNER_SPECS: dict[str, dict[str, Any]] = {
     ),
 }
 
-#: 1997 世界背景政体：不在 21 个主政体内的底图国家/属地，每个政体补 1 省，
-#: 避免韩国剧本只显示亚洲/美洲而欧洲非洲整片空白。名称由底图属性填充。
+#: 1997 世界背景政体：不在 21 个主政体内的底图国家/属地。名称由底图属性填充。
 BACKGROUND_NAMES: dict[str, str] = {}
+
+#: 世界背景总量目标（含 21 主政体）：在前端 LUT 1023 上限内取 978。
+BACKGROUND_TARGET_TOTAL = 978
+
+#: 优先展开真实一级行政区的背景政体：底图码 -> Natural Earth ``adm0_a3``。
+#: 名单为题面点名的欧洲/非洲中东/美洲大洋洲主要国家；其余背景政体与微型
+#: 国家仍为 1 省。瑞士底图要素退化（单点），其几何由 NE 单元并集恢复。
+BACKGROUND_ADMIN1: dict[str, str] = {
+    # 欧洲
+    "FRANCE": "FRA", "GERMAN": "DEU", "UNITEDKI": "GBR", "ITALY": "ITA",
+    "SPAIN": "ESP", "POLAND": "POL", "UKRAIN": "UKR", "TURKEY": "TUR",
+    "SWEDEN": "SWE", "NORWAY": "NOR", "FINLAN": "FIN", "ROMANI": "ROU",
+    "GREECE": "GRC", "PORTUG": "PRT", "NETHER": "NLD", "BELGIU": "BEL",
+    "SWITZE": "CHE", "AUSTRI": "AUT", "CZECHR": "CZE", "HUNGAR": "HUN",
+    "IRELAN": "IRL", "DENMAR": "DNK", "BULGAR": "BGR", "CROATI": "HRV",
+    "SLOVAK": "SVK", "SLOVEN": "SVN", "LITHUA": "LTU", "LATVIA": "LVA",
+    "ESTONI": "EST", "BYELAR": "BLR", "ALBANI": "ALB", "BOSNIA": "BIH",
+    "MACEDO": "MKD", "MOLDOV": "MDA",
+    # 非洲 / 中东
+    "EGYPT": "EGY", "ALGERI": "DZA", "MOROCC": "MAR", "NIGERI": "NGA",
+    "SOUTHA": "ZAF", "ETHIOP": "ETH", "KENYA": "KEN", "TANZAN": "TZA",
+    "SUDAN": "SDN", "SAUDIA": "SAU", "IRAN": "IRN", "IRAQ": "IRQ",
+    "SYRIA": "SYR", "LIBYA": "LBY", "TUNISI": "TUN", "ANGOLA": "AGO",
+    "MOZAMB": "MOZ", "MADAGA": "MDG", "GHANA": "GHA", "MALI": "MLI",
+    "NIGER": "NER", "CHAD": "TCD", "UGANDA": "UGA", "SOMALI": "SOM",
+    "YEMEN": "YEM", "JORDAN": "JOR", "ZAIRE": "COD", "ZAMBIA": "ZMB",
+    "CAMERO": "CMR",
+    # 大洋洲 / 美洲
+    "AUSTRA": "AUS", "NEWZEA": "NZL", "CANADA": "CAN", "MEXICO": "MEX",
+    "BRAZIL": "BRA", "ARGENT": "ARG", "CHILE": "CHL", "PERU": "PER",
+    "COLOMB": "COL", "VENEZU": "VEN", "BOLIVI": "BOL", "ECUADO": "ECU",
+    "URUGUA": "URY", "PARAGU": "PRY",
+}
 
 
 # --------------------------------------------------------------------------- #
@@ -518,39 +551,215 @@ def load_base_features() -> dict[str, Any]:
     return features
 
 
+def _stable_unit_bg(*parts: str) -> float:
+    import hashlib
+
+    digest = hashlib.sha256("|".join(parts).encode("utf-8")).digest()
+    return int.from_bytes(digest[:4], "big") / 0xFFFFFFFF
+
+
 def load_background_world(
     base_features: Mapping[str, Any],
     existing_cells: Mapping[str, Any],
+    admin: Sequence[Mapping[str, Any]] | None = None,
 ) -> tuple[list[Any], dict[str, Any]]:
-    """为 21 个主政体之外的 1997 国家/属地各补 1 个背景省。
+    """为 21 个主政体之外的 1997 国家/属地补背景省。
 
-    这样 era4 的世界地图不会只剩亚洲与美洲；背景政体不进入外交/战争
-    注册表，但拥有省份几何、国名、颜色与地图标签。每个背景国家只取
-    其底图国界（不再细分 admin-1），总省数控制在 LUT 1024 以内。
+    背景政体不进入外交/战争注册表，但拥有省份几何、国名、颜色与地图标签，
+    owner 仍用底图 code。``BACKGROUND_ADMIN1`` 名单内的优先国家按真实
+    Natural Earth 一级行政区展开：单元（与国界的交集）多于配额时，
+    最小的单元就近并入邻近单元直至配额；配额由国土面积与单元数加权、
+    在 ``BACKGROUND_TARGET_TOTAL`` 总量内分配。其余背景政体与微型国家
+    仍为 1 省；admin-1 无法匹配时同样保留 1 省。总量控制在 LUT 1023 内。
     """
+
     covered = {str(code) for spec in OWNER_SPECS.values() for code in spec["geo_codes"]}
     claimed = pl.clean(unary_union([*existing_cells.values()])) if existing_cells else None
-    seats: list[Any] = []
-    cells: dict[str, Any] = {}
+
+    display_of: dict[str, str] = {}
+    english_of: dict[str, str] = {}
     for feature in read_features(BASE_MAP):
         props = dict(feature.get("properties") or {})
-        code = str(props.get("code") or "").strip().upper()
-        if not code or code in covered or code in {"IMF", "EUU"} or code.startswith("BG"):
+        code0 = str(props.get("code") or "").strip().upper()
+        if code0 and code0 not in display_of:
+            display_of[code0] = str(props.get("display_name") or props.get("name") or code0)
+            english_of[code0] = str(props.get("name") or code0)
+
+    units_by_a3: dict[str, list[tuple[Mapping[str, Any], Any]]] = {}
+    if admin:
+        for unit in admin:
+            props = unit.get("properties") or {}
+            a3 = str(props.get("adm0_a3") or "").strip().upper()
+            if a3:
+                units_by_a3.setdefault(a3, []).append((props, unit["geometry"]))
+
+    def _ne_union(a3: str) -> Any:
+        parts = [geom for _props, geom in units_by_a3.get(a3, ())]
+        return pl.clean(unary_union(parts)) if parts else None
+
+    # 国别底图几何（先扣主政体已占面积）；优先国家底图退化时用 NE 并集恢复。
+    country_geom: dict[str, Any] = {}
+    for code in sorted(base_features):
+        if code in covered or code in {"IMF", "EUU"} or code.startswith("BG"):
             continue
-        geom = pl.clean(pl.feature_geometry(feature))
+        geom = base_features[code]
+        if claimed is not None:
+            geom = pl.subtract(geom, claimed)
+        if pl.area_deg2(geom) < MIN_FEATURE_AREA and code in BACKGROUND_ADMIN1:
+            fallback = _ne_union(BACKGROUND_ADMIN1[code])
+            if fallback is not None:
+                geom = pl.clean(unary_union([geom, fallback]))
+                if claimed is not None:
+                    geom = pl.subtract(geom, claimed)
         if geom.is_empty or pl.area_deg2(geom) < MIN_FEATURE_AREA:
             continue
+        country_geom[code] = geom
+
+    def _kept_units(code: str, geom: Any) -> list[tuple[Mapping[str, Any], Any, float]]:
+        a3 = BACKGROUND_ADMIN1.get(code, "")
+        out: list[tuple[Mapping[str, Any], Any, float]] = []
+        for props, unit_geom in units_by_a3.get(a3, ()):
+            inter = pl.clip_to(unit_geom, geom)
+            area = pl.area_deg2(inter)
+            if not inter.is_empty and area >= 0.02:
+                out.append((props, inter, area))
+        return out
+
+    prio_codes = [code for code in sorted(country_geom) if code in BACKGROUND_ADMIN1]
+    kept_by_code = {code: _kept_units(code, country_geom[code]) for code in prio_codes}
+    nonprio_count = len([code for code in country_geom if code not in BACKGROUND_ADMIN1])
+
+    # 配额：总量目标减主政体现有省与非优先背景省后，按 面积^0.35 × 单元数^0.30 分配。
+    budget = BACKGROUND_TARGET_TOTAL - len(existing_cells) - nonprio_count
+    alloc: dict[str, int] = {}
+    if prio_codes and budget >= 1:
+        weights: dict[str, float] = {}
+        for code in prio_codes:
+            area_c = pl.area_deg2(country_geom[code])
+            weights[code] = (max(area_c, 1e-6) ** 0.35) * (max(len(kept_by_code[code]), 1) ** 0.30)
+        total_weight = sum(weights.values()) or 1.0
+
+        def _min_alloc(code: str) -> int:
+            return 2 if (pl.area_deg2(country_geom[code]) >= 4.0 and len(kept_by_code[code]) >= 2) else 1
+
+        def _cap_alloc(code: str) -> int:
+            return max(_min_alloc(code), min(len(kept_by_code[code]) or 1, 24))
+
+        for code in prio_codes:
+            want = int(round(budget * weights[code] / total_weight))
+            alloc[code] = max(_min_alloc(code), min(_cap_alloc(code), want))
+        guard = 0
+        while sum(alloc.values()) > budget and guard < 10000:
+            guard += 1
+            candidates = [c for c in prio_codes if alloc[c] > _min_alloc(c)]
+            if not candidates:
+                break
+            pick = max(candidates, key=lambda c: (alloc[c] - _min_alloc(c), weights[c], c))
+            alloc[pick] -= 1
+        guard = 0
+        while sum(alloc.values()) < budget and guard < 10000:
+            guard += 1
+            candidates = [c for c in prio_codes if alloc[c] < _cap_alloc(c)]
+            if not candidates:
+                break
+            pick = max(candidates, key=lambda c: (weights[c] / max(alloc[c], 1), c))
+            alloc[pick] += 1
+
+    seats: list[Any] = []
+    cells: dict[str, Any] = {}
+    for code in sorted(country_geom):
+        display = display_of.get(code) or code
+        BACKGROUND_NAMES[code] = display
+        geom = country_geom[code]
         if claimed is not None:
             geom = pl.subtract(geom, claimed)
         if geom.is_empty or pl.area_deg2(geom) < MIN_FEATURE_AREA:
             continue
-        display = str(props.get("display_name") or props.get("name") or code)
-        BACKGROUND_NAMES[code] = display
+
+        clusters: list[tuple[Any, Mapping[str, Any], float]] | None = None
+        if code in BACKGROUND_ADMIN1 and admin:
+            kept = _kept_units(code, geom)
+            if kept:
+                clusters = [(g, p, a) for p, g, a in kept]
+                target_n = max(1, alloc.get(code, 1))
+                # 最小的单元就近合并，直至达到配额（种子取较大单元，保持真实地名）。
+                while len(clusters) > target_n:
+                    seed_name = lambda item: str(item[1].get("name") or "")
+                    smallest = min(range(len(clusters)), key=lambda i: (clusters[i][2], seed_name(clusters[i])))
+                    point = pl.representative_point(clusters[smallest][0])
+                    others = [j for j in range(len(clusters)) if j != smallest]
+                    nearest = min(
+                        others,
+                        key=lambda j: (
+                            point.distance(pl.representative_point(clusters[j][0])),
+                            seed_name(clusters[j]),
+                        ),
+                    )
+                    g_small, _p_small, a_small = clusters[smallest]
+                    g_near, p_near, a_near = clusters[nearest]
+                    seed_props = clusters[smallest][1] if a_small > a_near else p_near
+                    merged = (pl.clean(unary_union([g_small, g_near])), seed_props, a_small + a_near)
+                    clusters = [item for k, item in enumerate(clusters) if k not in (smallest, nearest)]
+                    clusters.append(merged)
+                # 国界内未被任何单元覆盖的残余就近补给（面积守恒）。
+                if clusters:
+                    covered_union = unary_union([g for g, _p, _a in clusters])
+                    remainder = geom.difference(covered_union)
+                    for piece in _parts(remainder):
+                        if piece.area < 1e-6:
+                            continue
+                        centre = pl.representative_point(piece)
+                        best = min(
+                            range(len(clusters)),
+                            key=lambda j: (centre.distance(pl.representative_point(clusters[j][0])), j),
+                        )
+                        g0, p0, a0 = clusters[best]
+                        clusters[best] = (pl.clean(unary_union([g0, piece])), p0, a0 + piece.area)
+
+        if clusters:
+            used_zh_local: set[str] = set()
+            ordered = sorted(
+                clusters,
+                key=lambda item: str(item[1].get("name_zh") or item[1].get("name") or display),
+            )
+            for order_index, (cluster_geom, props, _area) in enumerate(ordered, start=1):
+                if cluster_geom.is_empty or pl.area_deg2(cluster_geom) < MIN_CELL_AREA:
+                    continue
+                raw_zh = str(props.get("name_zh") or props.get("name_en") or props.get("name") or display).strip()
+                zh = _strip_admin_suffix(raw_zh) or raw_zh
+                if zh in used_zh_local:
+                    zh = f"{zh}·{display}"
+                used_zh_local.add(zh)
+                en = str(props.get("name_en") or props.get("name") or display).strip()
+                point = pl.representative_point(cluster_geom)
+                cluster_area = pl.area_deg2(cluster_geom)
+                jitter = _stable_unit_bg(code, zh)
+                seat = pl.Seat(
+                    code=f"W_{code}_{order_index:02d}",
+                    name_en=en,
+                    name_zh=zh,
+                    lng=float(point.x),
+                    lat=float(point.y),
+                    owner=code,
+                    region=display,
+                    seat=zh,
+                    development=min(70.0, max(5.0, 5.0 + math.sqrt(cluster_area) * 3.0 + jitter * 6.0)),
+                    production=min(65.0, max(5.0, 5.0 + math.sqrt(cluster_area) * 2.5 + jitter * 5.0)),
+                    manpower=min(85.0, max(5.0, 5.0 + math.sqrt(cluster_area) * 4.0 + jitter * 7.0)),
+                    terrain=terrain_for(cluster_geom),
+                    note=f"1997 年世界背景政体：{display}一级行政区「{raw_zh}」。",
+                )
+                seats.append(seat)
+                cells[seat.code] = cluster_geom
+            if cells:
+                claimed = pl.clean(unary_union([claimed, geom])) if claimed is not None else geom
+                continue
+
         point = geom.representative_point()
         area = pl.area_deg2(geom)
         seat = pl.Seat(
             code=f"W_{code}",
-            name_en=str(props.get("name") or display),
+            name_en=english_of.get(code, display),
             name_zh=display,
             lng=float(point.x),
             lat=float(point.y),
@@ -1453,8 +1662,8 @@ def build_era(*, refresh_seats: bool = False, bake: bool = True) -> dict[str, An
     if dropped:
         _log(f"  · 警告：省份几何为空的政体 {dropped}")
 
-    # 补全 1997 世界背景：21 个主政体之外的国家/属地各 1 省。
-    background_seats, background_cells = load_background_world(base_features, cells)
+    # 补全 1997 世界背景：优先国家按 admin-1 展开，其余国家/属地各 1 省。
+    background_seats, background_cells = load_background_world(base_features, cells, admin)
     for seat in background_seats:
         owner_of[seat.code] = seat.owner
     seats.extend(background_seats)

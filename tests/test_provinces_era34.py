@@ -32,8 +32,8 @@ ROOT = Path(__file__).resolve().parents[1]
 MAPS = ROOT / "data" / "maps"
 
 ERAS = ("era3", "era4")
-#: 扩容后的省份数量区间（era3 约 950、era4 约 650 起步）。
-PROVINCE_BANDS = {"era3": (950, 1000), "era4": (700, 900)}
+#: 扩容后的省份数量区间（era3 约 950、era4 约 980）。
+PROVINCE_BANDS = {"era3": (950, 1000), "era4": (950, 1000)}
 MIN_PROVINCES, MAX_PROVINCES = 300, 400
 TERRAIN = {"plains", "hills", "mountains", "forest", "desert", "coast", "swamp"}
 AREA_BAND = (0.4, 1.6)
