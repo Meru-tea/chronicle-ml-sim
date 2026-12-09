@@ -439,6 +439,7 @@
         "突尼斯",
         "Tunisia",
         "TUNISI",
+        "Kasserine",
         "Tataouine"
       ],
       "loyalty": 50.0,
@@ -483,6 +484,7 @@
         "阿尔及利亚",
         "Algeria",
         "ALGERI",
+        "Oum El Bouaghi",
         "Illizi"
       ],
       "loyalty": 46.0,
@@ -901,6 +903,7 @@
         "罗德西亚",
         "Rhodesia",
         "RHODES",
+        "Eastern",
         "Central",
         "Mashonaland Central",
         "Matabeleland North"
@@ -935,6 +938,7 @@
         "英埃苏丹",
         "Anglo Egyptian Sudan",
         "ANGLOE",
+        "Upper Nile",
         "Eastern Equatoria"
       ],
       "loyalty": 40.0,
@@ -1016,6 +1020,7 @@
         "英属索马里兰",
         "British Somaliland",
         "BRITISHS",
+        "Lower Shebelle",
         "Galguduud"
       ],
       "loyalty": 52.0,
@@ -1078,6 +1083,7 @@
         "马来亚",
         "Malaya",
         "MALAYA",
+        "Sabah",
         "Sarawak"
       ],
       "loyalty": 44.0,
@@ -1268,6 +1274,7 @@
         "葡属莫桑比克",
         "Mozambique",
         "MOZAMB",
+        "Inhambane",
         "Gaza"
       ],
       "loyalty": 42.0,
@@ -1363,6 +1370,7 @@
         "美属菲律宾",
         "Philippines",
         "PHILIP",
+        "Cagayan",
         "Palawan"
       ],
       "loyalty": 36.0,

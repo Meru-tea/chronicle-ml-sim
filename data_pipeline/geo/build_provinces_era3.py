@@ -54,8 +54,8 @@ from backend.code_aliases import resolve_actor_code  # noqa: E402
 from data_pipeline.geo import build_provinces as bp  # noqa: E402
 from data_pipeline.geo import province_lib as pl  # noqa: E402
 
-#: 目标省数：600–800 省扩容后 era3 取 800（前端 LUT 支持 1024，上限 1000）。
-TARGET_PROVINCES = 800
+#: 目标省数：前端 LUT 支持 1024，era3 取 975（上限 1000）。
+TARGET_PROVINCES = 975
 
 #: 治所表自签名：只复用本脚本产出的文件（同名路径可能被并发任务覆盖）
 SEATS_MARKER = "d2-era3-v4"
@@ -72,7 +72,7 @@ def _seats_ok(path: Path, spec: Mapping[str, Any]) -> bool:
     return payload.get("builder") == SEATS_MARKER and int(payload.get("target", -1)) == target
 
 #: 单掩膜组自动省份数上限，防止个别巨型国家吃掉全部预算
-MAX_AUTO_PER_POLITY = 120
+MAX_AUTO_PER_POLITY = 150
 
 #: 面积带下 / 上界（相对中位数）
 AREA_BAND = (0.4, 1.6)
@@ -81,7 +81,7 @@ MIN_FEATURE_AREA = 0.02  # deg²：底图要素小于此值不单独成组
 MIN_CELL_AREA = 1e-4  # deg²：省份面积下限
 MIN_UNIT_OVERLAP = 0.02  # admin-1 单元与掩膜重叠不足 2% 视为无主
 
-GEOMETRY_BUDGET_BYTES = 2800 * 1024  # 几何部分预算（属性另占约 250 B/省；总量 <3.5 MB）
+GEOMETRY_BUDGET_BYTES = 3300 * 1024  # 几何部分预算（属性另占约 250 B/省；总量 <3.5 MB）
 
 #: 读入 admin-1 时的预简化容差（度）；10m 数据原图过密
 ADMIN_PRESIMPLIFY = 0.01
@@ -700,7 +700,7 @@ def build_seats(
         return total
 
     # 治所数按目标上浮 8% 生成：拼装丢弃与 merge_undersized 约损耗 6–8%，
-    # 使最终省份数落在 TARGET_PROVINCES（800）附近，而非治所数本身。
+    # 使最终省份数落在 TARGET_PROVINCES（975）附近，而非治所数本身。
     seat_goal = int(round(target * 1.08)) if target == TARGET_PROVINCES else target
     lo, hi = 3.0, 900.0
     for _ in range(80):
