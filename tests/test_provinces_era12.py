@@ -28,8 +28,8 @@ CODE_RE = re.compile(r"^[A-Z][A-Z0-9_]*$")
 BAD_NAME_RE = re.compile(r"^(BG_|其他|未命名|None$|$)")
 TERRAIN = {"plains", "hills", "mountains", "forest", "desert", "coast", "swamp"}
 
-#: 各时代省份数量区间（era2 已扩容到约 600 省，era1 保持 340 省不变）。
-PROVINCE_BANDS = {"era1": (300, 400), "era2": (550, 700)}
+#: 各时代省份数量区间（era1 已扩容到约 900 省，era2 已扩容到约 600 省）。
+PROVINCE_BANDS = {"era1": (800, 950), "era2": (550, 700)}
 MIN_PROVINCES, MAX_PROVINCES = 300, 400
 
 
@@ -256,7 +256,7 @@ def test_map_assets_within_budget(era: str) -> None:
     folder = MAPS / era
     for name, limit in (
         ("provinces.geojson", 1_200_000),
-        ("provinces.index.json", 600_000),
+        ("provinces.index.json", 1_200_000),
         ("adjacency.json", 200_000),
         ("country-borders.geojson", 1_200_000),
         ("country-inner-buffers.geojson", 1_600_000),
