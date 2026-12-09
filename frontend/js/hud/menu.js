@@ -4,7 +4,7 @@
  * 视觉与架构硬约束：
  *  - 独立 100vw × 100vh 全不透明黑曜底幕 + 5 张定制历史油画交叉淡入背景 + 轻微星盘暗纹与鎏金微尘，
  *    通过 openOverlay({ fullscreen: true }) 挂载，无外边距、无黄色外框、不透出背后地图或 HUD；
- *  - 主标题页采用 P 社大战略经典左侧黑金命令竖栏 + 右侧大片画卷留白 + 右下角时代快跳铭牌；
+ *  - 主标题页采用 P 社大战略经典左侧黑金命令竖栏 + 右侧大片画卷留白；
  *  - 剧本选择页卡片顶部嵌入对应时代油画横幅，悬停或选中时全屏背景同步淡入对应时代画作；
  *  - 全离线、零外部 URL、简体中文界面。
  */
@@ -42,12 +42,13 @@ const ERA_BANNER_SRC = {
   era4_modern: 'assets/menu/bg_era4.jpg',
 };
 
-const QUICK_ERA_FALLBACKS = [
-  { era_id: 'era1_ancient', player_country: 'ATH', flag_id: 'ATH', player_country_name: '雅典', title: '雅典的黄昏', start_year: -431, end_year: -401 },
-  { era_id: 'era2_renaissance', player_country: 'VEN', flag_id: 'VEN', player_country_name: '威尼斯', title: '泻湖的复兴', start_year: 1348, end_year: 1390 },
-  { era_id: 'era3_imperial', player_country: 'DEU', flag_id: 'DEU', player_country_name: '德意志帝国', title: '欧洲火药桶', start_year: 1905, end_year: 1918 },
-  { era_id: 'era4_modern', player_country: 'KOR', flag_id: 'KOR', player_country_name: '韩国', title: '汉江风暴', start_year: 1997, end_year: 2006 },
-];
+/** 开局简报头图：每时代一张本地占位图（父任务在选图后替换文件内容）。 */
+const INTRO_HERO_SRC = {
+  era1_ancient: 'assets/intro/era1.jpg',
+  era2_renaissance: 'assets/intro/era2.jpg',
+  era3_imperial: 'assets/intro/era3.jpg',
+  era4_modern: 'assets/intro/era4.jpg',
+};
 
 const DIFFICULTY_OPTIONS = [
   {
@@ -291,25 +292,6 @@ function startGoldMotes(rootEl) {
   };
 }
 
-function quickEraChipsHtml(catalog) {
-  const items = catalog.length ? catalog : QUICK_ERA_FALLBACKS;
-  return items.map((era) => {
-    const flagCode = era.flag_id || era.player_country;
-    const isCurrent = era.era_id === selectedEraId;
-    return `
-      <button type="button"
-              class="menu-quick-era${isCurrent ? ' is-active' : ''}"
-              data-quick-era="${escapeHtml(era.era_id)}"
-              title="预览并进入《${escapeHtml(era.title || '')}》">
-        <span class="mqe-flag">${renderFlagSvg(flagCode, { size: 22, name: era.player_country_name })}</span>
-        <span class="mqe-copy">
-          <strong class="mqe-name">${escapeHtml(era.title || '')}</strong>
-          <span class="mqe-meta">${escapeHtml(era.player_country_name || '')} · ${escapeHtml(yearRange(era.start_year, era.end_year))}</span>
-        </span>
-      </button>`;
-  }).join('');
-}
-
 function renderTitleView(catalog, canResume, error) {
   return `
     <div class="menu-title-view menu-title-shell menu-view-enter">
@@ -358,17 +340,6 @@ function renderTitleView(catalog, canResume, error) {
           <span>8 大经典 ML</span>
         </footer>
       </aside>
-
-      <div class="menu-hero-stage">
-        <div class="menu-era-plaque" aria-label="四时代快速直达与引擎铭牌">
-          <div class="mep-head">
-            <span class="mep-dot" aria-hidden="true"></span>
-            <span class="mep-title">四时代文明长卷 · 8 大经典 ML 算法全离线引擎</span>
-            <span class="mep-hint">悬停预览画卷 · 点击进入剧本</span>
-          </div>
-          <div class="mep-grid">${quickEraChipsHtml(catalog)}</div>
-        </div>
-      </div>
     </div>`;
 }
 
@@ -726,19 +697,10 @@ function renderStage(rootEl, view, { loading = '', error = '' } = {}) {
 
 function bindMenuEvents(rootEl) {
   const ERA_CARD_SEL = '.menu-sc-card[data-era]';
-  const QUICK_ERA_SEL = '.menu-quick-era[data-quick-era]';
 
   rootEl.addEventListener('click', async (event) => {
     const target = event.target instanceof Element ? event.target : null;
     if (!target) return;
-
-    const quickBtn = target.closest(QUICK_ERA_SEL);
-    if (quickBtn && rootEl.contains(quickBtn)) {
-      const qEra = quickBtn.dataset.quickEra || '';
-      if (qEra) selectedEraId = qEra;
-      renderStage(rootEl, 'scenarios');
-      return;
-    }
 
     const diffBtn = target.closest('[data-difficulty]');
     if (diffBtn && rootEl.contains(diffBtn)) {
@@ -796,13 +758,6 @@ function bindMenuEvents(rootEl) {
     const target = event.target instanceof Element ? event.target : null;
     if (!target) return;
 
-    const quickBtn = target.closest(QUICK_ERA_SEL);
-    if (quickBtn && rootEl.contains(quickBtn) && currentView === 'main') {
-      const qEra = quickBtn.dataset.quickEra || '';
-      if (qEra) setActiveBackdrop(rootEl, qEra);
-      return;
-    }
-
     const eraButton = target.closest(ERA_CARD_SEL);
     if (!eraButton || !rootEl.contains(eraButton) || currentView !== 'scenarios') return;
     const eraId = eraButton.dataset.era || '';
@@ -814,17 +769,6 @@ function bindMenuEvents(rootEl) {
   rootEl.addEventListener('pointerout', (event) => {
     const target = event.target instanceof Element ? event.target : null;
     if (!target) return;
-
-    const quickBtn = target.closest(QUICK_ERA_SEL);
-    if (quickBtn && rootEl.contains(quickBtn) && currentView === 'main') {
-      const nextQuick = event.relatedTarget instanceof Element
-        ? event.relatedTarget.closest(QUICK_ERA_SEL)
-        : null;
-      if (!nextQuick || !rootEl.contains(nextQuick)) {
-        setActiveBackdrop(rootEl, 'main');
-      }
-      return;
-    }
 
     const eraButton = target?.closest(ERA_CARD_SEL);
     if (!eraButton || !rootEl.contains(eraButton) || currentView !== 'scenarios') return;
@@ -841,11 +785,6 @@ function bindMenuEvents(rootEl) {
   rootEl.addEventListener('focusin', (event) => {
     const target = event.target instanceof Element ? event.target : null;
     if (!target) return;
-    const quickBtn = target.closest(QUICK_ERA_SEL);
-    if (quickBtn && rootEl.contains(quickBtn) && currentView === 'main') {
-      setActiveBackdrop(rootEl, quickBtn.dataset.quickEra || 'main');
-      return;
-    }
     const eraButton = target.closest(ERA_CARD_SEL);
     if (!eraButton || !rootEl.contains(eraButton) || currentView !== 'scenarios') return;
     const eraId = eraButton.dataset.era || '';
@@ -925,6 +864,10 @@ export function openIntroBriefing() {
   const briefing = introBriefing || {};
   const objectives = briefing.objectives || {};
   const models = Array.isArray(briefing.ml_overview) ? briefing.ml_overview : [];
+  const heroSrc = INTRO_HERO_SRC[store.game.eraId] || '';
+  const heroHtml = heroSrc
+    ? `<div class="intro-hero"><img src="${escapeHtml(heroSrc)}" alt="${escapeHtml(eraMeta?.title || playerName || '时代剧本')} · 开局简报头图" decoding="async"></div>`
+    : '';
 
   const modelsHtml = models.length
     ? `<div class="intro-model-grid">${models.map((item, index) => {
@@ -948,6 +891,7 @@ export function openIntroBriefing() {
     id: INTRO_ID,
     className: 'intro-card',
     html: `
+      ${heroHtml}
       <div class="card-head">
         <div class="card-heading">
           <span class="card-eyebrow">御前简报 · ${escapeHtml(briefing.difficulty || '')}</span>

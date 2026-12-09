@@ -288,6 +288,12 @@ body[data-era="era2"] .dock-war-row {
 
 .cd-tags .subj-type-tag.is-bad { color: var(--danger); border-color: var(--danger); }
 .cd-tags .subj-type-tag.is-truce { color: var(--warning); border-color: var(--warning); }
+.cd-tags .subj-type-tag.is-hre-emperor {
+  color: var(--accent-strong);
+  border-color: var(--accent-strong);
+  background: var(--accent-soft);
+  font-weight: 700;
+}
 
 .cd-relation {
   display: flex;

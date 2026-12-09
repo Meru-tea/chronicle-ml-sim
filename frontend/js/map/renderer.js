@@ -15,10 +15,14 @@
 
 import * as THREE from '../../../vendor/three.module.min.js';
 import { MAP_VERTEX_SHADER, MAP_FRAGMENT_SHADER, MAP_UNIFORM_DEFAULTS } from './shaders.js';
+import { LUT_WIDTH, LUT_HEIGHT } from './lut.js';
 
 const DRAG_THRESHOLD_PX = 5;
 const FRICTION = 0.88;
 const ZOOM_EASE = 0.22;
+/* 动态分辨率：拖拽 / 缩放中降至满 DPR 的 0.75 倍，停稳 200ms 后恢复。 */
+const INTERACTION_DPR_FACTOR = 0.75;
+const INTERACTION_IDLE_MS = 200;
 
 function clamp(value, min, max) {
   const n = Number(value);
@@ -46,17 +50,28 @@ export function loadImage(url) {
 }
 
 /**
- * 按 M1 烘焙契约创建贴图：flipY = false、无 mipmap、
- * wrapS = Repeat / wrapT = ClampToEdge。
+ * 按烘焙契约创建贴图：flipY = false、wrapS = Repeat / wrapT = ClampToEdge。
+ *
+ * - 连续贴图（terrain_paper / border_sdf）：开启 mipmap 三线性过滤 + 各向异性，
+ *   缩小时不再闪烁 / 混叠。`mipmaps` 未指定时默认随 `nearest = false` 开启。
+ * - ID 贴图（provinces_id）：调用方传 `{ nearest: true, mipmaps: false }`，
+ *   保持 Nearest 且无 mipmap，逐像素 idx 解码绝不能被滤波模糊。
+ *
+ * @param {HTMLImageElement|HTMLCanvasElement|ImageBitmap} image
+ * @param {{ nearest?: boolean, mipmaps?: boolean, anisotropy?: number }} [options]
  */
-export function createMapTexture(image, { nearest = false } = {}) {
+export function createMapTexture(image, { nearest = false, mipmaps, anisotropy = 1 } = {}) {
+  const useMipmaps = nearest ? false : (mipmaps ?? true);
   const texture = new THREE.Texture(image);
   texture.flipY = false;
-  texture.generateMipmaps = false;
+  texture.generateMipmaps = useMipmaps;
   texture.wrapS = THREE.RepeatWrapping;
   texture.wrapT = THREE.ClampToEdgeWrapping;
   texture.magFilter = nearest ? THREE.NearestFilter : THREE.LinearFilter;
-  texture.minFilter = nearest ? THREE.NearestFilter : THREE.LinearFilter;
+  texture.minFilter = useMipmaps
+    ? THREE.LinearMipmapLinearFilter
+    : (nearest ? THREE.NearestFilter : THREE.LinearFilter);
+  texture.anisotropy = useMipmaps ? Math.max(1, Math.min(8, Math.floor(anisotropy) || 1)) : 1;
   texture.colorSpace = THREE.NoColorSpace;
   texture.premultiplyAlpha = false;
   texture.needsUpdate = true;
@@ -96,6 +111,9 @@ export class MapRenderer {
     this._lastFrame = 0;
     this._pointers = new Map();
     this._pinchDistance = 0;
+    this._fullPixelRatio = 1;
+    this._appliedPixelRatio = 0;
+    this._interactionUntil = 0;
 
     this._buildDom();
     this._buildRenderer();
@@ -193,7 +211,10 @@ export class MapRenderer {
         if (this._pinchDistance > 0 && span > 0) {
           const before = this.zoomTarget;
           this.zoomBy(Math.log2(span / this._pinchDistance), this._viewportCenter());
-          if (this.zoomTarget !== before) this._emitMove();
+          if (this.zoomTarget !== before) {
+            this._noteInteraction();
+            this._emitMove();
+          }
         }
         this._pinchDistance = span;
         this._moved = true;
@@ -215,7 +236,8 @@ export class MapRenderer {
         this.velocity.y = dy / scale;
         this._clampCenter();
         this._dirty = true;
-        /* 直接鼠标拖拽更新视图时也必须同步派发 'move'，标注层才能同帧跟随。 */
+        this._noteInteraction();
+        /* 直接鼠标拖拽更新视图时也必须同步派发 'move'，标注层据此合并调度重绘。 */
         this._emitMove();
         this.emit('drag', { event });
         return;
@@ -562,8 +584,16 @@ export class MapRenderer {
     this._dirty = true;
   }
 
-  setLut(texture) {
+  /**
+   * 绑定省份 LUT 并同步 uLutWidth / uLutHeight（旧默认值会让高 idx
+   * 查到错误列）。未传 width 时以纹理自身宽度为准，回退到 LUT_WIDTH。
+   */
+  setLut(texture, width = LUT_WIDTH, height = LUT_HEIGHT) {
     this.uniforms.uLut.value = texture;
+    const texWidth = Number(texture?.image?.width) || Number(width) || LUT_WIDTH;
+    const texHeight = Number(texture?.image?.height) || Number(height) || LUT_HEIGHT;
+    if (this.uniforms.uLutWidth) this.uniforms.uLutWidth.value = texWidth;
+    if (this.uniforms.uLutHeight) this.uniforms.uLutHeight.value = texHeight;
     this._dirty = true;
   }
 
@@ -590,15 +620,39 @@ export class MapRenderer {
     this._dirty = true;
   }
 
-  /* ------------------------------------------------------------ 尺寸 / 生命周期 */
+  /* ---------------------------------------------------- 动态分辨率 */
+  /* 仅在数值变化时调用 setPixelRatio（Three 内部据此重设尺寸），
+     一次交互集群至多降一次、停稳后至多恢复一次，不产生逐帧尺寸抖动。 */
+
+  _lowPixelRatio() {
+    return Math.max(INTERACTION_DPR_FACTOR, this._fullPixelRatio * INTERACTION_DPR_FACTOR);
+  }
+
+  _applyPixelRatio(value) {
+    if (!this.renderer || this._disposed) return;
+    const target = Math.max(0.5, Number(value) || this._fullPixelRatio || 1);
+    if (Math.abs(target - this._appliedPixelRatio) < 0.001) return;
+    this._appliedPixelRatio = target;
+    this.renderer.setPixelRatio(target);
+    this._dirty = true;
+  }
+
+  /** 标记一次拖拽 / 缩放活动：立即降 DPR，并把恢复时刻推迟到停稳之后。 */
+  _noteInteraction(now = performance.now()) {
+    this._interactionUntil = now + INTERACTION_IDLE_MS;
+    this._applyPixelRatio(this._lowPixelRatio());
+  }
 
   invalidateSize() {
     const width = Math.max(1, this.container.clientWidth || window.innerWidth || 1280);
     const height = Math.max(1, this.container.clientHeight || window.innerHeight || 720);
     this.width = width;
     this.height = height;
-    this.pixelRatio = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
-    this.renderer.setPixelRatio(this.pixelRatio);
+    this._fullPixelRatio = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+    this.pixelRatio = this._fullPixelRatio;
+    this._interactionUntil = 0;
+    this._appliedPixelRatio = this._fullPixelRatio;
+    this.renderer.setPixelRatio(this._fullPixelRatio);
     this.renderer.setSize(width, height, false);
     this.canvas.style.width = `${width}px`;
     this.canvas.style.height = `${height}px`;
@@ -613,6 +667,12 @@ export class MapRenderer {
     this._raf = window.requestAnimationFrame(this._frame);
     const dt = Math.min(64, now - (this._lastFrame || now));
     this._lastFrame = now;
+
+    /* 停稳超过空闲窗后恢复满 DPR（仅变化时真正调用 setPixelRatio）。 */
+    if (this._interactionUntil && now >= this._interactionUntil) {
+      this._interactionUntil = 0;
+      this._applyPixelRatio(this._fullPixelRatio);
+    }
 
     let moved = false;
 
@@ -651,6 +711,8 @@ export class MapRenderer {
     if (moved) {
       this._clampCenter();
       this._dirty = true;
+      /* flight / 缩放缓动 / 惯性滑动期间同样保持低 DPR，停稳后由上方计时恢复。 */
+      this._noteInteraction(now);
     }
 
     if (this.animate) {
@@ -692,6 +754,7 @@ export class MapRenderer {
   dispose() {
     if (this._disposed) return;
     this._disposed = true;
+    this._interactionUntil = 0;
     window.cancelAnimationFrame(this._raf);
     this.canvas.removeEventListener('pointerdown', this._onPointerDown);
     this.canvas.removeEventListener('pointermove', this._onPointerMove);

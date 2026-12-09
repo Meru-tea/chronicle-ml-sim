@@ -24,6 +24,7 @@ from typing import Any
 
 from backend.paths import get_resource_path
 
+from backend import subjects as subjects_module
 from backend import wars
 from backend.wars import (
     SIDE_ATTACKERS,
@@ -749,6 +750,7 @@ def _cede_colony(state: Any, enemy: str, proposer: str, applied: dict[str, Any])
         if str(colony.get("owner") or "") != enemy:
             continue
         colony["owner"] = proposer
+        colony["active"] = True
         colony["loyalty"] = round(max(20.0, _as_float(colony.get("loyalty"), 50.0) - 25.0), 1)
         history = colony.get("history")
         if isinstance(history, list):
@@ -911,6 +913,8 @@ def apply_proposal(
     }
     transfers = _ceded_provinces(state, selected_provinces, proposer)
     applied["provinces"] = [item["province_id"] for item in transfers]
+    # 割省后同步殖民地成员：省份已异主者移出原殖民地，空殖民地标记 inactive。
+    subjects_module.prune_colony_membership(state)
     budget_share = min(1.0, spent / budget) if budget > 0 else 1.0
     effective_truce = int(truce_turns if truce_turns is not None else DEFAULT_TRUCE_TURNS)
 
@@ -975,6 +979,8 @@ def apply_proposal(
         dispatches=dispatches,
         reason="conference",
     )
+    # 条款（割让殖民地/屈辱割地）与战争结算均可能改省份归属，最终再修剪一次。
+    subjects_module.prune_colony_membership(state)
     _sync_subject_status(state)
 
     updated = conference_for(state, war_id) or {}

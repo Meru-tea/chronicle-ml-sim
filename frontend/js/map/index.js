@@ -17,7 +17,7 @@
 
 import { MapRenderer, loadImage, createMapTexture } from './renderer.js';
 import { ProvincePicker } from './picker.js';
-import { ProvinceLut, MAP_MODES } from './lut.js';
+import { ProvinceLut, MAP_MODES, LUT_WIDTH } from './lut.js';
 import { MapLabels } from './labels.js';
 import { renderFlagSvg } from '../flags.js';
 
@@ -167,7 +167,8 @@ export class EraMap {
     this.picker = new ProvincePicker();
     this.labels = new MapLabels(this.renderer.stage, this.renderer);
 
-    this.renderer.setLut(this.lut.texture);
+    this.renderer.setLut(this.lut.texture, LUT_WIDTH);
+    this.renderer.setUniform('uLutWidth', LUT_WIDTH);
 
     /* 兼容 main.js 的 map.map.on('move', reanchorDiplomacyCard) */
     this.map = {
@@ -307,10 +308,14 @@ export class EraMap {
       bounds: Array.isArray(projection.bounds) ? projection.bounds : [-180, -60, 180, 82],
     });
 
+    /* ID 贴图保持 Nearest 无 mipmap（禁止模糊）；连续贴图开 mipmap + 各向异性
+       （上限 8，取设备能力），缩小时的闪烁 / 混叠由三线性过滤消除。 */
+    const maxAnisotropy = this.renderer.renderer?.capabilities?.getMaxAnisotropy?.() || 1;
+    const anisotropy = Math.min(8, maxAnisotropy);
     this.textures = {
-      provincesId: createMapTexture(idImage, { nearest: true }),
-      terrain: createMapTexture(terrainImage, { nearest: false }),
-      borderSdf: createMapTexture(sdfImage, { nearest: false }),
+      provincesId: createMapTexture(idImage, { nearest: true, mipmaps: false }),
+      terrain: createMapTexture(terrainImage, { nearest: false, mipmaps: true, anisotropy }),
+      borderSdf: createMapTexture(sdfImage, { nearest: false, mipmaps: true, anisotropy }),
     };
     this.renderer.setTextures({
       provincesId: this.textures.provincesId,

@@ -18,8 +18,24 @@
    1. 省级详情浮卡 .province-panel
    ========================================================================== */
 
-/* 省份页已迁入左栏 #dock-subview（F1 两级导航）：不再绝对定位 / 不再自带浮卡外壳，
-   仅作为子页内容容器，宽度与滚动都由 .dock-subview 负责。 */
+/* 右下角浮卡外壳：定位 / 限高 / 滚动归 .province-float，内层面板恢复普通文档流。 */
+.province-float {
+  position: fixed;
+  right: 16px;
+  bottom: calc(var(--layer-bar-h, 44px) + 14px);
+  width: min(380px, calc(100vw - 32px));
+  max-height: 50vh;
+  overflow: auto;
+  z-index: var(--z-float, 400);
+}
+
+.province-float[hidden] { display: none; }
+
+.province-float .province-panel {
+  width: 100%;
+  box-shadow: var(--shadow-soft, 0 18px 44px rgba(0, 0, 0, 0.55));
+}
+
 .province-panel {
   position: static;
   width: 100%;

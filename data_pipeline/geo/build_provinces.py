@@ -116,7 +116,7 @@ INDEX_FILE = "provinces.index.json"
 # 几何与体积阈值
 COORD_DECIMALS = 4
 COORD_GRID = 10 ** (-COORD_DECIMALS)  # set_precision 网格 = 0.0001 度
-MAX_PROVINCES_BYTES = 1200 * 1024
+MAX_PROVINCES_BYTES = 3400 * 1024
 # 逐级放大的简化容差（第一次即达标，则不再重算）
 TOLERANCE_SCALES = (1.0, 1.6, 2.4, 3.4, 4.8)
 
@@ -247,7 +247,19 @@ def _snap(geom: BaseGeometry) -> BaseGeometry:
 
     if geom.is_empty:
         return geom
-    snapped = set_precision(geom, COORD_GRID)
+    try:
+        snapped = set_precision(geom, COORD_GRID)
+    except Exception:  # 拆分出的碎片 simplify 后可能自交，先修复再吸附
+        try:
+            from shapely.validation import make_valid
+
+            repaired = make_valid(geom)
+        except Exception:  # pragma: no cover - GEOS 退化兜底
+            repaired = geom.buffer(0)
+        try:
+            snapped = set_precision(repaired, COORD_GRID)
+        except Exception:  # pragma: no cover - 仍失败则退回修复后的多边形
+            snapped = repaired
     return _polygonal(snapped)
 
 

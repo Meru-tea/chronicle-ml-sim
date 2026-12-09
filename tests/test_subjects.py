@@ -133,10 +133,15 @@ def test_era2_roster_matches_contract() -> None:
 def test_era3_roster_includes_kiautschou() -> None:
     catalog = S.load_era_subjects("era3_imperial")
     assert catalog["subjects"] == [], "德意志 1905 无欧洲附庸"
-    assert len(catalog["colonies"]) == 7
+    # 1905 名册现在覆盖全部殖民帝国，不再只有德国 7 块。
+    assert len(catalog["colonies"]) >= 7
     names = {str(row["display_name"]) for row in catalog["colonies"]}
     assert "胶州湾" in names, "胶州湾必须在名册中（1914 底图缺失，需手工补）"
-    assert all(str(row["owner"]) == "DEU" for row in catalog["colonies"])
+    german = [row for row in catalog["colonies"] if str(row.get("owner")) == "DEU"]
+    assert len(german) == 7, "德意志帝国 1905 应有 7 块殖民地"
+    assert {"胶州湾", "德属东非", "德属西南非洲", "德属喀麦隆", "多哥兰", "德属新几内亚", "德属萨摩亚"} <= {
+        str(row["display_name"]) for row in german
+    }
 
 
 def test_era4_roster_is_empty() -> None:

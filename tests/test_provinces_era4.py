@@ -38,10 +38,10 @@ MAPS = ROOT / "data" / "maps"
 sys.path.insert(0, str(ROOT))
 
 ERASET = "era4"
-MIN_PROVINCES, MAX_PROVINCES = 300, 400
+MIN_PROVINCES, MAX_PROVINCES = 600, 750
 TERRAIN = {"plains", "hills", "mountains", "forest", "desert", "coast", "swamp"}
 AREA_BAND = (0.4, 1.6)
-MAX_PROVINCES_BYTES = 1200 * 1024
+MAX_PROVINCES_BYTES = 3400 * 1024
 MAX_OVERLAP = 1e-3
 PLACEHOLDER_RE = re.compile(r"(省\s*\d+$|Province\s*\d+$|^其他地区$|^BG)")
 ID_RE = re.compile(r"^PV_ERA4_(\d{4})$")

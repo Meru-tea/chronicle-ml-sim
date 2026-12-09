@@ -1423,10 +1423,18 @@ function dockCountryName(code) {
 
 function dockPolityEntry(code) {
   const key = String(code || '').toUpperCase();
-  return dockDetailCache.get(key)?.polity
-    || store.game.countries?.[key]
-    || mapStateFor(key)
-    || {};
+  const cached = dockDetailCache.get(key)?.polity;
+  const live = store.game.countries?.[key];
+  /* 每回合 AI 殖民红利 / 战争结算会更新 store.game.countries；让实时
+     metrics 覆盖异步详情缓存，否则国家页会一直显示开局 50/50/50/50。 */
+  if (cached) {
+    return {
+      ...cached,
+      ...(live || {}),
+      metrics: live?.metrics || cached.metrics || {},
+    };
+  }
+  return live || mapStateFor(key) || {};
 }
 
 function dockMetricBars(entry) {
@@ -1609,6 +1617,9 @@ function dockCountryHeaderHtml(code) {
   const truceTurn = Math.round(num(detail?.polity?.truce_until_turn ?? entry.truce_until_turn ?? neighbor.truce_until_turn, 0));
   const currentTurn = Math.round(num(store.game.currentTurn, 0));
   const truceLeft = truceTurn - currentTurn;
+  const isHreEmperor = entry.is_hre_emperor === true
+    || detail?.polity?.is_hre_emperor === true
+    || mapStateFor(code).is_hre_emperor === true;
 
   return `
     <header class="cd-head">
@@ -1616,6 +1627,7 @@ function dockCountryHeaderHtml(code) {
       <div class="cd-head-main">
         <h3 class="cd-name">${escapeHtml(name)}</h3>
         <p class="cd-tags">
+          ${isHreEmperor ? '<span class="subj-type-tag is-hre-emperor">♛ 神圣罗马帝国皇帝</span>' : ''}
           <span class="subj-type-tag">${escapeHtml(POLITY_KIND_LABELS[kind] || kind)}</span>
           ${tier ? `<span class="subj-type-tag is-tier">${escapeHtml(POLITY_TIER_LABELS[tier] || tier)}</span>` : ''}
           <span class="subj-type-tag is-status ${/at_war|war/.test(String(statusRaw)) ? 'is-bad' : ''}">${escapeHtml(diploStatusLabel(statusRaw))}</span>
@@ -1824,11 +1836,20 @@ registerDockPage({
 });
 
 /** 由 main.js 调用：订阅游戏数据变化，重绘当前国家子页；返回解绑函数。 */
+let dockCacheTurn = -1;
+
 export function bindDiplomacyPanel() {
   if (dockStoreUnsubscribe) return dockStoreUnsubscribe;
   dockStoreUnsubscribe = subscribe(
-    ['diplomacyAvailability', 'neighbors', 'diplomacyPoints', 'activeWars', 'countries', 'subjects', 'colonies'],
+    ['diplomacyAvailability', 'neighbors', 'diplomacyPoints', 'activeWars', 'countries', 'subjects', 'colonies', 'currentTurn'],
     () => {
+      /* 回合推进后殖民收入/属国名册可能变化，清掉异步详情缓存，
+         让国家页重新拉取 /api/polities/{code}。 */
+      const turn = Math.round(num(store.game.currentTurn, 0));
+      if (turn !== dockCacheTurn) {
+        dockCacheTurn = turn;
+        dockDetailCache.clear();
+      }
       if (currentDockPage()?.id === 'country') refreshDockPage();
     },
   );

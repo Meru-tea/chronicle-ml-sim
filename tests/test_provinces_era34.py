@@ -32,10 +32,12 @@ ROOT = Path(__file__).resolve().parents[1]
 MAPS = ROOT / "data" / "maps"
 
 ERAS = ("era3", "era4")
+#: 扩容后的省份数量区间（era3 约 800、era4 约 650）。
+PROVINCE_BANDS = {"era3": (750, 900), "era4": (600, 750)}
 MIN_PROVINCES, MAX_PROVINCES = 300, 400
 TERRAIN = {"plains", "hills", "mountains", "forest", "desert", "coast", "swamp"}
 AREA_BAND = (0.4, 1.6)
-MAX_PROVINCES_BYTES = 1200 * 1024
+MAX_PROVINCES_BYTES = 3400 * 1024
 MAX_OVERLAP = 1e-3
 PLACEHOLDER_RE = re.compile(r"(省|州|道|Province|province)\s*\d+$")
 BAD_NAME_RE = re.compile(r"^(BG|其他地区|未命名|None$|$)")
@@ -88,7 +90,8 @@ def _owned(data: dict[str, Any], owner: str) -> list[dict[str, Any]]:
 # --------------------------------------------------------------------------- #
 @pytest.mark.parametrize("era", ERAS)
 def test_province_count_in_contract_band(datasets: dict[str, Any], era: str) -> None:
-    assert MIN_PROVINCES <= len(datasets[era]["index"]) <= MAX_PROVINCES
+    low, high = PROVINCE_BANDS[era]
+    assert low <= len(datasets[era]["index"]) <= high
 
 
 @pytest.mark.parametrize("era", ERAS)
@@ -233,17 +236,20 @@ def test_baked_assets_present(datasets: dict[str, Any], era: str) -> None:
 # era3 回归：奥匈拆分 / 德意志邦国 / 胶州湾
 # --------------------------------------------------------------------------- #
 def test_era3_austria_hungary_split(datasets: dict[str, Any]) -> None:
+    # 奥匈帝国为单一政体 AUT：不得再有 HUN owner；匈牙利部分以 region 区分。
     data = datasets["era3"]
     austria = _owned(data, "AUT")
     hungary = _owned(data, "HUN")
-    assert len(austria) >= 6, [entry["display_name"] for entry in austria]
-    assert len(hungary) >= 5, [entry["display_name"] for entry in hungary]
+    assert not hungary, [entry["display_name"] for entry in hungary]
+    assert len(austria) >= 15, [entry["display_name"] for entry in austria]
     names_aut = {entry["display_name"] for entry in austria}
-    names_hun = {entry["display_name"] for entry in hungary}
     for name in ("波希米亚", "摩拉维亚", "加利西亚"):  # 内莱塔尼亚
         assert any(name in item for item in names_aut), (name, sorted(names_aut))
-    for name in ("特兰西瓦尼亚", "斯洛伐克", "克罗地亚"):  # 外莱塔尼亚
-        assert any(name in item for item in names_hun), (name, sorted(names_hun))
+    for name in ("特兰西瓦尼亚", "斯洛伐克", "克罗地亚"):  # 外莱塔尼亚，现属 AUT
+        assert any(name in item for item in names_aut), (name, sorted(names_aut))
+    assert any(entry["region"] == "匈牙利王国" for entry in austria), [
+        entry["region"] for entry in austria
+    ]
 
 
 def test_era3_german_home_states(datasets: dict[str, Any]) -> None:

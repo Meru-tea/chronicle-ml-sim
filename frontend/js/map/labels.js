@@ -18,6 +18,8 @@ const DEFAULT_THEME = {
   provinceFill: 'rgba(238, 228, 204, 0.86)',
   provinceStroke: 'rgba(40, 26, 14, 0.72)',
   playerLabel: 'rgba(250, 214, 150, 0.96)',
+  emperorFill: 'rgba(242, 193, 78, 0.98)',
+  emperorStroke: 'rgba(46, 28, 14, 0.9)',
   danger: '#c24a3f',
   alliance: '#5f8fbf',
   ok: '#6a9a72',
@@ -35,6 +37,9 @@ const PARCHMENT_THEME = {
   provinceFill: 'rgba(62, 40, 20, 0.9)',
   provinceStroke: 'rgba(244, 233, 204, 0.82)',
   playerLabel: 'rgba(139, 42, 37, 0.97)',
+  /* 浅羊皮纸上亮金不可读 → 深金填色 + 暖米光晕，与玩家深红、普通深墨三者可辨。 */
+  emperorFill: 'rgba(150, 95, 18, 0.98)',
+  emperorStroke: 'rgba(246, 236, 212, 0.92)',
 };
 
 /* 国名标注优先级：玩家 > superpower > major > regional > minor > background。
@@ -46,6 +51,26 @@ const TIER_RANK = {
   regional: 3,
   minor: 2,
   background: 1,
+};
+
+/* 神圣罗马帝国皇帝标注（meta.is_hre_emperor）：国名前置矢量金冠 +
+   第二行小字「神圣罗马帝国皇帝」。副标题为 8 字、主字号的 0.58 倍，
+   两行总高远小于单行长串，锚区再小也不会横贯整个神罗。 */
+const EMPEROR_SUBTITLE = '神圣罗马帝国皇帝';
+const EMPEROR_MIN_FONT_PX = 11;
+const EMPEROR_MIN_SHRUNK_FONT_PX = 9.5;
+
+/* 地图国名比外交全称更短：法兰西第三共和国（8 字）在本土锚区上
+   放不下，会被邻近的德意志帝国标签挤掉。地图保留“法兰西”，
+   国家页/外交页仍使用完整国名。 */
+const COUNTRY_LABEL_OVERRIDES = {
+  FRA: '法国',
+};
+
+/* 法兰西本土锚点紧贴德意志边境，玩家“德意志帝国”标签会压住它；
+   将法国标签略向西移到布列塔尼一带，仍在法国境内且避开德国标签。 */
+const LABEL_UV_OFFSETS = {
+  FRA: [-0.0125, 0.0],
 };
 
 function clamp(value, min, max) {
@@ -105,12 +130,20 @@ export class MapLabels {
     this._disposed = false;
     this._time = 0;
     this._raf = 0;
+    this._textWidthCache = new Map();
 
-    /* 视图（center / zoom）每帧变化后同帧同步重绘，杜绝标注滞后一帧。 */
-    this._onMove = () => this._drawNow();
-    this._onResize = () => { this._resize(); this._drawNow(); };
+    /* 'move' 在一次指针移动中可触发任意多次；这里只置脏并合并为下一
+       requestAnimationFrame 的一次重绘（_needsDraw 布尔即去重键），
+       杜绝每条 pointermove 同步整层重绘。停稳后至多滞后一帧。
+       交战弧线存在时 _tick 持续调度以保持脉动动画。 */
+    this._onMove = () => this.requestDraw();
+    this._onResize = () => { this._resize(); this.requestDraw(); };
+    /* 拖拽结束（pointerup）不发 'move'，补调度一次收尾重绘：
+       拖拽期间跳过的省名由此在停稳后首帧恢复，不会滞留被跳过状态。 */
+    this._onDragEnd = () => this.requestDraw();
     renderer.on('move', this._onMove);
     renderer.on('resize', this._onResize);
+    renderer.on('dragend', this._onDragEnd);
     this._resize();
     this._tick = this._tick.bind(this);
     this._schedule();
@@ -171,16 +204,22 @@ export class MapLabels {
     this.canvas.style.height = `${height}px`;
   }
 
+  /**
+   * 请求一次重绘：置脏并（若未排期）预约下一动画帧。同帧内的任意多次
+   * 调用（move / setState / resize …）只产生一帧绘制，不同步整层重绘。
+   */
   requestDraw() {
+    if (this._disposed) return;
     this._needsDraw = true;
+    this._schedule();
   }
 
   _schedule() {
-    if (this._disposed) return;
+    if (this._disposed || this._raf) return;
     this._raf = window.requestAnimationFrame(this._tick);
   }
 
-  /* 立即同步重绘（不等下一动画帧），供 'move' / 'resize' / 自身动画共用。 */
+  /* 同步执行待绘制（仅供 _tick 消费；外部一律走 requestDraw 合并调度）。 */
   _drawNow() {
     if (this._disposed) return;
     this._needsDraw = false;
@@ -193,8 +232,8 @@ export class MapLabels {
   }
 
   _tick(now) {
+    this._raf = 0;
     if (this._disposed) return;
-    this._schedule();
     const animating = this.activeWars.length > 0;
     if (animating) {
       this._time = now / 1000;
@@ -202,13 +241,40 @@ export class MapLabels {
     }
     if (!this._needsDraw) return;
     this._drawNow();
+    /* 仅交战弧线脉动需要常驻循环；其余情况画完即停，
+       下一次 requestDraw 再重新预约，避免空转 RAF。 */
+    if (this.activeWars.length > 0) this._schedule();
+  }
+
+  /* 文本宽度缓存：键含 font + letterSpacing + 文本，超限整表清空防无界增长。 */
+  _measureText(ctx, text) {
+    const key = `${ctx.font}\u0000${ctx.letterSpacing || ''}\u0000${text}`;
+    const cached = this._textWidthCache.get(key);
+    if (cached !== undefined) return cached;
+    const width = ctx.measureText(text).width;
+    if (this._textWidthCache.size > 1024) this._textWidthCache.clear();
+    this._textWidthCache.set(key, width);
+    return width;
+  }
+
+  /* 拖拽 / 缩放动画进行中省名最贵且最易糊：暂时跳过，停稳首帧恢复。 */
+  _isInteracting() {
+    const renderer = this.renderer;
+    if (!renderer) return false;
+    if (renderer.dragging || renderer.flight) return true;
+    const zoom = Number(renderer.zoom);
+    const target = Number(renderer.zoomTarget);
+    return Number.isFinite(zoom) && Number.isFinite(target) && Math.abs(target - zoom) > 0.001;
   }
 
   dispose() {
     this._disposed = true;
     window.cancelAnimationFrame(this._raf);
+    this._raf = 0;
     this.renderer.off('move', this._onMove);
     this.renderer.off('resize', this._onResize);
+    this.renderer.off('dragend', this._onDragEnd);
+    this._textWidthCache.clear();
     this.canvas.remove();
   }
 
@@ -249,6 +315,8 @@ export class MapLabels {
 
   _countryName(code) {
     if (code === this.playerCode && this.playerName) return this.playerName;
+    const key = String(code || '').toUpperCase();
+    if (COUNTRY_LABEL_OVERRIDES[key]) return COUNTRY_LABEL_OVERRIDES[key];
     const state = this.states?.[code] || this.states?.[code.toUpperCase()];
     if (state?.display_name) return state.display_name;
     const neighbor = this.neighbors.find((item) => String(item?.code || '').toUpperCase() === code);
@@ -270,6 +338,7 @@ export class MapLabels {
     this._drawArcs(ctx, time);
     const placed = [];
     this._drawCountryLabels(ctx, placed);
+    this._drawColonialLabels(ctx, placed);
     this._drawProvinceLabels(ctx, placed);
   }
 
@@ -279,6 +348,67 @@ export class MapLabels {
     if ('letterSpacing' in ctx) {
       ctx.letterSpacing = fontPx >= 14 ? `${(fontPx * 0.09).toFixed(2)}px` : '0px';
     }
+  }
+
+  /* 矢量金冠：三尖冠 + 尖顶圆珠。用路径绘制而非「♛」字形——后者在部分
+     系统字体里会落到豆腐块字形（tofu），路径版在任何缩放下都清晰可控。
+     (cx, cy) 为冠中心，width / height 为冠的包围尺寸。 */
+  _drawCrown(ctx, cx, cy, width, height) {
+    const hw = width / 2;
+    ctx.beginPath();
+    ctx.moveTo(cx - hw, cy + height * 0.36);
+    ctx.lineTo(cx - hw, cy - height * 0.28);
+    ctx.lineTo(cx - width * 0.24, cy + height * 0.02);
+    ctx.lineTo(cx, cy - height * 0.42);
+    ctx.lineTo(cx + width * 0.24, cy + height * 0.02);
+    ctx.lineTo(cx + hw, cy - height * 0.28);
+    ctx.lineTo(cx + hw, cy + height * 0.36);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    const dotR = Math.max(1.1, width * 0.10);
+    for (const [dx, dy] of [[-hw, -height * 0.36], [0, -height * 0.50], [hw, -height * 0.36]]) {
+      ctx.beginPath();
+      ctx.arc(cx + dx, cy + dy, dotR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+
+  /* 皇帝两行标注（已 translate/rotate 到锚点、textAlign=center）：
+     主行 = 矢量金冠 + 国名（金填+晕描边，与玩家色可辨）；
+     副行 = 小字「神圣罗马帝国皇帝」居中于主行之下。 */
+  _drawEmperorLabel(ctx, item, chosen, strokeFactor) {
+    const { fontPx, textWidth, layout } = chosen;
+    const mainRowH = fontPx * 1.08;
+    const subRowH = layout.subFontPx * 1.08;
+    const mainCenterY = -layout.totalHeight / 2 + mainRowH / 2;
+    const subCenterY = mainCenterY + mainRowH / 2 + fontPx * 0.30 + subRowH / 2;
+    const crownCx = -layout.mainWidth / 2 + layout.crownW / 2;
+    const nameX = -layout.mainWidth / 2 + layout.crownW + layout.crownGap + textWidth / 2;
+
+    /* 金冠 */
+    ctx.lineWidth = Math.max(1.2, fontPx * 0.08);
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = this.theme.emperorStroke || this.theme.labelStroke;
+    ctx.fillStyle = this.theme.emperorFill || this.theme.playerLabel;
+    this._drawCrown(ctx, crownCx, mainCenterY, layout.crownW, fontPx * 0.80);
+
+    /* 主行国名：皇帝为金，玩家兼皇帝时保留玩家色以免与玩家标注混淆 */
+    this._applyLabelFont(ctx, fontPx);
+    ctx.lineWidth = Math.max(2, fontPx * strokeFactor);
+    ctx.strokeStyle = this.theme.labelStroke;
+    ctx.strokeText(item.name, nameX, mainCenterY);
+    ctx.fillStyle = item.isPlayer ? this.theme.playerLabel : (this.theme.emperorFill || this.theme.labelFill);
+    ctx.fillText(item.name, nameX, mainCenterY);
+
+    /* 副行：神圣罗马帝国皇帝（小字金字） */
+    this._applyLabelFont(ctx, layout.subFontPx);
+    ctx.lineWidth = Math.max(1.6, layout.subFontPx * strokeFactor);
+    ctx.strokeStyle = this.theme.emperorStroke || this.theme.labelStroke;
+    ctx.strokeText(EMPEROR_SUBTITLE, 0, subCenterY);
+    ctx.fillStyle = this.theme.emperorFill || this.theme.playerLabel;
+    ctx.fillText(EMPEROR_SUBTITLE, 0, subCenterY);
   }
 
   _drawCountryLabels(ctx, placed) {
@@ -294,6 +424,11 @@ export class MapLabels {
       if (!name) continue;
       const isPlayer = code === this.playerCode;
       const tierRank = TIER_RANK[String(meta?.tier || '').toLowerCase()] || 0;
+      /* 皇帝标记以烘焙 meta 为准；meta 无此字段时才回退运行时 state。 */
+      const isHreEmperor = meta?.is_hre_emperor !== undefined
+        ? meta.is_hre_emperor === true
+        : (this.states?.[code]?.is_hre_emperor === true
+          || this.states?.[code.toUpperCase()]?.is_hre_emperor === true);
       for (const anchor of anchors) {
         const minZoom = Number.isFinite(Number(anchor.min_zoom)) ? Number(anchor.min_zoom) : 0;
         const alpha = smoothstep(minZoom, minZoom + 0.55, zoom);
@@ -301,27 +436,54 @@ export class MapLabels {
         const spanUv = Number(anchor.axis_span_uv);
         const spanPx = Number.isFinite(spanUv) ? spanUv * mapWidth * scale : 120;
         const chars = Math.max(1, Array.from(name).length);
-        const fontPx = clamp(Math.min(spanPx / (chars * 0.92), 38), 0, 38);
-        if (fontPx < 10.5) continue;
+        /* 皇帝两行字宽：主行 = 国名 + 冠（约 1.1 字宽），副行按 0.58 字号
+           计约 4.6 字宽；取大者定字号，避免副标题横贯锚区。 */
+        const effectiveChars = isHreEmperor
+          ? Math.max(chars + 1.1, EMPEROR_SUBTITLE.length * 0.58)
+          : chars;
+        let fontPx = clamp(Math.min(spanPx / (effectiveChars * 0.92), 34), 0, 34);
+        /* 大国（superpower / major）的长国名（如“法兰西第三共和国”）在
+           本土锚区上算出的字号可能略低于 10.5；若直接跳过，法国等列强会
+           在常用缩放下完全没有国名。给大国一个 9.5px 的可读下限。 */
+        const isMajorPower = tierRank >= TIER_RANK.major;
+        const readableFloor = isMajorPower ? 9.5 : 10.5;
+        if (fontPx < readableFloor) {
+          /* 小锚区皇帝国（如波希米亚）自然字号常年在门槛下：只要不至于
+             渲成蚊子字，就抬到可读下限，宁可略宽于锚区跨度、靠碰撞
+             优先级让邻居避让，也不能让皇帝标记在常用缩放下消失。 */
+          if (isHreEmperor && fontPx >= 7.5) fontPx = EMPEROR_MIN_FONT_PX;
+          else if (isMajorPower && fontPx >= 8.5) fontPx = readableFloor;
+          else continue;
+        }
         candidates.push({
           code,
           name,
           isPlayer,
+          isHreEmperor,
           alpha,
           fontPx,
           area: Number(anchor.area_px) || 0,
           tierRank,
           angle: normalizeAngle(anchor.axis_angle_deg),
-          uv: this._uv(anchor.polylabel_uv),
+          uv: (() => {
+            const uv = this._uv(anchor.polylabel_uv);
+            const off = LABEL_UV_OFFSETS[code];
+            if (off) {
+              uv.u = ((uv.u + off[0]) % 1 + 1) % 1;
+              uv.v = clamp(uv.v + off[1], 0, 1);
+            }
+            return uv;
+          })(),
         });
       }
     }
 
-    /* 优先级：玩家 > tier（superpower > major > regional > minor > background）
-       > 锚区面积 > 字号。神罗密集区中大诸侯 / 选帝侯先落位，
+    /* 优先级：玩家 > 皇帝 > tier（superpower > major > regional > minor > background）
+       > 锚区面积 > 字号。神罗密集区中皇帝与大诸侯 / 选帝侯先落位，
        三大选帝主教领与 HRE_MINOR 依次避让，绝不互相压盖。 */
     candidates.sort((a, b) => {
       if (a.isPlayer !== b.isPlayer) return a.isPlayer ? -1 : 1;
+      if (a.isHreEmperor !== b.isHreEmperor) return a.isHreEmperor ? -1 : 1;
       if (b.tierRank !== a.tierRank) return b.tierRank - a.tierRank;
       if (b.area !== a.area) return b.area - a.area;
       return b.fontPx - a.fontPx;
@@ -344,14 +506,39 @@ export class MapLabels {
 
         /* 防重叠降级：理想字号被压盖时按 0.84 / 0.72 两档收缩重试，
            密集区小诸侯也能留位，而不是直接丢弃。 */
+        const minFontPx = item.isHreEmperor
+          ? EMPEROR_MIN_SHRUNK_FONT_PX
+          : (item.tierRank >= TIER_RANK.major ? 9.0 : 11);
         let chosen = null;
         for (const shrink of [1, 0.84, 0.72]) {
           const fontPx = item.fontPx * shrink;
-          if (fontPx < 11) break;
+          if (fontPx < minFontPx) break;
           this._applyLabelFont(ctx, fontPx);
-          const textWidth = ctx.measureText(item.name).width;
-          const boxW = textWidth * cos + fontPx * sin;
-          const boxH = textWidth * sin + fontPx * cos;
+          const textWidth = this._measureText(ctx, item.name);
+          /* 皇帝两行版式尺寸：主行（含冠）与副行取宽者为总宽，
+             总高 = 主行高 + 行距 + 副行高，碰撞盒据此避让。 */
+          let layout = null;
+          if (item.isHreEmperor) {
+            const subFontPx = Math.max(8.5, fontPx * 0.58);
+            const crownW = fontPx * 0.92;
+            const crownGap = fontPx * 0.22;
+            const mainWidth = crownW + crownGap + textWidth;
+            this._applyLabelFont(ctx, subFontPx);
+            const subWidth = this._measureText(ctx, EMPEROR_SUBTITLE);
+            layout = {
+              subFontPx,
+              crownW,
+              crownGap,
+              mainWidth,
+              subWidth,
+              totalWidth: Math.max(mainWidth, subWidth),
+              totalHeight: fontPx * 1.08 + fontPx * 0.30 + subFontPx * 1.08,
+            };
+          }
+          const boxW = (layout ? layout.totalWidth : textWidth) * cos
+            + (layout ? layout.totalHeight : fontPx) * sin;
+          const boxH = (layout ? layout.totalWidth : textWidth) * sin
+            + (layout ? layout.totalHeight : fontPx) * cos;
           const box = {
             x0: point.x - boxW / 2 - 3,
             y0: point.y - boxH / 2 - 2,
@@ -359,7 +546,7 @@ export class MapLabels {
             y1: point.y + boxH / 2 + 2,
           };
           if (!placed.some((other) => boxesOverlap(box, other))) {
-            chosen = { box, fontPx, textWidth };
+            chosen = { box, fontPx, textWidth, layout };
             break;
           }
         }
@@ -370,12 +557,18 @@ export class MapLabels {
         ctx.translate(point.x, point.y);
         ctx.rotate(rad);
         ctx.globalAlpha = item.alpha;
-        this._applyLabelFont(ctx, chosen.fontPx);
-        ctx.lineWidth = Math.max(2, chosen.fontPx * strokeFactor);
-        ctx.strokeStyle = this.theme.labelStroke;
-        ctx.strokeText(item.name, 0, 0);
-        ctx.fillStyle = item.isPlayer ? this.theme.playerLabel : this.theme.labelFill;
-        ctx.fillText(item.name, 0, 0);
+        if (item.isHreEmperor && chosen.layout) {
+          this._drawEmperorLabel(ctx, item, chosen, strokeFactor);
+        } else {
+          this._applyLabelFont(ctx, chosen.fontPx);
+          ctx.lineWidth = Math.max(2, chosen.fontPx * strokeFactor);
+          ctx.strokeStyle = this.theme.labelStroke;
+          ctx.strokeText(item.name, 0, 0);
+          ctx.fillStyle = item.isPlayer
+            ? this.theme.playerLabel
+            : (item.isHreEmperor ? this.theme.emperorFill : this.theme.labelFill);
+          ctx.fillText(item.name, 0, 0);
+        }
         ctx.restore();
       }
     }
@@ -383,7 +576,83 @@ export class MapLabels {
     ctx.globalAlpha = 1;
   }
 
+  /* 殖民地/属地大字标签：按 (宗主, region) 聚合殖民省，取面积最大的
+     省份 polylabel 作为锚点。英属印度、法属西非、比属刚果等大块殖民地
+     不再只是“一块无名的宗主色”，在列强本土标签之外也能被认出。 */
+  _drawColonialLabels(ctx, placed) {
+    const zoom = this.renderer.zoom;
+    const alpha = smoothstep(3.2, 4.0, zoom);
+    if (alpha <= 0.01) return;
+
+    const groups = new Map();
+    for (const province of this.provinces) {
+      if (!province?.is_colonial || !province?.region || !province?.colonial_owner) continue;
+      const owner = String(province.colonial_owner).toUpperCase();
+      const key = `${owner}\u0000${province.region}`;
+      let group = groups.get(key);
+      if (!group) {
+        group = { owner, region: String(province.region), area: 0, anchor: null, anchorArea: -1 };
+        groups.set(key, group);
+      }
+      const area = Number(province.area_px) || 0;
+      group.area += area;
+      if (area > group.anchorArea && Array.isArray(province.polylabel_uv)) {
+        group.anchorArea = area;
+        group.anchor = province.polylabel_uv;
+      }
+    }
+
+    const candidates = [];
+    for (const group of groups.values()) {
+      /* 小岛/单省属地不抢字：仅给面积足够、且在列强色块上可读的大殖民地。 */
+      if (!group.anchor || group.area < 1400) continue;
+      const fontPx = clamp(10.5 + Math.sqrt(group.area) / 14, 11, 17);
+      candidates.push({
+        name: group.region,
+        uv: this._uv(group.anchor),
+        fontPx,
+        area: group.area,
+      });
+    }
+    if (!candidates.length) return;
+
+    candidates.sort((a, b) => b.area - a.area);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+
+    for (const item of candidates) {
+      const copies = this.renderer.uvToLocalCopies(item.uv.u, item.uv.v);
+      for (const point of copies) {
+        if (point.x < -120 || point.x > this.width + 120 || point.y < -60 || point.y > this.height + 60) continue;
+        this._applyLabelFont(ctx, item.fontPx);
+        const textWidth = this._measureText(ctx, item.name);
+        const box = {
+          x0: point.x - textWidth / 2 - 3,
+          y0: point.y - item.fontPx / 2 - 2,
+          x1: point.x + textWidth / 2 + 3,
+          y1: point.y + item.fontPx / 2 + 2,
+        };
+        if (placed.some((other) => boxesOverlap(box, other))) continue;
+        placed.push(box);
+
+        ctx.save();
+        ctx.globalAlpha = alpha * 0.9;
+        ctx.lineWidth = Math.max(1.8, item.fontPx * 0.18);
+        ctx.strokeStyle = this.theme.provinceStroke;
+        ctx.strokeText(item.name, point.x, point.y);
+        ctx.fillStyle = this.theme.provinceFill;
+        ctx.fillText(item.name, point.x, point.y);
+        ctx.restore();
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
   _drawProvinceLabels(ctx, placed) {
+    /* 拖拽 / 缩放动画中跳过省名（逐省投影 + 碰撞最贵）；停稳后的
+       首帧重绘（move 收尾 / dragend）会恢复，至多滞后一帧。 */
+    if (this._isInteracting()) return;
     const zoom = this.renderer.zoom;
     const alpha = smoothstep(4.2, 5.1, zoom);
     if (alpha <= 0.01) return;
@@ -401,7 +670,7 @@ export class MapLabels {
       const copies = this.renderer.uvToLocalCopies(uv.u, uv.v);
       for (const point of copies) {
         if (point.x < -80 || point.x > this.width + 80 || point.y < -40 || point.y > this.height + 40) continue;
-        const textWidth = ctx.measureText(name).width;
+        const textWidth = this._measureText(ctx, name);
         const box = {
           x0: point.x - textWidth / 2 - 2,
           y0: point.y - fontPx / 2 - 1,

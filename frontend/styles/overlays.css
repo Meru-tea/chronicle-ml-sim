@@ -1360,123 +1360,6 @@ body[data-era] .overlay-scrim.is-transparent,
   white-space: nowrap;
 }
 
-/* ---- 右侧大片画卷展示区 + 右下角时代快速直达铭牌 ---- */
-.menu-hero-stage {
-  flex: 1;
-  min-width: 0;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  justify-content: flex-end;
-  padding: clamp(18px, 3vh, 32px) clamp(20px, 3vw, 38px);
-  pointer-events: none;
-}
-
-.menu-era-plaque {
-  pointer-events: auto;
-  width: min(560px, 100%);
-  padding: 12px 14px;
-  background: linear-gradient(180deg, rgba(10, 16, 24, 0.84), rgba(7, 12, 18, 0.90));
-  border: 1px solid var(--menu-gold-dim);
-  border-radius: 2px;
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 240, 200, 0.08);
-  backdrop-filter: blur(10px);
-}
-
-.mep-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding-bottom: 8px;
-  margin-bottom: 9px;
-  border-bottom: 1px solid rgba(212, 166, 90, 0.2);
-}
-
-.mep-dot {
-  flex: none;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--menu-ok);
-  box-shadow: 0 0 8px rgba(103, 176, 124, 0.72);
-}
-
-.mep-title {
-  font-size: var(--fs-micro);
-  font-weight: 600;
-  color: var(--menu-gold-hi);
-  letter-spacing: .06em;
-  white-space: nowrap;
-}
-
-.mep-hint {
-  margin-left: auto;
-  font-size: 11px;
-  color: var(--menu-ink-faint);
-  white-space: nowrap;
-}
-
-.mep-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 7px;
-}
-
-.menu-quick-era {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 7px 10px;
-  background: rgba(18, 28, 40, 0.78);
-  border: 1px solid rgba(212, 166, 90, 0.2);
-  border-radius: 2px;
-  color: var(--menu-ink);
-  text-align: left;
-  transition: border-color var(--fast), background-color var(--fast), transform var(--fast);
-}
-
-.menu-quick-era:hover,
-.menu-quick-era:focus-visible,
-.menu-quick-era.is-active {
-  border-color: var(--menu-gold);
-  background: rgba(31, 47, 66, 0.92);
-  transform: translateY(-1px);
-}
-
-.mqe-flag {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-}
-
-.mqe-copy {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
-.mqe-name {
-  font-family: var(--font-display);
-  font-size: 13.5px;
-  font-weight: 700;
-  letter-spacing: .04em;
-  color: #f5ead2;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.mqe-meta {
-  font-family: var(--font-num);
-  font-size: 10.5px;
-  color: var(--menu-ink-dim);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 /* ---- 视图 2：维多利亚 3 风格「选择推荐国家」两段式界面（未选竖排简介 -> 点击展开国家全貌） ---- */
 .menu-scenarios-view {
   width: min(1380px, 100%);
@@ -2480,7 +2363,6 @@ body[data-era] .overlay-scrim.is-transparent,
 @media (max-width: 820px) {
   .menu-title-shell { flex-direction: column; justify-content: center; }
   .menu-rail { width: 100%; height: auto; flex: 1; border-right: 0; }
-  .menu-hero-stage { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2494,6 +2376,23 @@ body[data-era] .overlay-scrim.is-transparent,
 .intro-card {
   width: min(980px, calc(100vw - 48px));
   height: min(700px, calc(100vh - 48px));
+}
+
+.intro-hero {
+  flex: none;
+  height: clamp(160px, 30vh, 230px);
+  max-height: 230px;
+  overflow: hidden;
+  border-bottom: 1px solid var(--panel-border-strong);
+  background: var(--panel-inset);
+}
+
+.intro-hero img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
 }
 
 .intro-tabs {

@@ -1,20 +1,23 @@
 /**
- * hud/province.js — 省级详情页（左栏 dock 子页，Phase 1 只读 + Phase 2 完整交互）。
+ * hud/province.js — 省级详情浮卡（右下角浮动卡，Phase 1 只读 + Phase 2 完整交互）。
  *
- * 契约（docs/REDESIGN_CONTRACT_v3.md §7.1 / §7.2）：
- *  - 省份页是左栏「内政」页签下的钻取子页（id: `province`），不再有右下角浮卡；
- *  - 内容与动作保持与旧浮卡完全一致：`.pp-head/.pp-name/.pp-tags`、`.pp-ownership`、
+ * 契约（docs/REDESIGN_CONTRACT_v3.md §7.1 / §7.2，经 UI brief 修订）：
+ *  - 左键点省只在右下角显示单例浮卡 `#province-float`，不切换左侧 dock 页签，
+ *    也不再注册 `province` dock 子页；
+ *  - 内容与动作保持不变：`.pp-head/.pp-name/.pp-tags`、`.pp-ownership`、
  *    `.pp-occupation`、三项 `.pp-metric`、`.pp-extras`、`.pp-actions`
- *    （`[data-act="diplomacy"|"test-occupation"]` + Phase-2 `develop/fortify/assault`）；
+ *    （`[data-act="close"|"diplomacy"|"test-occupation"]` + Phase-2 `develop/fortify/assault`）；
  *  - 新增展示字段（缺省整块隐藏，绝不报错）：`region` / `seat` / `historical_note` /
  *    `is_colonial` + `colonial_owner` / 属国·殖民地忠诚度（读 `store.game.subjects` /
  *    `store.game.colonies`）；
  *  - 「开展外交 / 查看国家」→ `pushDockPage('country', { code })`，`country` 子页未注册时
  *    由 docknav 回退到外交顶层页签；
  *  - 测试入口保留：`testOccupationMap` 本地开关 + `window.__eraMap.setTestOccupation()`。
+ *  - 关闭方式：卡内 ×、`Esc`（main.js，先于 dock 子页退栈）、换局 / 终局清理；
+ *    点击地图空白处不关闭。
  *
  * 纯订阅驱动：ui.selectedProvince / mapStates / countries / provinceOverrides /
- * subjects / colonies 任一变化自动重绘当前子页。
+ * subjects / colonies 任一变化自动重绘浮卡内容。
  */
 
 import { escapeHtml, num, clamp } from '../format.js';
@@ -22,14 +25,7 @@ import { renderFlagSvg } from '../flags.js';
 import { store, subscribe, isPlayer, displayName } from '../state.js';
 import { api } from '../api.js';
 import { toast } from '../toast.js';
-import {
-  registerDockPage,
-  openDockPage,
-  popDockPage,
-  currentDockPage,
-  refreshDockPage,
-  pushDockPage,
-} from './docknav.js';
+import { pushDockPage } from './docknav.js';
 import { openDockTab } from './shell.js';
 
 const TERRAIN_LABEL = {
@@ -50,14 +46,11 @@ const SUBJECT_TYPE_LABEL = {
 
 let bound = false;
 let unsubscribeAll = null;
+let provinceFloatEl = null;
 const callbacks = {};
 
 /* 测试占领预览状态：provinceId → 是否开启双色斜纹 */
 const testOccupationMap = new Map();
-
-function $(selector) {
-  return document.querySelector(selector);
-}
 
 function provinceIdOf(province) {
   return String(province?.id ?? province?.province_id ?? '');
@@ -175,7 +168,7 @@ async function runProvinceActionLocal(provinceId, action, label) {
     );
 
     if (data?.message) toast(String(data.message), data?.completed ? 'ok' : 'info', 4200);
-    refreshDockPage();
+    renderProvincePanel();
   } catch {
     /* api.js 已统一提示 */
   }
@@ -455,25 +448,64 @@ function panelHtml(province) {
 
 /* ------------------------------------------------------------------ 渲染 */
 
-/** 当前子页是省份页时重绘（数据变化后由订阅触发）。 */
+/** 右下角浮卡单例：首次打开时创建并绑定点击委派，之后复用同一元素。 */
+function ensureProvinceFloat() {
+  if (provinceFloatEl?.isConnected) return provinceFloatEl;
+  let el = document.getElementById('province-float');
+  if (!el) {
+    /* 挂到 #app（地图的父层）而非 body：#app 有 isolation，z-40 才能稳居地图之上、模态层之下。 */
+    const host = document.getElementById('app') || document.body;
+    host.insertAdjacentHTML(
+      'beforeend',
+      '<aside id="province-float" class="province-float" aria-label="省份详情" hidden></aside>',
+    );
+    el = document.getElementById('province-float');
+    el.addEventListener('click', handlePanelClick);
+  }
+  provinceFloatEl = el;
+  return el;
+}
+
+/** 浮卡当前是否可见（供 main.js 的 Esc 优先级判断）。 */
+export function isProvinceFloatOpen() {
+  const el = provinceFloatEl?.isConnected
+    ? provinceFloatEl
+    : document.getElementById('province-float');
+  return Boolean(el && !el.hidden);
+}
+
+/** 只刷新浮卡内容（数据变化后由订阅触发）；不触碰左栏 dock。 */
 export function renderProvincePanel() {
-  if (currentDockPage()?.id !== 'province') return;
-  refreshDockPage();
+  const float = ensureProvinceFloat();
+  const province = store.ui.selectedProvince;
+  if (!province) {
+    float.hidden = true;
+    float.innerHTML = '';
+    return;
+  }
+  float.innerHTML = `<aside class="province-panel" aria-label="省份详情">${panelHtml(province)}</aside>`;
+  float.hidden = false;
 }
 
 /**
- * 左键点省（main.js onSelectProvince）→ 打开左栏省份子页。
- * `params.province` 仅供路由 / 面包屑使用，渲染始终以 ui.selectedProvince 为准。
+ * 左键点省（main.js onSelectProvince）→ 右下角浮卡显示。
+ * 左栏 dock 不切换：浮卡在 dock 折叠或任一子页打开时均可独立显示。
  */
 export function openProvincePanel(province) {
   if (!province || typeof province !== 'object') return;
   store.setUi({ selectedProvince: province });
-  openDockPage('province', { province });
+  renderProvincePanel();
 }
 
-/** 关闭省份页：退一层路由（回到顶层页签）并清空选中省。 */
+/** 关闭浮卡并清空选中省；不退左栏 dock 路由栈。 */
 export function closeProvincePanel() {
-  if (currentDockPage()?.id === 'province') popDockPage();
+  const float = provinceFloatEl?.isConnected
+    ? provinceFloatEl
+    : document.getElementById('province-float');
+  if (float) {
+    float.hidden = true;
+    float.innerHTML = '';
+  }
   if (store.ui.selectedProvince) store.setUi({ selectedProvince: null });
 }
 
@@ -540,24 +572,6 @@ function handlePanelClick(event) {
   }
 }
 
-/* ------------------------------------------------------------------ 注册 */
-
-registerDockPage({
-  id: 'province',
-  tab: 'domestic',
-  title: '省份',
-  render(host) {
-    const province = store.ui.selectedProvince;
-    if (!province) {
-      host.innerHTML = '<p class="empty-note">在地图上左键点击省份，即可在此查看省份详情。</p>';
-      return;
-    }
-    host.innerHTML = `<aside id="province-panel" class="province-panel" aria-label="省份详情">`
-      + `${panelHtml(province)}</aside>`;
-  },
-  onClick: handlePanelClick,
-});
-
 /* ------------------------------------------------------------------ 绑定 */
 
 export function bindProvincePanel(hooks = {}) {
@@ -572,11 +586,10 @@ export function bindProvincePanel(hooks = {}) {
   if (bound) return () => { if (unsubscribeAll) unsubscribeAll(); };
   bound = true;
 
-  /* Esc 由 main.js 统一处理（先 popDockPage），这里只负责换局 / 终局清理。 */
+  /* Esc 由 main.js 统一处理（先关浮卡，再退 dock 子页），这里只负责换局 / 终局清理。 */
   const onEraOrOver = () => {
     testOccupationMap.clear();
-    if (currentDockPage()?.id === 'province') popDockPage();
-    if (store.ui.selectedProvince) store.setUi({ selectedProvince: null });
+    closeProvincePanel();
   };
 
   const unsubscribers = [
@@ -591,10 +604,7 @@ export function bindProvincePanel(hooks = {}) {
     unsubscribeAll = null;
   };
 
-  /* 兼容旧调用点：确保地图容器存在即可（子页容器由 index.html 提供）。 */
-  if (!$('#dock-subview')) {
-    console.warn('[province] 缺少 #dock-subview 容器，省份页无法挂载。');
-  }
+  ensureProvinceFloat();
   return unsubscribeAll;
 }
 

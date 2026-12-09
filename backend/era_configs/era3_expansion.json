@@ -1,6 +1,9 @@
 {
   "era_id": "era3_imperial",
   "player_country": "DEU",
+  "province_owner_aliases": {
+    "HUN": "AUT"
+  },
   "major_countries": [
     {
       "id": "DEU",

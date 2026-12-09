@@ -45,7 +45,12 @@ import {
   renderLegend,
 } from './hud/shell.js';
 import { openDiplomacyCard, bindDiplomacyPanel } from './hud/diplomacy.js';
-import { bindProvincePanel, openProvincePanel } from './hud/province.js';
+import {
+  bindProvincePanel,
+  openProvincePanel,
+  closeProvincePanel,
+  isProvinceFloatOpen,
+} from './hud/province.js';
 import { bindSubjectsPanel } from './hud/subjects.js';
 import { bindPeacePanel } from './hud/peace.js';
 import {
@@ -154,9 +159,14 @@ function toggleProvinceTestOccupation(provinceId) {
 function bindKeyboard() {
   document.addEventListener('keydown', (event) => {
     if (event.defaultPrevented) return;
-    // Esc：先退左栏子页（仅无 overlay 时），再交给 overlay.js 关闭浮层。
+    // Esc：无 overlay 时先关右下省份浮卡，再退左栏子页；浮层由 overlay.js 关闭。
     if (event.key === 'Escape') {
       if (isOverlayOpen()) return;
+      if (isProvinceFloatOpen()) {
+        event.preventDefault();
+        closeProvincePanel();
+        return;
+      }
       if (currentDockPage()) {
         event.preventDefault();
         popDockPage();
@@ -281,7 +291,6 @@ async function boot() {
   bindDiplomacyPanel();   // F2：国家外交子页数据订阅（注册在 diplomacy.js 模块加载时）
   bindSubjectsPanel();    // F2：属国 / 殖民地子页订阅（注册在 subjects.js 模块加载时）
   bindPeacePanel();       // F2：和谈子页订阅（注册在 peace.js 模块加载时）
-  bindKeyboard();
   bindKeyboard();
   bindLifecycle(map);
   bindSubscriptions();

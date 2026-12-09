@@ -44,7 +44,7 @@ OUTPUT_FILES = (
     INDEX_FILE,
 )
 
-MAX_PROVINCES_BYTES = 1200 * 1024
+MAX_PROVINCES_BYTES = 3400 * 1024
 
 
 def era_dir(era_key: str) -> Path:

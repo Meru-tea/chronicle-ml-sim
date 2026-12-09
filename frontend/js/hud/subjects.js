@@ -4,7 +4,7 @@
  * 契约（docs/REDESIGN_CONTRACT_v3.md §4 / §7.1）：
  *  - `subjects` 子页：玩家全部属国（overlord === player）与殖民地（owner === player），
  *    每卡片按 backend/subjects.py 的 SUBJECT_ACTIONS / COLONY_ACTIONS 渲染动作按钮；
- *  - `colony` 子页：单殖民地详情 + 动作 + 所属省份列表（点击省份 → 省份子页）；
+ *  - `colony` 子页：单殖民地详情 + 动作 + 所属省份列表（点击省份 → 右下省份浮卡）；
  *  - 动作可用性：优先本地按后端同规则硬门控（忠诚 / 类型 / 点数 / 独立进度），
  *    后端仍是最终裁决（失败 200 + success=false，点数不足 400 由 api.js 统一提示）；
  *  - 点击属国卡片 → `pushDockPage('country', { code })`；数据变化后自动重绘当前子页。
@@ -24,6 +24,7 @@ import {
   refreshDockPage,
   pushDockPage,
 } from './docknav.js';
+import { openProvincePanel } from './province.js';
 
 /** 对齐 backend/subjects.py SUBJECT_ACTIONS（label / cost 必须一致）。 */
 export const SUBJECT_ACTION_LIST = Object.freeze([
@@ -486,8 +487,7 @@ function handleSubjectsClick(event) {
     const pid = provinceBtn.dataset.colonyProvince;
     const province = findProvince(pid);
     if (province) {
-      store.setUi({ selectedProvince: province });
-      pushDockPage('province', { province });
+      openProvincePanel(province);
     } else {
       toast('省份详情尚未载入（地图数据缺失）。', 'warn', 3600);
     }

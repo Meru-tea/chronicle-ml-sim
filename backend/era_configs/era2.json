@@ -116,7 +116,7 @@
       "title": "商贸产出",
       "physical_min": 900,
       "physical_max": 2200,
-      "unit": "美元",
+      "unit": "杜卡特",
       "precision": 0,
       "signed": false,
       "tiers": [

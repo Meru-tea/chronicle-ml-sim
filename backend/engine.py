@@ -610,6 +610,8 @@ class SimulationEngine:
         # [OWNER:B1] 构建政体注册表，并把 countries / neighbors / minor_states 投影为视图
         state.core_neighbor_codes = [str(n["code"]) for n in state.neighbors]
         self._rebuild_polities(state)
+        # HRE 皇帝开局轻效果（声誉 +5、选侯关系 +10）；无皇帝系统时为空操作。
+        self._apply_hre_emperor_init_bonus(state)
         # [OWNER:B2] 开局属国 / 殖民地名册（省份匹配失败不报错，记 unmatched_regions）
         subjects_module.init_subjects(state)
         # [OWNER:B3] v3 §5：开战场清空泛化战争与和谈会议（保证全新一局无残留）
@@ -783,10 +785,24 @@ class SimulationEngine:
             owner = str(province.get("owner_id") or "").strip().upper()
             if owner and not owner.startswith("BG"):
                 province_owners[owner] = province_owners.get(owner, 0) + 1
+        # 扩张配置可声明省份归属别名（如 era3 的 HUN 省归并 AUT），
+        # 避免为已合并政体再合成一个新的底图政体。
+        configured_owner_aliases: dict[str, str] = {}
+        raw_owner_aliases = (state.expansion_config or {}).get("province_owner_aliases") or {}
+        if isinstance(raw_owner_aliases, dict):
+            for raw_from, raw_to in raw_owner_aliases.items():
+                from_code = str(raw_from or "").strip().upper()
+                to_code = str(raw_to or "").strip().upper()
+                if from_code and to_code and from_code != to_code:
+                    configured_owner_aliases[from_code] = to_code
         for owner, count in province_owners.items():
             if owner in polities:
                 continue
-            resolved = polity_registry.resolve_polity_code(polities, owner, aliases)
+            configured_target = configured_owner_aliases.get(owner)
+            if configured_target and configured_target in polities:
+                resolved = configured_target
+            else:
+                resolved = polity_registry.resolve_polity_code(polities, owner, aliases)
             if resolved is not None:
                 # 别名命中：把省份归属改写到规范码，避免出现「同一政体两个码」。
                 for province in (state.provinces or {}).values():
@@ -2316,6 +2332,12 @@ class SimulationEngine:
             dividends["economy"] += float(subject_dividends["economy"])
             dividends["military"] += float(subject_dividends["military"])
             dividends["diplomacy"] += float(subject_dividends["diplomacy"])
+            # 战时行政：玩家占领他国殖民省份时，50% 份额计入经济分红；
+            # 玩家殖民省被占则已由 subject_income 的控制过滤归零。
+            player_war_admin = (
+                subjects_module.war_administration_income(state).get(player_code) or {}
+            )
+            dividends["economy"] += float(player_war_admin.get("economy", 0.0) or 0.0)
 
         # Stacking 共识高危时的内政与外交拖累（滚雪球效应）
         stacking_risk = float(prediction["stacking_consensus"]["war_risk"])
@@ -3027,6 +3049,72 @@ class SimulationEngine:
         result["province_overrides"] = self._province_overrides_payload(state)
         return result
 
+    def _apply_hre_emperor_init_bonus(self, state: GameState) -> None:
+        """开局皇帝轻效果：声誉 +5、选侯对皇帝关系 +10（对称，限幅）。"""
+
+        hre_system = state.hre_system
+        if not isinstance(hre_system, dict):
+            return
+        emperor = str(hre_system.get("emperor") or "").strip()
+        if not emperor:
+            return
+        if emperor not in (state.countries or {}):
+            emperor = next(
+                (
+                    str(code)
+                    for code in (state.countries or {})
+                    if str(code).strip().upper() == emperor.upper()
+                ),
+                emperor,
+            )
+        electors = hre_system.get("electors") or hre_system.get("emperor_candidates") or []
+
+        seen: set[int] = set()
+        for container in (state.countries or {}, state.polities or {}):
+            for code, entry in list(container.items()):
+                if not isinstance(entry, dict) or id(entry) in seen:
+                    continue
+                seen.add(id(entry))
+                entry["is_hre_emperor"] = str(code) == emperor
+                if str(code) == emperor:
+                    entry["reputation"] = round(
+                        _clamp(float(entry.get("reputation", 50.0) or 50.0) + 5.0, 0.0, 100.0),
+                        2,
+                    )
+
+        player_code = str(state.config.get("player_country", "PLAYER"))
+        if emperor == player_code:
+            state.reputation = round(_clamp(float(state.reputation) + 5.0, 0.0, 100.0), 2)
+
+        relations = state.relations
+        if not isinstance(relations, dict):
+            relations = {}
+            state.relations = relations
+        for raw_elector in electors or []:
+            elector = str(raw_elector or "").strip()
+            if elector not in (state.countries or {}):
+                elector = next(
+                    (
+                        str(code)
+                        for code in (state.countries or {})
+                        if str(code).strip().upper() == elector.upper()
+                    ),
+                    elector,
+                )
+            if not elector or elector == emperor:
+                continue
+            for a, b in ((elector, emperor), (emperor, elector)):
+                row = relations.get(a)
+                if not isinstance(row, dict):
+                    row = {}
+                    relations[a] = row
+                row[b] = round(
+                    _clamp(float(row.get(b, 0.0) or 0.0) + 10.0, -100.0, 100.0), 2
+                )
+
+        hre_system["emperor_bonus"] = {"reputation": 5, "elector_relation": 10}
+        state.hre_system = hre_system
+
     def transfer_hre_emperor(self, new_emperor_id: str) -> dict[str, Any]:
         """神圣罗马帝国皇位转移：校验成员身份，保证皇冠唯一，并回写 `map_states`。"""
         state = self._require_state()
@@ -3306,6 +3394,8 @@ class SimulationEngine:
                 "status": "annexed",
                 "year": int(change.get("year") or state.year),
             }
+            # 吞并导致省归属变化后，同步殖民地成员名册。
+            subjects_module.prune_colony_membership(state)
         war_dict = state.active_wars.get(resolved)
         if isinstance(war_dict, dict):
             war_dict["svm_win_rate"] = round(svm_win_rate, 4)
@@ -4803,10 +4893,32 @@ class SimulationEngine:
             state.current_turn - 1
         ) * years_per_turn
         # v3 §3.3：外交点数**可累计**（原为每回合重置为 3）。
+        hre_emperor = str((state.hre_system or {}).get("emperor") or "").strip()
+        player_code_turn = str(state.config.get("player_country", ""))
+        emperor_diplomacy_bonus = (
+            1 if hre_emperor and hre_emperor == player_code_turn else 0
+        )
         state.diplomacy_points = min(
             int(state.diplomacy_points_cap),
-            int(state.diplomacy_points) + int(state.config.get("diplomacy_points_per_turn", 3)),
+            int(state.diplomacy_points)
+            + int(state.config.get("diplomacy_points_per_turn", 3))
+            + emperor_diplomacy_bonus,
         )
+        if hre_emperor and hre_emperor != player_code_turn:
+            emperor_entry = (state.countries or {}).get(hre_emperor)
+            if isinstance(emperor_entry, dict):
+                emperor_metrics = emperor_entry.get("metrics")
+                if isinstance(emperor_metrics, dict):
+                    emperor_metrics["diplomacy"] = round(
+                        _clamp(
+                            float(emperor_metrics.get("diplomacy", 50.0) or 50.0) + 0.3,
+                            0.0,
+                            100.0,
+                        ),
+                        2,
+                    )
+        # AI 殖民红利每回合落账一次（玩家分红已在 _compute_effective_deltas）。
+        subjects_module.apply_colonial_dividends(state)
         summary.append(
             f"回合推进至 {_year_label(state.year)}（第 {state.current_turn}/{state.config['era_meta']['total_turns']} 回合）"
         )
@@ -6115,6 +6227,20 @@ class SimulationEngine:
                 if badge.get("model")
             )
         )
+        neighbors_preview: list[dict[str, Any]] = []
+        for n in config.get("neighbors") or []:
+            if not isinstance(n, dict):
+                continue
+            relation = float(n.get("initial_relation", n.get("relation", 0.0)))
+            neighbors_preview.append(
+                {
+                    "code": str(n.get("code", "")),
+                    "display_name": str(n.get("display_name", n.get("code", ""))),
+                    "relation": relation,
+                    "initial_relation": relation,
+                    "cinc": float(n.get("cinc", 0.05)),
+                }
+            )
         return {
             "era_id": str(config.get("era_id", "")),
             "title": str(meta.get("title", "")),
@@ -6140,15 +6266,7 @@ class SimulationEngine:
                 for k, v in (config.get("initial_state") or {}).items()
             },
             "player_cinc": float(config.get("player_cinc", 0.1)),
-            "neighbors_preview": [
-                {
-                    "code": str(n.get("code", "")),
-                    "display_name": str(n.get("display_name", n.get("code", ""))),
-                    "relation": float(n.get("relation", 0.0)),
-                    "cinc": float(n.get("cinc", 0.05)),
-                }
-                for n in (config.get("neighbors") or [])
-            ],
+            "neighbors_preview": neighbors_preview,
             "regime_summary": get_regime_summary(str(config.get("era_id", "era1_ancient"))),
         }
 

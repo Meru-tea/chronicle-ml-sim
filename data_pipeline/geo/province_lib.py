@@ -58,8 +58,9 @@ DEFAULT_AREA_BAND = (0.4, 1.6)  # 中位数 × [0.4, 1.6]
 #: 简化容差阶梯（度）。超出体积上限时逐级放宽。
 TOLERANCE_LADDER: tuple[float, ...] = (0.02, 0.035, 0.05, 0.08, 0.12, 0.18)
 
-#: provinces.geojson 体积上限（字节）。
-MAX_PROVINCES_BYTES = 1200 * 1024
+#: provinces.geojson 体积上限（字节）。省份数提高到 600–800 后放宽到约 3.4 MB，
+#: 仍不得超过契约的 3.5 MB/时代上限。
+MAX_PROVINCES_BYTES = 3400 * 1024
 
 COORD_DECIMALS = 4
 

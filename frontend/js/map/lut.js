@@ -1,11 +1,11 @@
 /* ==========================================================================
-   lut.js — 省份查找表（512 × 4 RGBA8 DataTexture，共 8 KB）
+   lut.js — 省份查找表（1024 × 4 RGBA8 DataTexture，共 16 KB）
 
    着色器每像素只解码一次 provinces_id.png 得到 idx，再用 idx 查这张 LUT，
    因此「切换地图模式 / 悬停 / 选中 / 占领」全部只改 Uint8Array + needsUpdate，
-   零几何重绘、零贴图重传（仅 8 KB）。
+   零几何重绘、零贴图重传（仅 16 KB）。
 
-   行布局（列 = idx，idx ∈ [1..511]，0 为海洋）：
+   行布局（列 = idx，idx ∈ [1..1023]，0 为海洋）：
      Row 0: Primary RGB + FillOpacity (0..255)
      Row 1: Secondary RGB（占领国主色）+ OccupyStrength (0..255)
      Row 2: OwnerId_Lo, OwnerId_Hi（16-bit 国家号）, StateFlags, HeatScalar
@@ -18,7 +18,7 @@
 
 import * as THREE from '../../../vendor/three.module.min.js';
 
-export const LUT_WIDTH = 512;
+export const LUT_WIDTH = 1024;
 export const LUT_HEIGHT = 4;
 export const MAX_PROVINCE_IDX = LUT_WIDTH - 1;
 
@@ -468,14 +468,14 @@ export class ProvinceLut {
 
   /* ------------------------------------------------------------ 写入 */
 
-  /** 脏标记为真时重算整表（8 KB，O(省份数)）。 */
+  /** 脏标记为真时重算整表（16 KB，O(省份数)）。 */
   flush() {
     if (!this._dirty) return false;
     this._dirty = false;
     const data = this.data;
     data.fill(0);
 
-    /* 只遍历已通过 idx 校验（1..511）的省份，杜绝越界写入相邻行。 */
+    /* 只遍历已通过 idx 校验（1..1023）的省份，杜绝越界写入相邻行。 */
     for (const province of this.byIdx.values()) {
       const idx = province.idx;
       const owner = this.ownerOf(province);

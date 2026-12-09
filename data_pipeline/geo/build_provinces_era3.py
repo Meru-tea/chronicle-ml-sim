@@ -54,11 +54,11 @@ from backend.code_aliases import resolve_actor_code  # noqa: E402
 from data_pipeline.geo import build_provinces as bp  # noqa: E402
 from data_pipeline.geo import province_lib as pl  # noqa: E402
 
-#: 目标省数（契约 §2.4：300–400），取上沿以摊薄小国占比
-TARGET_PROVINCES = 392
+#: 目标省数：600–800 省扩容后 era3 取 800（前端 LUT 支持 1024，上限 1000）。
+TARGET_PROVINCES = 800
 
 #: 治所表自签名：只复用本脚本产出的文件（同名路径可能被并发任务覆盖）
-SEATS_MARKER = "d2-era3-v3"
+SEATS_MARKER = "d2-era3-v4"
 
 
 def _seats_ok(path: Path, spec: Mapping[str, Any]) -> bool:
@@ -71,8 +71,8 @@ def _seats_ok(path: Path, spec: Mapping[str, Any]) -> bool:
     target = int(spec.get("target_provinces", TARGET_PROVINCES))
     return payload.get("builder") == SEATS_MARKER and int(payload.get("target", -1)) == target
 
-#: 单国自动省份数上限，防止个别巨型国家吃掉全部预算
-MAX_AUTO_PER_POLITY = 52
+#: 单掩膜组自动省份数上限，防止个别巨型国家吃掉全部预算
+MAX_AUTO_PER_POLITY = 120
 
 #: 面积带下 / 上界（相对中位数）
 AREA_BAND = (0.4, 1.6)
@@ -81,10 +81,128 @@ MIN_FEATURE_AREA = 0.02  # deg²：底图要素小于此值不单独成组
 MIN_CELL_AREA = 1e-4  # deg²：省份面积下限
 MIN_UNIT_OVERLAP = 0.02  # admin-1 单元与掩膜重叠不足 2% 视为无主
 
-GEOMETRY_BUDGET_BYTES = 1000 * 1024  # 几何部分预算（属性另占约 250 B/省）
+GEOMETRY_BUDGET_BYTES = 2800 * 1024  # 几何部分预算（属性另占约 250 B/省；总量 <3.5 MB）
 
-#: 读入 admin-1 时的预简化容差（度）；10m 数据原图过密，无法塞进 1200 KB
+#: 读入 admin-1 时的预简化容差（度）；10m 数据原图过密
 ADMIN_PRESIMPLIFY = 0.01
+
+#: 殖民地名册（map_code -> owner/display_name/loyalty/...）。``do_not_map``
+#: 中的自治领与 1905 年尚未取得的地区（摩洛哥、利比亚、古巴等）不映射。
+COLONIES_ERA3_PATH = ROOT / "data_pipeline" / "geo" / "colonies_era3.json"
+
+
+def _load_colonies_era3() -> dict[str, dict[str, Any]]:
+    try:
+        payload = json.loads(COLONIES_ERA3_PATH.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    do_not = set(payload.get("do_not_map") or ())
+    out: dict[str, dict[str, Any]] = {}
+    for entry in payload.get("colonies") or ():
+        code = str(entry.get("map_code") or "").strip().upper()
+        if not code or code in do_not:
+            continue
+        out[code] = dict(entry)
+    return out
+
+
+COLONIES_ERA3: dict[str, dict[str, Any]] = _load_colonies_era3()
+
+#: 掩膜组 -> owner：殖民地代码归宗主；AUT 单独收为 ("AUT",)（奥匈帝国一国，
+#: 不再有 HUN 政体，匈牙利部分以 region="匈牙利王国" 区分）。
+GROUP_OWNERS_FROM_COLONIES: dict[str, tuple[str, ...]] = {
+    code: (str(entry.get("owner") or "").strip().upper(),)
+    for code, entry in COLONIES_ERA3.items()
+    if str(entry.get("owner") or "").strip()
+}
+
+_FRENCHWE_UNITS: dict[str, str] = {
+    "Senegal": "塞内加尔",
+    "Mauritania": "毛里塔尼亚",
+    "Mali": "法属苏丹",
+    "Guinea": "几内亚",
+    "Ivory Coast": "科特迪瓦",
+    "Benin": "达荷美",
+    "Burkina Faso": "上沃尔特",
+    "Niger": "尼日尔",
+}
+_FRENCHEQ_UNITS: dict[str, str] = {
+    "Gabon": "加蓬",
+    "Republic of the Congo": "中刚果",
+    "Central African Republic": "乌班吉沙里",
+    "Chad": "乍得",
+}
+_BENGAL_NAMES = {"West Bengal", "Bihar", "Jharkhand", "Odisha"}
+_BOMBAY_NAMES = {"Maharashtra", "Gujarat", "Goa", "Dadra and Nagar Haveli and Daman and Diu"}
+_MADRAS_NAMES = {"Tamil Nadu", "Andhra Pradesh", "Telangana", "Kerala", "Puducherry"}
+_PUNJAB_NAMES = {
+    "Punjab", "Haryana", "Himachal Pradesh", "Delhi", "Chandigarh",
+    "Jammu and Kashmir", "Ladakh", "K.P.", "F.A.T.A.", "Northern Areas", "Azad Kashmir",
+}
+_CENTRAL_NAMES = {"Madhya Pradesh", "Chhattisgarh"}
+_HUNGARIAN_CROWN_COUNTRIES = {"Hungary", "Slovakia", "Romania", "Croatia", "Ukraine", "Serbia"}
+
+
+def _historical_region(group_code: str, props: Mapping[str, Any], lat: float) -> str | None:
+    """大型殖民地按历史子单元归 region；无对应时返回 None（由调用方兜底）。"""
+
+    country = str(props.get("admin") or "")
+    name = str(props.get("name") or "")
+    if group_code == "FRENCHWE":
+        return _FRENCHWE_UNITS.get(country)
+    if group_code == "FRENCHEQ":
+        return _FRENCHEQ_UNITS.get(country)
+    if group_code == "FRENCHIN":
+        if country == "Cambodia":
+            return "柬埔寨"
+        if country == "Laos":
+            return "老挝"
+        if country == "Vietnam":
+            if lat >= 19.8:
+                return "东京"
+            if lat >= 11.8:
+                return "安南"
+            return "交趾支那"
+        return None
+    if group_code == "BRITISHR":
+        if country == "Myanmar":
+            return "缅甸"
+        if country == "Bangladesh":
+            return "孟加拉"
+        if country == "Pakistan":
+            if name == "Punjab" or name in _PUNJAB_NAMES:
+                return "旁遮普"
+            if name == "Sind":
+                return "孟买"
+            return "英属印度"
+        if country == "India":
+            if name in _BENGAL_NAMES:
+                return "孟加拉"
+            if name in _BOMBAY_NAMES:
+                return "孟买"
+            if name in _MADRAS_NAMES:
+                return "马德拉斯"
+            if name in _PUNJAB_NAMES:
+                return "旁遮普"
+            if name in _CENTRAL_NAMES:
+                return "中央省"
+            return "英属印度"
+        return None
+    if group_code == "NIGERI":
+        return "北尼日利亚" if lat >= 9.0 else "南尼日利亚"
+    if group_code == "AUT" and country in _HUNGARIAN_CROWN_COUNTRIES:
+        return "匈牙利王国"
+    return None
+
+
+def _region_for_unit(group: "MaskGroup", props: Mapping[str, Any], lat: float) -> str:
+    historical = _historical_region(group.code, props, lat)
+    if historical:
+        return historical
+    colony = COLONIES_ERA3.get(group.code)
+    if colony:
+        return str(colony.get("display_name") or group.display_name)
+    return group.display_name
 
 #: 简化容差阶梯：在 province_lib 基础上追加更粗的档位以守住体积上限
 SIMPLIFY_LADDER = (*pl.TOLERANCE_LADDER, 0.25, 0.35, 0.5)
@@ -492,10 +610,12 @@ def build_seats(
     manual = [dict(row) for row in spec.get("manual_seats", ())]
     used_units: set[int] = set()
     manual_count: dict[str, int] = {}
+    manual_group_counts: dict[int, int] = {}
     used_names: set[str] = {str(row["name_zh"]) for row in manual}
 
     for row in manual:
         index = resolve_manual_row(row, admin, by_pair, by_name)
+        group_index: int | None = None
         if index is None:
             # 无 admin-1 锚点（如胶州湾租借地，只能手工给点）
             if "lng" not in row or "lat" not in row:
@@ -510,94 +630,154 @@ def build_seats(
             row["lng"], row["lat"] = lng, lat
             row.setdefault("seat", row["name_zh"])
             used_units.add(index)
+            group_index = assignment[index] if index < len(assignment) else None
+        if group_index is None:
+            point = Point(float(row.get("lng", 0.0)), float(row.get("lat", 0.0)))
+            dedicated = [
+                gi
+                for gi, group in enumerate(groups)
+                if len(group.code) >= 4
+                and str(row["owner"]) in group.owners
+                and (str(row["code"]) == group.code or str(row["code"]).endswith(group.code))
+            ]
+            if len(dedicated) == 1:
+                group_index = dedicated[0]
+            else:
+                containing = [
+                    gi
+                    for gi, group in enumerate(groups)
+                    if str(row["owner"]) in group.owners and group.geom.contains(point)
+                ]
+                if containing:
+                    group_index = min(containing, key=lambda gi: groups[gi].area)
+        if group_index is not None:
+            manual_group_counts[group_index] = manual_group_counts.get(group_index, 0) + 1
         manual_count[row["owner"]] = manual_count.get(row["owner"], 0) + 1
 
     owners = _owner_groups(groups)
     pinned: Mapping[str, int] = spec.get("auto_targets", {})
+    del pinned  # 按掩膜组面积配额分配（殖民地组不能被宗主本土手工省数挤掉）
 
-    # owner → 可用 admin 单元（未被手工占用的）
-    owner_units: dict[str, list[int]] = {}
-    for owner, group_indexes in owners.items():
-        allowed = set(group_indexes)
-        owner_units[owner] = [
-            index for index, group_index in enumerate(assignment) if group_index in allowed and index not in used_units
+    # 掩膜组 → 可用 admin 单元（未被手工占用的）
+    group_units: dict[int, list[int]] = {}
+    for group_index in range(len(groups)):
+        group_units[group_index] = [
+            index
+            for index, assigned in enumerate(assignment)
+            if assigned == group_index and index not in used_units
         ]
 
-    def desired(owner: str, scale: float, default_area: float) -> int:
-        candidates = owner_units.get(owner) or []
-        if owner in pinned:
-            return max(0, min(len(candidates), int(pinned[owner]) - manual_count.get(owner, 0)))
+    unit_areas = [pl.area_deg2(unit["geometry"]) for unit in admin]
+
+    def effective_candidates(group_index: int, scale: float) -> list[int]:
+        """过滤掉远小于目标面积的单元（香港区县、直辖市小单元等）。
+
+        这类单元单独成省必被 merge_undersized 并掉，白白吃掉配额；被过滤的
+        单元在拼装阶段仍会归入同组最近治所，面积不丢失。全组都小于阈值时
+        （小岛国、欧洲小国）回退到全部候选。
+        """
+
+        candidates = group_units.get(group_index) or []
+        threshold = 0.08 * scale
+        filtered = [index for index in candidates if unit_areas[index] >= threshold]
+        return filtered if filtered else candidates
+
+    def desired(group_index: int, scale: float) -> int:
+        candidates = effective_candidates(group_index, scale)
+        manual_in_group = manual_group_counts.get(group_index, 0)
         if not candidates:
-            return 0
-        # 面积配额减去手工已覆盖的省数；小政体至少 1 省
-        want = max(1, int(round(default_area / scale))) - manual_count.get(owner, 0)
+            return 0 if manual_in_group else 1  # 无 admin 锚点时生成兜底治所
+        # 本组面积配额减去本组手工省数；无手工省的掩膜组至少 1 省（保证面积守恒）
+        want = int(round(groups[group_index].area / scale)) - manual_in_group
+        if manual_in_group == 0:
+            want = max(1, want)
         return max(0, min(len(candidates), MAX_AUTO_PER_POLITY, want))
 
     def total_for(scale: float) -> int:
         total = len(manual)
-        for owner, group_indexes in owners.items():
-            area = sum(groups[index].area for index in group_indexes)
-            total += desired(owner, scale, area)
+        for group_index in range(len(groups)):
+            total += desired(group_index, scale)
         return total
 
+    # 治所数按目标上浮 8% 生成：拼装丢弃与 merge_undersized 约损耗 6–8%，
+    # 使最终省份数落在 TARGET_PROVINCES（800）附近，而非治所数本身。
+    seat_goal = int(round(target * 1.08)) if target == TARGET_PROVINCES else target
     lo, hi = 3.0, 900.0
     for _ in range(80):
         mid = (lo + hi) / 2.0
-        if total_for(mid) > target:
+        if total_for(mid) > seat_goal:
             lo = mid
         else:
             hi = mid
     scale = hi
-    _log(f"  · 面积预算尺度 T={scale:.2f} deg²（手工 {len(manual)} 省，目标 {target}）")
+    _log(f"  · 面积预算尺度 T={scale:.2f} deg²（手工 {len(manual)} 省，目标 {target}，治所预算 {seat_goal}）")
 
-    # 自动行：先手工 owner 的补足，再其余政体
+    # 自动行：按掩膜组逐组补足（殖民地组 region/is_colonial 按该组名册写入）
     auto_rows: list[dict[str, Any]] = []
-    order = sorted(owners)
-    for owner in order:
-        group_indexes = owners[owner]
-        area = sum(groups[index].area for index in group_indexes)
-        want = desired(owner, scale, area)
+    for group_index, group in enumerate(groups):
+        if not group.owners:
+            continue
+        owner = group.owners[0]
+        want = desired(group_index, scale)
         if want <= 0:
             continue
-        region = groups[group_indexes[0]].display_name
-        units = owner_units.get(owner) or []
+        colony = COLONIES_ERA3.get(group.code)
+        fallback_region = _region_for_unit(group, {}, 0.0)
+        units = effective_candidates(group_index, scale)
         if not units:
             # 无真实行政区可用 → 生成一个无 admin 锚点的兜底治所（整块掩膜成一省）
-            if not manual_count.get(owner):
-                anchor = pl.representative_point(_polys(groups[group_indexes[0]].geom))
-                auto_rows.append(
-                    {
-                        "code": f"{owner}_00",
-                        "name_zh": region if region not in used_names else f"{region}·{owner}",
-                        "name_en": owner,
-                        "admin_name": "",
-                        "owner": owner,
-                        "region": region,
-                        "lng": round(float(anchor.x), 4),
-                        "lat": round(float(anchor.y), 4),
-                        "seat": region,
-                        "terrain": terrain_for(groups[group_indexes[0]].geom),
-                    }
-                )
+            if not manual_group_counts.get(group_index):
+                anchor = pl.representative_point(_polys(group.geom))
+                region = fallback_region
+                name_zh = region if region not in used_names else f"{region}·{group.display_name}"
+                if name_zh in used_names:
+                    name_zh = f"{name_zh}·{group.code}"
+                used_names.add(name_zh)
+                row: dict[str, Any] = {
+                    "code": f"{owner}_G{group_index:03d}_F",
+                    "name_zh": name_zh,
+                    "name_en": group.display_name,
+                    "admin_name": "",
+                    "owner": owner,
+                    "region": region,
+                    "lng": round(float(anchor.x), 4),
+                    "lat": round(float(anchor.y), 4),
+                    "seat": name_zh,
+                    "terrain": terrain_for(group.geom),
+                }
+                if colony:
+                    row["is_colonial"] = True
+                    row["colonial_owner"] = owner
+                    row["historical_note"] = str(colony.get("historical_note") or f"{region}，1905 年属{owner}殖民体系。")
+                auto_rows.append(row)
             continue
         picked = _pick_spread(units, admin, want, set())
         for order_index, unit_index in enumerate(picked, start=1):
             props = admin[unit_index]["properties"]
+            _, unit_lat = _unit_point(admin, unit_index)
+            region = _region_for_unit(group, props, unit_lat)
             name_zh = str(props.get("name_zh") or "").strip() or str(props.get("name") or "")
             if name_zh in used_names:
                 name_zh = f"{name_zh}·{region}"
             if name_zh in used_names:
                 continue
             used_names.add(name_zh)
+            opts: dict[str, Any] = {"terrain": terrain_for(admin[unit_index]["geometry"])}
+            if colony:
+                opts["is_colonial"] = True
+                opts["colonial_owner"] = owner
+                opts["historical_note"] = str(
+                    colony.get("historical_note") or f"{region}，1905 年属{owner}殖民体系。"
+                )
             auto_rows.append(
                 _seat_from_unit(
-                    f"{owner}_{order_index:02d}",
+                    f"{owner}_G{group_index:03d}_{order_index:02d}",
                     admin,
                     unit_index,
                     owner,
                     region,
                     name_zh,
-                    terrain=terrain_for(admin[unit_index]["geometry"]),
+                    **opts,
                 )
             )
 
@@ -609,6 +789,7 @@ def build_seats(
         "base_map": spec["base_map"],
         "area_scale_deg2": round(scale, 4),
         "target": target,
+        "seat_goal": seat_goal,
         "seats": rows,
     }
 
@@ -1030,6 +1211,186 @@ def write_outputs(
 
 
 # --------------------------------------------------------------------------- #
+# subjects_era3.json 生成（殖民地名册）
+# --------------------------------------------------------------------------- #
+
+_COLONY_CODE_SLUG: dict[str, str] = {
+    "BRITISHR": "BRITISH_RAJ", "BRITIS": "BRITISH_EAST_AFRICA", "BRITISHS": "BRITISH_SOMALILAND",
+    "BRITISHP": "BRITISH_PROTECTORATES", "ANGLOE": "ANGLO_EGYPTIAN_SUDAN", "EGYPT": "EGYPT",
+    "CEYLON": "CEYLON", "GAMBIA": "GAMBIA", "GOLDCO": "GOLD_COAST", "NIGERI": "NIGERIA",
+    "SIERRA": "SIERRA_LEONE", "RHODES": "RHODESIA", "UGANDA": "UGANDA", "MALAYA": "MALAYA",
+    "BRUNEI": "BRUNEI", "MALTA": "MALTA", "FIJI": "FIJI", "MALAWI": "NYASALAND",
+    "LESOTH": "BASUTOLAND", "BOTSWA": "BECHUANALAND", "SWAZIL": "SWAZILAND", "BARBAD": "BARBADOS",
+    "ANTIGU": "ANTIGUA", "DOMINICA": "DOMINICA", "GRENAD": "GRENADA", "SAINTK": "SAINT_KITTS",
+    "SAINTL": "SAINT_LUCIA", "SAINTV": "SAINT_VINCENT", "MONTSE": "MONTSERRAT", "ANGUIL": "ANGUILLA",
+    "BELIZE": "BRITISH_HONDURAS", "GUYANA": "BRITISH_GUIANA", "TONGA": "TONGA",
+    "FRENCHWE": "FRENCH_WEST_AFRICA", "FRENCHEQ": "FRENCH_EQUATORIAL_AFRICA", "FRENCHIN": "FRENCH_INDOCHINA",
+    "ALGERI": "ALGERIA", "TUNISI": "TUNISIA", "MADAGA": "MADAGASCAR", "FRENCH": "FRENCH_GUIANA",
+    "GUADEL": "GUADELOUPE", "MARTIN": "MARTINIQUE", "DJIBOU": "DJIBOUTI", "SAINTB": "SAINT_BARTHELEMY",
+    "SAINTM": "SAINT_MARTIN", "WALLIS": "WALLIS_AND_FUTUNA",
+    "GERMAN": "GERMAN_SOUTHWEST_AFRICA", "GERMANEA": "GERMAN_EAST_AFRICA", "KAMERU": "KAMERUN",
+    "TOGOLA": "TOGOLAND", "SAMOA": "GERMAN_SAMOA",
+    "ITALIA": "ITALIAN_SOMALILAND", "ERITRE": "ERITREA", "BELGIA": "CONGO",
+    "NETHERLA": "DUTCH_EAST_INDIES", "NETHERLAND": "DUTCH_ANTILLES", "SURINA": "SURINAME",
+    "ANGOLA": "ANGOLA", "MOZAMB": "MOZAMBIQUE", "PORTUGUE": "PORTUGUESE_GUINEA",
+    "SPANIS": "SPANISH_GUINEA", "SPANISHS": "SPANISH_SAHARA", "SPANISHM": "SPANISH_MOROCCO",
+    "RIODEO": "RIO_DE_ORO", "AMERIC": "AMERICAN_SAMOA", "PHILIP": "PHILIPPINES",
+    "PUERTO": "PUERTO_RICO", "ICELAN": "ICELAND",
+}
+_COLONY_UNIT_SLUG: dict[str, str] = {
+    "塞内加尔": "SENEGAL", "毛里塔尼亚": "MAURITANIA", "法属苏丹": "FRENCH_SUDAN", "几内亚": "GUINEA",
+    "科特迪瓦": "IVORY_COAST", "达荷美": "DAHOMEY", "上沃尔特": "UPPER_VOLTA", "尼日尔": "NIGER",
+    "加蓬": "GABON", "中刚果": "MIDDLE_CONGO", "乌班吉沙里": "UBANGI_SHARI", "乍得": "CHAD",
+    "交趾支那": "COCHINCHINA", "安南": "ANNAM", "东京": "TONKIN", "柬埔寨": "CAMBODIA", "老挝": "LAOS",
+    "孟加拉": "BENGAL", "孟买": "BOMBAY", "马德拉斯": "MADRAS", "旁遮普": "PUNJAB",
+    "中央省": "CENTRAL_PROVINCES", "缅甸": "BURMA", "北尼日利亚": "NORTHERN_NIGERIA", "南尼日利亚": "SOUTHERN_NIGERIA",
+    "台湾": "TAIWAN", "朝鲜": "CHOSEN", "德属新几内亚": "GERMAN_NEW_GUINEA", "胶州湾": "KIAUTSCHOU",
+}
+_COLONY_UNIT_CODE: dict[str, str] = {
+    "塞内加尔": "FRENCHWE", "毛里塔尼亚": "FRENCHWE", "法属苏丹": "FRENCHWE", "几内亚": "FRENCHWE",
+    "科特迪瓦": "FRENCHWE", "达荷美": "FRENCHWE", "上沃尔特": "FRENCHWE", "尼日尔": "FRENCHWE",
+    "加蓬": "FRENCHEQ", "中刚果": "FRENCHEQ", "乌班吉沙里": "FRENCHEQ", "乍得": "FRENCHEQ",
+    "交趾支那": "FRENCHIN", "安南": "FRENCHIN", "东京": "FRENCHIN", "柬埔寨": "FRENCHIN", "老挝": "FRENCHIN",
+    "孟加拉": "BRITISHR", "孟买": "BRITISHR", "马德拉斯": "BRITISHR", "旁遮普": "BRITISHR",
+    "中央省": "BRITISHR", "缅甸": "BRITISHR", "北尼日利亚": "NIGERI", "南尼日利亚": "NIGERI",
+}
+_COLONY_UNIT_EN: dict[str, str] = {
+    "塞内加尔": "Senegal", "毛里塔尼亚": "Mauritania", "法属苏丹": "French Sudan", "几内亚": "Guinea",
+    "科特迪瓦": "Ivory Coast", "达荷美": "Dahomey", "上沃尔特": "Upper Volta", "尼日尔": "Niger",
+    "加蓬": "Gabon", "中刚果": "Middle Congo", "乌班吉沙里": "Ubangi-Shari", "乍得": "Chad",
+    "交趾支那": "Cochinchina", "安南": "Annam", "东京": "Tonkin", "柬埔寨": "Cambodia", "老挝": "Laos",
+    "孟加拉": "Bengal", "孟买": "Bombay", "马德拉斯": "Madras", "旁遮普": "Punjab",
+    "中央省": "Central Provinces", "缅甸": "Burma", "北尼日利亚": "Northern Nigeria", "南尼日利亚": "Southern Nigeria",
+}
+
+
+def generate_subjects_era3(index: Mapping[str, Any]) -> int:
+    """由重建后的省份索引生成 ``backend/era_configs/subjects_era3.json``。
+
+    一条殖民地名册条目对应一个 ``(colonial_owner, region)`` 组；既有德属条目
+    （colony_id 与历史注记）按 (owner, region) 原样保留。自治领与 ``do_not_map``
+    代码不在名册内是因为它们从未被标为殖民地省份。
+    """
+
+    out_path = ROOT / "backend" / "era_configs" / "subjects_era3.json"
+    existing: list[dict[str, Any]] = []
+    if out_path.exists():
+        try:
+            payload = json.loads(out_path.read_text(encoding="utf-8"))
+            existing = [dict(row) for row in (payload.get("colonies") or ()) if isinstance(row, Mapping)]
+        except (OSError, ValueError):
+            existing = []
+    existing_by_key = {
+        (str(row.get("owner") or "").upper(), str(row.get("region") or "")): row for row in existing
+    }
+    display_to_code = {
+        str(entry.get("display_name") or ""): code for code, entry in COLONIES_ERA3.items() if entry.get("display_name")
+    }
+
+    groups: dict[tuple[str, str], list[dict[str, Any]]] = {}
+    for province_id in sorted(index):
+        entry = index[province_id]
+        if not entry.get("is_colonial"):
+            continue
+        owner = str(entry.get("colonial_owner") or entry.get("owner_id") or "").upper()
+        region = str(entry.get("region") or "")
+        if owner and region:
+            groups.setdefault((owner, region), []).append(entry)
+
+    colonies: list[dict[str, Any]] = []
+    for (owner, region), members in sorted(groups.items(), key=lambda kv: (kv[0][0], kv[1][0].get("province_id", ""), kv[0][1])):
+        code = _COLONY_UNIT_CODE.get(region) or display_to_code.get(region)
+        colony_entry = COLONIES_ERA3.get(code or "", {})
+        preserved = existing_by_key.get((owner, region))
+        anchor = next((m for m in members if str(m.get("display_name")) == region), members[0])
+        if preserved is None:
+            # 旧德属喀麦隆条目 region 写“喀麦隆”、省份 region 为“德属喀麦隆”，按显示名兜底匹配以保留注记。
+            member_names = {str(m.get("display_name") or "") for m in members}
+            for row in existing:
+                if (
+                    str(row.get("owner") or "").upper() == owner
+                    and str(row.get("display_name") or "") in member_names
+                    and (owner, str(row.get("region") or "")) not in groups
+                ):
+                    preserved = row
+                    break
+        if preserved:
+            colony_id = str(preserved.get("colony_id") or "")
+            loyalty = float(preserved.get("loyalty", colony_entry.get("loyalty", 45)))
+            investment = float(preserved.get("investment", colony_entry.get("investment", 20)))
+            unrest = float(preserved.get("unrest", colony_entry.get("unrest", 20)))
+            note = str(preserved.get("historical_note") or colony_entry.get("historical_note") or anchor.get("historical_note") or "")
+        else:
+            slug = _COLONY_CODE_SLUG.get(code or "", "")
+            unit_slug = _COLONY_UNIT_SLUG.get(region, "")
+            if code and region in _COLONY_UNIT_CODE and unit_slug:
+                colony_id = f"{owner}_{slug}_{unit_slug}" if slug else f"{owner}_{unit_slug}"
+            elif code and slug:
+                colony_id = f"{owner}_{slug}"
+            elif unit_slug:
+                colony_id = f"{owner}_{unit_slug}"
+            else:
+                colony_id = f"{owner}_{region}"
+            loyalty = float(colony_entry.get("loyalty", 45))
+            investment = float(colony_entry.get("investment", 20))
+            unrest = float(colony_entry.get("unrest", 20))
+            if region in _COLONY_UNIT_CODE:
+                note = str(anchor.get("historical_note") or colony_entry.get("historical_note") or f"{region}，1905 年属{owner}殖民体系。")
+            else:
+                note = str(colony_entry.get("historical_note") or anchor.get("historical_note") or f"{region}，1905 年属{owner}殖民体系。")
+
+        regions: list[str] = []
+
+        def _add(value: Any) -> None:
+            text = str(value or "").strip()
+            if text and text not in regions:
+                regions.append(text)
+
+        _add(region)
+        _add(anchor.get("display_name") if str(anchor.get("display_name")) == region else region)
+        if region in _COLONY_UNIT_CODE:
+            _add(_COLONY_UNIT_EN.get(region))
+        elif code:
+            _add(_COLONY_CODE_SLUG.get(code, "").replace("_", " ").title())
+            _add(code)
+        _add(anchor.get("name"))
+        if preserved:
+            for value in preserved.get("regions") or ():
+                _add(value)
+        colonies.append(
+            {
+                "colony_id": colony_id,
+                "display_name": region,
+                "region": region,
+                "owner": owner,
+                "regions": regions,
+                "loyalty": round(loyalty, 1),
+                "investment": round(investment, 1),
+                "unrest": round(unrest, 1),
+                "historical_note": note,
+            }
+        )
+
+    # 既有德属条目若其 region 不再有对应省份组（不应发生）仍保留，避免历史注记丢失。
+    seen_ids = {row["colony_id"] for row in colonies}
+    for row in existing:
+        if str(row.get("owner") or "").upper() == "DEU" and str(row.get("colony_id") or "") not in seen_ids:
+            colonies.append(row)
+            seen_ids.add(str(row.get("colony_id") or ""))
+
+    payload = {
+        "_note": "era3 1905 年殖民地名册：由重建省份的 (colonial_owner, region) 组生成；英国、法国、德国、意大利、比利时、荷兰、葡萄牙、西班牙、美国与丹麦的殖民地/保护地条目。自治领（加拿大、澳大利亚、新西兰、南非联邦）与 1905 年尚未取得的摩洛哥、利比亚、古巴等不在名册内。德属条目保留开局原有 colony_id 与历史注记。",
+        "era_id": "era3_imperial",
+        "subjects": [],
+        "colonies": colonies,
+    }
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    _log(f"  · 殖民地名册 {len(colonies)} 条 → {out_path.relative_to(ROOT)}")
+    return len(colonies)
+
+
+# --------------------------------------------------------------------------- #
 # 主流程
 # --------------------------------------------------------------------------- #
 
@@ -1061,6 +1422,17 @@ def build_era(spec: Mapping[str, Any], *, refresh_seats: bool = False, bake: boo
     _log(f"  · 治所 {len(seats)}")
 
     explicit = pl.match_admin_units(seats, admin)
+    # 同名 admin-1 单元消歧：普通名（Northern/Central/Saint Andrew 等）在多个
+    # 殖民地重复，按 admin_name 全匹配会把治所判到别国口岸。治所点落在哪个
+    # 单元内，那个才是它锚定的单元；其余同名单元交还给各自治所。
+    _seat_by_code = {seat.code: seat for seat in seats}
+    explicit = {
+        code: (
+            [feature for feature in feats if feature["geometry"].contains(_seat_by_code[code].point)] or list(feats)
+        )
+        for code, feats in explicit.items()
+        if code in _seat_by_code
+    }
     index_of = {id(feature): position for position, feature in enumerate(admin)}
     group_of = assign_seats_to_groups(seats, groups, admin, assignment, explicit, index_of)
 
@@ -1100,8 +1472,10 @@ def build_era(spec: Mapping[str, Any], *, refresh_seats: bool = False, bake: boo
         record.development, record.manpower = record.manpower, record.development
     index, features = pl.number_provinces(records, f"ERA{spec['era_number']}")
     _log(f"  · 编号省份 {len(index)}")
+    colony_count = generate_subjects_era3(index)
 
     stats = write_outputs(spec, index, features, alive, cells, bake=bake)
+    stats["colonies"] = colony_count
     stats["elapsed_s"] = round(time.perf_counter() - started, 1)
     stats["seat_count"] = len(seats)
     stats["area_scale_deg2"] = json.loads(seats_path.read_text(encoding="utf-8")).get("area_scale_deg2")
@@ -1118,7 +1492,6 @@ def build_era(spec: Mapping[str, Any], *, refresh_seats: bool = False, bake: boo
 
 DEU = "DEU"
 AUT = "AUT"
-HUN = "HUN"
 OTT = "OTT"
 QNG = "QNG"
 JPN = "JPN"
@@ -1241,28 +1614,28 @@ MANUAL_SEATS_ERA3: list[dict[str, Any]] = [
       development=28, production=26, terrain="mountains", fort_level=1),
 
     # ---------------- 奥匈帝国：匈牙利部分 ----------------
-    S("H_BUDAPEST", "布达佩斯", "Budapest", "Budapest", HUN, "多瑙河", "Hungary",
+    S("H_BUDAPEST", "布达佩斯", "Budapest", "Budapest", AUT, "匈牙利王国", "Hungary",
       note="1873 年布达与佩斯合并，是多瑙河上的第二都城，面粉与机械工业兴盛。",
       development=74, production=60, manpower=46, terrain="plains", fort_level=1),
-    S("H_TISZA", "蒂萨河畔", "Tisza", "Bács-Kiskun", HUN, "大平原", "Hungary",
+    S("H_TISZA", "蒂萨河畔", "Tisza", "Bács-Kiskun", AUT, "匈牙利王国", "Hungary",
       note="匈牙利大平原的谷物与牲畜产区，塞格德为蒂萨河航运中心。",
       development=44, production=54, terrain="plains"),
-    S("H_DONAU", "外多瑙", "Transdanubia", "Gyor-Moson-Sopron", HUN, "外多瑙", "Hungary",
+    S("H_DONAU", "外多瑙", "Transdanubia", "Gyor-Moson-Sopron", AUT, "匈牙利王国", "Hungary",
       note="多瑙河以西的农业与葡萄酒产区，杰尔为机车与纺织工业城。",
       development=44, production=40, terrain="hills"),
-    S("H_SLOWAKEI", "斯洛伐克", "Slovakia", "Bratislavský", HUN, "上匈牙利", "Slovakia",
+    S("H_SLOWAKEI", "斯洛伐克", "Slovakia", "Bratislavský", AUT, "匈牙利王国", "Slovakia",
       note="上匈牙利高地，布拉迪斯拉发为多瑙河港；斯洛伐克民族运动在 19 世纪兴起。",
       development=38, production=40, terrain="hills"),
-    S("H_SIEBENBUERGEN", "特兰西瓦尼亚", "Transylvania", "Cluj", HUN, "特兰西瓦尼亚", "Romania",
+    S("H_SIEBENBUERGEN", "特兰西瓦尼亚", "Transylvania", "Cluj", AUT, "匈牙利王国", "Romania",
       note="匈牙利王冠领地的东部高原，罗马尼亚族占多数，匈牙利贵族与塞克勒人杂居。",
       development=32, production=32, terrain="mountains"),
-    S("H_KROATIEN", "克罗地亚-斯拉沃尼亚", "Croatia-Slavonia", "Grad Zagreb", HUN, "克罗地亚", "Croatia",
+    S("H_KROATIEN", "克罗地亚-斯拉沃尼亚", "Croatia-Slavonia", "Grad Zagreb", AUT, "匈牙利王国", "Croatia",
       note="1868 年克罗地亚-匈牙利折衷方案后的自治王国，萨格勒布为都会。",
       development=40, production=36, terrain="hills"),
-    S("H_BANAT", "巴纳特", "Banat", "Timiş", HUN, "巴纳特", "Romania",
+    S("H_BANAT", "巴纳特", "Banat", "Timiş", AUT, "匈牙利王国", "Romania",
       note="蒂萨河以东、多瑙河以北的富庶农业区， Temesvár（蒂米什瓦拉）为铁路与面粉工业城。",
       development=34, production=38, terrain="plains"),
-    S("H_KARPATEN", "喀尔巴阡鲁塞尼亚", "Carpathian Ruthenia", "Transcarpathia", HUN, "喀尔巴阡", "Ukraine",
+    S("H_KARPATEN", "喀尔巴阡鲁塞尼亚", "Carpathian Ruthenia", "Transcarpathia", AUT, "匈牙利王国", "Ukraine",
       note="匈牙利东北角的山地边区，鲁塞尼亚（罗辛）农民以林业与畜牧为生。",
       development=22, production=20, terrain="mountains"),
 
@@ -1516,6 +1889,9 @@ MANUAL_SEATS_ERA3: list[dict[str, Any]] = [
     S("E_CASTILLA", "卡斯蒂利亚-莱昂", "Castile and Leon", "Valladolid", ESP, "卡斯蒂利亚", "Spain",
       note="杜罗河畔的小麦产区，铁路枢纽巴利亚多利德。",
       development=28, production=26, terrain="plains"),
+    S("E_MELILLA", "梅利利亚", "Melilla", "Melilla", ESP, "西属摩洛哥", "Spain",
+      note="西班牙在摩洛哥北部的势力范围（1912 年保护国前身），梅利利亚为地中海要塞与铁矿出口港。",
+      development=18, production=16, terrain="coast", is_colonial=True, colonial_owner="SPAIN"),
     S("P_LISBOA", "里斯本", "Lisbon", "Lisboa", PRT, "葡萄牙", "Portugal",
       note="葡萄牙首都与帝国航线起点，塔霍河口为天然良港。",
       development=40, production=32, terrain="coast"),
@@ -1695,6 +2071,113 @@ MANUAL_SEATS_ERA3: list[dict[str, Any]] = [
       note="1898 年《胶澳租借条约》租借德国 99 年，青岛为自由港与远东舰队基地；1914 年被日本攻占。",
       development=26, production=22, terrain="coast", fort_level=2,
       is_colonial=True, colonial_owner="DEU", lng=120.383, lat=36.067, seat="青岛"),
+
+    # ---------------- 大型殖民地的历史子单元（治所锚点 + region 子单元） ----------------
+    # 法属西非八殖民地（1905 年联邦成员）
+    S("CWE_SENEGAL", "塞内加尔", "Senegal", "Dakar", FRA, "塞内加尔", "Senegal",
+      note="法属西非联邦的始封殖民地，达喀尔为联邦港口与花生贸易中心；圣路易曾为旧都。",
+      development=20, production=18, terrain="coast", is_colonial=True, colonial_owner="FRA"),
+    S("CWE_MAURITANIA", "毛里塔尼亚", "Mauritania", "Nouakchott", FRA, "毛里塔尼亚", "Mauritania",
+      note="1903 年后纳入法属西非的撒哈拉殖民地，阿拉伯-柏柏尔酋长与法国驻军共治，阿拉伯胶为主要出口。",
+      development=10, production=10, terrain="desert", is_colonial=True, colonial_owner="FRA"),
+    S("CWE_SUDAN", "法属苏丹", "French Sudan", "Bamako", FRA, "法属苏丹", "Mali",
+      note="1892 年征服的苏丹地区，巴马科为尼日尔河上游商站，棉花与花生种植园扩张中。",
+      development=14, production=12, terrain="hills", is_colonial=True, colonial_owner="FRA"),
+    S("CWE_GUINEE", "几内亚", "Guinea", "Conakry", FRA, "几内亚", "Guinea",
+      note="1891 年建置的殖民地，科纳克里港出口花生与棕榈油，内陆仍在军事平定中。",
+      development=14, production=12, terrain="forest", is_colonial=True, colonial_owner="FRA"),
+    S("CWE_IVOIRE", "科特迪瓦", "Ivory Coast", "Lagunes", FRA, "科特迪瓦", "Ivory Coast",
+      note="1893 年建置的象牙海岸殖民地，阿比让泻湖港为可可与木材出口门户。",
+      development=16, production=14, terrain="forest", is_colonial=True, colonial_owner="FRA"),
+    S("CWE_DAHOMEY", "达荷美", "Dahomey", "Ouémé", FRA, "达荷美", "Benin",
+      note="1894 年征服达荷美王国后建置，波多诺伏为首府，棕榈油为主要出口。",
+      development=14, production=12, terrain="forest", is_colonial=True, colonial_owner="FRA"),
+    S("CWE_VOLTA", "上沃尔特", "Upper Volta", "Kadiogo", FRA, "上沃尔特", "Burkina Faso",
+      note="1919 年正式建置的上沃尔特（1919 年前属法属苏丹与尼日尔），瓦加杜古为莫西人高原中心，劳工输出地。",
+      development=12, production=10, terrain="hills", is_colonial=True, colonial_owner="FRA"),
+    S("CWE_NIGER", "尼日尔", "Niger", "Niamey", FRA, "尼日尔", "Niger",
+      note="1900 年后军事占领的尼日尔地区，尼亚美为尼日尔河中游商站，放牧与花生贸易为主。",
+      development=10, production=10, terrain="desert", is_colonial=True, colonial_owner="FRA"),
+    # 法属赤道非洲四殖民地
+    S("CEQ_GABON", "加蓬", "Gabon", "Estuaire", FRA, "加蓬", "Gabon",
+      note="法属赤道非洲的沿海殖民地，利伯维尔为海军站，奥果韦河流域木材与橡胶贸易兴盛。",
+      development=14, production=12, terrain="forest", is_colonial=True, colonial_owner="FRA"),
+    S("CEQ_CONGO", "中刚果", "Middle Congo", "Brazzaville", FRA, "中刚果", "Republic of the Congo",
+      note="1910 年建置的中刚果（刚果-布拉柴维尔），布拉柴维尔为赤道非洲总督府驻地，刚果-海洋铁路筑路中。",
+      development=14, production=12, terrain="forest", is_colonial=True, colonial_owner="FRA"),
+    S("CEQ_OUBANGUI", "乌班吉沙里", "Ubangi-Shari", "Bangui", FRA, "乌班吉沙里", "Central African Republic",
+      note="1903 年从法属刚果分出的乌班吉沙里特区，班吉为乌班吉河港，橡胶征购引发人道危机。",
+      development=10, production=10, terrain="forest", is_colonial=True, colonial_owner="FRA"),
+    S("CEQ_TCHAD", "乍得", "Chad", "Chari-Baguirmi", FRA, "乍得", "Chad",
+      note="1900 年拉米战死后纳入法属赤道非洲的乍得军区，恩贾梅纳（堡垒拉米）为乍得湖商路枢纽。",
+      development=8, production=8, terrain="desert", is_colonial=True, colonial_owner="FRA"),
+    # 法属印度支那五部分
+    S("CIN_COCHIN", "交趾支那", "Cochinchina", "Hồ Chí Minh city", FRA, "交趾支那", "Vietnam",
+      note="1862 年割让的湄公河三角洲殖民地，西贡为稻米与橡胶出口中心，堤岸华人商业兴盛。",
+      development=24, production=22, terrain="plains", is_colonial=True, colonial_owner="FRA"),
+    S("CIN_ANNAM", "安南", "Annam", "Thừa Thiên - Huế", FRA, "安南", "Vietnam",
+      note="1883 年后的保护国中部，安南都护府驻顺化，阮朝宫廷与法国驻军并存，海防与岘港为商埠。",
+      development=18, production=16, terrain="hills", is_colonial=True, colonial_owner="FRA"),
+    S("CIN_TONKIN", "东京", "Tonkin", "Ha Noi", FRA, "东京", "Vietnam",
+      note="1884 年后的保护国北部，河内为印度支那总督府驻地，红河三角洲稻作与海防煤矿为支柱。",
+      development=20, production=18, terrain="plains", is_colonial=True, colonial_owner="FRA"),
+    S("CIN_CAMBO", "柬埔寨", "Cambodia", "Phnom Penh", FRA, "柬埔寨", "Cambodia",
+      note="1863 年的保护国，诺罗敦国王治下的金边为法国驻节地，柚木与胡椒出口。",
+      development=16, production=14, terrain="plains", is_colonial=True, colonial_owner="FRA"),
+    S("CIN_LAOS", "老挝", "Laos", "Vientiane", FRA, "老挝", "Laos",
+      note="1893 年自暹罗割得的老挝保护地，万象为驻节地，湄公河流域柚木与鸦片贸易。",
+      development=10, production=10, terrain="forest", is_colonial=True, colonial_owner="FRA"),
+    # 英属印度各总统辖区 / 省份
+    S("RAJ_BENGAL", "孟加拉", "Bengal", "West Bengal", GBR, "孟加拉", "India",
+      note="英属印度的核心总统辖区，加尔各答为帝国第二都城，黄麻与茶叶贸易经此。",
+      development=34, production=30, terrain="plains", is_colonial=True, colonial_owner="GBR"),
+    S("RAJ_BOMBAY", "孟买", "Bombay", "Maharashtra", GBR, "孟买", "India",
+      note="西海岸的总统辖区，孟买为棉纺织与远东航运中心，通往内陆的铁路在此汇集。",
+      development=34, production=32, terrain="coast", is_colonial=True, colonial_owner="GBR"),
+    S("RAJ_MADRAS", "马德拉斯", "Madras", "Tamil Nadu", GBR, "马德拉斯", "India",
+      note="南印度总统辖区，马德拉斯市为棉布与咖啡出口港，尼尔基里山避暑地为官僚休养所。",
+      development=30, production=28, terrain="coast", is_colonial=True, colonial_owner="GBR"),
+    S("RAJ_PUNJAB", "旁遮普", "Punjab", "Punjab", GBR, "旁遮普", "India",
+      note="西北边境的锡克故地，拉合尔为文化中心，运河灌溉区产小麦与棉花，为印度陆军主要兵源地。",
+      development=28, production=26, terrain="plains", is_colonial=True, colonial_owner="GBR"),
+    S("RAJ_CENTRAL", "中央省", "Central Provinces", "Madhya Pradesh", GBR, "中央省", "India",
+      note="1861 年合并的中央省，纳格浦为棉花集散地，森林与矿产资源丰富，人口稀疏。",
+      development=20, production=18, terrain="forest", is_colonial=True, colonial_owner="GBR"),
+    S("RAJ_BURMA", "缅甸", "Burma", "Yangon", GBR, "缅甸", "Myanmar",
+      note="1886 年并入英属印度的缅甸省，仰光为大米出口与柚木贸易中心，独立运动暗流涌动。",
+      development=24, production=22, terrain="plains", is_colonial=True, colonial_owner="GBR"),
+    # 尼日利亚南北保护地
+    S("NIG_NORTH", "北尼日利亚", "Northern Nigeria", "Kano", GBR, "北尼日利亚", "Nigeria",
+      note="1900 年皇家尼日尔公司移交后的北部保护地，卡诺为豪萨商贸古城，地面花生经拉各斯出口。",
+      development=16, production=14, terrain="hills", is_colonial=True, colonial_owner="GBR"),
+    S("NIG_SOUTH", "南尼日利亚", "Southern Nigeria", "Lagos", GBR, "南尼日利亚", "Nigeria",
+      note="1900 年建置的南部保护地，拉各斯为殖民地首府，尼日尔河三角洲棕榈油出口繁荣。",
+      development=18, production=16, terrain="forest", is_colonial=True, colonial_owner="GBR"),
+    # 德属非洲殖民地的历史地区（各至少 2–4 省）
+    S("K_TANGANYIKA", "坦噶尼喀", "Tanganyika", "Tabora", DEU, "德属东非", "United Republic of Tanzania",
+      note="德属东非内陆重镇塔波拉，坦噶尼喀铁路与奴隶贸易旧路在此交汇，剑麻种植园向内地扩张。",
+      development=12, production=10, terrain="hills", is_colonial=True, colonial_owner="DEU"),
+    S("K_RUANDA", "卢旺达-乌隆迪", "Ruanda-Urundi", "Gitega", DEU, "德属东非", "Burundi",
+      note="德属东非西北的卢旺达-乌隆迪驻地，基特加为乌隆迪王国都城，咖啡与畜牧为主。",
+      development=10, production=10, terrain="hills", is_colonial=True, colonial_owner="DEU"),
+    S("K_SWA_ERONGO", "埃龙戈", "Erongo", "Erongo", DEU, "德属西南非洲", "Namibia",
+      note="德属西南非洲大西洋沿岸地区，斯瓦科普蒙德为主要港口，鲸油与铜矿经此出口。",
+      development=12, production=12, terrain="desert", is_colonial=True, colonial_owner="DEU"),
+    S("K_SWA_OTJO", "奥乔宗朱帕", "Otjozondjupa", "Otjozondjupa", DEU, "德属西南非洲", "Namibia",
+      note="德属西南非洲中部牧区，奥塔维铜矿与铁路线支撑畜牧殖民经济，赫雷罗人故地。",
+      development=10, production=10, terrain="desert", is_colonial=True, colonial_owner="DEU"),
+    S("K_KAM_CENTRE", "中部区", "Centre", "Centre", DEU, "德属喀麦隆", "Cameroon",
+      note="德属喀麦隆内陆中部地区，亚奥德为高原行政中心，可可种植园沿铁路扩张。",
+      development=12, production=12, terrain="forest", is_colonial=True, colonial_owner="DEU"),
+    S("K_KAM_ADAMAWA", "阿达马瓦", "Adamawa", "Adamaoua", DEU, "德属喀麦隆", "Cameroon",
+      note="德属喀麦隆北部高原，阿达马瓦为富尔贝人酋长国地区，牛皮与棉花经约拉商路南运。",
+      development=10, production=10, terrain="hills", is_colonial=True, colonial_owner="DEU"),
+    S("K_TOGO_CENTRE", "中央大区", "Centrale", "Centre", DEU, "多哥兰", "Togo",
+      note="多哥兰中部大区，索科德为山地商站，可可与棉花种植沿洛美-帕利梅铁路延伸。",
+      development=12, production=10, terrain="hills", is_colonial=True, colonial_owner="DEU"),
+    S("K_TOGO_KARA", "卡拉区", "Kara", "Kara", DEU, "多哥兰", "Togo",
+      note="多哥兰北部卡拉区，卡拉为北部行政中心，山药与棉花贸易为主，劳工南下输出。",
+      development=10, production=10, terrain="hills", is_colonial=True, colonial_owner="DEU"),
 ]
 
 SPEC_ERA3: dict[str, Any] = {
@@ -1709,14 +2192,9 @@ SPEC_ERA3: dict[str, Any] = {
     "target_provinces": TARGET_PROVINCES,
     "default_baseline": 24.0,
     "exclude_prefixes": ("BG",),
-    "group_owners": {
-        "GERMAN": ("DEU",),
-        "GERMANEA": ("DEU",),
-        "KAMERU": ("DEU",),
-        "TOGOLA": ("DEU",),
-        "SAMOA": ("DEU",),
-        "AUT": ("AUT", "HUN"),
-    },
+    # 殖民地代码全部归宗主（名册见 COLONIES_ERA3）；奥匈帝国为单一政体 AUT，
+    # 匈牙利部分以 region="匈牙利王国" 区分，不再有 HUN owner。
+    "group_owners": {**GROUP_OWNERS_FROM_COLONIES, "AUT": ("AUT",)},
     "derived_masks": [
         {
             "code": "DEU_NG",
@@ -1763,7 +2241,6 @@ SPEC_ERA3: dict[str, Any] = {
         "FRA": 64,
         "USA": 66,
         "AUT": 56,
-        "HUN": 48,
         "ITA": 46,
         "RUS": 40,
         "JPN": 48,

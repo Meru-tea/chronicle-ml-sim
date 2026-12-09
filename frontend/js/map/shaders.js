@@ -6,8 +6,8 @@
         · 4/8 邻域采样 provinces_id.png 查 LUT ownerId，异国 → 深暖墨外实线；
         · 外实线由 SDF 连续描墨（d_country）+ 探测命中锐化两层合成，
           任何缩放倍率下不断裂、不发虚，小国与 HRE_MINOR 不连续飞地边缘同样锐利；
-        · 向内羽化带：靠近外缘保持高饱和浓色（手绘水彩渗边），向腹地按
-          1.75 幂非线性衰减，充分透出羊皮纸肌理与山体阴影；
+        · 向内羽化带：仅 14–18 屏幕像素，靠近外缘保持高饱和浓色（手绘水彩渗边），
+          向腹地快速衰减，腹地保持更实的历史地图填色同时透出羊皮纸肌理；
         · 同国省内虚线：远景完全隐去，中近景渐显极细暗褐手绘虚线。
      2. 双色斜纹占领：Row 1 occupyStrength > 0.01 时 45° 抗锯齿条纹交替
         Primary / Secondary，屏幕视觉宽度恒定，边缘柔和过渡。
@@ -134,7 +134,7 @@ void probe(
   }
 }
 
-/* 8 方向 × 2 半径：动态异国边界距离（返回命中的最小半径，未命中返回 -1）。 */
+/* 单方向 × 2 半径探测：动态异国边界距离（返回命中的最小半径，未命中返回 -1）。 */
 float foreignRadius(vec2 uv, vec2 dir, float r1, float r2, float selfOwner) {
   vec2 stepUv = dir * uTexel;
   float idxA = decodeIdx(texture2D(uProvincesId, uv + stepUv * r1).rgb);
@@ -193,33 +193,33 @@ void main() {
   probe(uvClamped, vec2(-stepDiag.x, -stepDiag.y), idx, owner, flags, foreign, provDiff, provRim, countryRim);
 
   /* ---------------- 动态异国边界距离 d_country（屏幕像素） ---------------- */
-  /* 渗边带随缩放轻微加厚：远景约 42 屏幕像素，最大放大约 58，近看水彩渗边更饱满。 */
-  float bandPx = mix(42.0, 58.0, clamp((uZoom - 2.0) / 6.0, 0.0, 1.0));
-  float r1 = clamp(bandPx * 0.34 / pxPerTexel, 1.0, 24.0);
-  float r2 = clamp(bandPx / pxPerTexel, 2.0, 48.0);
+  /* 渗边带收窄至 14–18 屏幕像素（随缩放轻微加厚），使政治填色更界定清晰、
+     腹地保持实色；动态采样也随之只在紧贴国界的窄带内运行。 */
+  float bandPx = mix(14.0, 18.0, clamp((uZoom - 2.0) / 6.0, 0.0, 1.0));
+  float r1 = clamp(bandPx * 0.34 / pxPerTexel, 1.0, 16.0);
+  float r2 = clamp(bandPx / pxPerTexel, 2.0, 32.0);
   float sdfDistPx = sdf.b * 32.0 * pxPerTexel;
   float dCountry = sdfDistPx;
 
   if (idx > 0.5 && sdfDistPx > bandPx * 1.05) {
-    /* 腹地：静态 SDF 已足够，跳过 16 次动态采样。 */
+    /* 腹地：静态 SDF 已足够，跳过动态采样。 */
     dCountry = sdfDistPx;
   } else if (idx > 0.5) {
+    /* 仅 4 向 × 2 半径共 8 次动态采样（此前为 8 向共 16 次）。动态命中只会
+       收紧 dCountry（min)，故省略对角方向最坏只是回到 SDF 距离、不会变宽，
+       对角国界的连续描墨仍由 SDF 分支保证。 */
     float hit = 1.0e9;
     float r;
     r = foreignRadius(uvClamped, vec2(1.0, 0.0), r1, r2, owner); if (r > 0.0) hit = min(hit, r);
     r = foreignRadius(uvClamped, vec2(-1.0, 0.0), r1, r2, owner); if (r > 0.0) hit = min(hit, r);
     r = foreignRadius(uvClamped, vec2(0.0, 1.0), r1, r2, owner); if (r > 0.0) hit = min(hit, r);
     r = foreignRadius(uvClamped, vec2(0.0, -1.0), r1, r2, owner); if (r > 0.0) hit = min(hit, r);
-    r = foreignRadius(uvClamped, vec2(0.7071, 0.7071), r1, r2, owner); if (r > 0.0) hit = min(hit, r);
-    r = foreignRadius(uvClamped, vec2(-0.7071, 0.7071), r1, r2, owner); if (r > 0.0) hit = min(hit, r);
-    r = foreignRadius(uvClamped, vec2(0.7071, -0.7071), r1, r2, owner); if (r > 0.0) hit = min(hit, r);
-    r = foreignRadius(uvClamped, vec2(-0.7071, -0.7071), r1, r2, owner); if (r > 0.0) hit = min(hit, r);
     if (hit < 1.0e8) dCountry = min(dCountry, hit * pxPerTexel);
   }
 
-  /* 向内羽化：外缘浓（手绘水彩渗边），腹地按 1.75 幂非线性平滑衰减。 */
+  /* 向内羽化：外缘浓（手绘水彩渗边），向腹地按 1.35 幂较快衰减。 */
   float edgeBand = 1.0 - smoothstep(0.0, bandPx, dCountry);
-  edgeBand = pow(edgeBand, 1.75);
+  edgeBand = pow(edgeBand, 1.35);
   float edgeCore = 1.0 - smoothstep(0.0, bandPx * 0.26, dCountry);
 
   vec3 color;
@@ -253,9 +253,12 @@ void main() {
     /* 向内羽化：外缘更饱和更实（水彩渗边），紧贴外缘一圈微暗墨晕。 */
     vec3 saturated = saturateColor(primary, 1.0 + 0.62 * edgeBand);
     saturated = mix(saturated, saturated * 0.76, edgeCore * 0.5);
-    /* era2 浅羊皮纸：腹地更透，阿尔卑斯 / 亚平宁 / 巴尔干山体阴影清晰可辨。 */
-    float hinterland = mix(0.70, 0.62, era2Skin);
-    float alpha = mix(fillOpacity * hinterland, min(1.0, fillOpacity + 0.26), edgeBand);
+    /* era2 浅羊皮纸：腹地略透以见山体阴影，但较旧值更实，政治色读作历史地图填色。
+       其余模式同步小幅提高内填不透明度（地形模式 fillOpacity 极低，不受影响）。 */
+    /* era2 保持浅羊皮纸的透气质感（腹地 0.60），其余时代用更实的历史
+       政治填色（0.78）；外缘仍按 edgeBand 提实，国界不会发虚。 */
+    float hinterland = mix(0.78, 0.60, era2Skin);
+    float alpha = mix(fillOpacity * hinterland, min(1.0, fillOpacity + 0.28), edgeBand);
 
     /* Phase 2 双色斜纹占领（45° 抗锯齿条纹，屏幕视觉宽度恒定）。 */
     float occupy = row1.a;
@@ -287,10 +290,12 @@ void main() {
     float pulse = 0.5 + 0.5 * sin(uTime * 2.4 + vWorld.x * 0.02);
     color += saturated * heat * 0.05 * pulse;
 
-    /* 同国省界：远景完全隐去，中近景渐显极细暗褐手绘虚线，绝不喧宾夺主。 */
-    float provAlpha = smoothstep(3.6, 5.8, uZoom) * 0.36;
+    /* 同国省界：远景完全隐去，中近景渐显极细暗褐手绘虚线，绝不喧宾夺主。
+       虚线相位锚定世界坐标（× pxPerTexel 保持屏幕周期恒定），平移时不随
+       屏幕像素游动，低缩放下由 provAlpha 门控彻底隐去，避免摩尔纹闪烁。 */
+    float provAlpha = smoothstep(3.8, 5.8, uZoom) * 0.36;
     if (provDiff > 0.5 && provAlpha > 0.003) {
-      float dashPhase = fract((gl_FragCoord.x + gl_FragCoord.y) / 7.0);
+      float dashPhase = fract((vWorld.x + vWorld.y) * pxPerTexel / 7.0);
       float dash = smoothstep(0.46, 0.56, dashPhase);
       color = mix(color, uProvinceLineColor, dash * provAlpha);
     }
@@ -331,7 +336,7 @@ export const MAP_UNIFORM_DEFAULTS = Object.freeze({
   uTime: 0,
   uEraStyle: 3,
   uRow3Mix: 0,
-  uLutWidth: 512,
+  uLutWidth: 1024,
   uLutHeight: 4,
   uInkColor: [0.09, 0.07, 0.05],
   uCoastColor: [0.24, 0.15, 0.09],

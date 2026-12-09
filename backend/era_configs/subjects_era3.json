@@ -1,58 +1,104 @@
 {
-  "_note": "era3 1905 德意志帝国开局属国名册。史料依据：德意志殖民帝国（Schutzgebiete）在 1905 年的构成——德属东非（1885）、德属西南非洲（1884）、喀麦隆（1884）、多哥兰（1884）、德属新几内亚（1884）、德属萨摩亚（1900）、胶州湾租借地（1898，Kiantschou）。德意志在 1905 年**没有**欧洲附庸（奥地利-匈牙利是同盟而非附庸）。已知简化：德属东非/西南非洲/喀麦隆/多哥兰的边界按 1914 年德国殖民当局控制范围近似，与今日坦桑尼亚/纳米比亚/喀麦隆/多哥重合但不完全一致；胶州湾在 1914 底图中缺失，需 D2 手工补多边形。",
+  "_note": "era3 1905 年殖民地名册：由重建省份的 (colonial_owner, region) 组生成；英国、法国、德国、意大利、比利时、荷兰、葡萄牙、西班牙、美国与丹麦的殖民地/保护地条目。自治领（加拿大、澳大利亚、新西兰、南非联邦）与 1905 年尚未取得的摩洛哥、利比亚、古巴等不在名册内。德属条目保留开局原有 colony_id 与历史注记。",
   "era_id": "era3_imperial",
   "subjects": [],
   "colonies": [
     {
-      "colony_id": "DEU_GERMAN_EAST_AFRICA",
-      "display_name": "德属东非",
-      "region": "德属东非",
-      "owner": "DEU",
-      "regions": ["德属东非", "German East Africa", "坦桑尼亚", "Tanzania"],
-      "loyalty": 42.0,
-      "investment": 25.0,
-      "unrest": 30.0,
-      "historical_note": "1885 年德国取得东非保护地，1905 年爆发马吉马吉起义（Maji Maji），是德属殖民地中治理成本最高的一块。"
-    },
-    {
-      "colony_id": "DEU_GERMAN_SOUTHWEST_AFRICA",
-      "display_name": "德属西南非洲",
-      "region": "德属西南非洲",
-      "owner": "DEU",
-      "regions": ["德属西南非洲", "German South-West Africa", "纳米比亚", "Namibia"],
-      "loyalty": 38.0,
-      "investment": 20.0,
-      "unrest": 35.0,
-      "historical_note": "1884 年德国宣布保护，1904-1908 年赫雷罗与纳马人大起义被镇压，是德属殖民地中最惨烈的一场。"
-    },
-    {
-      "colony_id": "DEU_KAMERUN",
-      "display_name": "喀麦隆",
-      "region": "喀麦隆",
-      "owner": "DEU",
-      "regions": ["喀麦隆", "德属喀麦隆", "Kamerun", "Cameroon"],
-      "loyalty": 50.0,
+      "colony_id": "BELGIU_CONGO",
+      "display_name": "比属刚果",
+      "region": "比属刚果",
+      "owner": "BELGIU",
+      "regions": [
+        "比属刚果",
+        "Congo",
+        "BELGIA",
+        "Kasaï-Oriental"
+      ],
+      "loyalty": 30.0,
       "investment": 30.0,
-      "unrest": 18.0,
-      "historical_note": "1884 年德国与当地酋长签约取得保护地，1890 年代内陆征服战争持续到 1905 年。"
+      "unrest": 38.0,
+      "historical_note": "1885–1908 年刚果自由邦，1908 年移交比利时。"
+    },
+    {
+      "colony_id": "DENMAR_ICELAND",
+      "display_name": "冰岛",
+      "region": "冰岛",
+      "owner": "DENMAR",
+      "regions": [
+        "冰岛",
+        "Iceland",
+        "ICELAN",
+        "Austurland",
+        "Southern"
+      ],
+      "loyalty": 62.0,
+      "investment": 8.0,
+      "unrest": 4.0,
+      "historical_note": "丹麦王国自治领地。"
     },
     {
       "colony_id": "DEU_TOGOLAND",
       "display_name": "多哥兰",
       "region": "多哥兰",
       "owner": "DEU",
-      "regions": ["多哥兰", "Togoland", "多哥", "Togo"],
+      "regions": [
+        "多哥兰",
+        "Togoland",
+        "TOGOLA",
+        "多哥",
+        "Togo"
+      ],
       "loyalty": 62.0,
       "investment": 35.0,
       "unrest": 10.0,
       "historical_note": "1884 年德国取得的西非小块保护地，因基础设施投入与贸易被视为德国殖民地的「模范」，1914 年被英法瓜分。"
     },
     {
+      "colony_id": "DEU_GERMAN_EAST_AFRICA",
+      "display_name": "德属东非",
+      "region": "德属东非",
+      "owner": "DEU",
+      "regions": [
+        "德属东非",
+        "German East Africa",
+        "GERMANEA",
+        "坦桑尼亚",
+        "Tanzania"
+      ],
+      "loyalty": 42.0,
+      "investment": 25.0,
+      "unrest": 30.0,
+      "historical_note": "1885 年德国取得东非保护地，1905 年爆发马吉马吉起义（Maji Maji），是德属殖民地中治理成本最高的一块。"
+    },
+    {
+      "colony_id": "DEU_KAMERUN",
+      "display_name": "德属喀麦隆",
+      "region": "德属喀麦隆",
+      "owner": "DEU",
+      "regions": [
+        "德属喀麦隆",
+        "Kamerun",
+        "KAMERU",
+        "East",
+        "喀麦隆",
+        "Cameroon"
+      ],
+      "loyalty": 50.0,
+      "investment": 30.0,
+      "unrest": 18.0,
+      "historical_note": "1884 年德国与当地酋长签约取得保护地，1890 年代内陆征服战争持续到 1905 年。"
+    },
+    {
       "colony_id": "DEU_NEW_GUINEA",
       "display_name": "德属新几内亚",
       "region": "德属新几内亚",
       "owner": "DEU",
-      "regions": ["德属新几内亚", "German New Guinea", "巴布亚新几内亚", "Papua New Guinea"],
+      "regions": [
+        "德属新几内亚",
+        "German New Guinea",
+        "巴布亚新几内亚",
+        "Papua New Guinea"
+      ],
       "loyalty": 45.0,
       "investment": 18.0,
       "unrest": 22.0,
@@ -63,22 +109,1266 @@
       "display_name": "德属萨摩亚",
       "region": "德属萨摩亚",
       "owner": "DEU",
-      "regions": ["德属萨摩亚", "German Samoa", "萨摩亚", "Samoa"],
+      "regions": [
+        "德属萨摩亚",
+        "German Samoa",
+        "SAMOA",
+        "萨摩亚",
+        "Samoa"
+      ],
       "loyalty": 55.0,
       "investment": 22.0,
       "unrest": 15.0,
       "historical_note": "1900 年三国条约（柏林条约）确认德国取得萨摩亚西部（乌波卢与萨瓦伊），美国取得东部。"
     },
     {
+      "colony_id": "DEU_GERMAN_SOUTHWEST_AFRICA",
+      "display_name": "德属西南非洲",
+      "region": "德属西南非洲",
+      "owner": "DEU",
+      "regions": [
+        "德属西南非洲",
+        "German Southwest Africa",
+        "GERMAN",
+        "German South-West Africa",
+        "纳米比亚",
+        "Namibia"
+      ],
+      "loyalty": 38.0,
+      "investment": 20.0,
+      "unrest": 35.0,
+      "historical_note": "1884 年德国宣布保护，1904-1908 年赫雷罗与纳马人大起义被镇压，是德属殖民地中最惨烈的一场。"
+    },
+    {
       "colony_id": "DEU_KIAUTSCHOU",
       "display_name": "胶州湾",
       "region": "胶州湾",
       "owner": "DEU",
-      "regions": ["胶州湾", "胶州湾租借地", "Kiautschou", "Kiaochow", "青岛", "Tsingtau", "Qingdao"],
+      "regions": [
+        "胶州湾",
+        "Kiautschou",
+        "胶州湾租借地",
+        "Kiaochow",
+        "青岛",
+        "Tsingtau",
+        "Qingdao"
+      ],
       "loyalty": 60.0,
       "investment": 45.0,
       "unrest": 8.0,
       "historical_note": "1898 年德国强租胶州湾 99 年并建青岛港，是德国在远东的唯一据点与海军东亚分舰队基地。1914 底图缺失此地块，需手工补多边形（约 120.3°E–120.5°E，36.0°N–36.3°N）。"
+    },
+    {
+      "colony_id": "FRA_FRENCH_WEST_AFRICA_UPPER_VOLTA",
+      "display_name": "上沃尔特",
+      "region": "上沃尔特",
+      "owner": "FRA",
+      "regions": [
+        "上沃尔特",
+        "Upper Volta"
+      ],
+      "loyalty": 42.0,
+      "investment": 24.0,
+      "unrest": 28.0,
+      "historical_note": "1919 年正式建置的上沃尔特（1919 年前属法属苏丹与尼日尔），瓦加杜古为莫西人高原中心，劳工输出地。"
+    },
+    {
+      "colony_id": "FRA_FRENCH_INDOCHINA_TONKIN",
+      "display_name": "东京",
+      "region": "东京",
+      "owner": "FRA",
+      "regions": [
+        "东京",
+        "Tonkin"
+      ],
+      "loyalty": 42.0,
+      "investment": 30.0,
+      "unrest": 26.0,
+      "historical_note": "1884 年后的保护国北部，河内为印度支那总督府驻地，红河三角洲稻作与海防煤矿为支柱。"
+    },
+    {
+      "colony_id": "FRA_FRENCH_EQUATORIAL_AFRICA_MIDDLE_CONGO",
+      "display_name": "中刚果",
+      "region": "中刚果",
+      "owner": "FRA",
+      "regions": [
+        "中刚果",
+        "Middle Congo"
+      ],
+      "loyalty": 40.0,
+      "investment": 18.0,
+      "unrest": 26.0,
+      "historical_note": "1910 年建置的中刚果（刚果-布拉柴维尔），布拉柴维尔为赤道非洲总督府驻地，刚果-海洋铁路筑路中。"
+    },
+    {
+      "colony_id": "FRA_FRENCH_EQUATORIAL_AFRICA_UBANGI_SHARI",
+      "display_name": "乌班吉沙里",
+      "region": "乌班吉沙里",
+      "owner": "FRA",
+      "regions": [
+        "乌班吉沙里",
+        "Ubangi-Shari"
+      ],
+      "loyalty": 40.0,
+      "investment": 18.0,
+      "unrest": 26.0,
+      "historical_note": "1903 年从法属刚果分出的乌班吉沙里特区，班吉为乌班吉河港，橡胶征购引发人道危机。"
+    },
+    {
+      "colony_id": "FRA_FRENCH_EQUATORIAL_AFRICA_CHAD",
+      "display_name": "乍得",
+      "region": "乍得",
+      "owner": "FRA",
+      "regions": [
+        "乍得",
+        "Chad"
+      ],
+      "loyalty": 40.0,
+      "investment": 18.0,
+      "unrest": 26.0,
+      "historical_note": "1900 年拉米战死后纳入法属赤道非洲的乍得军区，恩贾梅纳（堡垒拉米）为乍得湖商路枢纽。"
+    },
+    {
+      "colony_id": "FRA_FRENCH_INDOCHINA_COCHINCHINA",
+      "display_name": "交趾支那",
+      "region": "交趾支那",
+      "owner": "FRA",
+      "regions": [
+        "交趾支那",
+        "Cochinchina"
+      ],
+      "loyalty": 42.0,
+      "investment": 30.0,
+      "unrest": 26.0,
+      "historical_note": "1862 年割让的湄公河三角洲殖民地，西贡为稻米与橡胶出口中心，堤岸华人商业兴盛。"
+    },
+    {
+      "colony_id": "FRA_FRENCH_WEST_AFRICA_GUINEA",
+      "display_name": "几内亚",
+      "region": "几内亚",
+      "owner": "FRA",
+      "regions": [
+        "几内亚",
+        "Guinea"
+      ],
+      "loyalty": 42.0,
+      "investment": 24.0,
+      "unrest": 28.0,
+      "historical_note": "1891 年建置的殖民地，科纳克里港出口花生与棕榈油，内陆仍在军事平定中。"
+    },
+    {
+      "colony_id": "FRA_FRENCH_EQUATORIAL_AFRICA_GABON",
+      "display_name": "加蓬",
+      "region": "加蓬",
+      "owner": "FRA",
+      "regions": [
+        "加蓬",
+        "Gabon"
+      ],
+      "loyalty": 40.0,
+      "investment": 18.0,
+      "unrest": 26.0,
+      "historical_note": "法属赤道非洲的沿海殖民地，利伯维尔为海军站，奥果韦河流域木材与橡胶贸易兴盛。"
+    },
+    {
+      "colony_id": "FRA_DJIBOUTI",
+      "display_name": "吉布提",
+      "region": "吉布提",
+      "owner": "FRA",
+      "regions": [
+        "吉布提",
+        "Djibouti",
+        "DJIBOU",
+        "Dikhil"
+      ],
+      "loyalty": 52.0,
+      "investment": 12.0,
+      "unrest": 8.0,
+      "historical_note": "法属索马里海岸，吉布提港。"
+    },
+    {
+      "colony_id": "FRA_FRENCH_WEST_AFRICA_SENEGAL",
+      "display_name": "塞内加尔",
+      "region": "塞内加尔",
+      "owner": "FRA",
+      "regions": [
+        "塞内加尔",
+        "Senegal"
+      ],
+      "loyalty": 42.0,
+      "investment": 24.0,
+      "unrest": 28.0,
+      "historical_note": "法属西非联邦的始封殖民地，达喀尔为联邦港口与花生贸易中心；圣路易曾为旧都。"
+    },
+    {
+      "colony_id": "FRA_FRENCH_INDOCHINA_ANNAM",
+      "display_name": "安南",
+      "region": "安南",
+      "owner": "FRA",
+      "regions": [
+        "安南",
+        "Annam"
+      ],
+      "loyalty": 42.0,
+      "investment": 30.0,
+      "unrest": 26.0,
+      "historical_note": "1883 年后的保护国中部，安南都护府驻顺化，阮朝宫廷与法国驻军并存，海防与岘港为商埠。"
+    },
+    {
+      "colony_id": "FRA_FRENCH_WEST_AFRICA_NIGER",
+      "display_name": "尼日尔",
+      "region": "尼日尔",
+      "owner": "FRA",
+      "regions": [
+        "尼日尔",
+        "Niger"
+      ],
+      "loyalty": 42.0,
+      "investment": 24.0,
+      "unrest": 28.0,
+      "historical_note": "1900 年后军事占领的尼日尔地区，尼亚美为尼日尔河中游商站，放牧与花生贸易为主。"
+    },
+    {
+      "colony_id": "FRA_FRENCH_INDOCHINA_CAMBODIA",
+      "display_name": "柬埔寨",
+      "region": "柬埔寨",
+      "owner": "FRA",
+      "regions": [
+        "柬埔寨",
+        "Cambodia"
+      ],
+      "loyalty": 42.0,
+      "investment": 30.0,
+      "unrest": 26.0,
+      "historical_note": "1863 年的保护国，诺罗敦国王治下的金边为法国驻节地，柚木与胡椒出口。"
+    },
+    {
+      "colony_id": "FRA_FRENCH_WEST_AFRICA_MAURITANIA",
+      "display_name": "毛里塔尼亚",
+      "region": "毛里塔尼亚",
+      "owner": "FRA",
+      "regions": [
+        "毛里塔尼亚",
+        "Mauritania"
+      ],
+      "loyalty": 42.0,
+      "investment": 24.0,
+      "unrest": 28.0,
+      "historical_note": "1903 年后纳入法属西非的撒哈拉殖民地，阿拉伯-柏柏尔酋长与法国驻军共治，阿拉伯胶为主要出口。"
+    },
+    {
+      "colony_id": "FRA_FRENCH_GUIANA",
+      "display_name": "法属圭亚那",
+      "region": "法属圭亚那",
+      "owner": "FRA",
+      "regions": [
+        "法属圭亚那",
+        "French Guiana",
+        "FRENCH"
+      ],
+      "loyalty": 52.0,
+      "investment": 10.0,
+      "unrest": 10.0,
+      "historical_note": "法国南美殖民地。"
+    },
+    {
+      "colony_id": "FRA_FRENCH_WEST_AFRICA_FRENCH_SUDAN",
+      "display_name": "法属苏丹",
+      "region": "法属苏丹",
+      "owner": "FRA",
+      "regions": [
+        "法属苏丹",
+        "French Sudan"
+      ],
+      "loyalty": 42.0,
+      "investment": 24.0,
+      "unrest": 28.0,
+      "historical_note": "1892 年征服的苏丹地区，巴马科为尼日尔河上游商站，棉花与花生种植园扩张中。"
+    },
+    {
+      "colony_id": "FRA_FRENCH_WEST_AFRICA",
+      "display_name": "法属西非",
+      "region": "法属西非",
+      "owner": "FRA",
+      "regions": [
+        "法属西非",
+        "French West Africa",
+        "FRENCHWE",
+        "Haut-Mbomou Prefecture"
+      ],
+      "loyalty": 42.0,
+      "investment": 24.0,
+      "unrest": 28.0,
+      "historical_note": "1905 年法属西非联邦：塞内加尔、毛里塔尼亚、法属苏丹、几内亚、科特迪瓦、达荷美、上沃尔特、尼日尔。"
+    },
+    {
+      "colony_id": "FRA_GUADELOUPE",
+      "display_name": "瓜德罗普",
+      "region": "瓜德罗普",
+      "owner": "FRA",
+      "regions": [
+        "瓜德罗普",
+        "Guadeloupe",
+        "GUADEL"
+      ],
+      "loyalty": 58.0,
+      "investment": 10.0,
+      "unrest": 6.0,
+      "historical_note": "法国加勒比殖民地。"
+    },
+    {
+      "colony_id": "FRA_FRENCH_WEST_AFRICA_IVORY_COAST",
+      "display_name": "科特迪瓦",
+      "region": "科特迪瓦",
+      "owner": "FRA",
+      "regions": [
+        "科特迪瓦",
+        "Ivory Coast"
+      ],
+      "loyalty": 42.0,
+      "investment": 24.0,
+      "unrest": 28.0,
+      "historical_note": "1893 年建置的象牙海岸殖民地，阿比让泻湖港为可可与木材出口门户。"
+    },
+    {
+      "colony_id": "FRA_TUNISIA",
+      "display_name": "突尼斯",
+      "region": "突尼斯",
+      "owner": "FRA",
+      "regions": [
+        "突尼斯",
+        "Tunisia",
+        "TUNISI",
+        "Tataouine"
+      ],
+      "loyalty": 50.0,
+      "investment": 20.0,
+      "unrest": 16.0,
+      "historical_note": "1881 年成为法国保护国。"
+    },
+    {
+      "colony_id": "FRA_FRENCH_INDOCHINA_LAOS",
+      "display_name": "老挝",
+      "region": "老挝",
+      "owner": "FRA",
+      "regions": [
+        "老挝",
+        "Laos"
+      ],
+      "loyalty": 42.0,
+      "investment": 30.0,
+      "unrest": 26.0,
+      "historical_note": "1893 年自暹罗割得的老挝保护地，万象为驻节地，湄公河流域柚木与鸦片贸易。"
+    },
+    {
+      "colony_id": "FRA_FRENCH_WEST_AFRICA_DAHOMEY",
+      "display_name": "达荷美",
+      "region": "达荷美",
+      "owner": "FRA",
+      "regions": [
+        "达荷美",
+        "Dahomey"
+      ],
+      "loyalty": 42.0,
+      "investment": 24.0,
+      "unrest": 28.0,
+      "historical_note": "1894 年征服达荷美王国后建置，波多诺伏为首府，棕榈油为主要出口。"
+    },
+    {
+      "colony_id": "FRA_ALGERIA",
+      "display_name": "阿尔及利亚",
+      "region": "阿尔及利亚",
+      "owner": "FRA",
+      "regions": [
+        "阿尔及利亚",
+        "Algeria",
+        "ALGERI",
+        "Illizi"
+      ],
+      "loyalty": 46.0,
+      "investment": 26.0,
+      "unrest": 22.0,
+      "historical_note": "1830 年后逐步征服，1905 年被视为法国本土的延伸。"
+    },
+    {
+      "colony_id": "FRA_MARTINIQUE",
+      "display_name": "马提尼克",
+      "region": "马提尼克",
+      "owner": "FRA",
+      "regions": [
+        "马提尼克",
+        "Martinique",
+        "MARTIN"
+      ],
+      "loyalty": 58.0,
+      "investment": 10.0,
+      "unrest": 6.0,
+      "historical_note": "法国加勒比殖民地。"
+    },
+    {
+      "colony_id": "FRA_MADAGASCAR",
+      "display_name": "马达加斯加",
+      "region": "马达加斯加",
+      "owner": "FRA",
+      "regions": [
+        "马达加斯加",
+        "Madagascar",
+        "MADAGA",
+        "Toamasina",
+        "Melaky"
+      ],
+      "loyalty": 38.0,
+      "investment": 16.0,
+      "unrest": 30.0,
+      "historical_note": "1896 年成为法国殖民地，1905 年仍在平定抵抗。"
+    },
+    {
+      "colony_id": "GBR_BRITISH_RAJ_CENTRAL_PROVINCES",
+      "display_name": "中央省",
+      "region": "中央省",
+      "owner": "GBR",
+      "regions": [
+        "中央省",
+        "Central Provinces"
+      ],
+      "loyalty": 45.0,
+      "investment": 40.0,
+      "unrest": 25.0,
+      "historical_note": "1861 年合并的中央省，纳格浦为棉花集散地，森林与矿产资源丰富，人口稀疏。"
+    },
+    {
+      "colony_id": "GBR_UGANDA",
+      "display_name": "乌干达",
+      "region": "乌干达",
+      "owner": "GBR",
+      "regions": [
+        "乌干达",
+        "Uganda",
+        "UGANDA",
+        "Kalangala"
+      ],
+      "loyalty": 46.0,
+      "investment": 12.0,
+      "unrest": 20.0,
+      "historical_note": "1894 年英国保护国。"
+    },
+    {
+      "colony_id": "GBR_GAMBIA",
+      "display_name": "冈比亚",
+      "region": "冈比亚",
+      "owner": "GBR",
+      "regions": [
+        "冈比亚",
+        "Gambia",
+        "GAMBIA",
+        "Central River"
+      ],
+      "loyalty": 46.0,
+      "investment": 10.0,
+      "unrest": 12.0,
+      "historical_note": "冈比亚河口英国殖民地。"
+    },
+    {
+      "colony_id": "GBR_NIGERIA_NORTHERN_NIGERIA",
+      "display_name": "北尼日利亚",
+      "region": "北尼日利亚",
+      "owner": "GBR",
+      "regions": [
+        "北尼日利亚",
+        "Northern Nigeria"
+      ],
+      "loyalty": 40.0,
+      "investment": 16.0,
+      "unrest": 30.0,
+      "historical_note": "1900 年皇家尼日尔公司移交后的北部保护地，卡诺为豪萨商贸古城，地面花生经拉各斯出口。"
+    },
+    {
+      "colony_id": "GBR_NIGERIA_SOUTHERN_NIGERIA",
+      "display_name": "南尼日利亚",
+      "region": "南尼日利亚",
+      "owner": "GBR",
+      "regions": [
+        "南尼日利亚",
+        "Southern Nigeria"
+      ],
+      "loyalty": 40.0,
+      "investment": 16.0,
+      "unrest": 30.0,
+      "historical_note": "1900 年建置的南部保护地，拉各斯为殖民地首府，尼日尔河三角洲棕榈油出口繁荣。"
+    },
+    {
+      "colony_id": "GBR_SAINT_LUCIA",
+      "display_name": "圣卢西亚",
+      "region": "圣卢西亚",
+      "owner": "GBR",
+      "regions": [
+        "圣卢西亚",
+        "Saint Lucia",
+        "SAINTL",
+        "Soufrière Quarter"
+      ],
+      "loyalty": 60.0,
+      "investment": 6.0,
+      "unrest": 6.0,
+      "historical_note": "英国加勒比殖民地。"
+    },
+    {
+      "colony_id": "GBR_SAINT_KITTS",
+      "display_name": "圣基茨",
+      "region": "圣基茨",
+      "owner": "GBR",
+      "regions": [
+        "圣基茨",
+        "Saint Kitts",
+        "SAINTK",
+        "Saint George Basseterre"
+      ],
+      "loyalty": 60.0,
+      "investment": 6.0,
+      "unrest": 6.0,
+      "historical_note": "英国加勒比殖民地。"
+    },
+    {
+      "colony_id": "GBR_SAINT_VINCENT",
+      "display_name": "圣文森特",
+      "region": "圣文森特",
+      "owner": "GBR",
+      "regions": [
+        "圣文森特",
+        "Saint Vincent",
+        "SAINTV",
+        "Saint David"
+      ],
+      "loyalty": 60.0,
+      "investment": 6.0,
+      "unrest": 6.0,
+      "historical_note": "英国加勒比殖民地。"
+    },
+    {
+      "colony_id": "GBR_EGYPT",
+      "display_name": "埃及",
+      "region": "埃及",
+      "owner": "GBR",
+      "regions": [
+        "埃及",
+        "Egypt",
+        "EGYPT",
+        "North Sinai"
+      ],
+      "loyalty": 38.0,
+      "investment": 28.0,
+      "unrest": 32.0,
+      "historical_note": "1882 年英国占领埃及，1905 年为实际保护国，名义上仍属奥斯曼。"
+    },
+    {
+      "colony_id": "GBR_SIERRA_LEONE",
+      "display_name": "塞拉利昂",
+      "region": "塞拉利昂",
+      "owner": "GBR",
+      "regions": [
+        "塞拉利昂",
+        "Sierra Leone",
+        "SIERRA",
+        "Northern"
+      ],
+      "loyalty": 48.0,
+      "investment": 12.0,
+      "unrest": 15.0,
+      "historical_note": "弗里敦英国殖民地与保护地。"
+    },
+    {
+      "colony_id": "GBR_DOMINICA",
+      "display_name": "多米尼克",
+      "region": "多米尼克",
+      "owner": "GBR",
+      "regions": [
+        "多米尼克",
+        "Dominica",
+        "DOMINICA",
+        "Saint Andrew"
+      ],
+      "loyalty": 60.0,
+      "investment": 6.0,
+      "unrest": 6.0,
+      "historical_note": "英国加勒比殖民地。"
+    },
+    {
+      "colony_id": "GBR_BRITISH_RAJ_BOMBAY",
+      "display_name": "孟买",
+      "region": "孟买",
+      "owner": "GBR",
+      "regions": [
+        "孟买",
+        "Bombay"
+      ],
+      "loyalty": 45.0,
+      "investment": 40.0,
+      "unrest": 25.0,
+      "historical_note": "西海岸的总统辖区，孟买为棉纺织与远东航运中心，通往内陆的铁路在此汇集。"
+    },
+    {
+      "colony_id": "GBR_BRITISH_RAJ_BENGAL",
+      "display_name": "孟加拉",
+      "region": "孟加拉",
+      "owner": "GBR",
+      "regions": [
+        "孟加拉",
+        "Bengal"
+      ],
+      "loyalty": 45.0,
+      "investment": 40.0,
+      "unrest": 25.0,
+      "historical_note": "英属印度的核心总统辖区，加尔各答为帝国第二都城，黄麻与茶叶贸易经此。"
+    },
+    {
+      "colony_id": "GBR_ANTIGUA",
+      "display_name": "安提瓜",
+      "region": "安提瓜",
+      "owner": "GBR",
+      "regions": [
+        "安提瓜",
+        "Antigua",
+        "ANTIGU",
+        "Barbuda"
+      ],
+      "loyalty": 60.0,
+      "investment": 8.0,
+      "unrest": 6.0,
+      "historical_note": "英国背风群岛殖民地。"
+    },
+    {
+      "colony_id": "GBR_NYASALAND",
+      "display_name": "尼亚萨兰",
+      "region": "尼亚萨兰",
+      "owner": "GBR",
+      "regions": [
+        "尼亚萨兰",
+        "Nyasaland",
+        "MALAWI",
+        "Mzimba"
+      ],
+      "loyalty": 42.0,
+      "investment": 10.0,
+      "unrest": 22.0,
+      "historical_note": "1891 年英属中非保护地，今马拉维。"
+    },
+    {
+      "colony_id": "GBR_BARBADOS",
+      "display_name": "巴巴多斯",
+      "region": "巴巴多斯",
+      "owner": "GBR",
+      "regions": [
+        "巴巴多斯",
+        "Barbados",
+        "BARBAD",
+        "Saint Philip"
+      ],
+      "loyalty": 62.0,
+      "investment": 14.0,
+      "unrest": 6.0,
+      "historical_note": "英国加勒比蔗糖殖民地。"
+    },
+    {
+      "colony_id": "GBR_BASUTOLAND",
+      "display_name": "巴苏陀兰",
+      "region": "巴苏陀兰",
+      "owner": "GBR",
+      "regions": [
+        "巴苏陀兰",
+        "Basutoland",
+        "LESOTH",
+        "Thaba-Tseka"
+      ],
+      "loyalty": 50.0,
+      "investment": 6.0,
+      "unrest": 14.0,
+      "historical_note": "1868 年成为英国保护地，今莱索托。"
+    },
+    {
+      "colony_id": "GBR_BRUNEI",
+      "display_name": "文莱",
+      "region": "文莱",
+      "owner": "GBR",
+      "regions": [
+        "文莱",
+        "Brunei",
+        "BRUNEI",
+        "Belait"
+      ],
+      "loyalty": 55.0,
+      "investment": 8.0,
+      "unrest": 10.0,
+      "historical_note": "1888 年成为英国保护国。"
+    },
+    {
+      "colony_id": "GBR_FIJI",
+      "display_name": "斐济",
+      "region": "斐济",
+      "owner": "GBR",
+      "regions": [
+        "斐济",
+        "Fiji",
+        "FIJI",
+        "Western"
+      ],
+      "loyalty": 52.0,
+      "investment": 10.0,
+      "unrest": 12.0,
+      "historical_note": "1874 年割让给英国。"
+    },
+    {
+      "colony_id": "GBR_SWAZILAND",
+      "display_name": "斯威士兰",
+      "region": "斯威士兰",
+      "owner": "GBR",
+      "regions": [
+        "斯威士兰",
+        "Swaziland",
+        "SWAZIL",
+        "Lubombo"
+      ],
+      "loyalty": 54.0,
+      "investment": 5.0,
+      "unrest": 10.0,
+      "historical_note": "1903 年成为英国保护地。"
+    },
+    {
+      "colony_id": "GBR_BRITISH_RAJ_PUNJAB",
+      "display_name": "旁遮普",
+      "region": "旁遮普",
+      "owner": "GBR",
+      "regions": [
+        "旁遮普",
+        "Punjab"
+      ],
+      "loyalty": 45.0,
+      "investment": 40.0,
+      "unrest": 25.0,
+      "historical_note": "西北边境的锡克故地，拉合尔为文化中心，运河灌溉区产小麦与棉花，为印度陆军主要兵源地。"
+    },
+    {
+      "colony_id": "GBR_GRENADA",
+      "display_name": "格林纳达",
+      "region": "格林纳达",
+      "owner": "GBR",
+      "regions": [
+        "格林纳达",
+        "Grenada",
+        "GRENAD",
+        "Saint Andrew"
+      ],
+      "loyalty": 60.0,
+      "investment": 8.0,
+      "unrest": 6.0,
+      "historical_note": "英国加勒比殖民地。"
+    },
+    {
+      "colony_id": "GBR_TONGA",
+      "display_name": "汤加",
+      "region": "汤加",
+      "owner": "GBR",
+      "regions": [
+        "汤加",
+        "Tonga",
+        "TONGA",
+        "Tongatapu"
+      ],
+      "loyalty": 58.0,
+      "investment": 5.0,
+      "unrest": 5.0,
+      "historical_note": "1900 年成为英国保护国。"
+    },
+    {
+      "colony_id": "GBR_BRITISH_RAJ_BURMA",
+      "display_name": "缅甸",
+      "region": "缅甸",
+      "owner": "GBR",
+      "regions": [
+        "缅甸",
+        "Burma"
+      ],
+      "loyalty": 45.0,
+      "investment": 40.0,
+      "unrest": 25.0,
+      "historical_note": "1886 年并入英属印度的缅甸省，仰光为大米出口与柚木贸易中心，独立运动暗流涌动。"
+    },
+    {
+      "colony_id": "GBR_RHODESIA",
+      "display_name": "罗德西亚",
+      "region": "罗德西亚",
+      "owner": "GBR",
+      "regions": [
+        "罗德西亚",
+        "Rhodesia",
+        "RHODES",
+        "Central",
+        "Mashonaland Central",
+        "Matabeleland North"
+      ],
+      "loyalty": 38.0,
+      "investment": 14.0,
+      "unrest": 28.0,
+      "historical_note": "英属南非公司管理的赞比西河流域。"
+    },
+    {
+      "colony_id": "GBR_BRITISH_PROTECTORATES",
+      "display_name": "英国保护地",
+      "region": "英国保护地",
+      "owner": "GBR",
+      "regions": [
+        "英国保护地",
+        "British Protectorates",
+        "BRITISHP",
+        "Al Wusta"
+      ],
+      "loyalty": 50.0,
+      "investment": 15.0,
+      "unrest": 20.0,
+      "historical_note": "英国在非洲与亚洲的零散保护地统称。"
+    },
+    {
+      "colony_id": "GBR_ANGLO_EGYPTIAN_SUDAN",
+      "display_name": "英埃苏丹",
+      "region": "英埃苏丹",
+      "owner": "GBR",
+      "regions": [
+        "英埃苏丹",
+        "Anglo Egyptian Sudan",
+        "ANGLOE",
+        "Eastern Equatoria"
+      ],
+      "loyalty": 40.0,
+      "investment": 18.0,
+      "unrest": 30.0,
+      "historical_note": "1899 年建立的英埃共管苏丹。"
+    },
+    {
+      "colony_id": "GBR_BRITISH_EAST_AFRICA",
+      "display_name": "英属东非",
+      "region": "英属东非",
+      "owner": "GBR",
+      "regions": [
+        "英属东非",
+        "British East Africa",
+        "BRITIS",
+        "Lower Juba",
+        "Eastern"
+      ],
+      "loyalty": 50.0,
+      "investment": 22.0,
+      "unrest": 18.0,
+      "historical_note": "1905 年英属东非保护地，今肯尼亚。"
+    },
+    {
+      "colony_id": "GBR_BRITISH_RAJ",
+      "display_name": "英属印度",
+      "region": "英属印度",
+      "owner": "GBR",
+      "regions": [
+        "英属印度",
+        "British Raj",
+        "BRITISHR",
+        "Balochistan"
+      ],
+      "loyalty": 45.0,
+      "investment": 40.0,
+      "unrest": 25.0,
+      "historical_note": "1905 年英属印度包括今印度、巴基斯坦、孟加拉与缅甸，是英国最重要的殖民地。"
+    },
+    {
+      "colony_id": "GBR_BRITISH_GUIANA",
+      "display_name": "英属圭亚那",
+      "region": "英属圭亚那",
+      "owner": "GBR",
+      "regions": [
+        "英属圭亚那",
+        "British Guiana",
+        "GUYANA",
+        "Upper Demerara-Berbice"
+      ],
+      "loyalty": 52.0,
+      "investment": 16.0,
+      "unrest": 14.0,
+      "historical_note": "1831 年合并的英属圭亚那。"
+    },
+    {
+      "colony_id": "GBR_BRITISH_HONDURAS",
+      "display_name": "英属洪都拉斯",
+      "region": "英属洪都拉斯",
+      "owner": "GBR",
+      "regions": [
+        "英属洪都拉斯",
+        "British Honduras",
+        "BELIZE",
+        "Cayo"
+      ],
+      "loyalty": 58.0,
+      "investment": 10.0,
+      "unrest": 8.0,
+      "historical_note": "今伯利兹，1862 年成为英国殖民地。"
+    },
+    {
+      "colony_id": "GBR_BRITISH_SOMALILAND",
+      "display_name": "英属索马里兰",
+      "region": "英属索马里兰",
+      "owner": "GBR",
+      "regions": [
+        "英属索马里兰",
+        "British Somaliland",
+        "BRITISHS",
+        "Galguduud"
+      ],
+      "loyalty": 52.0,
+      "investment": 12.0,
+      "unrest": 20.0,
+      "historical_note": "1884 年建立的英属索马里兰保护地。"
+    },
+    {
+      "colony_id": "GBR_BECHUANALAND",
+      "display_name": "贝专纳",
+      "region": "贝专纳",
+      "owner": "GBR",
+      "regions": [
+        "贝专纳",
+        "Bechuanaland",
+        "BOTSWA",
+        "Central"
+      ],
+      "loyalty": 52.0,
+      "investment": 6.0,
+      "unrest": 10.0,
+      "historical_note": "1885 年贝专纳保护地，今博茨瓦纳。"
+    },
+    {
+      "colony_id": "GBR_CEYLON",
+      "display_name": "锡兰",
+      "region": "锡兰",
+      "owner": "GBR",
+      "regions": [
+        "锡兰",
+        "Ceylon",
+        "CEYLON",
+        "Anuradhapura"
+      ],
+      "loyalty": 48.0,
+      "investment": 24.0,
+      "unrest": 15.0,
+      "historical_note": "1802 年成为英国直辖殖民地，茶叶与橡胶种植园经济。"
+    },
+    {
+      "colony_id": "GBR_BRITISH_RAJ_MADRAS",
+      "display_name": "马德拉斯",
+      "region": "马德拉斯",
+      "owner": "GBR",
+      "regions": [
+        "马德拉斯",
+        "Madras"
+      ],
+      "loyalty": 45.0,
+      "investment": 40.0,
+      "unrest": 25.0,
+      "historical_note": "南印度总统辖区，马德拉斯市为棉布与咖啡出口港，尼尔基里山避暑地为官僚休养所。"
+    },
+    {
+      "colony_id": "GBR_MALAYA",
+      "display_name": "马来亚",
+      "region": "马来亚",
+      "owner": "GBR",
+      "regions": [
+        "马来亚",
+        "Malaya",
+        "MALAYA",
+        "Sarawak"
+      ],
+      "loyalty": 44.0,
+      "investment": 26.0,
+      "unrest": 18.0,
+      "historical_note": "海峡殖民地与马来联邦保护地，锡矿与橡胶。"
+    },
+    {
+      "colony_id": "GBR_MALTA",
+      "display_name": "马耳他",
+      "region": "马耳他",
+      "owner": "GBR",
+      "regions": [
+        "马耳他",
+        "Malta",
+        "MALTA",
+        "Mellieħa"
+      ],
+      "loyalty": 60.0,
+      "investment": 20.0,
+      "unrest": 8.0,
+      "historical_note": "1814 年成为英国殖民地，地中海海军基地。"
+    },
+    {
+      "colony_id": "GBR_GOLD_COAST",
+      "display_name": "黄金海岸",
+      "region": "黄金海岸",
+      "owner": "GBR",
+      "regions": [
+        "黄金海岸",
+        "Gold Coast",
+        "GOLDCO",
+        "Northern"
+      ],
+      "loyalty": 44.0,
+      "investment": 18.0,
+      "unrest": 22.0,
+      "historical_note": "今加纳，可可与黄金出口。"
+    },
+    {
+      "colony_id": "ITA_ERITREA",
+      "display_name": "厄立特里亚",
+      "region": "厄立特里亚",
+      "owner": "ITA",
+      "regions": [
+        "厄立特里亚",
+        "Eritrea",
+        "ERITRE",
+        "Gash-Barka"
+      ],
+      "loyalty": 36.0,
+      "investment": 12.0,
+      "unrest": 28.0,
+      "historical_note": "1890 年成为意大利殖民地。"
+    },
+    {
+      "colony_id": "ITA_ITALIAN_SOMALILAND",
+      "display_name": "意属索马里兰",
+      "region": "意属索马里兰",
+      "owner": "ITA",
+      "regions": [
+        "意属索马里兰",
+        "Italian Somaliland",
+        "ITALIA",
+        "Somaliland"
+      ],
+      "loyalty": 40.0,
+      "investment": 10.0,
+      "unrest": 24.0,
+      "historical_note": "1889 年后意大利在索马里南部的保护地。"
+    },
+    {
+      "colony_id": "JPN_TAIWAN",
+      "display_name": "台湾",
+      "region": "台湾",
+      "owner": "JPN",
+      "regions": [
+        "台湾",
+        "Taiwan"
+      ],
+      "loyalty": 45.0,
+      "investment": 20.0,
+      "unrest": 20.0,
+      "historical_note": "1895 年《马关条约》割让，总督府推行糖业与樟脑专卖。"
+    },
+    {
+      "colony_id": "JPN_CHOSEN",
+      "display_name": "朝鲜",
+      "region": "朝鲜",
+      "owner": "JPN",
+      "regions": [
+        "朝鲜",
+        "Choson"
+      ],
+      "loyalty": 45.0,
+      "investment": 20.0,
+      "unrest": 20.0,
+      "historical_note": "1910 年《日韩合并条约》后成为殖民地，京畿道设朝鲜总督府。"
+    },
+    {
+      "colony_id": "NETHER_SURINAME",
+      "display_name": "苏里南",
+      "region": "苏里南",
+      "owner": "NETHER",
+      "regions": [
+        "苏里南",
+        "Suriname",
+        "SURINA",
+        "Sipaliwini"
+      ],
+      "loyalty": 54.0,
+      "investment": 8.0,
+      "unrest": 8.0,
+      "historical_note": "荷属圭亚那。"
+    },
+    {
+      "colony_id": "NETHER_DUTCH_EAST_INDIES",
+      "display_name": "荷属东印度",
+      "region": "荷属东印度",
+      "owner": "NETHER",
+      "regions": [
+        "荷属东印度",
+        "Dutch East Indies",
+        "NETHERLA",
+        "East Kalimantan"
+      ],
+      "loyalty": 46.0,
+      "investment": 32.0,
+      "unrest": 20.0,
+      "historical_note": "今印度尼西亚，荷兰最重要的殖民地。"
+    },
+    {
+      "colony_id": "NETHER_DUTCH_ANTILLES",
+      "display_name": "荷属安的列斯",
+      "region": "荷属安的列斯",
+      "owner": "NETHER",
+      "regions": [
+        "荷属安的列斯",
+        "Dutch Antilles",
+        "NETHERLAND",
+        "Curaçao"
+      ],
+      "loyalty": 58.0,
+      "investment": 10.0,
+      "unrest": 6.0,
+      "historical_note": "库拉索等加勒比岛屿。"
+    },
+    {
+      "colony_id": "PORTUG_PORTUGUESE_GUINEA",
+      "display_name": "葡属几内亚",
+      "region": "葡属几内亚",
+      "owner": "PORTUG",
+      "regions": [
+        "葡属几内亚",
+        "Portuguese Guinea",
+        "PORTUGUE",
+        "Gabú"
+      ],
+      "loyalty": 46.0,
+      "investment": 6.0,
+      "unrest": 16.0,
+      "historical_note": "今几内亚比绍。"
+    },
+    {
+      "colony_id": "PORTUG_ANGOLA",
+      "display_name": "葡属安哥拉",
+      "region": "葡属安哥拉",
+      "owner": "PORTUG",
+      "regions": [
+        "葡属安哥拉",
+        "Angola",
+        "ANGOLA",
+        "Lunda Norte",
+        "Cuanza Sul",
+        "Lunda Sul"
+      ],
+      "loyalty": 42.0,
+      "investment": 14.0,
+      "unrest": 24.0,
+      "historical_note": "葡萄牙西非殖民地。"
+    },
+    {
+      "colony_id": "PORTUG_MOZAMBIQUE",
+      "display_name": "葡属莫桑比克",
+      "region": "葡属莫桑比克",
+      "owner": "PORTUG",
+      "regions": [
+        "葡属莫桑比克",
+        "Mozambique",
+        "MOZAMB",
+        "Gaza"
+      ],
+      "loyalty": 42.0,
+      "investment": 14.0,
+      "unrest": 24.0,
+      "historical_note": "葡萄牙东非殖民地。"
+    },
+    {
+      "colony_id": "SPAIN_SPANISH_GUINEA",
+      "display_name": "西属几内亚",
+      "region": "西属几内亚",
+      "owner": "SPAIN",
+      "regions": [
+        "西属几内亚",
+        "Spanish Guinea",
+        "SPANIS",
+        "Centro Sur"
+      ],
+      "loyalty": 48.0,
+      "investment": 6.0,
+      "unrest": 12.0,
+      "historical_note": "今赤道几内亚。"
+    },
+    {
+      "colony_id": "SPAIN_SPANISH_MOROCCO",
+      "display_name": "西属摩洛哥",
+      "region": "西属摩洛哥",
+      "owner": "SPAIN",
+      "regions": [
+        "西属摩洛哥",
+        "Spanish Morocco",
+        "SPANISHM",
+        "Melilla"
+      ],
+      "loyalty": 44.0,
+      "investment": 6.0,
+      "unrest": 18.0,
+      "historical_note": "西班牙在摩洛哥北部的势力范围。"
+    },
+    {
+      "colony_id": "SPAIN_SPANISH_SAHARA",
+      "display_name": "西属撒哈拉",
+      "region": "西属撒哈拉",
+      "owner": "SPAIN",
+      "regions": [
+        "西属撒哈拉",
+        "Spanish Sahara",
+        "SPANISHS",
+        "Laâyoune-Boujdour-Sakia El Hamra"
+      ],
+      "loyalty": 46.0,
+      "investment": 4.0,
+      "unrest": 14.0,
+      "historical_note": "1884 年西班牙宣布保护。"
+    },
+    {
+      "colony_id": "SPAIN_RIO_DE_ORO",
+      "display_name": "里奥德奥罗",
+      "region": "里奥德奥罗",
+      "owner": "SPAIN",
+      "regions": [
+        "里奥德奥罗",
+        "Rio De Oro",
+        "RIODEO",
+        "Western Sahara"
+      ],
+      "loyalty": 46.0,
+      "investment": 3.0,
+      "unrest": 12.0,
+      "historical_note": "西属撒哈拉南部。"
+    },
+    {
+      "colony_id": "USA_PUERTO_RICO",
+      "display_name": "波多黎各",
+      "region": "波多黎各",
+      "owner": "USA",
+      "regions": [
+        "波多黎各",
+        "Puerto Rico",
+        "PUERTO"
+      ],
+      "loyalty": 58.0,
+      "investment": 12.0,
+      "unrest": 8.0,
+      "historical_note": "1898 年后成为美国属地。"
+    },
+    {
+      "colony_id": "USA_PHILIPPINES",
+      "display_name": "美属菲律宾",
+      "region": "美属菲律宾",
+      "owner": "USA",
+      "regions": [
+        "美属菲律宾",
+        "Philippines",
+        "PHILIP",
+        "Palawan"
+      ],
+      "loyalty": 36.0,
+      "investment": 22.0,
+      "unrest": 35.0,
+      "historical_note": "1898 年美西战争后由美国接管，1902 年后仍在平定抵抗。"
     }
   ]
 }

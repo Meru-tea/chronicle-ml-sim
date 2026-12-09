@@ -1011,6 +1011,65 @@ def bake_terrain_paper(
 # --------------------------------------------------------------------------- #
 
 
+#: 国家显示名覆写：底图码与剧本政体码不一致（别名截断）时，``_collect_country_names``
+#: 会把首个省份名当成国名（例如 era2 的 HUN 曾显示为省份“克宁”）。这里按政体码
+#: 显式给出真实国家名，保证 meta 中任何国家名都不等于省份名、也不等于政体码。
+COUNTRY_NAME_OVERRIDES: dict[str, dict[str, str]] = {
+    "era1": {
+        "CAR": "迦太基",
+        "COR": "科林斯城邦",
+        "MAC": "马其顿王国",
+        "MAGADH": "摩揭陀王国",
+        "OLMEC": "奥尔梅克王国",
+        "SPA": "斯巴达城邦",
+        "SYR": "叙拉古王国",
+        "THE": "底比斯城邦",
+    },
+    "era2": {
+        "HUN": "匈牙利王国",
+        "BYZ": "拜占庭帝国",
+        "MAM": "马穆鲁克苏丹国",
+        "MIL": "米兰公国",
+        "SERBIA": "塞尔维亚帝国",
+        "NOVGOR": "诺夫哥罗德共和国",
+        "AYUTTH": "阿瑜陀耶王国",
+        "BRITAN": "不列颠",
+        "CHAMPA": "占城国",
+        "GRANAD": "格拉纳达王国",
+        "GREATZ": "大津巴布韦王国",
+        "HADRAM": "哈德拉毛苏丹国",
+        "HAINAN": "琼州",
+        "PAGAN": "蒲甘王国",
+        "ACEH": "亚齐苏丹国",
+    },
+    "era3": {
+        "AUT": "奥匈帝国",
+        "HUN": "匈牙利王国",
+        "ITA": "意大利王国",
+        "JPN": "日本帝国",
+        "OTT": "奥斯曼帝国",
+        "USA": "美利坚合众国",
+        "LUXEMB": "卢森堡大公国",
+        "MONTEN": "黑山王国",
+        "NETHER": "荷兰王国",
+        "FRENCH": "法属圭亚那总督区",
+        "GUADEL": "瓜德罗普总督区",
+        "MARTIN": "马提尼克总督区",
+        "PUERTO": "波多黎各总督区",
+        "SAKHAL": "萨哈林岛政权",
+    },
+    "era4": {
+        "PRK": "朝鲜民主主义人民共和国",
+        "RUS": "俄罗斯联邦",
+        "KOR": "大韩民国",
+        "CHN": "中华人民共和国",
+        "USA": "美利坚合众国",
+        "JPN": "日本国",
+        "INDIA": "印度共和国",
+    },
+}
+
+
 def _strip_placeholder(name: str) -> str:
     """从 ``"威尼斯共和国省 1"`` / ``"VEN Province 2"`` 中剥离占位后缀。"""
     stripped = _PLACEHOLDER_SUFFIX_RE.sub("", str(name)).strip()
@@ -1068,6 +1127,10 @@ def _collect_country_names(
         owner = str(entry.get("owner_id") or "")
         if owner and owner not in names:
             names[owner] = _strip_placeholder(str(entry.get("display_name") or owner))
+
+    # 显式覆写最后生效：别名政体（HUN/AUT/PRK/RUS 等）不得落回省份名或政体码。
+    for code, display_name in COUNTRY_NAME_OVERRIDES.get(era_key, {}).items():
+        names[code] = display_name
 
     return names
 
@@ -1244,16 +1307,24 @@ def build_meta(
         if country_id.startswith("BG"):
             min_zoom = 3.8
 
+        # 国家标注锚点只取本土（非殖民）省份：否则法国/英国/德国的国名
+        # 会被面积更大的殖民地（法属西非、英属印度、德属东非）抢走，
+        # 欧洲本土反而没有国名。全为殖民地时才回退到全部成员。
+        anchor_members = [
+            record
+            for record in members
+            if not bool(record.properties.get("is_colonial", False))
+        ] or list(members)
         geometry: BaseGeometry | None = None
         try:
-            geometry = unary_union([record.geometry for record in members])
+            geometry = unary_union([record.geometry for record in anchor_members])
         except Exception:  # pragma: no cover - 退化几何兜底
             geometry = None
         anchors = (
             _label_anchors(geometry, width, height, min_zoom) if geometry is not None else []
         )
         if not anchors:
-            anchor_province = max(members, key=lambda item: item.area_px)
+            anchor_province = max(anchor_members, key=lambda item: item.area_px)
             anchors = [
                 {
                     "polylabel_uv": [

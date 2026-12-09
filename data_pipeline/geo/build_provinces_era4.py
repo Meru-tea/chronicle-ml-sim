@@ -62,12 +62,12 @@ ERA_ID = "era4_modern"
 ERA_NUMBER = 4
 ERA_PREFIX = "ERA4"
 
-#: 契约 §2.4：300–400 个省份
-TOTAL_RANGE = (300, 400)
-TARGET_TOTAL = 360
+#: 省份数目标：最终约 650 省（计划值按合并损耗上浮，见 build_seats）
+TOTAL_RANGE = (680, 880)
+TARGET_TOTAL = 790
 
 #: 单政体省份数上限（防止美国/俄罗斯吃掉全部预算）
-MAX_PER_OWNER = 50
+MAX_PER_OWNER = 120
 
 #: 面积带（政体内中位数 ±60%）
 AREA_BAND = (0.4, 1.6)
@@ -76,7 +76,7 @@ MIN_FEATURE_AREA = 0.02  # deg²：底图要素过小不成组
 MIN_CELL_AREA = 1e-4  # deg²：省份面积下限
 MIN_UNIT_OVERLAP = 0.02  # admin-1 单元与掩膜重叠不足 2% 视为无主
 
-GEOMETRY_BUDGET_BYTES = 1000 * 1024
+GEOMETRY_BUDGET_BYTES = 2600 * 1024
 
 ADMIN_PRESIMPLIFY = 0.01
 SIMPLIFY_LADDER = (*pl.TOLERANCE_LADDER, 0.25, 0.35, 0.5)
@@ -85,7 +85,7 @@ SIMPLIFY_LADDER = (*pl.TOLERANCE_LADDER, 0.25, 0.35, 0.5)
 ISLAND_BRIDGE = 0.35
 
 #: 一个行政区单元最大拆分数（防止萨哈/阿拉斯加被拆出几十个碎片）
-MAX_SPLIT_PIECES = 12
+MAX_SPLIT_PIECES = 24
 
 #: 底图 / NE 数据源与输出
 BASE_MAP = "data/maps/world_1994.geojson"
@@ -702,15 +702,15 @@ def _strip_admin_suffix(name: str) -> str:
     return name
 
 
-_DIRECTION_ZH: tuple[tuple[float, float], str] = (
-    ((-1.0, -1.0), "西南"),
-    ((1.0, -1.0), "东南"),
-    ((-1.0, 1.0), "西北"),
-    ((1.0, 1.0), "东北"),
-    ((0.0, -1.0), "南"),
-    ((0.0, 1.0), "北"),
-    ((-1.0, 0.0), "西"),
-    ((0.0, 1.0), "东"),
+#: 16 方位（自东逆时针）：大单元拆片按点位落入的罗盘扇区命名，
+#: 避免同一大单元的十余片全部挤在“西南部·N”的编号占位名里。
+_DIRECTION16_ZH: tuple[str, ...] = (
+    "东", "东偏北", "东北", "北偏东", "北", "北偏西", "西北", "西偏北",
+    "西", "西偏南", "西南", "南偏西", "南", "南偏东", "东南", "东偏南",
+)
+_DIRECTION16_EN: tuple[str, ...] = (
+    "E", "ENE", "NE", "NNE", "N", "NNW", "NW", "WNW",
+    "W", "WSW", "SW", "SSW", "S", "SSE", "SE", "ESE",
 )
 
 
@@ -719,18 +719,16 @@ def _direction_word(point: Point, centroid: Point) -> str:
     dy = point.y - centroid.y
     if abs(dx) < 1e-9 and abs(dy) < 1e-9:
         return "中"
-    scale = max(abs(dx), abs(dy), 1e-9)
-    dx, dy = dx / scale, dy / scale
-    best_word, best_score = "中", -2.0
-    for (ux, uy), word in _DIRECTION_ZH:
-        score = dx * ux + dy * uy
-        if score > best_score + 1e-12:
-            best_word, best_score = word, score
-    return best_word
+    import math
+
+    index = int(round(math.degrees(math.atan2(dy, dx)) / 22.5)) % 16
+    return _DIRECTION16_ZH[index]
 
 
 def _direction_en(word: str) -> str:
-    return {"西南": "SW", "东南": "SE", "西北": "NW", "东北": "NE", "南": "S", "北": "N", "西": "W", "东": "E", "中": "C"}[word]
+    if word == "中":
+        return "C"
+    return _DIRECTION16_EN[_DIRECTION16_ZH.index(word)]
 
 
 def _interior_points(geom: Any, count: int) -> list[Point]:
@@ -938,7 +936,9 @@ def build_seats(
             return 0
         area = pl.area_deg2(masks[owner])
         want = max(1, int(round(area / scale))) - manual_count.get(owner, 0)
-        return max(0, min(len(candidates), MAX_PER_OWNER, want))
+        # 不再以候选单元数封顶：大政体（美/中/俄/印）配额可超过其 admin-1
+        # 单元数，超额部分由 plan_owner_seats 拆分大单元成多片实现。
+        return max(0, min(MAX_PER_OWNER, want))
 
     def total_for(scale: float) -> int:
         total = len(manual)

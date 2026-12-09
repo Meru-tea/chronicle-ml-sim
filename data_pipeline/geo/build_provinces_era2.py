@@ -20,13 +20,257 @@ from __future__ import annotations
 
 import argparse
 import json
-from typing import Sequence
+import math
+import re
+from pathlib import Path
+from typing import Any, Mapping, Sequence
 
+from shapely.geometry import Point
+from shapely.ops import unary_union
+from shapely.strtree import STRtree
+
+from backend.paths import get_resource_path
+from data_pipeline.geo import province_lib as pl
 from data_pipeline.geo.build_provinces_era1 import (
     ERA1_BARRIERS,
     EraSpec,
+    build_territories,
     run_era_build,
 )
+
+ROOT = Path(__file__).resolve().parents[2]
+
+#: --refresh-seats 后的治所总数目标（基础手工/既有治所约 380 条，补足到约 610，
+#: Voronoi 后最终省份数目标约 600）。
+TARGET_SEATS_TOTAL = 610
+
+#: era2 追加硬边界（意大利半岛 / 巴尔干 / 莱茵-易北-奥得河系），
+#: 与 ERA1_BARRIERS 合并后传给引擎；era1 本身不受影响。
+ERA2_EXTRA_BARRIERS: list[tuple[str, list[tuple[float, float]]]] = [
+    ("Apennines", [(8.0, 44.4), (9.5, 44.0), (11.0, 43.2), (12.5, 42.2), (13.8, 41.2), (15.0, 40.2), (16.0, 39.5)]),
+    ("Po", [(7.2, 45.1), (9.0, 45.0), (10.5, 45.0), (12.2, 44.9)]),
+    ("DinaricAlps", [(13.5, 45.6), (15.0, 44.8), (16.5, 43.8), (18.0, 42.8), (19.3, 42.0)]),
+    ("PindusSouth", [(20.8, 40.5), (21.2, 39.5), (21.5, 38.5), (22.0, 37.5)]),
+    ("BalkanMountains", [(22.3, 43.2), (24.0, 42.8), (25.8, 42.9), (27.5, 42.9), (28.5, 43.2)]),
+    ("Rhodope", [(21.8, 41.9), (23.0, 41.8), (24.2, 41.4), (25.0, 41.2)]),
+    ("MoravaVardar", [(21.0, 44.0), (21.8, 42.8), (22.3, 41.8), (22.2, 40.8)]),
+    ("Elbe", [(9.5, 53.3), (11.0, 53.2), (12.5, 53.0), (13.5, 52.2), (14.5, 51.5)]),
+    ("Oder", [(14.2, 53.8), (14.6, 52.8), (15.0, 51.8), (16.0, 50.8)]),
+    ("Moselle", [(6.0, 49.6), (6.4, 49.9), (6.8, 50.3), (7.2, 50.6)]),
+]
+ERA2_BARRIERS: list[tuple[str, list[tuple[float, float]]]] = [*ERA1_BARRIERS, *ERA2_EXTRA_BARRIERS]
+
+_GENERATED_CODE_RE = re.compile(r"_B\d{3}$")
+
+#: 重点手调区域（意大利 / 巴尔干 / 莱茵）：命中的政体至少补 2 个治所（若有候选单元）。
+_FOCUS_BOXES: tuple[tuple[float, float, float, float], ...] = (
+    (7.0, 37.5, 19.0, 47.0),   # 意大利半岛
+    (18.0, 39.0, 30.0, 46.5),  # 巴尔干
+    (5.0, 47.0, 11.0, 52.5),   # 莱茵河中上游
+)
+
+
+def _bounds_overlap(a: Sequence[float], b: Sequence[float]) -> bool:
+    return not (a[2] < b[0] or a[0] > b[2] or a[3] < b[1] or a[1] > b[3])
+
+
+def _terrain_for_new(lng: float, lat: float) -> str:
+    if -20.0 <= lng <= 35.0 and 16.0 <= lat <= 30.0:
+        return "desert"
+    if 35.0 <= lng <= 60.0 and 12.0 <= lat <= 30.0:
+        return "desert"
+    if 112.0 <= lng <= 145.0 and -28.0 <= lat <= -18.0:
+        return "desert"
+    mountain_boxes = (
+        (5.0, 43.0, 16.0, 48.0), (8.0, 38.0, 18.0, 44.5), (17.0, 45.0, 27.0, 50.0),
+        (20.0, 41.0, 30.0, 44.0), (-2.0, 42.0, 3.5, 43.5), (65.0, 25.0, 105.0, 42.0),
+        (-75.0, -40.0, -65.0, 0.0), (-115.0, 30.0, -104.0, 52.0),
+    )
+    for box in mountain_boxes:
+        if box[0] <= lng <= box[2] and box[1] <= lat <= box[3]:
+            return "mountains"
+    if lat >= 52.0 and -170.0 <= lng <= 180.0 and abs(lng) > 30.0:
+        return "forest"
+    return "plains"
+
+
+def refresh_era2_seats(spec: EraSpec, *, target_total: int = TARGET_SEATS_TOTAL) -> int:
+    """在既有治所表基础上补足 admin-1 治所（``_B###``），确定性生成。
+
+    既有手工/自动治所全部保留；上一轮生成的 ``_B###`` 行先剔除再重建，
+    因此重复运行幂等。新治所点取 admin-1 单元与 1400 年政体领土的交集
+    代表点，命名用该单元的中文名（``name_zh``）；政体边界不变。
+    """
+
+    seats_path = Path(get_resource_path(spec.seats_file))
+    payload = json.loads(seats_path.read_text(encoding="utf-8"))
+    base_rows = [dict(row) for row in payload.get("seats", ()) if not _GENERATED_CODE_RE.search(str(row.get("code") or ""))]
+
+    territories, _named, _leftover = build_territories(spec, verbose=False)
+
+    admin: list[dict[str, Any]] = []
+    for feature in pl.geojson_features(ROOT / "data/raw/ne_10m_admin_1.geojson"):
+        geom = pl.clean(pl.feature_geometry(feature), 0.01)
+        if geom.is_empty or geom.area < 1e-5:
+            continue
+        admin.append({"properties": dict(feature.get("properties") or {}), "geometry": geom})
+
+    owners_sorted = sorted(territories)
+    territory_geoms = [territories[owner] for owner in owners_sorted]
+    tree = STRtree(territory_geoms)
+    # admin 单元 -> 政体（最大重叠）
+    owner_of_unit: dict[int, str] = {}
+    for index, unit in enumerate(admin):
+        geom = unit["geometry"]
+        best_owner: str | None = None
+        best_area = 0.0
+        for hit in tree.query(geom):
+            owner = owners_sorted[int(hit)]
+            try:
+                overlap = geom.intersection(territory_geoms[int(hit)]).area
+            except Exception:  # pragma: no cover - GEOS 退化
+                continue
+            if overlap > best_area + 1e-12:
+                best_owner, best_area = owner, overlap
+        if best_owner is not None and best_area >= 0.02 * max(geom.area, 1e-9):
+            owner_of_unit[index] = best_owner
+
+    # 政体显示名（region 标签）：优先本模块表，其次 hre_entities，再次剧本配置/世界底图。
+    owner_labels: dict[str, str] = dict(ERA2_OWNER_NAMES)
+    hre_path = ROOT / "data/maps/era2/hre_entities.geojson"
+    if hre_path.exists():
+        for feature in pl.geojson_features(hre_path):
+            props = feature.get("properties") or {}
+            code = str(props.get("code") or "").upper()
+            if code:
+                owner_labels.setdefault(code, str(props.get("display_name") or props.get("name") or code))
+    try:
+        for feature in pl.geojson_features(ROOT / "data/maps/world_1400.geojson"):
+            props = feature.get("properties") or {}
+            code = str(props.get("code") or "").upper()
+            if code:
+                owner_labels.setdefault(code, str(props.get("display_name") or props.get("name") or code))
+    except Exception:  # pragma: no cover
+        pass
+
+    by_owner_base: dict[str, list[dict[str, Any]]] = {}
+    for row in base_rows:
+        by_owner_base.setdefault(str(row.get("owner") or "").upper(), []).append(row)
+
+    used_zh = {str(row.get("name_zh") or "") for row in base_rows}
+    used_en = {str(row.get("name_en") or "") for row in base_rows}
+    used_codes = {str(row.get("code") or "") for row in base_rows}
+
+    weights = {owner: math.sqrt(max(territories[owner].area, 0.0)) for owner in owners_sorted}
+    total_weight = sum(weights.values()) or 1.0
+    extra_budget = max(0, target_total - len(base_rows))
+
+    new_rows: list[dict[str, Any]] = []
+    for owner in owners_sorted:
+        territory = territories[owner]
+        existing = by_owner_base.get(owner, [])
+        # 候选单元：归属本政体、未被同政体既有治所占用、有中文名
+        base_points = [Point(float(row["lng"]), float(row["lat"])) for row in existing if "lng" in row and "lat" in row]
+        candidates: list[dict[str, Any]] = []
+        for index, unit_owner in owner_of_unit.items():
+            if unit_owner != owner:
+                continue
+            props = admin[index]["properties"]
+            name_zh = str(props.get("name_zh") or "").strip()
+            if not name_zh:
+                continue
+            unit_geom = admin[index]["geometry"]
+            if any(unit_geom.contains(point) for point in base_points):
+                continue
+            inter = pl.clip_to(unit_geom, territory)
+            if inter.is_empty or inter.area < 1e-4:
+                continue
+            point = pl.representative_point(inter)
+            if base_points and min(point.distance(p) for p in base_points) < 0.12:
+                continue
+            candidates.append(
+                {"index": index, "props": props, "point": point, "area": float(inter.area), "name_zh": name_zh}
+            )
+        candidates.sort(key=lambda c: (-c["area"], c["name_zh"], float(c["point"].x), float(c["point"].y)))
+
+        want = int(round(extra_budget * weights[owner] / total_weight)) if extra_budget else 0
+        bounds = territory.bounds
+        if any(_bounds_overlap(bounds, box) for box in _FOCUS_BOXES):
+            want = max(want, 2)
+        if not existing:
+            want = max(want, 1)
+        if owner.startswith("HRE"):
+            want = min(want, max(0, 4 - len(existing)))
+        want = min(want, len(candidates))
+        if want <= 0:
+            continue
+
+        chosen_points = list(base_points)
+        chosen: list[dict[str, Any]] = []
+        pool = list(candidates)
+        while len(chosen) < want and pool:
+            best: dict[str, Any] | None = None
+            best_score = -1.0
+            for cand in pool:
+                if chosen_points:
+                    dist = min(cand["point"].distance(p) for p in chosen_points)
+                else:
+                    dist = 1.0
+                score = dist * (cand["area"] ** 0.25)
+                if score > best_score + 1e-12:
+                    best, best_score = cand, score
+            if best is None:
+                break
+            chosen.append(best)
+            chosen_points.append(best["point"])
+            pool.remove(best)
+
+        label = owner_labels.get(owner, owner)
+        seq = 0
+        for cand in chosen:
+            props = cand["props"]
+            name_zh = cand["name_zh"]
+            name_en = str(props.get("name_en") or props.get("name") or "").strip()
+            if name_zh in used_zh:
+                alt_zh = f"{name_zh}·{label}"
+                if alt_zh in used_zh:
+                    continue
+                name_zh = alt_zh
+            if name_en in used_en:
+                alt_en = f"{name_en} ({props.get('admin') or owner})"
+                if alt_en in used_en:
+                    continue
+                name_en = alt_en
+            seq += 1
+            code = f"{owner}_B{seq:03d}"
+            while code in used_codes:
+                seq += 1
+                code = f"{owner}_B{seq:03d}"
+            used_codes.add(code)
+            used_zh.add(name_zh)
+            used_en.add(name_en)
+            lng, lat = float(cand["point"].x), float(cand["point"].y)
+            new_rows.append(
+                {
+                    "code": code,
+                    "name_zh": name_zh,
+                    "name_en": name_en,
+                    "owner": owner,
+                    "lng": round(lng, 4),
+                    "lat": round(lat, 4),
+                    "region": label,
+                    "terrain": _terrain_for_new(lng, lat),
+                    "fort_level": 0,
+                    "is_colonial": False,
+                    "colonial_owner": None,
+                    "historical_note": f"{name_zh}，{label}治下的一级行政区区域（1400 年底图内）。",
+                }
+            )
+
+    payload["seats"] = base_rows + new_rows
+    seats_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"[era2-seats] 治所 {len(base_rows)} + 新增 {len(new_rows)} = {len(base_rows) + len(new_rows)}")
+    return len(new_rows)
 
 #: 底图要素码 -> 归属政体码。
 #:
@@ -249,7 +493,7 @@ ERA2_SPEC = EraSpec(
     owner_dev=ERA2_OWNER_DEV,
     owner_names=ERA2_OWNER_NAMES,
     owner_tiers=ERA2_OWNER_TIERS,
-    barriers=ERA1_BARRIERS,
+    barriers=ERA2_BARRIERS,
     hre_entities="data/maps/era2/hre_entities.geojson",
     default_dev=18.0,
 )
@@ -259,7 +503,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="重建 era2（1348 年）省份数据")
     parser.add_argument("--no-bake", action="store_true", help="跳过 WebGL 贴图烘焙")
     parser.add_argument("--quiet", action="store_true", help="少打印")
+    parser.add_argument("--refresh-seats", action="store_true", help="在既有治所表基础上补足 admin-1 治所（约 650 条）")
     args = parser.parse_args(argv)
+    if args.refresh_seats:
+        refresh_era2_seats(ERA2_SPEC)
     stats = run_era_build(ERA2_SPEC, bake=not args.no_bake, verbose=not args.quiet)
     print(json.dumps({k: v for k, v in stats.items() if k not in {"empty_owners"}}, ensure_ascii=False))
     return 0

@@ -28,7 +28,8 @@ CODE_RE = re.compile(r"^[A-Z][A-Z0-9_]*$")
 BAD_NAME_RE = re.compile(r"^(BG_|其他|未命名|None$|$)")
 TERRAIN = {"plains", "hills", "mountains", "forest", "desert", "coast", "swamp"}
 
-#: §2.4 要求的省份数量区间。
+#: 各时代省份数量区间（era2 已扩容到约 600 省，era1 保持 340 省不变）。
+PROVINCE_BANDS = {"era1": (300, 400), "era2": (550, 700)}
 MIN_PROVINCES, MAX_PROVINCES = 300, 400
 
 
@@ -59,7 +60,8 @@ def era_data() -> dict[str, dict[str, Any]]:
 @pytest.mark.parametrize("era", ERAS)
 def test_province_count_in_contract_band(era: str, era_data: dict[str, Any]) -> None:
     index = era_data[era]["index"]
-    assert MIN_PROVINCES <= len(index) <= MAX_PROVINCES, f"{era} 省份 {len(index)} 超出 {MIN_PROVINCES}–{MAX_PROVINCES}"
+    low, high = PROVINCE_BANDS[era]
+    assert low <= len(index) <= high, f"{era} 省份 {len(index)} 超出 {low}–{high}"
 
 
 @pytest.mark.parametrize("era", ERAS)
@@ -187,7 +189,7 @@ def test_seats_are_inside_their_province(era: str, era_data: dict[str, Any]) -> 
         # 超大省（埃及、北俄）的极远点会离标签很远，25° 只用于抓“张冠李戴”。
         assert gap <= 25.0, f"{era} {seat['code']} 治所与标签锚相距 {gap:.2f}°"
         checked += 1
-    assert checked >= MIN_PROVINCES * 0.9
+    assert checked >= PROVINCE_BANDS[era][0] * 0.9
 
 
 # --------------------------------------------------------------------------- #

@@ -339,6 +339,7 @@ def init_subjects(state: Any) -> None:
             "garrison": round(_as_float(row.get("garrison"), 0.0), 2),
             "unrest": round(_clamp(_as_float(row.get("unrest"), 15.0)), 1),
             "independence_progress": 0.0,
+            "active": True,
             "created_turn": turn,
             "historical_note": str(row.get("historical_note") or ""),
             "history": [f"turn{turn}: 开局设立"],
@@ -627,6 +628,7 @@ def act_colony(state: Any, colony_id: str, action: str, params: Mapping[str, Any
             return {"success": False, "message": "需指定割让对象", "applied": {}}
         colony["owner"] = target
         colony["loyalty"] = round(_clamp(_as_float(colony.get("loyalty"), 50.0) - 25.0), 1)
+        colony["active"] = True
         _sync_colony_provinces(state, colony, target)
         applied["owner"] = target
         message = f"将 {colony.get('display_name', colony_id)} 割让给 {target}"
@@ -786,10 +788,72 @@ def _integrate(state: Any, code: str, subject: Mapping[str, Any]) -> None:
 # --------------------------------------------------------------------------- #
 
 
-def subject_income(state: Any) -> dict[str, Any]:
-    """属国 / 殖民地对宗主的每回合收入。**取代** engine 的固定分红。"""
+def _code_upper(value: Any) -> str:
+    return str(value or "").strip().upper()
 
-    player = _player_code(state)
+
+def _province_value(province: Any, key: str, default: Any = None) -> Any:
+    if isinstance(province, Mapping):
+        value = province.get(key, default)
+    else:
+        value = getattr(province, key, default)
+    return default if value is None else value
+
+
+def _valid_colony_production(state: Any, colony: Mapping[str, Any], overlord_code: str) -> float:
+    """仅统计归宗主所有且未被他国实际控制的殖民省份产出。"""
+
+    provinces = _provinces(state)
+    production = 0.0
+    for pid in _as_list(colony.get("provinces")):
+        province = provinces.get(str(pid))
+        if province is None:
+            continue
+        owner_id = _code_upper(_province_value(province, "owner_id", ""))
+        controller_id = _code_upper(_province_value(province, "controller_id", ""))
+        # owner_id 缺失时按殖民地成员关系归宗主（兼容最小夹具）；显式异主则不计。
+        if owner_id and owner_id != overlord_code:
+            continue
+        if controller_id and controller_id != overlord_code:
+            continue
+        production += _as_float(_province_value(province, "production", 0.0), 0.0)
+    return production
+
+
+def _country_entry(state: Any, code: str) -> Any:
+    for container_name in ("countries", "polities"):
+        table = _field(state, container_name, None)
+        if isinstance(table, Mapping):
+            entry = table.get(code)
+            if entry is not None:
+                return entry
+    return None
+
+
+def _country_metrics_economy(state: Any, code: str) -> float:
+    entry = _country_entry(state, str(code))
+    if entry is None:
+        return 40.0
+    metrics = _field(entry, "metrics", None)
+    if isinstance(metrics, Mapping):
+        return _as_float(metrics.get("economy"), 40.0)
+    return _as_float(_field(entry, "economy", 40.0), 40.0)
+
+
+def _colony_income_share(production: float, investment: float) -> float:
+    return float(production) * (0.5 + float(investment) / 200.0) / 20.0
+
+
+def subject_income(state: Any, overlord: str | None = None) -> dict[str, Any]:
+    """属国 / 殖民地对宗主的每回合收入。**取代** engine 的固定分红。
+
+    ``overlord`` 为 None 时使用玩家码（向后兼容）。殖民地只统计
+    ``owner_id == overlord`` 且控制方为空或宗主本人的省份；被占领省份
+    给宗主零收入。显式 ``active=False`` 的殖民地（已由
+    `prune_colony_membership` 判亡）被忽略。
+    """
+
+    target = _code_upper(overlord) if overlord is not None else _player_code(state)
     per_subject: dict[str, Any] = {}
     economy = 0.0
     military = 0.0
@@ -800,14 +864,11 @@ def subject_income(state: Any) -> dict[str, Any]:
         for code, subject in subjects.items():
             if not isinstance(subject, Mapping):
                 continue
-            if str(subject.get("overlord") or "") != player:
+            if _code_upper(subject.get("overlord")) != target:
                 continue
             loyalty = _as_float(subject.get("loyalty"), 50.0)
             tribute = _as_float(subject.get("tribute_rate"), 30.0) / 100.0
-            base_economy = _as_float(
-                _as_mapping(_field(state, "countries", {})).get(code, {}).get("metrics", {}).get("economy"),
-                40.0,
-            )
+            base_economy = _country_metrics_economy(state, str(code))
             tribute_income = tribute * base_economy * (0.5 + loyalty / 200.0) / 10.0
             troops = 0.0
             if str(subject.get("type") or "vassal") == "vassal" and loyalty >= LOYALTY_OBEDIENT:
@@ -824,20 +885,17 @@ def subject_income(state: Any) -> dict[str, Any]:
 
     colonies = _field(state, "colonies", None)
     if isinstance(colonies, Mapping):
-        provinces = _provinces(state)
         for colony_id, colony in colonies.items():
             if not isinstance(colony, Mapping):
                 continue
-            if str(colony.get("owner") or "") != player:
+            if _code_upper(colony.get("owner")) != target:
+                continue
+            if colony.get("active", True) is False:
                 continue
             investment = _as_float(colony.get("investment"), 0.0)
             independence = _as_float(colony.get("independence_progress"), 0.0)
-            production = 0.0
-            for pid in _as_list(colony.get("provinces")):
-                province = provinces.get(str(pid))
-                if isinstance(province, Mapping):
-                    production += _as_float(province.get("production"), 0.0)
-            income = production * (0.5 + investment / 200.0) / 20.0
+            production = _valid_colony_production(state, colony, target)
+            income = _colony_income_share(production, investment)
             if independence >= COLONY_INDEPENDENCE_REBEL:
                 income = 0.0
             per_subject[str(colony_id)] = {
@@ -845,6 +903,7 @@ def subject_income(state: Any) -> dict[str, Any]:
                 "military": 0.0,
                 "loyalty": round(_as_float(colony.get("loyalty"), 50.0), 1),
                 "is_colony": True,
+                "active": bool(colony.get("active", True)),
             }
             economy += income
 
@@ -854,6 +913,147 @@ def subject_income(state: Any) -> dict[str, Any]:
         "diplomacy": round(diplomacy, 3),
         "per_subject": per_subject,
     }
+
+
+def war_administration_income(state: Any) -> dict[str, dict[str, Any]]:
+    """占领者对异主殖民省份的战时行政收入（该省殖民收入份额的 50%）。
+
+    返回 ``{controller: {"economy": total, "per_colony": {colony_id: amount}}}``。
+    """
+
+    colonies = _field(state, "colonies", None)
+    if not isinstance(colonies, Mapping):
+        return {}
+    provinces = _provinces(state)
+    result: dict[str, dict[str, Any]] = {}
+    for colony_id, colony in colonies.items():
+        if not isinstance(colony, Mapping):
+            continue
+        if colony.get("active", True) is False:
+            continue
+        owner = _code_upper(colony.get("owner"))
+        if not owner:
+            continue
+        investment = _as_float(colony.get("investment"), 0.0)
+        independence = _as_float(colony.get("independence_progress"), 0.0)
+        for pid in _as_list(colony.get("provinces")):
+            province = provinces.get(str(pid))
+            if province is None:
+                continue
+            owner_id = _code_upper(_province_value(province, "owner_id", "")) or owner
+            if owner_id != owner:
+                continue
+            controller = _code_upper(_province_value(province, "controller_id", ""))
+            if not controller or controller == owner:
+                continue
+            production = _as_float(_province_value(province, "production", 0.0), 0.0)
+            share = _colony_income_share(production, investment) * 0.5
+            if independence >= COLONY_INDEPENDENCE_REBEL:
+                share = 0.0
+            bucket = result.setdefault(controller, {"economy": 0.0, "per_colony": {}})
+            bucket["economy"] = float(bucket["economy"]) + share
+            per_colony = bucket["per_colony"]
+            per_colony[str(colony_id)] = float(per_colony.get(str(colony_id), 0.0)) + share
+    for bucket in result.values():
+        bucket["economy"] = round(float(bucket["economy"]), 3)
+        bucket["per_colony"] = {
+            str(cid): round(float(amount), 3) for cid, amount in dict(bucket["per_colony"]).items()
+        }
+    return result
+
+
+def prune_colony_membership(state: Any) -> dict[str, Any]:
+    """移除已不归殖民地宗主所有的省份；成员为空时标记殖民地 inactive。
+
+    仅按 ``owner_id`` 修剪：仍归宗主但被他国占领（``controller_id`` 异主）
+    的省份保留在册（宗主收入为 0，但殖民地仍可作为和谈条款）。
+    省份条目缺失时谨慎保留，避免夹具/未加载省份被误判亡。
+    """
+
+    colonies = _field(state, "colonies", None)
+    if not isinstance(colonies, MutableMapping):
+        return {}
+    provinces = _provinces(state)
+    summary: dict[str, Any] = {}
+    for colony_id, colony in list(colonies.items()):
+        if not isinstance(colony, MutableMapping):
+            continue
+        owner = _code_upper(colony.get("owner"))
+        kept: list[Any] = []
+        removed: list[Any] = []
+        for pid in _as_list(colony.get("provinces")):
+            province = provinces.get(str(pid))
+            if province is None:
+                kept.append(pid)
+                continue
+            owner_id = _code_upper(_province_value(province, "owner_id", ""))
+            if owner_id and owner and owner_id != owner:
+                removed.append(pid)
+            else:
+                kept.append(pid)
+        colony["provinces"] = kept
+        if kept:
+            colony["active"] = True
+        else:
+            colony["active"] = False
+        summary[str(colony_id)] = {
+            "removed": removed,
+            "provinces": list(kept),
+            "active": bool(colony.get("active", True)),
+        }
+    return summary
+
+
+def apply_colonial_dividends(state: Any) -> dict[str, dict[str, float]]:
+    """把 AI 宗主的殖民红利落账到其国家指标（玩家走 engine 分红，不重复计）。
+
+    每位非玩家殖民宗主：``min(1.0, 25% * subject_income.economy)`` 计入经济，
+    有忠诚殖民地时军备 +0.05；作为占领者时另计战时行政收入全额。
+    """
+
+    player = _player_code(state)
+    colonies = _field(state, "colonies", None)
+    overlords: set[str] = set()
+    loyal_overlords: set[str] = set()
+    if isinstance(colonies, Mapping):
+        for colony in colonies.values():
+            if not isinstance(colony, Mapping):
+                continue
+            if colony.get("active", True) is False:
+                continue
+            owner = _code_upper(colony.get("owner"))
+            if not owner or owner == player:
+                continue
+            overlords.add(owner)
+            if _as_float(colony.get("loyalty"), 50.0) >= 50.0:
+                loyal_overlords.add(owner)
+
+    war_admin = war_administration_income(state)
+    codes = sorted((overlords | set(war_admin.keys())) - {player})
+    applied: dict[str, dict[str, float]] = {}
+    for code in codes:
+        entry = _country_entry(state, code)
+        metrics = _field(entry, "metrics", None) if entry is not None else None
+        economy_delta = 0.0
+        if code in overlords:
+            income = subject_income(state, code)
+            economy_delta += min(1.0, 0.25 * _as_float(income.get("economy"), 0.0))
+        war_bucket = war_admin.get(code) or {}
+        economy_delta += _as_float(war_bucket.get("economy"), 0.0) if isinstance(war_bucket, Mapping) else 0.0
+        military_delta = 0.05 if code in loyal_overlords else 0.0
+        if isinstance(metrics, MutableMapping):
+            metrics["economy"] = round(
+                _clamp(_as_float(metrics.get("economy"), 50.0) + economy_delta, 0.0, 100.0), 2
+            )
+            if military_delta:
+                metrics["military"] = round(
+                    _clamp(_as_float(metrics.get("military"), 50.0) + military_delta, 0.0, 100.0), 2
+                )
+        applied[code] = {
+            "economy": round(float(economy_delta), 3),
+            "military": round(float(military_delta), 3),
+        }
+    return applied
 
 
 def subject_military_contribution(state: Any, overlord: str) -> float:
@@ -932,11 +1132,15 @@ def serialize_colonies(state: Any) -> list[dict[str, Any]]:
     colonies = _field(state, "colonies", None)
     if not isinstance(colonies, Mapping):
         return []
-    return [
-        {**dict(colony), "colony_id": str(colony_id)}
-        for colony_id, colony in colonies.items()
-        if isinstance(colony, Mapping)
-    ]
+    rows: list[dict[str, Any]] = []
+    for colony_id, colony in colonies.items():
+        if not isinstance(colony, Mapping):
+            continue
+        row = dict(colony)
+        row.setdefault("active", True)
+        row["colony_id"] = str(colony_id)
+        rows.append(row)
+    return rows
 
 
 __all__ = [
@@ -955,6 +1159,7 @@ __all__ = [
     "SUBJECT_TYPES",
     "act_colony",
     "act_subject",
+    "apply_colonial_dividends",
     "colonial_owner_of",
     "colony_action_availability",
     "colony_provinces",
@@ -962,10 +1167,12 @@ __all__ = [
     "is_colonial_province",
     "load_era_subjects",
     "match_provinces",
+    "prune_colony_membership",
     "serialize_colonies",
     "serialize_subjects",
     "step_subjects",
     "subject_action_availability",
     "subject_income",
     "subject_military_contribution",
+    "war_administration_income",
 ]
