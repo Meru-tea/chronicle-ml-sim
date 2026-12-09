@@ -67,7 +67,16 @@ function countryName(code) {
   if (!key) return '未知政体';
   const entry = store.game.countries?.[key];
   const mapState = store.game.mapStates?.[key];
-  return displayName(key, entry?.display_name, entry?.name, mapState?.display_name, mapState?.name);
+  const mapMeta = typeof window !== 'undefined' ? window.__eraMap?.countries?.[key] : null;
+  return displayName(
+    key,
+    entry?.display_name,
+    entry?.name,
+    mapState?.display_name,
+    mapState?.name,
+    mapMeta?.display_name,
+    mapMeta?.name,
+  );
 }
 
 function flagHtml(code, size = 20) {

@@ -280,9 +280,29 @@ def refresh_era2_seats(spec: EraSpec, *, target_total: int = TARGET_SEATS_TOTAL)
 #: 塞尔维亚、穆沙萨等），保留它们才能让地块名与政体名一致（契约 §2.4 禁匿名省）。
 ERA2_OWNER_ALIAS: dict[str, str] = {
     "ARAGN": "ARAGN",
+    # 底图 BULGAR 是伏尔加保加尔汗国；巴尔干第二保加利亚由多边形另行认领。
+    "BULGAR": "VOLGAB",
 }
 
 ERA2_MERGE_SMALL: dict[str, str] = {}
+
+def _ne_country_union(codes: Sequence[str]):
+    """Natural Earth admin-1 单元按 adm0_a3 合并成国家轮廓（离线、确定性）。"""
+    units = pl.geojson_features("data/raw/ne_10m_admin_1.geojson")
+    parts = [
+        pl.feature_geometry(unit)
+        for unit in units
+        if str((unit.get("properties") or {}).get("adm0_a3") or "") in set(codes)
+    ]
+    return pl.clean(unary_union(parts))
+
+
+#: 1348 年巴尔干历史疆域：不再用矩形框，改用现代国家轮廓的并集，
+#: 避免塞尔维亚/保加利亚在图上成为标准方块。
+ERA2_POLYGONS = [
+    ("SERBIA", _ne_country_union(("SRB", "KOS", "MKD"))),
+    ("BULGAR", _ne_country_union(("BGR",))),
+]
 
 #: 开局归属覆盖（按优先级排序，先到先得）。
 ERA2_BOXES: list[tuple[str, tuple[float, float, float, float]]] = [
@@ -320,11 +340,6 @@ ERA2_BOXES: list[tuple[str, tuple[float, float, float, float]]] = [
     # --- 诸贝伊国：西安纳托利亚；罗姆残余：中安纳托利亚 ---
     ("BEYLIK", (26.30, 36.00, 30.70, 39.80)),
     ("SELJUK", (30.60, 36.40, 40.50, 40.40)),
-    # --- 塞尔维亚帝国（杜尚）：拉什卡、科索沃、马其顿；排在保加利亚之前，
-    #     因为底图把这一带整体画成了保加利亚 ---
-    ("SERBIA", (20.00, 41.60, 22.70, 44.20)),
-    # --- 保加利亚：多瑙河以南 + 摩拉瓦（1348 年第二保加利亚帝国） ---
-    ("BULGAR", (21.00, 42.30, 29.00, 44.60)),
 ]
 
 ERA2_OWNER_NAMES: dict[str, str] = {
@@ -338,6 +353,7 @@ ERA2_OWNER_NAMES: dict[str, str] = {
     "BEYLIK": "安纳托利亚诸贝伊国",
     "BULGAR": "第二保加利亚帝国",
     "SERBIA": "塞尔维亚帝国",
+    "VOLGAB": "伏尔加保加尔汗国",
     "PRINCI": "瓦拉几亚公国",
     "MOLDOV": "摩尔达维亚公国",
 }
@@ -455,6 +471,7 @@ ERA2_OWNER_DEV: dict[str, float] = {
     "ACEH": 22.0,
     "PANDYA": 22.0,
     "BULGAR": 22.0,
+    "VOLGAB": 14.0,
     "SERBIA": 32.0,
     "CHIMEM": 18.0,
     "TASMAN": 5.0,
@@ -490,6 +507,7 @@ ERA2_SPEC = EraSpec(
     owner_alias=ERA2_OWNER_ALIAS,
     merge_small=ERA2_MERGE_SMALL,
     territory_boxes=ERA2_BOXES,
+    territory_polygons=ERA2_POLYGONS,
     owner_dev=ERA2_OWNER_DEV,
     owner_names=ERA2_OWNER_NAMES,
     owner_tiers=ERA2_OWNER_TIERS,

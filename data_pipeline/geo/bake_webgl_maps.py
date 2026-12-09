@@ -1031,6 +1031,8 @@ COUNTRY_NAME_OVERRIDES: dict[str, dict[str, str]] = {
         "MAM": "马穆鲁克苏丹国",
         "MIL": "米兰公国",
         "SERBIA": "塞尔维亚帝国",
+        "BULGAR": "第二保加利亚帝国",
+        "VOLGAB": "伏尔加保加尔汗国",
         "NOVGOR": "诺夫哥罗德共和国",
         "AYUTTH": "阿瑜陀耶王国",
         "BRITAN": "不列颠",

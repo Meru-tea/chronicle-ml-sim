@@ -35,6 +35,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import statistics
 import sys
 import time
@@ -76,7 +77,7 @@ MIN_FEATURE_AREA = 0.02  # deg²：底图要素过小不成组
 MIN_CELL_AREA = 1e-4  # deg²：省份面积下限
 MIN_UNIT_OVERLAP = 0.02  # admin-1 单元与掩膜重叠不足 2% 视为无主
 
-GEOMETRY_BUDGET_BYTES = 2600 * 1024
+GEOMETRY_BUDGET_BYTES = 3500 * 1024
 
 ADMIN_PRESIMPLIFY = 0.01
 SIMPLIFY_LADDER = (*pl.TOLERANCE_LADDER, 0.25, 0.35, 0.5)
@@ -133,6 +134,11 @@ OWNER_SPECS: dict[str, dict[str, Any]] = {
         baseline=26.0,
     ),
 }
+
+#: 1997 世界背景政体：不在 21 个主政体内的底图国家/属地，每个政体补 1 省，
+#: 避免韩国剧本只显示亚洲/美洲而欧洲非洲整片空白。名称由底图属性填充。
+BACKGROUND_NAMES: dict[str, str] = {}
+
 
 # --------------------------------------------------------------------------- #
 # 地形规则表（按顺序命中；末尾兜底 plains）。bbox = (minx, miny, maxx, maxy)
@@ -510,6 +516,57 @@ def load_base_features() -> dict[str, Any]:
         existing = features.get(code)
         features[code] = _polys(unary_union([existing, geom])) if existing is not None else geom
     return features
+
+
+def load_background_world(
+    base_features: Mapping[str, Any],
+    existing_cells: Mapping[str, Any],
+) -> tuple[list[Any], dict[str, Any]]:
+    """为 21 个主政体之外的 1997 国家/属地各补 1 个背景省。
+
+    这样 era4 的世界地图不会只剩亚洲与美洲；背景政体不进入外交/战争
+    注册表，但拥有省份几何、国名、颜色与地图标签。每个背景国家只取
+    其底图国界（不再细分 admin-1），总省数控制在 LUT 1024 以内。
+    """
+    covered = {str(code) for spec in OWNER_SPECS.values() for code in spec["geo_codes"]}
+    claimed = pl.clean(unary_union([*existing_cells.values()])) if existing_cells else None
+    seats: list[Any] = []
+    cells: dict[str, Any] = {}
+    for feature in read_features(BASE_MAP):
+        props = dict(feature.get("properties") or {})
+        code = str(props.get("code") or "").strip().upper()
+        if not code or code in covered or code in {"IMF", "EUU"} or code.startswith("BG"):
+            continue
+        geom = pl.clean(pl.feature_geometry(feature))
+        if geom.is_empty or pl.area_deg2(geom) < MIN_FEATURE_AREA:
+            continue
+        if claimed is not None:
+            geom = pl.subtract(geom, claimed)
+        if geom.is_empty or pl.area_deg2(geom) < MIN_FEATURE_AREA:
+            continue
+        display = str(props.get("display_name") or props.get("name") or code)
+        BACKGROUND_NAMES[code] = display
+        point = geom.representative_point()
+        area = pl.area_deg2(geom)
+        seat = pl.Seat(
+            code=f"W_{code}",
+            name_en=str(props.get("name") or display),
+            name_zh=display,
+            lng=float(point.x),
+            lat=float(point.y),
+            owner=code,
+            region=display,
+            seat=display,
+            development=min(55.0, max(5.0, 5.0 + math.sqrt(area) * 3.0)),
+            production=min(50.0, max(5.0, 5.0 + math.sqrt(area) * 2.5)),
+            manpower=min(80.0, max(5.0, 5.0 + math.sqrt(area) * 4.0)),
+            terrain=terrain_for(geom),
+            note=f"1997 年世界背景政体：{display}。",
+        )
+        seats.append(seat)
+        cells[seat.code] = geom
+        claimed = pl.clean(unary_union([claimed, geom])) if claimed is not None else geom
+    return seats, cells
 
 
 def load_admin_units() -> list[dict[str, Any]]:
@@ -1257,7 +1314,12 @@ def write_outputs(
 
     entries = polity_entries(CONFIG)
     for owner in {entry["owner_id"] for entry in index.values()}:
-        entries.setdefault(owner, {"display_name": OWNER_SPECS.get(owner, {}).get("display", owner), "tier": "background"})
+        display = (
+            OWNER_SPECS.get(owner, {}).get("display")
+            or BACKGROUND_NAMES.get(owner)
+            or owner
+        )
+        entries.setdefault(owner, {"display_name": display, "tier": "background"})
 
     def _geom_of(feature: Mapping[str, Any]) -> Any:
         return pl.clean(shape(feature["geometry"]), 0.0)
@@ -1391,6 +1453,14 @@ def build_era(*, refresh_seats: bool = False, bake: bool = True) -> dict[str, An
     if dropped:
         _log(f"  · 警告：省份几何为空的政体 {dropped}")
 
+    # 补全 1997 世界背景：21 个主政体之外的国家/属地各 1 省。
+    background_seats, background_cells = load_background_world(base_features, cells)
+    for seat in background_seats:
+        owner_of[seat.code] = seat.owner
+    seats.extend(background_seats)
+    cells.update(background_cells)
+    _log(f"  · 世界背景政体 {len(background_seats)} 个 → 总省数 {len(cells)}")
+
     cells = finalize_geometries(cells, owner_of)
     _log(f"  · 几何清理后 {len(cells)}")
 
@@ -1406,6 +1476,8 @@ def build_era(*, refresh_seats: bool = False, bake: bool = True) -> dict[str, An
     baselines = {
         owner: {"development": float(spec["baseline"])} for owner, spec in OWNER_SPECS.items()
     }
+    for seat in background_seats:
+        baselines.setdefault(seat.owner, {"development": float(seat.development or 20.0)})
     records = pl.build_province_records(
         cells,
         alive,

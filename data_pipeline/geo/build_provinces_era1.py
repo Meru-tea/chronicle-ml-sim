@@ -115,6 +115,9 @@ class EraSpec:
     #: 政体显示名 / tier 覆盖（缺省从剧本配置读）。
     owner_names: Mapping[str, str] = field(default_factory=dict)
     owner_tiers: Mapping[str, str] = field(default_factory=dict)
+    #: 非矩形历史疆域：(政体码, 多边形)。在 territory_boxes 之前认领，
+    #: 用于替代把塞尔维亚/保加利亚画成方块的国家级矩形。
+    territory_polygons: Sequence[tuple[str, Any]] = ()
     #: 硬边界（山脊/河川）：(名字, [(lng, lat), ...])。
     barriers: Sequence[tuple[str, Sequence[Sequence[float]]]] = ()
     #: HRE 实体 GeoJSON（era2 才用），作为**输入**按实体切分。
@@ -285,6 +288,14 @@ def build_territories(
     land = clean(unary_union([geom for _code, geom in named] + unnamed))
     territories: dict[str, BaseGeometry] = {}
     claimed: BaseGeometry = GeometryCollection()
+
+    for owner, polygon in spec.territory_polygons:
+        piece = clean(polygon.intersection(land))
+        piece = subtract(piece, claimed)
+        if piece.is_empty:
+            continue
+        territories[owner] = clean(unary_union([territories.get(owner, GeometryCollection()), piece]))
+        claimed = clean(unary_union([claimed, piece]))
 
     for owner, (minx, miny, maxx, maxy) in spec.territory_boxes:
         piece = clip_to(land, box(minx, miny, maxx, maxy))

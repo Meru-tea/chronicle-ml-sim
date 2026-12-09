@@ -1418,6 +1418,8 @@ function dockCountryName(code) {
     || mapState.display_name
     || neighbor.display_name
     || neighbor.name
+    || window.__eraMap?.countries?.[key]?.display_name
+    || window.__eraMap?.countries?.[key]?.name
     || key;
 }
 
@@ -1645,6 +1647,14 @@ function dockCountryHeaderHtml(code) {
 }
 
 function dockCountryActionsHtml(code) {
+  const key = String(code || '').toUpperCase();
+  const known = store.game.countries?.[key]
+    || store.game.mapStates?.[key]
+    || neighborByCode(key)
+    || dockDetailCache.get(key)?.polity;
+  if (!known) {
+    return '<p class="empty-note">该政体仅作为世界背景显示，不参与本剧本外交。</p>';
+  }
   const points = num(store.game.diplomacyPoints, 0);
   const war = activeWarFor(code);
 
