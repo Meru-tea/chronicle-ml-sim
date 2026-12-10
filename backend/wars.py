@@ -2093,6 +2093,20 @@ def ai_declare_war_candidates(state: Any) -> list[dict[str, Any]]:
     """AI 对 AI 宣战候选（排除玩家、非领土政体、停战期与既有战场）。"""
     player = _player_code(state)
     codes = [code for code in _state_codes(state) if code != player]
+    # ``_polity`` merges several containers *and* scans ``state.neighbors``, so it
+    # is O(len(neighbors)) per call.  The pairwise scan below must not repeat it
+    # O(N^2) times: snapshot every invariant once per polity instead.
+    views = {code: _polity(state, code) for code in codes}
+    truce_until = {code: _as_int(views[code].get("truce_until_turn"), 0) for code in codes}
+    aggression_by_code = {
+        code: _as_float(_as_mapping(views[code].get("ai_profile")).get("aggression"), 0.5)
+        for code in codes
+    }
+    relation_matrix = _field(state, "relations", None)
+    relation_rows: dict[str, Any] = {
+        code: relation_matrix.get(code) if isinstance(relation_matrix, Mapping) else None
+        for code in codes
+    }
     at_war: set[frozenset[str]] = set()
     for _, war in _active_wars(state):
         for a in side_codes(war, SIDE_ATTACKERS):
@@ -2101,18 +2115,30 @@ def ai_declare_war_candidates(state: Any) -> list[dict[str, Any]]:
     turn = _current_turn(state)
     scored: dict[frozenset[str], dict[str, Any]] = {}
     for attacker in codes:
+        att_truce = truce_until[attacker]
+        att_aggression = aggression_by_code[attacker]
+        att_row = relation_rows[attacker]
         for defender in codes:
             if attacker == defender:
                 continue
             pair = frozenset({attacker, defender})
             if pair in at_war:
                 continue
-            if _truce_until(state, attacker) > turn or _truce_until(state, defender) > turn:
+            if att_truce > turn or truce_until[defender] > turn:
                 continue
-            relation = _relation(state, attacker, defender)
+            relation: float | None = None
+            if isinstance(att_row, Mapping) and defender in att_row:
+                relation = _as_float(att_row.get(defender), 0.0)
+            else:
+                reverse_row = relation_rows[defender]
+                if isinstance(reverse_row, Mapping) and attacker in reverse_row:
+                    relation = _as_float(reverse_row.get(attacker), 0.0)
+            if relation is None:
+                # Same fallback as ``_relation`` for a non-player pair.
+                relation = _as_float(views[defender].get("relation_to_player"), 0.0)
             if relation > -30.0:
                 continue
-            aggression = _aggression(state, attacker)
+            aggression = att_aggression
             score = round(-relation / 100.0 * 0.6 + aggression * 0.4, 4)
             candidate = {
                 "attacker": attacker,
