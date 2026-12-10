@@ -24,6 +24,7 @@ rd_arms          同国 ``irst_growth`` 扩展百分位（0–100）
 tax              ``upop_ratio / 0.26 × 100``（城市化税基，截断 0–100）
 relation_avg     0.5·(diplomacy_idx−50) − 8·mid_hostility + 2·alliance_count
 relation_min     relation_avg − 10·mid_hostility − 5（最恶劣邦交）
+                 mid_hostility 为 0/1 争端正进行指示，不含争端结束才知的最终 hostlev
 cinc_ratio       当年国力前 8 强中除本国均值作对手基准的份额比
 ===============  =========================================================
 
@@ -92,6 +93,8 @@ OUTPUT_DIR = ROOT / "models" / "era3"
 ERA_ID = "era3_imperial"
 PLAYER = "DEU"
 METRIC_KEYS = ("economy", "military", "society", "diplomacy")
+SCENARIO_WINDOW = (1905, 1918)
+SCENARIO_KNN_WINDOW = (1905, 1918)
 SEED = 42
 RANDOM_STATE = SEED
 MACRO_SCALE = 0.05  # 年度指数差分 → 回合级政策变化量
@@ -124,7 +127,7 @@ FEATURE_DESCRIPTIONS = {
     "industry": "同国 log1p(irst) 扩展 z 分数映射 0–100",
     "rd_arms": "同国 irst_growth 扩展百分位（0–100）",
     "tax": f"upop_ratio / {TAX_SCALE:g} × 100，截断 0–100",
-    "relation_avg": "0.5·(diplomacy_idx−50) − 8·mid_hostility + 2·alliance_count",
+    "relation_avg": "0.5·(diplomacy_idx−50) − 8·mid_hostility + 2·alliance_count（mid_hostility 为 0/1 争端正进行指示）",
     "relation_min": "relation_avg − 10·mid_hostility − 5（最恶劣邦交）",
     "cinc_ratio": "本国 cinc / (本国 cinc + 当年前 8 强他国均值 cinc)",
 }
@@ -148,6 +151,7 @@ def load_panel() -> pd.DataFrame:
         "upop_ratio",
         "alliance_count",
         "mid_hostility",
+        "mid_participation",
         "war_onset_next",
         "war_win",
         *(f"{metric}_idx" for metric in METRIC_KEYS),
@@ -229,9 +233,8 @@ def add_targets(frame: pd.DataFrame) -> pd.DataFrame:
         delta = (grouped[metric].shift(-1) - frame[metric]) * MACRO_SCALE
         frame[f"delta_{metric}"] = delta.where(consecutive)
     frame["war_label"] = frame["war_onset_next"]
-    frame["crisis_label"] = (
-        (frame["war_onset_next"] == 1) | (frame["mid_hostility"] >= 5.0)
-    ).astype(int)
+    # 危机标签只看次年是否开战（标签本身）；不得再用争端结束才知的最终 hostlev。
+    frame["crisis_label"] = (frame["war_onset_next"] == 1).astype(int)
     return frame
 
 
@@ -443,7 +446,7 @@ def make_macro_models(preprocessor: Pipeline) -> dict[str, Pipeline]:
 def lda_labels(frame: pd.DataFrame) -> np.ndarray:
     """三分类供 2D LDA：和平演进 / 紧张对峙 / 大战危机。"""
     labels = np.zeros(len(frame), dtype=int)
-    tension = (frame["mid_hostility"] >= 2.0) & (frame["crisis_label"] == 0)
+    tension = (frame["mid_participation"] >= 1) & (frame["crisis_label"] == 0)
     labels[tension.to_numpy()] = 1
     labels[(frame["crisis_label"] == 1).to_numpy()] = 2
     return labels
@@ -537,16 +540,59 @@ def cluster_names(kmeans: Any, scaler: Pipeline, n_clusters: int) -> dict[int, s
     return labels
 
 
-def knn_reference_rows(frame: pd.DataFrame) -> pd.DataFrame:
-    """真实历史切片：全部开战年 + 大国定期采样，保持可解释且轻量。"""
+def _scenario_reference_rows(
+    pool: pd.DataFrame, window: tuple[int, int], key: str
+) -> pd.DataFrame:
+    """剧本窗口参考行：窗口内每年至少 3 行；无观测时取最近年份补齐。"""
+    start, end = window
+    scenario = pool[pool["year"].between(start, end)]
+    if scenario.empty:
+        midpoint = (start + end) / 2.0
+        nearest = (
+            pool.assign(_distance=(pool["year"] - midpoint).abs())
+            .nsmallest(3, "_distance")
+            .drop(columns="_distance")
+        )
+        return nearest.drop_duplicates(subset=[key, "year"])
+    blocks = [
+        group.sort_values(key).head(3)
+        for _, group in scenario.groupby("year", sort=True)
+    ]
+    base = pd.concat(blocks)
+    if len(scenario) > len(base):
+        base = pd.concat(
+            [
+                base,
+                scenario.sample(n=min(60, len(scenario)), random_state=RANDOM_STATE),
+            ]
+        )
+    return base.drop_duplicates(subset=[key, "year"])
+
+
+def knn_reference_rows(
+    frame: pd.DataFrame, scenario_pool: pd.DataFrame | None = None
+) -> pd.DataFrame:
+    """真实历史切片：全部开战年 + 大国定期采样 + 剧本窗口参考行。"""
+    pool = frame if scenario_pool is None else scenario_pool
+    scenario = _scenario_reference_rows(pool, SCENARIO_KNN_WINDOW, "country_code")
     crisis = frame[frame["war_onset_next"] == 1]
     powers = frame[frame["cinc_ratio"] >= 0.40].iloc[::3]
     sample = frame.sample(n=min(160, len(frame)), random_state=RANDOM_STATE)
-    merged = pd.concat([crisis, powers, sample]).drop_duplicates(
-        subset=["country_code", "year"]
+    merged = pd.concat(
+        [
+            scenario.assign(_priority=0),
+            crisis.assign(_priority=1),
+            powers.assign(_priority=2),
+            sample.assign(_priority=3),
+        ]
     )
-    merged = merged.sort_values(["year", "country_code"]).head(360)
-    return merged
+    merged = (
+        merged.sort_values(["_priority", "year", "country_code"])
+        .drop_duplicates(subset=["country_code", "year"], keep="first")
+        .head(360)
+        .sort_values(["year", "country_code"])
+    )
+    return merged.drop(columns="_priority")
 
 
 def reference_label(row: pd.Series) -> str:
@@ -963,7 +1009,7 @@ def train() -> tuple[dict[str, Any], dict[str, Any]]:
     }
 
     # ---------------------------------------------------------------- knn
-    reference_frame = knn_reference_rows(train_frame).reset_index(drop=True)
+    reference_frame = knn_reference_rows(train_frame, frame).reset_index(drop=True)
     reference_raw = preprocessor.named_steps["imputer"].transform(
         reference_frame[FEATURE_NAMES].to_numpy(dtype=float)
     )
@@ -1114,6 +1160,14 @@ def train() -> tuple[dict[str, Any], dict[str, Any]]:
                     "reference_rows": int(len(knn_reference)),
                     "metric": "euclidean",
                     "k": min(3, len(reference_frame)),
+                    "reference_year_range": [
+                        int(reference_frame["year"].min()),
+                        int(reference_frame["year"].max()),
+                    ],
+                    "scenario_window": [int(SCENARIO_KNN_WINDOW[0]), int(SCENARIO_KNN_WINDOW[1])],
+                    "scenario_overlap": bool(
+                        reference_frame["year"].between(*SCENARIO_KNN_WINDOW).any()
+                    ),
                 },
                 "description": "NearestNeighbors：真实历史切片镜像检索（含国家、年份、标签、12 维特征）。",
             },
@@ -1203,6 +1257,26 @@ def backtest_1914(frame: pd.DataFrame) -> dict[str, Any]:
     }
 
 
+def _carry_over_sidecars(metrics: dict[str, Any]) -> dict[str, Any]:
+    """保留 ``ml_pipeline/train_combat_v3`` 写入的侧栏。
+
+    本脚本不生成 ``war_outcome_model_v3`` / ``ncp_weights``，但会整体覆盖
+    ``metrics.json``；这两个块描述的 ``bundle_v3.joblib`` 并未在此重训，
+    因此必须原样保留，否则 base 重训会静默丢掉战争结果模型与 NCP 权重的记录。
+    """
+    path = OUTPUT_DIR / "metrics.json"
+    if not path.exists():
+        return metrics
+    try:
+        existing = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return metrics
+    for key in ("war_outcome_model_v3", "ncp_weights"):
+        if key not in metrics and key in existing:
+            metrics[key] = existing[key]
+    return metrics
+
+
 def export(bundle: dict[str, Any], metrics: dict[str, Any]) -> None:
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     joblib.dump(bundle, OUTPUT_DIR / "bundle.joblib", compress=3)
@@ -1231,7 +1305,11 @@ def export(bundle: dict[str, Any], metrics: dict[str, Any]) -> None:
         compress=3,
     )
     (OUTPUT_DIR / "metrics.json").write_text(
-        json.dumps(_round_nested(metrics), ensure_ascii=False, indent=2),
+        json.dumps(
+            _carry_over_sidecars(_round_nested(metrics)),
+            ensure_ascii=False,
+            indent=2,
+        ),
         encoding="utf-8",
     )
 

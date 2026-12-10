@@ -1,773 +1,102 @@
 {
-  "era_id": "era1_ancient",
-  "generated_at": "2026-12-04T10:34:46.322849+00:00",
-  "dataset_summary": {
-    "source": "data/processed/era1.csv",
-    "rows": 922,
-    "polities": 192,
-    "nga_regions": 24,
-    "year_min": -13600,
-    "year_max": 500,
-    "crisis_positives": 229,
-    "crisis_rate": 0.2484,
-    "war_win_labeled": 125,
-    "external_war_rows": 403,
-    "feature_names": [
-      "economy",
-      "military",
-      "society",
-      "diplomacy",
-      "navy_defense",
-      "agriculture_infra",
-      "civic_admin",
-      "league_tribute",
-      "relation_avg",
-      "relation_min",
-      "cinc_ratio"
-    ]
-  },
-  "splits": {
-    "strategy": "按年代排序后取观测数前 70% / 中 15% / 后 15%，切点落在年份边界，无随机切分",
-    "train_years": [
-      -13600,
-      -1100
-    ],
-    "val_years": [
-      -1000,
-      -300
-    ],
-    "test_years": [
-      -200,
-      500
-    ],
-    "train_rows": 631,
-    "val_rows": 136,
-    "test_rows": 155,
-    "train_crisis_positive": 91,
-    "val_crisis_positive": 59,
-    "test_crisis_positive": 79,
-    "train_polities": 91,
-    "val_polities": 55,
-    "test_polities": 64
-  },
-  "preprocessing": {
-    "pipeline": "SimpleImputer(median) → StandardScaler，仅 fit 于训练年份",
-    "macro_target_scale": 0.05,
-    "feature_mapping": {
-      "economy": "economy_idx（农业·货币·市场扩展 z 均值 → 0–100）",
-      "military": "military_idx（军事技术/层级/兵员/城防 → 0–100）",
-      "society": "society_idx（人口/聚落/信息/行政层级 → 0–100）",
-      "diplomacy": "diplomacy_idx（市场 − 外战 − 内战 → 0–100）",
-      "navy_defense": "Seshat 海军与城防编码 0–100",
-      "agriculture_infra": "Seshat 农业与基建编码 0–100",
-      "civic_admin": "Seshat 城邦行政法制编码 0–100",
-      "league_tribute": "Seshat 同盟赋税征敛编码 0–100",
-      "relation_avg": "0.8·(diplomacy_idx−50) − 18·external_war（−100–100）",
-      "relation_min": "relation_avg − 12·external_war − 8（最恶劣邦交）",
-      "cinc_ratio": "当年 polity_power 份额比（本国 /（本国 + 同期他国均值））"
-    },
-    "target": "war_label = crisis_collapse（下一世纪社会复杂度跌 ≥10% 或政体终结）"
-  },
-  "groupkfold": {
-    "n_splits": 5,
-    "groups": "group_id = polity_id",
-    "war_risk_model": {
-      "n": 631,
-      "positive_rate": 0.1442,
-      "accuracy": 0.7322,
-      "f1": 0.4028,
-      "precision": 0.2969,
-      "recall": 0.6264,
-      "roc_auc": 0.7122,
-      "pr_auc": 0.3808
-    },
-    "macro_regressor": {
-      "economy": {
-        "n": 547,
-        "rmse": 0.0978,
-        "mae": 0.0403,
-        "r2": -0.0706
+  "backtest_summary": {
+    "experiment": "古典时代（前600–前300）崩溃预警回测",
+    "gmm_anomaly_rate_crisis": 0.2286,
+    "gmm_anomaly_rate_stable": 0.2162,
+    "gmm_threshold": -21.0346,
+    "interpretation": "古典期样本外崩溃切片的风险均值高于存续切片，模型捕捉到文明存续压力。",
+    "mean_war_risk_crisis": 0.7313,
+    "mean_war_risk_stable": 0.6317,
+    "risk_auc": 0.6062,
+    "risk_delta": 0.0996,
+    "top_alerts": [
+      {
+        "actual_crisis": 0,
+        "gmm_score": -23.3165,
+        "is_anomaly": true,
+        "polity": "Achaemenid Empire",
+        "war_risk": 0.9498,
+        "year": -500
       },
-      "military": {
-        "n": 547,
-        "rmse": 0.1289,
-        "mae": 0.0454,
-        "r2": -2.164
+      {
+        "actual_crisis": 1,
+        "gmm_score": -23.0011,
+        "is_anomaly": true,
+        "polity": "Achaemenid Empire",
+        "war_risk": 0.9496,
+        "year": -400
       },
-      "society": {
-        "n": 547,
-        "rmse": 0.068,
-        "mae": 0.0328,
-        "r2": 0.0944
+      {
+        "actual_crisis": 1,
+        "gmm_score": -23.0444,
+        "is_anomaly": true,
+        "polity": "Achaemenid Empire",
+        "war_risk": 0.9482,
+        "year": -500
       },
-      "diplomacy": {
-        "n": 547,
-        "rmse": 0.084,
-        "mae": 0.0378,
-        "r2": -0.2468
+      {
+        "actual_crisis": 1,
+        "gmm_score": -22.6168,
+        "is_anomaly": true,
+        "polity": "Achaemenid Empire",
+        "war_risk": 0.9445,
+        "year": -400
+      },
+      {
+        "actual_crisis": 0,
+        "gmm_score": -22.7904,
+        "is_anomaly": true,
+        "polity": "Achaemenid Empire",
+        "war_risk": 0.9443,
+        "year": -500
+      },
+      {
+        "actual_crisis": 1,
+        "gmm_score": -22.5166,
+        "is_anomaly": true,
+        "polity": "Achaemenid Empire",
+        "war_risk": 0.9437,
+        "year": -400
+      },
+      {
+        "actual_crisis": 0,
+        "gmm_score": -22.9587,
+        "is_anomaly": true,
+        "polity": "Achaemenid Empire",
+        "war_risk": 0.9433,
+        "year": -500
+      },
+      {
+        "actual_crisis": 1,
+        "gmm_score": -19.547,
+        "is_anomaly": false,
+        "polity": "Neo-Babylonian Empire",
+        "war_risk": 0.9425,
+        "year": -600
       }
-    },
-    "note": "GroupKFold 折外预测；同一政体不跨折，避免同政体泄漏"
+    ],
+    "train_window": "war_risk / GMM / 预处理器仅 fit 于 year < -1100 的训练切片；窗口纯样本外",
+    "window_crisis_rate": 0.4861,
+    "window_polities": 33,
+    "window_rows": 72
   },
-  "models": {
-    "war_risk_model": {
-      "metrics": {
-        "train": {
-          "n": 631,
-          "positive_rate": 0.1442,
-          "accuracy": 0.7496,
-          "f1": 0.4148,
-          "precision": 0.3128,
-          "recall": 0.6154,
-          "roc_auc": 0.7469,
-          "pr_auc": 0.4259
-        },
-        "val": {
-          "n": 136,
-          "positive_rate": 0.4338,
-          "accuracy": 0.5588,
-          "f1": 0.6053,
-          "precision": 0.4946,
-          "recall": 0.7797,
-          "roc_auc": 0.6276,
-          "pr_auc": 0.5468
-        },
-        "test": {
-          "n": 155,
-          "positive_rate": 0.5097,
-          "accuracy": 0.5871,
-          "f1": 0.6559,
-          "precision": 0.5701,
-          "recall": 0.7722,
-          "roc_auc": 0.6031,
-          "pr_auc": 0.5869
-        },
-        "groupkfold": {
-          "n": 631,
-          "positive_rate": 0.1442,
-          "accuracy": 0.7322,
-          "f1": 0.4028,
-          "precision": 0.2969,
-          "recall": 0.6264,
-          "roc_auc": 0.7122,
-          "pr_auc": 0.3808
-        },
-        "selected_C": 0.3,
-        "coefficients": {
-          "economy": 0.2206,
-          "military": -0.1142,
-          "society": -0.3348,
-          "diplomacy": 0.1094,
-          "navy_defense": 0.2537,
-          "agriculture_infra": 0.3005,
-          "civic_admin": 0.6024,
-          "league_tribute": -0.2478,
-          "relation_avg": -0.0297,
-          "relation_min": -0.0771,
-          "cinc_ratio": 0.3502
-        }
-      },
-      "description": "LogisticRegression：P(下一世纪崩溃/终结) 与 coef_ 史官归因；C 由验证集 ROC-AUC 选择。"
+  "calibration": {
+    "fit_split": "train_groupkfold_oof",
+    "method": "isotonic",
+    "stacking": {
+      "brier_before": 0.291419,
+      "ece_before": 0.210227,
+      "n_test": 155,
+      "reason": "bundle 的 StackingClassifier 把 GroupKFold(5) 折外索引存成 cv=list（绑定完整训练集行号），无法在 GroupKFold 外层折的子集上复用；重建集成不属于后校准，故不拟合 stacking_calibrator。",
+      "status": "raw_only"
     },
-    "cabinet_models": {
-      "metrics": {
-        "linear_minister": {
-          "train": {
-            "n": 631,
-            "positive_rate": 0.1442,
-            "accuracy": 0.7496,
-            "f1": 0.4148,
-            "precision": 0.3128,
-            "recall": 0.6154,
-            "roc_auc": 0.748,
-            "pr_auc": 0.4268
-          },
-          "val": {
-            "n": 136,
-            "positive_rate": 0.4338,
-            "accuracy": 0.5588,
-            "f1": 0.6053,
-            "precision": 0.4946,
-            "recall": 0.7797,
-            "roc_auc": 0.6267,
-            "pr_auc": 0.5472
-          },
-          "test": {
-            "n": 155,
-            "positive_rate": 0.5097,
-            "accuracy": 0.5871,
-            "f1": 0.6559,
-            "precision": 0.5701,
-            "recall": 0.7722,
-            "roc_auc": 0.6034,
-            "pr_auc": 0.5915
-          },
-          "groupkfold": {
-            "n": 631,
-            "positive_rate": 0.1442,
-            "accuracy": 0.7258,
-            "f1": 0.393,
-            "precision": 0.2887,
-            "recall": 0.6154,
-            "roc_auc": 0.7108,
-            "pr_auc": 0.3768
-          }
-        },
-        "tree_minister": {
-          "train": {
-            "n": 631,
-            "positive_rate": 0.1442,
-            "accuracy": 0.8685,
-            "f1": 0.6103,
-            "precision": 0.5328,
-            "recall": 0.7143,
-            "roc_auc": 0.9174,
-            "pr_auc": 0.667
-          },
-          "val": {
-            "n": 136,
-            "positive_rate": 0.4338,
-            "accuracy": 0.6029,
-            "f1": 0.5781,
-            "precision": 0.5362,
-            "recall": 0.6271,
-            "roc_auc": 0.6368,
-            "pr_auc": 0.5496
-          },
-          "test": {
-            "n": 155,
-            "positive_rate": 0.5097,
-            "accuracy": 0.5871,
-            "f1": 0.6522,
-            "precision": 0.5714,
-            "recall": 0.7595,
-            "roc_auc": 0.5885,
-            "pr_auc": 0.5775
-          },
-          "groupkfold": {
-            "n": 631,
-            "positive_rate": 0.1442,
-            "accuracy": 0.7892,
-            "f1": 0.4141,
-            "precision": 0.3456,
-            "recall": 0.5165,
-            "roc_auc": 0.7497,
-            "pr_auc": 0.3843
-          }
-        },
-        "svm_minister": {
-          "train": {
-            "n": 631,
-            "positive_rate": 0.1442,
-            "accuracy": 0.8558,
-            "f1": 0.0,
-            "precision": 0.0,
-            "recall": 0.0,
-            "roc_auc": 0.8074,
-            "pr_auc": 0.4379
-          },
-          "val": {
-            "n": 136,
-            "positive_rate": 0.4338,
-            "accuracy": 0.5662,
-            "f1": 0.0,
-            "precision": 0.0,
-            "recall": 0.0,
-            "roc_auc": 0.6463,
-            "pr_auc": 0.5937
-          },
-          "test": {
-            "n": 155,
-            "positive_rate": 0.5097,
-            "accuracy": 0.4903,
-            "f1": 0.0,
-            "precision": 0.0,
-            "recall": 0.0,
-            "roc_auc": 0.6307,
-            "pr_auc": 0.6322
-          },
-          "groupkfold": {
-            "n": 631,
-            "positive_rate": 0.1442,
-            "accuracy": 0.8558,
-            "f1": 0.0,
-            "precision": 0.0,
-            "recall": 0.0,
-            "roc_auc": 0.734,
-            "pr_auc": 0.3707
-          }
-        },
-        "neural_minister": {
-          "train": {
-            "n": 631,
-            "positive_rate": 0.1442,
-            "accuracy": 0.8621,
-            "f1": 0.2689,
-            "precision": 0.5714,
-            "recall": 0.1758,
-            "roc_auc": 0.7143,
-            "pr_auc": 0.3765
-          },
-          "val": {
-            "n": 136,
-            "positive_rate": 0.4338,
-            "accuracy": 0.5809,
-            "f1": 0.4356,
-            "precision": 0.5238,
-            "recall": 0.3729,
-            "roc_auc": 0.6414,
-            "pr_auc": 0.5782
-          },
-          "test": {
-            "n": 155,
-            "positive_rate": 0.5097,
-            "accuracy": 0.5355,
-            "f1": 0.5765,
-            "precision": 0.5385,
-            "recall": 0.6203,
-            "roc_auc": 0.5931,
-            "pr_auc": 0.6016
-          },
-          "groupkfold": {
-            "n": 631,
-            "positive_rate": 0.1442,
-            "accuracy": 0.8574,
-            "f1": 0.2742,
-            "precision": 0.5152,
-            "recall": 0.1868,
-            "roc_auc": 0.6902,
-            "pr_auc": 0.3354
-          }
-        }
-      },
-      "description": "四内阁顾问：线性 Logit / 随机森林 / RBF-SVM / MLP，均封装训练集预处理。"
-    },
-    "rf_model": {
-      "metrics": {
-        "train": {
-          "n": 631,
-          "positive_rate": 0.1442,
-          "accuracy": 0.8685,
-          "f1": 0.6103,
-          "precision": 0.5328,
-          "recall": 0.7143,
-          "roc_auc": 0.9174,
-          "pr_auc": 0.667
-        },
-        "val": {
-          "n": 136,
-          "positive_rate": 0.4338,
-          "accuracy": 0.6029,
-          "f1": 0.5781,
-          "precision": 0.5362,
-          "recall": 0.6271,
-          "roc_auc": 0.6368,
-          "pr_auc": 0.5496
-        },
-        "test": {
-          "n": 155,
-          "positive_rate": 0.5097,
-          "accuracy": 0.5871,
-          "f1": 0.6522,
-          "precision": 0.5714,
-          "recall": 0.7595,
-          "roc_auc": 0.5885,
-          "pr_auc": 0.5775
-        },
-        "groupkfold": {
-          "n": 631,
-          "positive_rate": 0.1442,
-          "accuracy": 0.7892,
-          "f1": 0.4141,
-          "precision": 0.3456,
-          "recall": 0.5165,
-          "roc_auc": 0.7497,
-          "pr_auc": 0.3843
-        },
-        "oob_score": 0.7971,
-        "n_estimators": 300,
-        "feature_importances": {
-          "economy": 0.0915,
-          "military": 0.1042,
-          "society": 0.1214,
-          "diplomacy": 0.0642,
-          "navy_defense": 0.0832,
-          "agriculture_infra": 0.0639,
-          "civic_admin": 0.1294,
-          "league_tribute": 0.1082,
-          "relation_avg": 0.0614,
-          "relation_min": 0.0591,
-          "cinc_ratio": 0.1136
-        }
-      },
-      "description": "RandomForestClassifier(300 树, max_depth=5)：非线性树集成，报告 OOB 与特征重要度。"
-    },
-    "stacking_model": {
-      "metrics": {
-        "train": {
-          "n": 631,
-          "positive_rate": 0.1442,
-          "accuracy": 0.8304,
-          "f1": 0.5523,
-          "precision": 0.4459,
-          "recall": 0.7253,
-          "roc_auc": 0.8795,
-          "pr_auc": 0.5862
-        },
-        "val": {
-          "n": 136,
-          "positive_rate": 0.4338,
-          "accuracy": 0.5735,
-          "f1": 0.6184,
-          "precision": 0.5054,
-          "recall": 0.7966,
-          "roc_auc": 0.6353,
-          "pr_auc": 0.5535
-        },
-        "test": {
-          "n": 155,
-          "positive_rate": 0.5097,
-          "accuracy": 0.5806,
-          "f1": 0.6561,
-          "precision": 0.5636,
-          "recall": 0.7848,
-          "roc_auc": 0.6068,
-          "pr_auc": 0.6023
-        },
-        "cv": "GroupKFold(5) 折外索引作为 Stacking 内部 CV"
-      },
-      "description": "StackingClassifier：四顾问折外概率经 LogisticRegression 元学习器熔炼。"
-    },
-    "macro_regressor": {
-      "metrics": {
-        "test": {
-          "economy": {
-            "train": {
-              "n": 547,
-              "rmse": 0.0925,
-              "mae": 0.0333,
-              "r2": 0.0422
-            },
-            "val": {
-              "n": 79,
-              "rmse": 0.0636,
-              "mae": 0.0321,
-              "r2": -0.0448
-            },
-            "test": {
-              "n": 67,
-              "rmse": 0.033,
-              "mae": 0.0282,
-              "r2": -1.0688
-            },
-            "target_scale": "世纪指数差分 × 0.05"
-          },
-          "military": {
-            "train": {
-              "n": 547,
-              "rmse": 0.0291,
-              "mae": 0.0137,
-              "r2": 0.8389
-            },
-            "val": {
-              "n": 79,
-              "rmse": 0.0556,
-              "mae": 0.0326,
-              "r2": 0.0968
-            },
-            "test": {
-              "n": 67,
-              "rmse": 0.0616,
-              "mae": 0.0285,
-              "r2": -0.1782
-            },
-            "target_scale": "世纪指数差分 × 0.05"
-          },
-          "society": {
-            "train": {
-              "n": 547,
-              "rmse": 0.0497,
-              "mae": 0.0286,
-              "r2": 0.5162
-            },
-            "val": {
-              "n": 79,
-              "rmse": 0.0846,
-              "mae": 0.0418,
-              "r2": -0.0375
-            },
-            "test": {
-              "n": 67,
-              "rmse": 0.0803,
-              "mae": 0.044,
-              "r2": 0.0232
-            },
-            "target_scale": "世纪指数差分 × 0.05"
-          },
-          "diplomacy": {
-            "train": {
-              "n": 547,
-              "rmse": 0.068,
-              "mae": 0.0274,
-              "r2": 0.1819
-            },
-            "val": {
-              "n": 79,
-              "rmse": 0.0698,
-              "mae": 0.0388,
-              "r2": -0.3405
-            },
-            "test": {
-              "n": 67,
-              "rmse": 0.0438,
-              "mae": 0.0398,
-              "r2": -31.5654
-            },
-            "target_scale": "世纪指数差分 × 0.05"
-          }
-        },
-        "groupkfold": {
-          "economy": {
-            "n": 547,
-            "rmse": 0.0978,
-            "mae": 0.0403,
-            "r2": -0.0706
-          },
-          "military": {
-            "n": 547,
-            "rmse": 0.1289,
-            "mae": 0.0454,
-            "r2": -2.164
-          },
-          "society": {
-            "n": 547,
-            "rmse": 0.068,
-            "mae": 0.0328,
-            "r2": 0.0944
-          },
-          "diplomacy": {
-            "n": 547,
-            "rmse": 0.084,
-            "mae": 0.0378,
-            "r2": -0.2468
-          }
-        }
-      },
-      "description": "Ridge(经济) / GradientBoosting(军备) / AdaBoost(社会) / SVR(外交) 输出回合级变化量。"
-    },
-    "war_outcome_model": {
-      "metrics": {
-        "train": {
-          "n": 124,
-          "positive_rate": 0.5,
-          "accuracy": 0.8226,
-          "f1": 0.8226,
-          "precision": 0.8226,
-          "recall": 0.8226,
-          "roc_auc": 0.8611,
-          "pr_auc": 0.8484
-        },
-        "val": {
-          "n": 64,
-          "positive_rate": 0.5,
-          "accuracy": 0.6562,
-          "f1": 0.6562,
-          "precision": 0.6562,
-          "recall": 0.6562,
-          "roc_auc": 0.792,
-          "pr_auc": 0.8174
-        },
-        "test": {
-          "n": 62,
-          "positive_rate": 0.5,
-          "accuracy": 0.3548,
-          "f1": 0.3548,
-          "precision": 0.3548,
-          "recall": 0.3548,
-          "roc_auc": 0.3465,
-          "pr_auc": 0.4215
-        },
-        "samples": {
-          "train": 124,
-          "val": 64,
-          "test": 62
-        }
-      },
-      "description": "RBF SVC(probability=True)：输入双方国力差与份额比，输出战局胜率。"
-    },
-    "event_bayes_model": {
-      "metrics": {
-        "train": {
-          "n": 631,
-          "positive_rate": 0.1442,
-          "accuracy": 0.813,
-          "f1": 0.41,
-          "precision": 0.3761,
-          "recall": 0.4505,
-          "roc_auc": 0.7169,
-          "pr_auc": 0.3691
-        },
-        "val": {
-          "n": 136,
-          "positive_rate": 0.4338,
-          "accuracy": 0.6103,
-          "f1": 0.5827,
-          "precision": 0.5441,
-          "recall": 0.6271,
-          "roc_auc": 0.6258,
-          "pr_auc": 0.5195
-        },
-        "test": {
-          "n": 155,
-          "positive_rate": 0.5097,
-          "accuracy": 0.6,
-          "f1": 0.6593,
-          "precision": 0.5825,
-          "recall": 0.7595,
-          "roc_auc": 0.564,
-          "pr_auc": 0.552
-        }
-      },
-      "description": "GaussianNB：当前 11 维状态下的动态危机后验概率。"
-    },
-    "cart_model": {
-      "metrics": {
-        "alpha": 0.0131,
-        "leaves": 3,
-        "depth": 2,
-        "train": {
-          "n": 631,
-          "positive_rate": 0.1442,
-          "accuracy": 0.8304,
-          "f1": 0.4456,
-          "precision": 0.4216,
-          "recall": 0.4725,
-          "roc_auc": 0.7104,
-          "pr_auc": 0.2831
-        },
-        "val": {
-          "n": 136,
-          "positive_rate": 0.4338,
-          "accuracy": 0.6029,
-          "f1": 0.5345,
-          "precision": 0.5439,
-          "recall": 0.5254,
-          "roc_auc": 0.5939,
-          "pr_auc": 0.4916
-        },
-        "test": {
-          "n": 155,
-          "positive_rate": 0.5097,
-          "accuracy": 0.5935,
-          "f1": 0.6631,
-          "precision": 0.5741,
-          "recall": 0.7848,
-          "roc_auc": 0.5898,
-          "pr_auc": 0.5602
-        }
-      },
-      "additional_metrics": {
-        "top_features": [
-          [
-            "civic_admin",
-            0.83
-          ],
-          [
-            "diplomacy",
-            0.17
-          ],
-          [
-            "economy",
-            0.0
-          ],
-          [
-            "military",
-            0.0
-          ],
-          [
-            "society",
-            0.0
-          ]
-        ]
-      },
-      "description": "CART：ccp_alpha 以验证集 accuracy 搜索，保留真实树结构生成判词。"
-    },
-    "lda_model": {
-      "metrics": {
-        "threshold": -1.404,
-        "classes": {
-          "0": "存续安稳",
-          "1": "兵戈紧张",
-          "2": "崩溃危机"
-        },
-        "class_counts_train": {
-          "0": 399,
-          "1": 141,
-          "2": 91
-        },
-        "explained_variance_ratio": [
-          0.9701,
-          0.0299
-        ],
-        "train_boundary_accuracy": 0.6244,
-        "val_boundary_accuracy": 0.4412,
-        "test_boundary_accuracy": 0.5419
-      },
-      "description": "LDA：存续/紧张/崩溃三分类 2D 投影，第一判别轴阈值区分存续区与崩溃区。"
-    },
-    "kmeans_model": {
-      "metrics": {
-        "n_clusters": 3,
-        "cluster_labels": {
-          "1": "农商基建型",
-          "0": "军事城邦型",
-          "2": "外交守成型"
-        },
-        "validation_silhouette_by_k": {
-          "3": 0.343,
-          "4": 0.3237
-        },
-        "train": {
-          "silhouette": 0.3349,
-          "calinski_harabasz": 248.9594
-        },
-        "val": {
-          "silhouette": 0.343,
-          "calinski_harabasz": 94.3138
-        },
-        "test": {
-          "silhouette": 0.5357,
-          "calinski_harabasz": 221.5659
-        }
-      },
-      "description": "KMeans：验证集轮廓系数在 3–4 簇中选择，按簇中心命名城邦发展流派。"
-    },
-    "gmm_model": {
-      "metrics": {
-        "n_components": 2,
-        "covariance_type": "diag",
-        "reg_covar": 0.001,
-        "threshold_percentile": 5,
-        "threshold_source": "训练切片（不含锚点）对数似然的第 5 百分位",
-        "fit_rows": 646,
-        "anchor_rows": 15,
-        "gmm_threshold": -21.0346,
-        "bic": 17136.05,
-        "train_mean_log_likelihood": -12.9567,
-        "val_mean_log_likelihood": -16.2915,
-        "test_mean_log_likelihood": -17.4019,
-        "train_anomaly_rate": 0.0507,
-        "anchor_mean_log_likelihood": -16.4503
-      },
-      "description": "GaussianMixture(diag, 2)：流形拟合 = Seshat 训练切片 + era1 官方历史基线锚点；异常阈值为训练切片对数似然第 5 百分位。"
-    },
-    "knn_model": {
-      "metrics": {
-        "reference_rows": 240,
-        "metric": "euclidean",
-        "k": 3
-      },
-      "description": "NearestNeighbors：真实 Seshat 历史切片镜像检索（含政体、年份、标签、11 维特征）。"
+    "war_risk": {
+      "brier_after": 0.295499,
+      "brier_before": 0.310191,
+      "ece_after": 0.200035,
+      "ece_before": 0.258696,
+      "n_test": 155,
+      "n_train": 631
     }
   },
   "ccp_alpha_curve": [
@@ -874,104 +203,836 @@
       "val_accuracy": 0.5662
     }
   ],
-  "backtest_summary": {
-    "experiment": "古典时代（前600–前300）崩溃预警回测",
-    "train_window": "war_risk / GMM / 预处理器仅 fit 于 year < -1100 的训练切片；窗口纯样本外",
-    "window_rows": 72,
-    "window_polities": 33,
-    "window_crisis_rate": 0.4861,
-    "risk_auc": 0.6062,
-    "mean_war_risk_crisis": 0.7313,
-    "mean_war_risk_stable": 0.6317,
-    "risk_delta": 0.0996,
-    "gmm_anomaly_rate_crisis": 0.2286,
-    "gmm_anomaly_rate_stable": 0.2162,
-    "gmm_threshold": -21.0346,
-    "top_alerts": [
-      {
-        "polity": "Achaemenid Empire",
-        "year": -500,
-        "war_risk": 0.9498,
-        "gmm_score": -23.3165,
-        "is_anomaly": true,
-        "actual_crisis": 0
-      },
-      {
-        "polity": "Achaemenid Empire",
-        "year": -400,
-        "war_risk": 0.9496,
-        "gmm_score": -23.0011,
-        "is_anomaly": true,
-        "actual_crisis": 1
-      },
-      {
-        "polity": "Achaemenid Empire",
-        "year": -500,
-        "war_risk": 0.9482,
-        "gmm_score": -23.0444,
-        "is_anomaly": true,
-        "actual_crisis": 1
-      },
-      {
-        "polity": "Achaemenid Empire",
-        "year": -400,
-        "war_risk": 0.9445,
-        "gmm_score": -22.6168,
-        "is_anomaly": true,
-        "actual_crisis": 1
-      },
-      {
-        "polity": "Achaemenid Empire",
-        "year": -500,
-        "war_risk": 0.9443,
-        "gmm_score": -22.7904,
-        "is_anomaly": true,
-        "actual_crisis": 0
-      },
-      {
-        "polity": "Achaemenid Empire",
-        "year": -400,
-        "war_risk": 0.9437,
-        "gmm_score": -22.5166,
-        "is_anomaly": true,
-        "actual_crisis": 1
-      },
-      {
-        "polity": "Achaemenid Empire",
-        "year": -500,
-        "war_risk": 0.9433,
-        "gmm_score": -22.9587,
-        "is_anomaly": true,
-        "actual_crisis": 0
-      },
-      {
-        "polity": "Neo-Babylonian Empire",
-        "year": -600,
-        "war_risk": 0.9425,
-        "gmm_score": -19.547,
-        "is_anomaly": false,
-        "actual_crisis": 1
-      }
+  "dataset_summary": {
+    "crisis_positives": 229,
+    "crisis_rate": 0.2484,
+    "external_war_rows": 403,
+    "feature_names": [
+      "economy",
+      "military",
+      "society",
+      "diplomacy",
+      "navy_defense",
+      "agriculture_infra",
+      "civic_admin",
+      "league_tribute",
+      "relation_avg",
+      "relation_min",
+      "cinc_ratio"
     ],
-    "interpretation": "古典期样本外崩溃切片的风险均值高于存续切片，模型捕捉到文明存续压力。"
+    "nga_regions": 24,
+    "polities": 192,
+    "rows": 922,
+    "source": "data/processed/era1.csv",
+    "war_win_labeled": 125,
+    "year_max": 500,
+    "year_min": -13600
+  },
+  "era_id": "era1_ancient",
+  "generated_at": "2026-12-04T10:34:46.322849+00:00",
+  "groupkfold": {
+    "groups": "group_id = polity_id",
+    "macro_regressor": {
+      "diplomacy": {
+        "mae": 0.0378,
+        "n": 547,
+        "r2": -0.2468,
+        "rmse": 0.084
+      },
+      "economy": {
+        "mae": 0.0403,
+        "n": 547,
+        "r2": -0.0706,
+        "rmse": 0.0978
+      },
+      "military": {
+        "mae": 0.0454,
+        "n": 547,
+        "r2": -2.164,
+        "rmse": 0.1289
+      },
+      "society": {
+        "mae": 0.0328,
+        "n": 547,
+        "r2": 0.0944,
+        "rmse": 0.068
+      }
+    },
+    "n_splits": 5,
+    "note": "GroupKFold 折外预测；同一政体不跨折，避免同政体泄漏",
+    "war_risk_model": {
+      "accuracy": 0.7322,
+      "f1": 0.4028,
+      "n": 631,
+      "positive_rate": 0.1442,
+      "pr_auc": 0.3808,
+      "precision": 0.2969,
+      "recall": 0.6264,
+      "roc_auc": 0.7122
+    }
+  },
+  "models": {
+    "cabinet_models": {
+      "description": "四内阁顾问：线性 Logit / 随机森林 / RBF-SVM / MLP，均封装训练集预处理。",
+      "metrics": {
+        "linear_minister": {
+          "groupkfold": {
+            "accuracy": 0.7258,
+            "f1": 0.393,
+            "n": 631,
+            "positive_rate": 0.1442,
+            "pr_auc": 0.3768,
+            "precision": 0.2887,
+            "recall": 0.6154,
+            "roc_auc": 0.7108
+          },
+          "test": {
+            "accuracy": 0.5871,
+            "f1": 0.6559,
+            "n": 155,
+            "positive_rate": 0.5097,
+            "pr_auc": 0.5915,
+            "precision": 0.5701,
+            "recall": 0.7722,
+            "roc_auc": 0.6034
+          },
+          "train": {
+            "accuracy": 0.7496,
+            "f1": 0.4148,
+            "n": 631,
+            "positive_rate": 0.1442,
+            "pr_auc": 0.4268,
+            "precision": 0.3128,
+            "recall": 0.6154,
+            "roc_auc": 0.748
+          },
+          "val": {
+            "accuracy": 0.5588,
+            "f1": 0.6053,
+            "n": 136,
+            "positive_rate": 0.4338,
+            "pr_auc": 0.5472,
+            "precision": 0.4946,
+            "recall": 0.7797,
+            "roc_auc": 0.6267
+          }
+        },
+        "neural_minister": {
+          "groupkfold": {
+            "accuracy": 0.8574,
+            "f1": 0.2742,
+            "n": 631,
+            "positive_rate": 0.1442,
+            "pr_auc": 0.3354,
+            "precision": 0.5152,
+            "recall": 0.1868,
+            "roc_auc": 0.6902
+          },
+          "test": {
+            "accuracy": 0.5355,
+            "f1": 0.5765,
+            "n": 155,
+            "positive_rate": 0.5097,
+            "pr_auc": 0.6016,
+            "precision": 0.5385,
+            "recall": 0.6203,
+            "roc_auc": 0.5931
+          },
+          "train": {
+            "accuracy": 0.8621,
+            "f1": 0.2689,
+            "n": 631,
+            "positive_rate": 0.1442,
+            "pr_auc": 0.3765,
+            "precision": 0.5714,
+            "recall": 0.1758,
+            "roc_auc": 0.7143
+          },
+          "val": {
+            "accuracy": 0.5809,
+            "f1": 0.4356,
+            "n": 136,
+            "positive_rate": 0.4338,
+            "pr_auc": 0.5782,
+            "precision": 0.5238,
+            "recall": 0.3729,
+            "roc_auc": 0.6414
+          }
+        },
+        "svm_minister": {
+          "groupkfold": {
+            "accuracy": 0.8558,
+            "f1": 0.0,
+            "n": 631,
+            "positive_rate": 0.1442,
+            "pr_auc": 0.3707,
+            "precision": 0.0,
+            "recall": 0.0,
+            "roc_auc": 0.734
+          },
+          "test": {
+            "accuracy": 0.4903,
+            "f1": 0.0,
+            "n": 155,
+            "positive_rate": 0.5097,
+            "pr_auc": 0.6322,
+            "precision": 0.0,
+            "recall": 0.0,
+            "roc_auc": 0.6307
+          },
+          "train": {
+            "accuracy": 0.8558,
+            "f1": 0.0,
+            "n": 631,
+            "positive_rate": 0.1442,
+            "pr_auc": 0.4379,
+            "precision": 0.0,
+            "recall": 0.0,
+            "roc_auc": 0.8074
+          },
+          "val": {
+            "accuracy": 0.5662,
+            "f1": 0.0,
+            "n": 136,
+            "positive_rate": 0.4338,
+            "pr_auc": 0.5937,
+            "precision": 0.0,
+            "recall": 0.0,
+            "roc_auc": 0.6463
+          }
+        },
+        "tree_minister": {
+          "groupkfold": {
+            "accuracy": 0.7892,
+            "f1": 0.4141,
+            "n": 631,
+            "positive_rate": 0.1442,
+            "pr_auc": 0.3843,
+            "precision": 0.3456,
+            "recall": 0.5165,
+            "roc_auc": 0.7497
+          },
+          "test": {
+            "accuracy": 0.5871,
+            "f1": 0.6522,
+            "n": 155,
+            "positive_rate": 0.5097,
+            "pr_auc": 0.5775,
+            "precision": 0.5714,
+            "recall": 0.7595,
+            "roc_auc": 0.5885
+          },
+          "train": {
+            "accuracy": 0.8685,
+            "f1": 0.6103,
+            "n": 631,
+            "positive_rate": 0.1442,
+            "pr_auc": 0.667,
+            "precision": 0.5328,
+            "recall": 0.7143,
+            "roc_auc": 0.9174
+          },
+          "val": {
+            "accuracy": 0.6029,
+            "f1": 0.5781,
+            "n": 136,
+            "positive_rate": 0.4338,
+            "pr_auc": 0.5496,
+            "precision": 0.5362,
+            "recall": 0.6271,
+            "roc_auc": 0.6368
+          }
+        }
+      }
+    },
+    "cart_model": {
+      "additional_metrics": {
+        "top_features": [
+          [
+            "civic_admin",
+            0.83
+          ],
+          [
+            "diplomacy",
+            0.17
+          ],
+          [
+            "economy",
+            0.0
+          ],
+          [
+            "military",
+            0.0
+          ],
+          [
+            "society",
+            0.0
+          ]
+        ]
+      },
+      "description": "CART：ccp_alpha 以验证集 accuracy 搜索，保留真实树结构生成判词。",
+      "metrics": {
+        "alpha": 0.0131,
+        "depth": 2,
+        "leaves": 3,
+        "test": {
+          "accuracy": 0.5935,
+          "f1": 0.6631,
+          "n": 155,
+          "positive_rate": 0.5097,
+          "pr_auc": 0.5602,
+          "precision": 0.5741,
+          "recall": 0.7848,
+          "roc_auc": 0.5898
+        },
+        "train": {
+          "accuracy": 0.8304,
+          "f1": 0.4456,
+          "n": 631,
+          "positive_rate": 0.1442,
+          "pr_auc": 0.2831,
+          "precision": 0.4216,
+          "recall": 0.4725,
+          "roc_auc": 0.7104
+        },
+        "val": {
+          "accuracy": 0.6029,
+          "f1": 0.5345,
+          "n": 136,
+          "positive_rate": 0.4338,
+          "pr_auc": 0.4916,
+          "precision": 0.5439,
+          "recall": 0.5254,
+          "roc_auc": 0.5939
+        }
+      }
+    },
+    "event_bayes_model": {
+      "description": "GaussianNB：当前 11 维状态下的动态危机后验概率。",
+      "metrics": {
+        "test": {
+          "accuracy": 0.6,
+          "f1": 0.6593,
+          "n": 155,
+          "positive_rate": 0.5097,
+          "pr_auc": 0.552,
+          "precision": 0.5825,
+          "recall": 0.7595,
+          "roc_auc": 0.564
+        },
+        "train": {
+          "accuracy": 0.813,
+          "f1": 0.41,
+          "n": 631,
+          "positive_rate": 0.1442,
+          "pr_auc": 0.3691,
+          "precision": 0.3761,
+          "recall": 0.4505,
+          "roc_auc": 0.7169
+        },
+        "val": {
+          "accuracy": 0.6103,
+          "f1": 0.5827,
+          "n": 136,
+          "positive_rate": 0.4338,
+          "pr_auc": 0.5195,
+          "precision": 0.5441,
+          "recall": 0.6271,
+          "roc_auc": 0.6258
+        }
+      }
+    },
+    "gmm_model": {
+      "description": "GaussianMixture(diag, 2)：流形拟合 = Seshat 训练切片 + era1 官方历史基线锚点；异常阈值为训练切片对数似然第 5 百分位。",
+      "metrics": {
+        "anchor_mean_log_likelihood": -16.4503,
+        "anchor_rows": 15,
+        "bic": 17136.05,
+        "covariance_type": "diag",
+        "fit_rows": 646,
+        "gmm_threshold": -21.0346,
+        "n_components": 2,
+        "reg_covar": 0.001,
+        "test_mean_log_likelihood": -17.4019,
+        "threshold_percentile": 5,
+        "threshold_source": "训练切片（不含锚点）对数似然的第 5 百分位",
+        "train_anomaly_rate": 0.0507,
+        "train_mean_log_likelihood": -12.9567,
+        "val_mean_log_likelihood": -16.2915
+      }
+    },
+    "kmeans_model": {
+      "description": "KMeans：验证集轮廓系数在 3–4 簇中选择，按簇中心命名城邦发展流派。",
+      "metrics": {
+        "cluster_labels": {
+          "0": "军事城邦型",
+          "1": "农商基建型",
+          "2": "外交守成型"
+        },
+        "n_clusters": 3,
+        "test": {
+          "calinski_harabasz": 221.5659,
+          "silhouette": 0.5357
+        },
+        "train": {
+          "calinski_harabasz": 248.9594,
+          "silhouette": 0.3349
+        },
+        "val": {
+          "calinski_harabasz": 94.3138,
+          "silhouette": 0.343
+        },
+        "validation_silhouette_by_k": {
+          "3": 0.343,
+          "4": 0.3237
+        }
+      }
+    },
+    "knn_model": {
+      "description": "NearestNeighbors：真实 Seshat 历史切片镜像检索（含政体、年份、标签、11 维特征）。",
+      "metrics": {
+        "k": 3,
+        "metric": "euclidean",
+        "reference_rows": 265,
+        "reference_year_range": [
+          -13600,
+          -400
+        ],
+        "scenario_overlap": true,
+        "scenario_window": [
+          -500,
+          -400
+        ]
+      }
+    },
+    "lda_model": {
+      "description": "LDA：存续/紧张/崩溃三分类 2D 投影，第一判别轴阈值区分存续区与崩溃区。",
+      "metrics": {
+        "class_counts_train": {
+          "0": 399,
+          "1": 141,
+          "2": 91
+        },
+        "classes": {
+          "0": "存续安稳",
+          "1": "兵戈紧张",
+          "2": "崩溃危机"
+        },
+        "explained_variance_ratio": [
+          0.9701,
+          0.0299
+        ],
+        "test_boundary_accuracy": 0.5419,
+        "threshold": -1.404,
+        "train_boundary_accuracy": 0.6244,
+        "val_boundary_accuracy": 0.4412
+      }
+    },
+    "macro_regressor": {
+      "description": "Ridge(经济) / GradientBoosting(军备) / AdaBoost(社会) / SVR(外交) 输出回合级变化量。",
+      "metrics": {
+        "groupkfold": {
+          "diplomacy": {
+            "mae": 0.0378,
+            "n": 547,
+            "r2": -0.2468,
+            "rmse": 0.084
+          },
+          "economy": {
+            "mae": 0.0403,
+            "n": 547,
+            "r2": -0.0706,
+            "rmse": 0.0978
+          },
+          "military": {
+            "mae": 0.0454,
+            "n": 547,
+            "r2": -2.164,
+            "rmse": 0.1289
+          },
+          "society": {
+            "mae": 0.0328,
+            "n": 547,
+            "r2": 0.0944,
+            "rmse": 0.068
+          }
+        },
+        "test": {
+          "diplomacy": {
+            "target_scale": "世纪指数差分 × 0.05",
+            "test": {
+              "mae": 0.0398,
+              "n": 67,
+              "r2": -31.5654,
+              "rmse": 0.0438
+            },
+            "train": {
+              "mae": 0.0274,
+              "n": 547,
+              "r2": 0.1819,
+              "rmse": 0.068
+            },
+            "val": {
+              "mae": 0.0388,
+              "n": 79,
+              "r2": -0.3405,
+              "rmse": 0.0698
+            }
+          },
+          "economy": {
+            "target_scale": "世纪指数差分 × 0.05",
+            "test": {
+              "mae": 0.0282,
+              "n": 67,
+              "r2": -1.0688,
+              "rmse": 0.033
+            },
+            "train": {
+              "mae": 0.0333,
+              "n": 547,
+              "r2": 0.0422,
+              "rmse": 0.0925
+            },
+            "val": {
+              "mae": 0.0321,
+              "n": 79,
+              "r2": -0.0448,
+              "rmse": 0.0636
+            }
+          },
+          "military": {
+            "target_scale": "世纪指数差分 × 0.05",
+            "test": {
+              "mae": 0.0285,
+              "n": 67,
+              "r2": -0.1782,
+              "rmse": 0.0616
+            },
+            "train": {
+              "mae": 0.0137,
+              "n": 547,
+              "r2": 0.8389,
+              "rmse": 0.0291
+            },
+            "val": {
+              "mae": 0.0326,
+              "n": 79,
+              "r2": 0.0968,
+              "rmse": 0.0556
+            }
+          },
+          "society": {
+            "target_scale": "世纪指数差分 × 0.05",
+            "test": {
+              "mae": 0.044,
+              "n": 67,
+              "r2": 0.0232,
+              "rmse": 0.0803
+            },
+            "train": {
+              "mae": 0.0286,
+              "n": 547,
+              "r2": 0.5162,
+              "rmse": 0.0497
+            },
+            "val": {
+              "mae": 0.0418,
+              "n": 79,
+              "r2": -0.0375,
+              "rmse": 0.0846
+            }
+          }
+        }
+      }
+    },
+    "rf_model": {
+      "description": "RandomForestClassifier(300 树, max_depth=5)：非线性树集成，报告 OOB 与特征重要度。",
+      "metrics": {
+        "feature_importances": {
+          "agriculture_infra": 0.0639,
+          "cinc_ratio": 0.1136,
+          "civic_admin": 0.1294,
+          "diplomacy": 0.0642,
+          "economy": 0.0915,
+          "league_tribute": 0.1082,
+          "military": 0.1042,
+          "navy_defense": 0.0832,
+          "relation_avg": 0.0614,
+          "relation_min": 0.0591,
+          "society": 0.1214
+        },
+        "groupkfold": {
+          "accuracy": 0.7892,
+          "f1": 0.4141,
+          "n": 631,
+          "positive_rate": 0.1442,
+          "pr_auc": 0.3843,
+          "precision": 0.3456,
+          "recall": 0.5165,
+          "roc_auc": 0.7497
+        },
+        "n_estimators": 300,
+        "oob_score": 0.7971,
+        "test": {
+          "accuracy": 0.5871,
+          "f1": 0.6522,
+          "n": 155,
+          "positive_rate": 0.5097,
+          "pr_auc": 0.5775,
+          "precision": 0.5714,
+          "recall": 0.7595,
+          "roc_auc": 0.5885
+        },
+        "train": {
+          "accuracy": 0.8685,
+          "f1": 0.6103,
+          "n": 631,
+          "positive_rate": 0.1442,
+          "pr_auc": 0.667,
+          "precision": 0.5328,
+          "recall": 0.7143,
+          "roc_auc": 0.9174
+        },
+        "val": {
+          "accuracy": 0.6029,
+          "f1": 0.5781,
+          "n": 136,
+          "positive_rate": 0.4338,
+          "pr_auc": 0.5496,
+          "precision": 0.5362,
+          "recall": 0.6271,
+          "roc_auc": 0.6368
+        }
+      }
+    },
+    "stacking_model": {
+      "description": "StackingClassifier：四顾问折外概率经 LogisticRegression 元学习器熔炼。",
+      "metrics": {
+        "cv": "GroupKFold(5) 折外索引作为 Stacking 内部 CV",
+        "test": {
+          "accuracy": 0.5806,
+          "f1": 0.6561,
+          "n": 155,
+          "positive_rate": 0.5097,
+          "pr_auc": 0.6023,
+          "precision": 0.5636,
+          "recall": 0.7848,
+          "roc_auc": 0.6068
+        },
+        "train": {
+          "accuracy": 0.8304,
+          "f1": 0.5523,
+          "n": 631,
+          "positive_rate": 0.1442,
+          "pr_auc": 0.5862,
+          "precision": 0.4459,
+          "recall": 0.7253,
+          "roc_auc": 0.8795
+        },
+        "val": {
+          "accuracy": 0.5735,
+          "f1": 0.6184,
+          "n": 136,
+          "positive_rate": 0.4338,
+          "pr_auc": 0.5535,
+          "precision": 0.5054,
+          "recall": 0.7966,
+          "roc_auc": 0.6353
+        }
+      }
+    },
+    "war_outcome_model": {
+      "description": "RBF SVC(probability=True)：输入双方国力差与份额比，输出战局胜率。",
+      "metrics": {
+        "samples": {
+          "test": 62,
+          "train": 124,
+          "val": 64
+        },
+        "test": {
+          "accuracy": 0.3548,
+          "f1": 0.3548,
+          "n": 62,
+          "positive_rate": 0.5,
+          "pr_auc": 0.4215,
+          "precision": 0.3548,
+          "recall": 0.3548,
+          "roc_auc": 0.3465
+        },
+        "train": {
+          "accuracy": 0.8226,
+          "f1": 0.8226,
+          "n": 124,
+          "positive_rate": 0.5,
+          "pr_auc": 0.8484,
+          "precision": 0.8226,
+          "recall": 0.8226,
+          "roc_auc": 0.8611
+        },
+        "val": {
+          "accuracy": 0.6562,
+          "f1": 0.6562,
+          "n": 64,
+          "positive_rate": 0.5,
+          "pr_auc": 0.8174,
+          "precision": 0.6562,
+          "recall": 0.6562,
+          "roc_auc": 0.792
+        }
+      }
+    },
+    "war_risk_model": {
+      "description": "LogisticRegression：P(下一世纪崩溃/终结) 与 coef_ 史官归因；C 由验证集 ROC-AUC 选择。",
+      "metrics": {
+        "coefficients": {
+          "agriculture_infra": 0.3005,
+          "cinc_ratio": 0.3502,
+          "civic_admin": 0.6024,
+          "diplomacy": 0.1094,
+          "economy": 0.2206,
+          "league_tribute": -0.2478,
+          "military": -0.1142,
+          "navy_defense": 0.2537,
+          "relation_avg": -0.0297,
+          "relation_min": -0.0771,
+          "society": -0.3348
+        },
+        "groupkfold": {
+          "accuracy": 0.7322,
+          "f1": 0.4028,
+          "n": 631,
+          "positive_rate": 0.1442,
+          "pr_auc": 0.3808,
+          "precision": 0.2969,
+          "recall": 0.6264,
+          "roc_auc": 0.7122
+        },
+        "selected_C": 0.3,
+        "test": {
+          "accuracy": 0.5871,
+          "f1": 0.6559,
+          "n": 155,
+          "positive_rate": 0.5097,
+          "pr_auc": 0.5869,
+          "precision": 0.5701,
+          "recall": 0.7722,
+          "roc_auc": 0.6031
+        },
+        "train": {
+          "accuracy": 0.7496,
+          "f1": 0.4148,
+          "n": 631,
+          "positive_rate": 0.1442,
+          "pr_auc": 0.4259,
+          "precision": 0.3128,
+          "recall": 0.6154,
+          "roc_auc": 0.7469
+        },
+        "val": {
+          "accuracy": 0.5588,
+          "f1": 0.6053,
+          "n": 136,
+          "positive_rate": 0.4338,
+          "pr_auc": 0.5468,
+          "precision": 0.4946,
+          "recall": 0.7797,
+          "roc_auc": 0.6276
+        }
+      }
+    }
+  },
+  "ncp_weights": {
+    "consumer": "backend.military.ncp_weights",
+    "era_id": "era1_ancient",
+    "generated_at": "2026-12-08T06:47:34+00:00",
+    "source": "era3_search_blend_prior",
+    "weights": [
+      0.265796,
+      0.303008,
+      0.174974,
+      0.114005,
+      0.077216,
+      0.065
+    ]
+  },
+  "preprocessing": {
+    "feature_mapping": {
+      "agriculture_infra": "Seshat 农业与基建编码 0–100",
+      "cinc_ratio": "当年 polity_power 份额比（本国 /（本国 + 同期他国均值））",
+      "civic_admin": "Seshat 城邦行政法制编码 0–100",
+      "diplomacy": "diplomacy_idx（市场 − 外战 − 内战 → 0–100）",
+      "economy": "economy_idx（农业·货币·市场扩展 z 均值 → 0–100）",
+      "league_tribute": "Seshat 同盟赋税征敛编码 0–100",
+      "military": "military_idx（军事技术/层级/兵员/城防 → 0–100）",
+      "navy_defense": "Seshat 海军与城防编码 0–100",
+      "relation_avg": "0.8·(diplomacy_idx−50) − 18·external_war（−100–100）",
+      "relation_min": "relation_avg − 12·external_war − 8（最恶劣邦交）",
+      "society": "society_idx（人口/聚落/信息/行政层级 → 0–100）"
+    },
+    "macro_target_scale": 0.05,
+    "pipeline": "SimpleImputer(median) → StandardScaler，仅 fit 于训练年份",
+    "target": "war_label = crisis_collapse（下一世纪社会复杂度跌 ≥10% 或政体终结）"
+  },
+  "refresh": {
+    "base_retrain": false,
+    "calibration": "isotonic_war_risk",
+    "knn": "scenario_aware",
+    "script": "ml_pipeline/refresh_bundles.py"
+  },
+  "scenario_evaluation": {
+    "brier": 0.373801,
+    "caveat": "scenario years fall in train/val for the shipped bundle",
+    "ece": 0.349648,
+    "kind": "hindcast",
+    "n": 36,
+    "note": "精确剧本 -431..-403 无观测行；回测使用最近世纪分箱 -500/-400，其年份落在 val 段。",
+    "positives": 18,
+    "pr_auc": 0.530951,
+    "probability_source": "war_risk_calibrator",
+    "roc_auc": 0.541667,
+    "window": [
+      -500,
+      -400
+    ]
+  },
+  "splits": {
+    "strategy": "按年代排序后取观测数前 70% / 中 15% / 后 15%，切点落在年份边界，无随机切分",
+    "test_crisis_positive": 79,
+    "test_polities": 64,
+    "test_rows": 155,
+    "test_years": [
+      -200,
+      500
+    ],
+    "train_crisis_positive": 91,
+    "train_polities": 91,
+    "train_rows": 631,
+    "train_years": [
+      -13600,
+      -1100
+    ],
+    "val_crisis_positive": 59,
+    "val_polities": 55,
+    "val_rows": 136,
+    "val_years": [
+      -1000,
+      -300
+    ]
   },
   "war_outcome_model_v3": {
-    "era_id": "era1_ancient",
-    "era_short": "era1",
-    "generated_at": "2026-12-08T06:47:34+00:00",
-    "contract": "docs/REDESIGN_CONTRACT_v3.md §6",
-    "model_bundle": "v3",
-    "feature_schema_version": 3,
-    "label_semantics": {
-      "column": "war_win",
-      "authentic_war_label": false,
-      "note": "era1 `war_win` = 该世纪有外部战争（ExternalW ≥ 0.5）且下一世纪疆域扩大（PolTerr 增长 > 0）；是「战争结果/领土收益」代理，不是战争爆发或战役胜负 → 不训练真实战争分类器。",
-      "training_rows": 0,
-      "unique_events": 0
+    "classifier": {
+      "enabled": false,
+      "lanchester_calibration": {
+        "anchor": "lanchester_prior",
+        "fit_scope": "none",
+        "fusion": "prior_anchor_additive",
+        "model_weight": 0.0,
+        "note": "era1 `war_win` 实测语义为「100 年内崩溃/终结」（与 polity_ends_within_100y 高度同源），不是战争胜负 → 不训练分类器。",
+        "prior_weight": 1.0
+      },
+      "method": "lanchester_prior",
+      "reason": "no_authentic_war_label"
     },
-    "data_source": "national labels + map-derived province shares",
-    "province_source": "data/maps/era1/provinces.index.json",
-    "panel_source": "era1.csv",
     "combat_feature_names": [
       "core_manpower_diff",
       "manpower_ratio",
@@ -988,52 +1049,16 @@
     ],
     "combat_scaling": {
       "army_unit": 10.0,
-      "cp3_k": 0.9394305257338782,
-      "prod_k": 44.8,
+      "cp3_k": 0.939431,
+      "dev_scale": 56.0,
       "manpower_k": 12.93,
-      "dev_scale": 56.0
+      "prod_k": 44.8
     },
+    "contract": "docs/REDESIGN_CONTRACT_v3.md §6",
+    "data_source": "national labels + map-derived province shares",
+    "era_id": "era1_ancient",
+    "era_short": "era1",
     "feature_quantiles": {
-      "core_manpower_diff": {
-        "q01": -196.447989,
-        "q99": 196.447989
-      },
-      "manpower_ratio": {
-        "q01": 0.027611,
-        "q99": 0.972389
-      },
-      "occupied_ratio_self": {
-        "q01": 0.0,
-        "q99": 0.0
-      },
-      "occupied_ratio_enemy": {
-        "q01": 0.0,
-        "q99": 0.0
-      },
-      "terrain_factor_diff": {
-        "q01": -0.081592,
-        "q99": 0.081592
-      },
-      "fort_diff": {
-        "q01": -0.316138,
-        "q99": 0.316138
-      },
-      "supply_diff": {
-        "q01": -0.132959,
-        "q99": 0.132959
-      },
-      "development_diff": {
-        "q01": -19.8528,
-        "q99": 19.8528
-      },
-      "subject_troops_diff": {
-        "q01": 0.0,
-        "q99": 0.0
-      },
-      "colonial_supply_diff": {
-        "q01": 0.0,
-        "q99": 0.0
-      },
       "cinc_diff": {
         "q01": -0.28,
         "q99": 0.28
@@ -1041,56 +1066,68 @@
       "cinc_ratio": {
         "q01": 0.0625,
         "q99": 0.9375
+      },
+      "colonial_supply_diff": {
+        "q01": 0.0,
+        "q99": 0.0
+      },
+      "core_manpower_diff": {
+        "q01": -196.447989,
+        "q99": 196.447989
+      },
+      "development_diff": {
+        "q01": -19.8528,
+        "q99": 19.8528
+      },
+      "fort_diff": {
+        "q01": -0.316138,
+        "q99": 0.316138
+      },
+      "manpower_ratio": {
+        "q01": 0.027611,
+        "q99": 0.972389
+      },
+      "occupied_ratio_enemy": {
+        "q01": 0.0,
+        "q99": 0.0
+      },
+      "occupied_ratio_self": {
+        "q01": 0.0,
+        "q99": 0.0
+      },
+      "subject_troops_diff": {
+        "q01": 0.0,
+        "q99": 0.0
+      },
+      "supply_diff": {
+        "q01": -0.132959,
+        "q99": 0.132959
+      },
+      "terrain_factor_diff": {
+        "q01": -0.081592,
+        "q99": 0.081592
       }
     },
-    "runtime_guard": {
-      "empirical_quantiles_widened_to_runtime_grid": true,
-      "runtime_strength_grid": [
-        0.02,
-        0.048,
-        0.076,
-        0.104,
-        0.132,
-        0.16,
-        0.188,
-        0.216,
-        0.244,
-        0.272,
-        0.3
-      ],
-      "n_feature_rows": 380
-    },
-    "method": "lanchester_prior",
-    "classifier": {
-      "enabled": false,
-      "method": "lanchester_prior",
-      "reason": "no_authentic_war_label",
-      "lanchester_calibration": {
-        "anchor": "lanchester_prior",
-        "prior_weight": 1.0,
-        "model_weight": 0.0,
-        "fit_scope": "none",
-        "fusion": "prior_anchor_additive",
-        "note": "era1 `war_win` 实测语义为「100 年内崩溃/终结」（与 polity_ends_within_100y 高度同源），不是战争胜负 → 不训练分类器。"
-      }
+    "feature_schema_version": 3,
+    "generated_at": "2026-12-08T06:47:34+00:00",
+    "label_semantics": {
+      "authentic_war_label": false,
+      "column": "war_win",
+      "note": "era1 `war_win` = 该世纪有外部战争（ExternalW ≥ 0.5）且下一世纪疆域扩大（PolTerr 增长 > 0）；是「战争结果/领土收益」代理，不是战争爆发或战役胜负 → 不训练真实战争分类器。",
+      "training_rows": 0,
+      "unique_events": 0
     },
     "lanchester_calibration": {
       "anchor": "lanchester_prior",
-      "prior_weight": 1.0,
-      "model_weight": 0.0,
       "fit_scope": "none",
       "fusion": "prior_anchor_additive",
-      "note": "era1 `war_win` 实测语义为「100 年内崩溃/终结」（与 polity_ends_within_100y 高度同源），不是战争胜负 → 不训练分类器。"
+      "model_weight": 0.0,
+      "note": "era1 `war_win` 实测语义为「100 年内崩溃/终结」（与 polity_ends_within_100y 高度同源），不是战争胜负 → 不训练分类器。",
+      "prior_weight": 1.0
     },
+    "method": "lanchester_prior",
+    "model_bundle": "v3",
     "ncp_weights": {
-      "weights": [
-        0.265796,
-        0.303008,
-        0.174974,
-        0.114005,
-        0.077216,
-        0.065
-      ],
       "source": "era3_search_blend_prior",
       "transfer": {
         "base_era3_weights": [
@@ -1114,9 +1151,64 @@
           0.08
         ],
         "reason": "该时代无真实战争胜负标签，无法独立搜索；取 era3 约束搜索解与本地领域先验的 50/50 混合"
-      }
+      },
+      "weights": [
+        0.265796,
+        0.303008,
+        0.174974,
+        0.114005,
+        0.077216,
+        0.065
+      ]
+    },
+    "panel_source": "era1.csv",
+    "province_source": "data/maps/era1/provinces.index.json",
+    "runtime_guard": {
+      "empirical_quantiles_widened_to_runtime_grid": true,
+      "n_feature_rows": 380,
+      "runtime_strength_grid": [
+        0.02,
+        0.048,
+        0.076,
+        0.104,
+        0.132,
+        0.16,
+        0.188,
+        0.216,
+        0.244,
+        0.272,
+        0.3
+      ]
     },
     "splits": {
+      "fractions": [
+        0.7,
+        0.15,
+        0.15
+      ],
+      "test_years": [
+        -1500,
+        -1400,
+        -1300,
+        -1200,
+        -1100,
+        -1000,
+        -900,
+        -800,
+        -700,
+        -600,
+        -500,
+        -400,
+        -300,
+        -200,
+        -100,
+        0,
+        100,
+        200,
+        300,
+        400,
+        500
+      ],
       "train_years": [
         -13600,
         -13500,
@@ -1241,49 +1333,7 @@
         -1800,
         -1700,
         -1600
-      ],
-      "test_years": [
-        -1500,
-        -1400,
-        -1300,
-        -1200,
-        -1100,
-        -1000,
-        -900,
-        -800,
-        -700,
-        -600,
-        -500,
-        -400,
-        -300,
-        -200,
-        -100,
-        0,
-        100,
-        200,
-        300,
-        400,
-        500
-      ],
-      "fractions": [
-        0.7,
-        0.15,
-        0.15
       ]
     }
-  },
-  "ncp_weights": {
-    "weights": [
-      0.265796,
-      0.303008,
-      0.174974,
-      0.114005,
-      0.077216,
-      0.065
-    ],
-    "era_id": "era1_ancient",
-    "source": "era3_search_blend_prior",
-    "generated_at": "2026-12-08T06:47:34+00:00",
-    "consumer": "backend.military.ncp_weights"
   }
 }

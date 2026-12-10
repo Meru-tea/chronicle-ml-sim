@@ -96,7 +96,7 @@ python ml_pipeline/fetch_era4_wdi.py
 | :--- | :--- | :--- |
 | `alliance_v4.1_by_member_yearly.version4id` | `alliance_count` | 该国当年有效同盟成员身份的去重计数 |
 | 同表 `defense` | `defense_alliance_count` | 其中防御性同盟计数 |
-| `MIDA.hostlev` + `MIDB.sidea/ccode` | `mid_hostility` | 该国参与的争端在当年存续期内的最高敌对等级（1–5，无则 0） |
+| `MIDA.styear/endyear` + `MIDB.sidea/ccode` | `mid_hostility` | 该国当年是否有争端存续（0/1）；**不再**把争端结束后的最终 `hostlev` 铺回存续年份，避免未来烈度泄漏 |
 | 同上 | `mid_participation` | 当年参与的争端数 |
 | `MIDA.hostlev==5` | `war_onset_next` | 该国 y+1 年是否卷入新爆发的战争（1/0；1939 年留空） |
 | `MIDA.outcome`（1/2 胜，3/4 屈服） | `war_win` | 开战当年该国所在阵营是否获胜；非开战年份为空 |
@@ -116,7 +116,7 @@ MID 结果编码：1=Side A 胜，2=Side B 胜，3=Side A 屈服，4=Side B 屈�
 | `diplomacy_idx` | `alliance_count` 的 z 减 `mid_hostility` 的 z |
 
 ### 缺失值策略
-- 原始缺失仅在**同国时间序列内**做线性插值 + 前向填充；
+- 原始缺失仅在**同国时间序列内**做前向填充（`ffill`），不使用后一年观测做线性插值；
 - 增长率分母为 0 / 首年无前值时保留 NaN，交由 sklearn `Pipeline` 按训练集插补；
 - **不使用全样本均值或未来年份统计量**；
 - 已灭亡政体不会外推（例如 `AUT` 仅到 1918 年）。

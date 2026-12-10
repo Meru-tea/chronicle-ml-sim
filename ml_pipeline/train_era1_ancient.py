@@ -95,6 +95,9 @@ OUTPUT_DIR = ROOT / "models" / "era1"
 
 ERA_ID = "era1_ancient"
 METRIC_KEYS = ("economy", "military", "society", "diplomacy")
+# 剧本窗口；Seshat 面板在本窗口没有观测行，kNN 参考改用最近世纪分箱 -500/-400。
+SCENARIO_WINDOW = (-431, -403)
+SCENARIO_KNN_WINDOW = (-500, -400)
 SEED = 42
 RANDOM_STATE = SEED
 MACRO_SCALE = 0.05  # 世纪指数差分 → 回合级政策变化量
@@ -553,16 +556,59 @@ def cluster_names(kmeans: Any, preprocessor: Pipeline, n_clusters: int) -> dict[
     return labels
 
 
-def knn_reference_rows(frame: pd.DataFrame) -> pd.DataFrame:
-    """真实历史切片：全部崩溃切片 + 大政体定期采样，保持可解释且轻量。"""
+def _scenario_reference_rows(
+    pool: pd.DataFrame, window: tuple[int, int], key: str
+) -> pd.DataFrame:
+    """剧本窗口参考行：窗口内每年至少 3 行；无观测时取最近年份补齐。"""
+    start, end = window
+    scenario = pool[pool["year"].between(start, end)]
+    if scenario.empty:
+        midpoint = (start + end) / 2.0
+        nearest = (
+            pool.assign(_distance=(pool["year"] - midpoint).abs())
+            .nsmallest(3, "_distance")
+            .drop(columns="_distance")
+        )
+        return nearest.drop_duplicates(subset=[key, "year"])
+    blocks = [
+        group.sort_values(key).head(3)
+        for _, group in scenario.groupby("year", sort=True)
+    ]
+    base = pd.concat(blocks)
+    if len(scenario) > len(base):
+        base = pd.concat(
+            [
+                base,
+                scenario.sample(n=min(60, len(scenario)), random_state=RANDOM_STATE),
+            ]
+        )
+    return base.drop_duplicates(subset=[key, "year"])
+
+
+def knn_reference_rows(
+    frame: pd.DataFrame, scenario_pool: pd.DataFrame | None = None
+) -> pd.DataFrame:
+    """真实历史切片：崩溃切片 + 大政体采样 + 剧本世纪分箱参考行。"""
+    pool = frame if scenario_pool is None else scenario_pool
+    scenario = _scenario_reference_rows(pool, SCENARIO_KNN_WINDOW, "group_id")
     crisis = frame[frame["crisis_label"] == 1]
     powers = frame[frame["cinc_ratio"] >= 0.55].iloc[::3]
     sample = frame.sample(n=min(140, len(frame)), random_state=RANDOM_STATE)
-    merged = pd.concat([crisis, powers, sample]).drop_duplicates(
-        subset=["group_id", "year"]
+    merged = pd.concat(
+        [
+            scenario.assign(_priority=0),
+            crisis.assign(_priority=1),
+            powers.assign(_priority=2),
+            sample.assign(_priority=3),
+        ]
     )
-    merged = merged.sort_values(["year", "group_id"]).head(320)
-    return merged
+    merged = (
+        merged.sort_values(["_priority", "year", "group_id"])
+        .drop_duplicates(subset=["group_id", "year"], keep="first")
+        .head(320)
+        .sort_values(["year", "group_id"])
+    )
+    return merged.drop(columns="_priority")
 
 
 def reference_label(row: pd.Series) -> str:
@@ -1043,7 +1089,7 @@ def train() -> tuple[dict[str, Any], dict[str, Any]]:
     }
 
     # ---------------------------------------------------------------- knn
-    reference_frame = knn_reference_rows(train_frame).reset_index(drop=True)
+    reference_frame = knn_reference_rows(train_frame, frame).reset_index(drop=True)
     reference_raw = preprocessor.named_steps["imputer"].transform(
         reference_frame[FEATURE_NAMES].to_numpy(dtype=float)
     )
@@ -1219,6 +1265,14 @@ def train() -> tuple[dict[str, Any], dict[str, Any]]:
                     "reference_rows": int(len(knn_reference)),
                     "metric": "euclidean",
                     "k": min(3, len(reference_frame)),
+                    "reference_year_range": [
+                        int(reference_frame["year"].min()),
+                        int(reference_frame["year"].max()),
+                    ],
+                    "scenario_window": [int(SCENARIO_KNN_WINDOW[0]), int(SCENARIO_KNN_WINDOW[1])],
+                    "scenario_overlap": bool(
+                        reference_frame["year"].between(*SCENARIO_KNN_WINDOW).any()
+                    ),
                 },
                 "description": "NearestNeighbors：真实 Seshat 历史切片镜像检索（含政体、年份、标签、11 维特征）。",
             },

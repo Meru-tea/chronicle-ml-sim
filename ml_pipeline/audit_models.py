@@ -27,6 +27,10 @@ from typing import Any
 
 import joblib
 import numpy as np
+from sklearn.impute import SimpleImputer
+from sklearn.linear_model import LogisticRegression
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
 from sklearn.metrics import (
     accuracy_score,
     average_precision_score,
@@ -128,6 +132,104 @@ def _ece(y_true: np.ndarray, probability: np.ndarray, bins: int = 10) -> float |
 
 def _split_mask(frame: Any, years: np.ndarray) -> np.ndarray:
     return frame["year"].isin(years).to_numpy()
+
+
+def cutoff_backtest(
+    frame: Any,
+    feature_names: list[str],
+    cutoff_year: int,
+    test_start: int,
+    test_end: int,
+    *,
+    bin_approximation: bool = False,
+) -> dict[str, Any]:
+    """固定逻辑回归的 rolling-origin 截止点回测（不调参、不看测试段）。
+
+    训练集 = ``war_label`` 非空且 ``year < cutoff_year``；测试集 = 剧本窗口内
+    ``war_label`` 非空的样本。返回 n / 正例 / ROC-AUC / PR-AUC / Brier / ECE(10)；
+    样本 <10 或训练/测试只有单一类别时给出 ``status='n/a'`` 及原因。
+    """
+    labels = frame["war_label"]
+    train_mask = (frame["year"] < cutoff_year) & labels.notna()
+    test_mask = (
+        (frame["year"] >= test_start)
+        & (frame["year"] <= test_end)
+        & labels.notna()
+    )
+    train = frame.loc[train_mask]
+    test = frame.loc[test_mask]
+
+    y_train = train["war_label"].astype(int).to_numpy()
+    y_test = test["war_label"].astype(int).to_numpy()
+    result: dict[str, Any] = {
+        "method": "fixed LogisticRegression(C=0.3, class_weight='balanced')",
+        "cutoff_year": int(cutoff_year),
+        "window": [int(test_start), int(test_end)],
+        "bin_approximation": bool(bin_approximation),
+        "train_n": int(len(train)),
+        "train_positives": int((y_train == 1).sum()),
+        "n": int(len(test)),
+        "positives": int((y_test == 1).sum()),
+    }
+    if bin_approximation:
+        result["bin_approximation_note"] = (
+            "era1 面板为世纪分箱，剧本窗口内无观测行；训练截止 year<-500、"
+            "测试取 -500/-400 两个世纪分箱，并非精确 -431/-403。"
+        )
+
+    if len(train) == 0:
+        result.update({"status": "n/a", "reason": "截止点之前没有有标签训练样本"})
+        return result
+    if len(np.unique(y_train)) < 2:
+        result.update({"status": "n/a", "reason": "训练段只有单一类别"})
+        return result
+    if len(test) < 10:
+        result.update({"status": "n/a", "reason": f"测试样本过少（n={len(test)} < 10）"})
+        return result
+    if len(np.unique(y_test)) < 2:
+        result.update({"status": "n/a", "reason": "测试段只有单一类别"})
+        return result
+
+    model = Pipeline(
+        [
+            ("imputer", SimpleImputer(strategy="median")),
+            ("scaler", StandardScaler()),
+            (
+                "clf",
+                LogisticRegression(
+                    C=0.3,
+                    max_iter=2000,
+                    class_weight="balanced",
+                    random_state=42,
+                ),
+            ),
+        ]
+    )
+    try:
+        model.fit(
+            train[feature_names].to_numpy(dtype=float),
+            y_train,
+        )
+        probability, error = _positive_proba(
+            model, test[feature_names].to_numpy(dtype=float)
+        )
+    except Exception as exc:  # pragma: no cover - 防御损坏数据
+        result.update({"status": "n/a", "reason": f"拟合/推理失败：{exc}"})
+        return result
+    if probability is None:
+        result.update({"status": "n/a", "reason": str(error)})
+        return result
+
+    result.update(
+        {
+            "status": "ok",
+            "roc_auc": _round(roc_auc_score(y_test, probability)),
+            "pr_auc": _round(average_precision_score(y_test, probability)),
+            "brier": _round(brier_score_loss(y_test, probability)),
+            "ece_10bin": _round(_ece(y_test, probability)),
+        }
+    )
+    return result
 
 
 def _split_stats(sub: Any) -> dict[str, Any]:
@@ -699,6 +801,29 @@ def audit_era(era: int) -> dict[str, Any]:
         **_scenario_splits(scenario_start, scenario_end, split_stats),
     }
 
+    # rolling-origin 截止点回测（固定基线；与 shipped bundle 无关）
+    bin_approximation = era == 1
+    cutoff_year = int(scenario_start) if scenario_start is not None else None
+    test_start = int(scenario_start) if scenario_start is not None else None
+    test_end = int(scenario_end) if scenario_end is not None else None
+    if bin_approximation:
+        # era1 面板为世纪分箱，-431..-403 无观测行；退化为 -500/-400 分箱。
+        cutoff_year, test_start, test_end = -500, -500, -400
+    if cutoff_year is None or test_start is None or test_end is None:
+        out["scenario_cutoff_backtest"] = {
+            "status": "n/a",
+            "reason": "era_config 缺少剧本窗口 start_year/end_year",
+        }
+    else:
+        out["scenario_cutoff_backtest"] = cutoff_backtest(
+            frame,
+            feature_names,
+            cutoff_year,
+            test_start,
+            test_end,
+            bin_approximation=bin_approximation,
+        )
+
     if "bundle" not in out:
         return out
     bundle = out.pop("bundle")
@@ -728,7 +853,24 @@ def audit_era(era: int) -> dict[str, Any]:
         ((metrics or {}).get("models", {}).get("knn_model", {}) or {}).get("metrics", {})
     )
     knn["reference_rows_from_metrics"] = metrics_knn.get("reference_rows")
+    knn["reference_year_range"] = metrics_knn.get("reference_year_range")
+    knn["metrics_scenario_window"] = metrics_knn.get("scenario_window")
+    knn["metrics_scenario_overlap"] = metrics_knn.get("scenario_overlap")
     out["knn"] = knn
+
+    # 后处理：isotonic 校准与剧本窗口 hindcast（直接读 metrics.json）
+    calibration = (metrics or {}).get("calibration") or {}
+    out["calibration"] = {
+        **calibration,
+        "war_risk_calibrator_in_bundle": bundle.get("war_risk_calibrator") is not None,
+        "stacking_calibrator_in_bundle": bundle.get("stacking_calibrator") is not None,
+    }
+    out["scenario_evaluation"] = (metrics or {}).get("scenario_evaluation") or {
+        "window": [scenario_start, scenario_end],
+        "n": 0,
+        "kind": "hindcast",
+        "reason": "metrics.json 无 scenario_evaluation",
+    }
 
     # OOD 默认开局
     out["ood"] = _audit_ood(era_id, config, metrics, na)
@@ -863,7 +1005,9 @@ def build_markdown(cards: dict[str, Any]) -> str:
     )
     lines.append("")
     lines.append(
-        "> 多数类基线 = `max(pos_rate, 1-pos_rate)`；ECE 为 10 个等宽概率桶的加权 |准确率−置信度|。"
+        "> 本节是 bundle 内 `war_risk_model` 的原始概率（未过 isotonic 校准器）；"
+        "校准前后对照见第 7 节。多数类基线 = `max(pos_rate, 1-pos_rate)`；"
+        "ECE 为 10 个等宽概率桶的加权 |准确率−置信度|。"
         "准确率低于多数类基线意味着 0.5 阈值在不平衡测试段上不如“全猜多数类”。"
     )
     lines.append("")
@@ -959,20 +1103,158 @@ def build_markdown(cards: dict[str, Any]) -> str:
     rows = []
     for era in ordered:
         knn = era.get("knn") or {}
+        window = knn.get("metrics_scenario_window") or [
+            knn.get("scenario_start"),
+            knn.get("scenario_end"),
+        ]
+        overlap = knn.get("metrics_scenario_overlap")
         rows.append(
             [
                 era["era"],
                 str(knn.get("references", "n/a")),
                 f"{knn.get('year_min', 'n/a')}–{knn.get('year_max', 'n/a')}",
-                f"{knn.get('scenario_start', 'n/a')}–{knn.get('scenario_end', 'n/a')}",
-                "是" if knn.get("overlaps_scenario") else "否",
+                f"{window[0]}–{window[1]}",
+                "是" if overlap else ("否" if overlap is False else "n/a"),
             ]
         )
-    lines.append(_table(["时代", "参考条数", "参考年份", "剧本窗口", "与剧本重叠"], rows))
+    lines.append(_table(["时代", "参考条数", "参考年份", "kNN 剧本窗口", "窗口内有参考行"], rows))
+    lines.append("")
+    lines.append(
+        "> era1 面板在 -431..-403 没有观测行，kNN 用最近世纪分箱 -500/-400；"
+        "era4 取 1995–2005，覆盖剧本 1997–2006 的前段。"
+    )
+    lines.append("")
+
+    # ---------------------------------------------------------------- calibration
+    lines.append("## 7. war_risk isotonic 校准（训练段 GroupKFold 折外拟合）")
+    rows = []
+    for era in ordered:
+        calibration = era.get("calibration") or {}
+        war = calibration.get("war_risk") or {}
+        stacking = calibration.get("stacking") or {}
+        rows.append(
+            [
+                era["era"],
+                str(calibration.get("method", "n/a")),
+                _fmt(war.get("brier_before")),
+                _fmt(war.get("brier_after")),
+                _fmt(war.get("ece_before")),
+                _fmt(war.get("ece_after")),
+                "是" if calibration.get("war_risk_calibrator_in_bundle") else "否",
+                str(stacking.get("status", "n/a")),
+            ]
+        )
+    lines.append(
+        _table(
+            [
+                "时代",
+                "方法",
+                "Brier 前",
+                "Brier 后",
+                "ECE 前",
+                "ECE 后",
+                "bundle 含校准器",
+                "stacking",
+            ],
+            rows,
+        )
+    )
+    lines.append("")
+    lines.append(
+        "> 校准器用训练段 `GroupKFold(5)` 折外概率拟合，测试段只用于前后对照，不参与拟合。"
+        "stacking 因 bundle 内 `StackingClassifier.cv` 保存了绑定完整训练集行号的折外索引，"
+        "无法在外部折子集上复用，故只报告原始测试 Brier/ECE。"
+    )
+    lines.append("")
+
+    # ---------------------------------------------------------------- scenario hindcast
+    lines.append("## 8. 剧本窗口回测（hindcast，非样本外）")
+    rows = []
+    for era in ordered:
+        scenario = era.get("scenario_evaluation") or {}
+        window = scenario.get("window") or [None, None]
+        rows.append(
+            [
+                era["era"],
+                f"{window[0]}–{window[1]}",
+                str(scenario.get("n", "n/a")),
+                str(scenario.get("positives", "n/a")),
+                _fmt(scenario.get("roc_auc")),
+                _fmt(scenario.get("pr_auc")),
+                _fmt(scenario.get("brier")),
+                _fmt(scenario.get("ece")),
+            ]
+        )
+    lines.append(
+        _table(
+            ["时代", "窗口", "n", "正例", "ROC-AUC", "PR-AUC", "Brier", "ECE"],
+            rows,
+        )
+    )
+    lines.append("")
+    lines.append(
+        "> `kind=hindcast`：剧本年份落在 shipped bundle 的训练/验证段，"
+        "指标不是样本外泛化，只能说明模型在剧本窗口内的排序与校准表现。"
+    )
+    lines.append("")
+
+    # ---------------------------------------------------------------- cutoff backtest
+    lines.append("## 9. 截止点回测（rolling-origin cutoff baseline）")
+    rows = []
+    for era in ordered:
+        cutoff = era.get("scenario_cutoff_backtest") or {}
+        window = cutoff.get("window") or [None, None]
+        cutoff_year = cutoff.get("cutoff_year")
+        note = cutoff.get("reason") or (
+            "世纪分箱近似" if cutoff.get("bin_approximation") else ""
+        )
+        rows.append(
+            [
+                era["era"],
+                f"year < {cutoff_year}" if cutoff_year is not None else "n/a",
+                f"{window[0]}–{window[1]}",
+                str(cutoff.get("train_n", "n/a")),
+                str(cutoff.get("n", "n/a")),
+                str(cutoff.get("positives", "n/a")),
+                _fmt(cutoff.get("roc_auc")),
+                _fmt(cutoff.get("pr_auc")),
+                _fmt(cutoff.get("brier")),
+                _fmt(cutoff.get("ece_10bin")),
+                note or "",
+            ]
+        )
+    lines.append(
+        _table(
+            [
+                "时代",
+                "训练截止",
+                "测试窗口",
+                "训练 n",
+                "测试 n",
+                "正例",
+                "ROC-AUC",
+                "PR-AUC",
+                "Brier",
+                "ECE(10)",
+                "备注",
+            ],
+            rows,
+        )
+    )
+    lines.append("")
+    lines.append(
+        "> 口径：每个时代只在 `year < 截止年` 的有标签样本上拟合 **固定** "
+        "`SimpleImputer(median) → StandardScaler → LogisticRegression(C=0.3, "
+        "max_iter=2000, class_weight='balanced', random_state=42)`，然后一次性在剧本窗口"
+        "（`war_label` 非空）上评估；**不调参、不使用测试段**。"
+        "这是同特征集上的 OOS 风格固定基线，**不是** shipped bundle 的表现。"
+        "era1 面板为世纪分箱，-431..-403 无观测行，故训练截止取 -500、测试取 -500/-400 "
+        "两个分箱，属显式近似。"
+    )
     lines.append("")
 
     # ---------------------------------------------------------------- ood
-    lines.append("## 7. 默认开局 OOD（对 bundle scaler 的 z 分数）")
+    lines.append("## 10. 默认开局 OOD（对 bundle scaler 的 z 分数）")
     rows = []
     for era in ordered:
         ood = era.get("ood") or {}
@@ -997,7 +1279,7 @@ def build_markdown(cards: dict[str, Any]) -> str:
     lines.append("")
 
     # ---------------------------------------------------------------- findings
-    lines.append("## 8. 主要发现")
+    lines.append("## 11. 主要发现")
     findings: list[str] = []
     for era in ordered:
         war = era.get("war_risk") or {}
@@ -1037,10 +1319,53 @@ def build_markdown(cards: dict[str, Any]) -> str:
 
     for era in ordered:
         knn = era.get("knn") or {}
-        if knn.get("overlaps_scenario") is False:
+        if knn.get("metrics_scenario_overlap") is False:
             findings.append(
                 f"- **{era['era']} kNN**：参考切片 {knn.get('year_min')}–{knn.get('year_max')}，"
-                f"与剧本 {knn.get('scenario_start')}–{knn.get('scenario_end')} **不重叠**。"
+                f"剧本窗口内没有参考行。"
+            )
+        else:
+            findings.append(
+                f"- **{era['era']} kNN**：参考切片 {knn.get('year_min')}–{knn.get('year_max')}，"
+                f"窗口 {knn.get('metrics_scenario_window')} 内已包含参考行。"
+            )
+
+    for era in ordered:
+        calibration = era.get("calibration") or {}
+        war = calibration.get("war_risk") or {}
+        if war.get("brier_after") is not None:
+            findings.append(
+                f"- **{era['era']} isotonic 校准**：测试 Brier {_fmt(war.get('brier_before'))} → "
+                f"{_fmt(war.get('brier_after'))}，ECE {_fmt(war.get('ece_before'))} → "
+                f"{_fmt(war.get('ece_after'))}；校准器 fit 于训练段 OOF。"
+            )
+
+    for era in ordered:
+        scenario = era.get("scenario_evaluation") or {}
+        window = scenario.get("window") or [None, None]
+        if scenario.get("n"):
+            findings.append(
+                f"- **{era['era']} 剧本窗口 hindcast**：{window[0]}–{window[1]}，"
+                f"n={scenario.get('n')}，AUC={_fmt(scenario.get('roc_auc'))}，"
+                f"PR-AUC={_fmt(scenario.get('pr_auc'))}，Brier={_fmt(scenario.get('brier'))}；"
+                "该窗口落在训练/验证段，不是样本外。"
+            )
+
+    for era in ordered:
+        cutoff = era.get("scenario_cutoff_backtest") or {}
+        window = cutoff.get("window") or [None, None]
+        if cutoff.get("status") == "ok":
+            extra = "（era1 为 -500/-400 世纪分箱近似）" if cutoff.get("bin_approximation") else ""
+            findings.append(
+                f"- **{era['era']} 截止点回测**：训练 year<{cutoff.get('cutoff_year')}，"
+                f"测试 {window[0]}–{window[1]}（n={cutoff.get('n')}，正例={cutoff.get('positives')}），"
+                f"AUC={_fmt(cutoff.get('roc_auc'))}，PR-AUC={_fmt(cutoff.get('pr_auc'))}，"
+                f"Brier={_fmt(cutoff.get('brier'))}，ECE={_fmt(cutoff.get('ece_10bin'))}{extra}；"
+                "这是固定逻辑回归基线的 OOS 风格结果，不是 shipped bundle。"
+            )
+        else:
+            findings.append(
+                f"- **{era['era']} 截止点回测**：n/a（{cutoff.get('reason', '未知原因')}）。"
             )
 
     for era in ordered:
@@ -1056,7 +1381,7 @@ def build_markdown(cards: dict[str, Any]) -> str:
     lines.append("")
 
     # ---------------------------------------------------------------- honest
-    lines.append("## 9. 答辩可用的诚实表述")
+    lines.append("## 12. 答辩可用的诚实表述")
     lines.append("")
     lines.append(
         "1. “`war_risk` 是**危机/崩溃风险**的弱到中等判别器；四时代测试 AUC 分别为 "
@@ -1072,7 +1397,9 @@ def build_markdown(cards: dict[str, Any]) -> str:
             f"{era['era']} {_fmt((era.get('war_risk') or {}).get('majority_baseline'))}"
             for era in ordered
         )
-        + "；在 era2/era3/era4 上 0.5 阈值的准确率低于该基线，原因是类别不平衡且概率未做校准。”"
+        + "；在 era2/era3/era4 上 0.5 阈值的准确率低于该基线。"
+        "后续已在训练段 OOF 概率上拟合 isotonic 校准器，测试段 Brier/ECE 均下降，"
+        "但 0.5 仍不是玩法阈值——运行时用 0.68/0.62 经校准器映射。”"
     )
     lines.append(
         "3. “只有 era3 的 `war_outcome` 使用 COW/MID 真实战争胜负标签；"
@@ -1095,13 +1422,24 @@ def build_markdown(cards: dict[str, Any]) -> str:
         "而不是宣称它可以精确推演下一回合。”"
     )
     lines.append(
-        "7. “kNN 面板只是历史切片检索；参考年份与剧本窗口不重叠的时代，"
-        "不能把检索结果称为‘同时代相似案例’。”"
+        "7. “kNN 面板是历史切片检索；四时代参考切片已保证剧本窗口内有参考行"
+        "（era1 用 -500/-400 世纪分箱，era4 用 1995–2005），"
+        "但检索结果仍只是最近邻示例，不构成因果证据。”"
+    )
+    cutoff_text = "、".join(
+        f"{era['era']} {_fmt((era.get('scenario_cutoff_backtest') or {}).get('roc_auc'))}"
+        for era in ordered
+    )
+    lines.append(
+        "8. “为量化样本外表现，我们另做了固定逻辑回归的截止点回测：训练只使用剧本开始前的数据，"
+        f"测试段一次性评估。四时代 ROC-AUC 分别为 {cutoff_text}。"
+        "这是同特征集上的 OOS 风格固定基线，不是 shipped bundle 的表现；"
+        "era1 因世纪分箱只能用 -500/-400 近似，且 era1/era3 的正例偏少，结论应谨慎。”"
     )
     lines.append("")
 
     # ---------------------------------------------------------------- retrain
-    lines.append("## 10. 需要重训才能修")
+    lines.append("## 13. 需要重训才能修")
     lines.append("")
     lines.append(
         "1. **era1 / era2 war_outcome**：era1 测试 AUC "
@@ -1110,29 +1448,23 @@ def build_markdown(cards: dict[str, Any]) -> str:
         "需要引入真实战争胜负标签（COW/MID）重训，或移除该模型的胜率输出。"
     )
     lines.append(
-        "2. **kNN 覆盖**：era1 参考年份 "
+        "2. **era1 基模型覆盖**：kNN 参考切片已补到 "
         f"{(eras.get('era1', {}).get('knn') or {}).get('year_min')}–{(eras.get('era1', {}).get('knn') or {}).get('year_max')}"
-        "、era4 参考年份 "
-        f"{(eras.get('era4', {}).get('knn') or {}).get('year_min')}–{(eras.get('era4', {}).get('knn') or {}).get('year_max')}"
-        "，均与各自剧本窗口不重叠；需要重新选择覆盖剧本年份的参考切片并重导出 bundle。"
+        "（含 -500/-400 世纪分箱），但 era1 war_risk 训练段仍止于 -1100；"
+        "要让模型真正见过剧本附近的世纪，需要重训并显式把 -500 前后样本纳入训练段。"
     )
     lines.append(
-        "3. **校准**：四时代 ECE(10) 为 "
-        + "、".join(
-            f"{era['era']} {_fmt((era.get('war_risk') or {}).get('ece_10bin'))}"
-            for era in ordered
-        )
-        + "，Brier 为 "
-        + "、".join(
-            f"{era['era']} {_fmt((era.get('war_risk') or {}).get('brier'))}"
-            for era in ordered
-        )
-        + "；需要在验证段做 Platt/isotonic 校准并重新选择阈值，且不能用测试段调参。"
+        "3. **校准与阈值**：isotonic 校准器只后处理现有 war_risk 概率，"
+        "训练段 OOF 拟合、测试段诊断；它不会提升 AUC，也不能替代基模型重训。"
+        "运行时 0.68/0.62 被映射到校准空间后，玩法平衡仍需单独回归验证。"
     )
     lines.append(
-        "4. **MID 同源泄漏/样本内评估**：era3 的 `relation_avg/relation_min` 由 `mid_hostility` 构造，"
+        "4. **MID 同源相关（残余）**：era3 的 `relation_avg/relation_min` 由 `mid_hostility` 构造，"
         "`war_onset_next` 又来自同一张 MID 开战记录；且剧本 1905–1918 完全落在训练段 1870–1918 内。"
-        "要修必须把剧本年份留出、改用滞后 MID 特征，并重新训练 era3。"
+        "已修复的是未来信息泄漏：`mid_hostility` 由“争端最终 hostlev 铺满全部年份”改为 0/1 "
+        "“争端正进行”指示，缺失值改为同国前向填充（不再线性插值），危机/LDA 标签不再读取最终敌对烈度，"
+        "并按因果面板重训 era3。剩余风险是 MID 与目标同源、以及剧本窗口仍为样本内 hindcast，"
+        "要彻底消除需外样本评估或改用滞后 MID 特征。"
     )
     lines.append(
         "5. **macro_regressor**：负 R² 指标需要重新设计目标/特征或更换模型族；"
@@ -1145,7 +1477,7 @@ def build_markdown(cards: dict[str, Any]) -> str:
     lines.append("")
 
     # ---------------------------------------------------------------- n/a
-    lines.append("## 11. n/a 字段与原因")
+    lines.append("## 14. n/a 字段与原因")
     na_rows = []
     for era in ordered:
         for item in era.get("na") or []:
@@ -1157,7 +1489,7 @@ def build_markdown(cards: dict[str, Any]) -> str:
     lines.append("")
 
     # ---------------------------------------------------------------- appendix
-    lines.append("## 12. 与 metrics.json 的一致性")
+    lines.append("## 15. 与 metrics.json 的一致性")
     lines.append(
         "`war_risk`、`war_outcome`、`macro_regressor` 的测试段数值均与 "
         "`models/eraN/metrics.json` 中的训练记录逐项比对；差异阈值 5e-4。"
@@ -1236,6 +1568,20 @@ def main() -> int:
             f"         war_outcome n={outcome.get('n')} AUC={_fmt(outcome.get('roc_auc'))} "
             f"CART flips={cart.get('flip_leaves')}/{cart.get('leaves')} "
             f"kNN overlap={knn.get('overlaps_scenario')} max|z|={_fmt(ood.get('max_abs_z'), 2)}"
+        )
+        calibration = (era.get("calibration") or {}).get("war_risk") or {}
+        scenario = era.get("scenario_evaluation") or {}
+        cutoff = era.get("scenario_cutoff_backtest") or {}
+        print(
+            f"         calibrated Brier={_fmt(calibration.get('brier_after'))} "
+            f"ECE={_fmt(calibration.get('ece_after'))} "
+            f"scenario n={scenario.get('n')} AUC={_fmt(scenario.get('roc_auc'))}"
+        )
+        print(
+            f"         cutoff n={cutoff.get('n')} pos={cutoff.get('positives')} "
+            f"AUC={_fmt(cutoff.get('roc_auc'))} Brier={_fmt(cutoff.get('brier'))} "
+            f"ECE={_fmt(cutoff.get('ece_10bin'))}"
+            + ("" if cutoff.get("status") == "ok" else f" ({cutoff.get('reason')})")
         )
     print(f"输出：{cards_path}")
     print(f"输出：{markdown_path}")

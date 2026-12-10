@@ -6,7 +6,10 @@
 - Militarized Interstate Disputes v5.0（MIDA/MIDB）
 
 面板：1870–1939，26 个主要国家。
-- 缺失值仅在“同国时间序列内”前向/线性插值，不使用全样本均值，避免未来信息泄漏。
+- 缺失值仅在同国时间序列内做前向填充（ffill），不使用全样本均值、也不做线性插值，
+  因此任何一年的取值都只依赖 ≤t 的观测，避免未来信息泄漏。
+- MID 特征只用“争端是否在当年进行中”的因果指示（1.0），不把争端的最终 hostlev
+  铺回早年；开战/胜负标签仍按争端起始年与 hostlev≥5 定义。
 - 四个宏观指标（economy/military/society/diplomacy）用“同国扩展窗口（expanding）百分位”
   构造 0–100 指数：t 年只使用 1870..t 的数据。
 
@@ -18,8 +21,10 @@ from __future__ import annotations
 
 import argparse
 import io
+import ssl
 import sys
 import time
+import urllib.error
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -138,13 +143,35 @@ OUTPUT_COLUMNS = [
 # 通用清洗工具
 # --------------------------------------------------------------------------
 def download_file(url: str, dest: Path, force: bool = False) -> Path:
-    """下载到本地；已存在且非空则复用。"""
+    """下载到本地；已存在且非空则复用。
+
+    本机 urllib 访问 correlatesofwar.org 常见 SSL/证书错误，此时回退到 requests
+    （沿用系统默认证书校验，不全局关闭 verify）。
+    """
     if dest.exists() and dest.stat().st_size > 1024 and not force:
         return dest
     dest.parent.mkdir(parents=True, exist_ok=True)
     req = urllib.request.Request(url, headers={"User-Agent": "chronicle-ml-sim/1.0"})
-    with urllib.request.urlopen(req, timeout=300) as resp:
-        dest.write_bytes(resp.read())
+    try:
+        with urllib.request.urlopen(req, timeout=300) as resp:
+            dest.write_bytes(resp.read())
+    except (urllib.error.URLError, ssl.SSLError) as exc:
+        import requests
+
+        print(f"[warn] urllib 失败（{exc}），改用 requests 下载 {url}")
+        tmp = dest.with_name(dest.name + ".part")
+        with requests.get(
+            url,
+            stream=True,
+            timeout=60,
+            headers={"User-Agent": "chronicle-ml-sim/1.0"},
+        ) as resp:
+            resp.raise_for_status()
+            with tmp.open("wb") as handle:
+                for chunk in resp.iter_content(chunk_size=1 << 20):
+                    if chunk:
+                        handle.write(chunk)
+        tmp.replace(dest)
     print(f"[get ] {url} -> {dest.name} ({dest.stat().st_size} B)")
     return dest
 
@@ -159,13 +186,22 @@ def extract_member(zip_path: Path, member: str, dest: Path, force: bool = False)
         if member in names:
             payload = outer.read(member)
         else:
-            nested = [n for n in names if n.lower().endswith(".zip")]
+            nested = [
+                n
+                for n in names
+                if n.lower().endswith(".zip")
+                and not n.startswith("__MACOSX")
+                and not Path(n).name.startswith("._")
+            ]
             payload = None
             for n in nested:
-                with zipfile.ZipFile(io.BytesIO(outer.read(n))) as inner:
-                    if member in inner.namelist():
-                        payload = inner.read(member)
-                        break
+                try:
+                    with zipfile.ZipFile(io.BytesIO(outer.read(n))) as inner:
+                        if member in inner.namelist():
+                            payload = inner.read(member)
+                            break
+                except zipfile.BadZipFile:
+                    continue
             if payload is None:
                 raise KeyError(f"{member} 不在 {zip_path.name}（含嵌套层）")
     dest.write_bytes(payload)
@@ -193,12 +229,15 @@ def safe_pct_change(series: pd.Series) -> pd.Series:
 
 
 def fill_within_country(df: pd.DataFrame, columns: Iterable[str], group: str = "cow_ccode") -> pd.DataFrame:
-    """仅在同国时间序列内做线性插值 + 前向填充（不使用全样本统计量）。"""
+    """仅在同国时间序列内做前向填充（只用过去观测，保留序列开头的缺失）。
+
+    不做线性插值：插值会用 t 年之后的观测回填 t 年，属于未来信息泄漏。
+    """
     df = df.sort_values([group, "year"]).copy()
     cols = list(columns)
     df[cols] = (
         df.groupby(group)[cols]
-        .transform(lambda s: s.interpolate(method="linear", limit_direction="forward"))
+        .transform(lambda s: s.ffill())
         .astype(float)
     )
     return df
@@ -323,7 +362,8 @@ def build_mid_features(mida: pd.DataFrame, midb: pd.DataFrame) -> pd.DataFrame:
 
     joined = participants.merge(disputes, on="dispnum", how="inner")
 
-    # 参与度与最高敌对烈度（按争端存续年份铺开）
+    # 参与度与“争端正进行”指示：只在 [styear, endyear] 内逐年铺 1.0。
+    # 不使用争端的最终 hostlev——那是争端结束才有的事实，铺回早年会造成未来信息泄漏。
     hostility: dict[tuple[int, int], float] = {}
     participation: dict[tuple[int, int], int] = {}
     for row in joined.itertuples(index=False):
@@ -336,7 +376,7 @@ def build_mid_features(mida: pd.DataFrame, midb: pd.DataFrame) -> pd.DataFrame:
         for year in range(start, end + 1):
             key = (row.cow_ccode, year)
             participation[key] = participation.get(key, 0) + 1
-            hostility[key] = max(hostility.get(key, 0.0), float(row.hostlev) if not np.isnan(row.hostlev) else 0.0)
+            hostility[key] = 1.0
 
     # 开战（hostlev=5）与胜负：以“开战年份 + 国家”为键
     onset_next: dict[tuple[int, int], int] = {}
@@ -445,12 +485,11 @@ def build_dataset(force: bool = False) -> pd.DataFrame:
     # 最后一年没有 y+1 观测 → 目标不可知
     panel.loc[panel["year"] >= PANEL_END, "war_onset_next"] = np.nan
 
-    # 跨表前向填充：四维指标需要联盟/冲突列先就位
+    # 跨表前向填充：四维指标需要联盟/冲突列先就位。只用过去观测（ffill），
+    # 序列开头的空值按“无记录”补 0。
     panel = panel.sort_values(["cow_ccode", "year"])
     for col in ("alliance_count", "defense_alliance_count", "mid_hostility", "mid_participation"):
-        panel[col] = panel.groupby("cow_ccode")[col].transform(
-            lambda s: s.interpolate(method="linear", limit_direction="forward").fillna(s.iloc[0])
-        )
+        panel[col] = panel.groupby("cow_ccode")[col].transform(lambda s: s.ffill().fillna(0.0))
     panel = add_indices(panel)
     panel = add_lags(panel)
 

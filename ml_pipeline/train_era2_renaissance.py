@@ -97,6 +97,8 @@ OUTPUT_DIR = ROOT / "models" / "era2"
 ERA_ID = "era2_renaissance"
 PLAYER = "VEN"
 METRIC_KEYS = ("economy", "military", "society", "diplomacy")
+SCENARIO_WINDOW = (1348, 1376)
+SCENARIO_KNN_WINDOW = (1348, 1376)
 SEED = 42
 RANDOM_STATE = SEED
 MACRO_SCALE = 0.05  # 年度指数差分 → 回合级政策变化量
@@ -539,8 +541,41 @@ def cluster_names(kmeans: Any, scaler: Pipeline, n_clusters: int) -> dict[int, s
     return labels
 
 
-def knn_reference_rows(frame: pd.DataFrame) -> pd.DataFrame:
-    """真实历史切片：危机年份 + 繁荣年份 + 随机采样，保持可解释且轻量。"""
+def _scenario_reference_rows(
+    pool: pd.DataFrame, window: tuple[int, int], key: str
+) -> pd.DataFrame:
+    """剧本窗口参考行：窗口内每年至少 3 行；无观测时取最近年份补齐。"""
+    start, end = window
+    scenario = pool[pool["year"].between(start, end)]
+    if scenario.empty:
+        midpoint = (start + end) / 2.0
+        nearest = (
+            pool.assign(_distance=(pool["year"] - midpoint).abs())
+            .nsmallest(3, "_distance")
+            .drop(columns="_distance")
+        )
+        return nearest.drop_duplicates(subset=[key, "year"])
+    blocks = [
+        group.sort_values(key).head(3)
+        for _, group in scenario.groupby("year", sort=True)
+    ]
+    base = pd.concat(blocks)
+    if len(scenario) > len(base):
+        base = pd.concat(
+            [
+                base,
+                scenario.sample(n=min(60, len(scenario)), random_state=RANDOM_STATE),
+            ]
+        )
+    return base.drop_duplicates(subset=[key, "year"])
+
+
+def knn_reference_rows(
+    frame: pd.DataFrame, scenario_pool: pd.DataFrame | None = None
+) -> pd.DataFrame:
+    """真实历史切片：危机年份 + 繁荣年份 + 随机采样 + 剧本窗口参考行。"""
+    pool = frame if scenario_pool is None else scenario_pool
+    scenario = _scenario_reference_rows(pool, SCENARIO_KNN_WINDOW, "country_code")
     crisis = frame[frame["crisis_label"] == 1]
     if len(crisis) > 160:
         crisis = crisis.sample(n=160, random_state=RANDOM_STATE)
@@ -548,10 +583,21 @@ def knn_reference_rows(frame: pd.DataFrame) -> pd.DataFrame:
     if len(prosperous) > 100:
         prosperous = prosperous.sample(n=100, random_state=RANDOM_STATE)
     sample = frame.sample(n=min(140, len(frame)), random_state=RANDOM_STATE)
-    merged = pd.concat([crisis, prosperous, sample]).drop_duplicates(
-        subset=["country_code", "year"]
+    merged = pd.concat(
+        [
+            scenario.assign(_priority=0),
+            crisis.assign(_priority=1),
+            prosperous.assign(_priority=2),
+            sample.assign(_priority=3),
+        ]
     )
-    return merged.sort_values(["year", "country_code"]).head(360)
+    merged = (
+        merged.sort_values(["_priority", "year", "country_code"])
+        .drop_duplicates(subset=["country_code", "year"], keep="first")
+        .head(360)
+        .sort_values(["year", "country_code"])
+    )
+    return merged.drop(columns="_priority")
 
 
 def reference_label(row: pd.Series) -> str:
@@ -1009,7 +1055,7 @@ def train() -> tuple[dict[str, Any], dict[str, Any]]:
     }
 
     # ---------------------------------------------------------------- knn
-    reference_frame = knn_reference_rows(train_frame).reset_index(drop=True)
+    reference_frame = knn_reference_rows(train_frame, frame).reset_index(drop=True)
     reference_raw = preprocessor.named_steps["imputer"].transform(
         reference_frame[FEATURE_NAMES].to_numpy(dtype=float)
     )
@@ -1173,6 +1219,14 @@ def train() -> tuple[dict[str, Any], dict[str, Any]]:
                     "reference_rows": int(len(knn_reference)),
                     "metric": "euclidean",
                     "k": min(3, len(reference_frame)),
+                    "reference_year_range": [
+                        int(reference_frame["year"].min()),
+                        int(reference_frame["year"].max()),
+                    ],
+                    "scenario_window": [int(SCENARIO_KNN_WINDOW[0]), int(SCENARIO_KNN_WINDOW[1])],
+                    "scenario_overlap": bool(
+                        reference_frame["year"].between(*SCENARIO_KNN_WINDOW).any()
+                    ),
                 },
                 "description": "NearestNeighbors：真实历史切片镜像检索（含国家、年份、标签、11 维特征）。",
             },
