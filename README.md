@@ -53,7 +53,7 @@
 - `risk_channels.crisis`：动态危机/GMM 触发消费；era1/2/4 为原危机模型，era3 为 Stacking 共识。
 - `model_status.war_outcome_trusted`：只有 era3 为 true；其余时代战报不得再声称 RBF SVM。
 - `model_status.macro_reliability`：测试 R² 为负的宏观指标在运行时回退 0.0，并在透视/图鉴标注「弱于均值基线，已回退」。
-- `war_risk_calibrator`：四时代 v1 bundle 内置 isotonic 校准器；运行时 0.68/0.62 阈值会映射到校准空间。
+- `war_risk_calibrator` / `stacking_calibrator`：四时代 v1 bundle 内置 isotonic 校准器（Stacking 用外层 GroupKFold OOF 拟合）；运行时 0.68/0.62 阈值会映射到校准空间。校准只改善 Brier/ECE，不改变 AUC。
 
 ---
 
@@ -172,19 +172,23 @@ python -m pytest -q tests/test_geo_invariants.py tests/test_webgl_map_assets.py 
   tests/test_military.py tests/test_stability.py tests/test_diplomacy_reputation.py \
   tests/test_capital_seats.py tests/test_colonial_income.py
 
-# 组 2：后端核心、四时代配置、v2/v3 bundle、战争/和谈/属国（约 8 分钟）
+# 组 2：后端核心、风险/可信度、四时代配置、v2/v3 bundle、战争/和谈/属国（约 8–10 分钟）
 python -m pytest -q tests/test_event_engine.py tests/test_event_integration.py \
   tests/test_backend_core.py tests/test_all_eras_config.py tests/test_ml_bundle_v2.py \
-  tests/test_combat_v3.py tests/test_subjects.py tests/test_wars.py tests/test_peace.py \
+  tests/test_combat_v3.py tests/test_risk_trust.py tests/test_scenario_backtest.py \
+  tests/test_ai_hostility.py tests/test_inference_correctness.py \
+  tests/test_subjects.py tests/test_wars.py tests/test_peace.py \
   tests/test_m1_engine_integration.py tests/test_launcher.py
 
 # 组 3：运行时整合与四时代省份（约 1 分钟）
 python -m pytest -q tests/test_m2_runtime_integration.py tests/test_provinces_era12.py \
   tests/test_provinces_era34.py tests/test_provinces_era4.py
 
-# 组 4：玩法与四时代全链路（约 14 分钟）
+# 组 4：玩法与四时代全链路（约 8–10 分钟）
 python -m pytest -q tests/test_gameplay_ml.py tests/test_e2e_all_eras.py
 ```
+
+当前基线：核心/风险组 `133 passed`，`test_e2e_all_eras + test_all_eras_config` `35 passed`，`test_gameplay_ml` `24 passed`。
 
 覆盖后端 12 个 API 契约、四时代配置一致性、启动器与 PyInstaller spec，以及 `tests/test_e2e_all_eras.py` 的四时代全链路验收（真实模型、GeoJSON 大小/邻国 code、首页与静态资源、正常/超预算预览、同盟/贸易/宣战、全回合终局、X-Ray、图鉴真实指标、离线资源扫描）。
 

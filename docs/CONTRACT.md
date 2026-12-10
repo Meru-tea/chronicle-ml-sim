@@ -59,9 +59,9 @@
 | 位置 | 键 | 说明 |
 | :--- | :--- | :--- |
 | `bundle.joblib` | `war_risk_calibrator` | 可选 isotonic/回归校准器；输入 2D 概率、输出 1D 概率，单调。存在时 `metadata.war_risk_calibrated=true`。 |
-| `bundle.joblib` | `stacking_calibrator` | 同上，用于 Stacking 共识；当前四时代 v1 只校准 `war_risk`，Stacking 仍为 raw。 |
+| `bundle.joblib` | `stacking_calibrator` | 同上，用于 Stacking 共识；四时代 v1 均已写入，校准器用外层 GroupKFold OOF 概率拟合。 |
 | `bundle.joblib` | `war_outcome_trusted` | 可选显式覆盖；缺省由 `metrics.json` 的权威标签、测试 n、测试 ROC-AUC 推导。`false` 时胜负输出必须是兰彻斯特先验。 |
-| `metrics.json` | `calibration` | `{method, fit_split, war_risk:{brier_before,after,ece_before,after}, stacking:{status,reason}}`。 |
+| `metrics.json` | `calibration` | `{method, fit_split, war_risk:{brier_before,after,ece_before,after}, stacking:{status,fit_split,brier_before,after,ece_before,after}}`。 |
 | `metrics.json` | `scenario_evaluation` | 现有 bundle 在剧本窗口内的 **hindcast** 指标（n/pos/AUC/PR/Brier/ECE），必须带 `kind="hindcast"` 与 `caveat`。 |
 | `metrics.json` | `scenario_cutoff_backtest` | 只用窗口前数据拟合的固定 Logistic 基线，在剧本窗口上的 OOS-style 指标；era1 使用世纪分箱并带 `bin_approximation`。 |
 
