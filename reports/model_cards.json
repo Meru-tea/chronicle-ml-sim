@@ -7,13 +7,16 @@
         "fit_split": "train_groupkfold_oof",
         "method": "isotonic",
         "stacking": {
+          "brier_after": 0.26856,
           "brier_before": 0.291419,
+          "ece_after": 0.105681,
           "ece_before": 0.210227,
+          "fit_split": "outer GroupKFold OOF",
           "n_test": 155,
-          "reason": "bundle 的 StackingClassifier 把 GroupKFold(5) 折外索引存成 cv=list（绑定完整训练集行号），无法在 GroupKFold 外层折的子集上复用；重建集成不属于后校准，故不拟合 stacking_calibrator。",
-          "status": "raw_only"
+          "n_train": 631,
+          "status": "isotonic"
         },
-        "stacking_calibrator_in_bundle": false,
+        "stacking_calibrator_in_bundle": true,
         "war_risk": {
           "brier_after": 0.295499,
           "brier_before": 0.310191,
@@ -400,13 +403,16 @@
         "fit_split": "train_groupkfold_oof",
         "method": "isotonic",
         "stacking": {
+          "brier_after": 0.24479,
           "brier_before": 0.322103,
+          "ece_after": 0.19845,
           "ece_before": 0.378718,
+          "fit_split": "outer GroupKFold OOF",
           "n_test": 720,
-          "reason": "bundle 的 StackingClassifier 把 GroupKFold(5) 折外索引存成 cv=list（绑定完整训练集行号），无法在 GroupKFold 外层折的子集上复用；重建集成不属于后校准，故不拟合 stacking_calibrator。",
-          "status": "raw_only"
+          "n_train": 1886,
+          "status": "isotonic"
         },
-        "stacking_calibrator_in_bundle": false,
+        "stacking_calibrator_in_bundle": true,
         "war_risk": {
           "brier_after": 0.197425,
           "brier_before": 0.280691,
@@ -799,13 +805,16 @@
         "fit_split": "train_groupkfold_oof",
         "method": "isotonic",
         "stacking": {
+          "brier_after": 0.106764,
           "brier_before": 0.209753,
+          "ece_after": 0.065163,
           "ece_before": 0.333351,
+          "fit_split": "outer GroupKFold OOF",
           "n_test": 240,
-          "reason": "bundle 的 StackingClassifier 把 GroupKFold(5) 折外索引存成 cv=list（绑定完整训练集行号），无法在 GroupKFold 外层折的子集上复用；重建集成不属于后校准，故不拟合 stacking_calibrator。",
-          "status": "raw_only"
+          "n_train": 1136,
+          "status": "isotonic"
         },
-        "stacking_calibrator_in_bundle": false,
+        "stacking_calibrator_in_bundle": true,
         "war_risk": {
           "brier_after": 0.103652,
           "brier_before": 0.189138,
@@ -1190,13 +1199,16 @@
         "fit_split": "train_groupkfold_oof",
         "method": "isotonic",
         "stacking": {
+          "brier_after": 0.16293,
           "brier_before": 0.190494,
+          "ece_after": 0.081752,
           "ece_before": 0.156234,
+          "fit_split": "outer GroupKFold OOF",
           "n_test": 329,
-          "reason": "bundle 的 StackingClassifier 把 GroupKFold(5) 折外索引存成 cv=list（绑定完整训练集行号），无法在 GroupKFold 外层折的子集上复用；重建集成不属于后校准，故不拟合 stacking_calibrator。",
-          "status": "raw_only"
+          "n_train": 1669,
+          "status": "isotonic"
         },
-        "stacking_calibrator_in_bundle": false,
+        "stacking_calibrator_in_bundle": true,
         "war_risk": {
           "brier_after": 0.164717,
           "brier_before": 0.189945,

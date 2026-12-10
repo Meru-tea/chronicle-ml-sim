@@ -82,15 +82,24 @@
 
 > era1 面板在 -431..-403 没有观测行，kNN 用最近世纪分箱 -500/-400；era4 取 1995–2005，覆盖剧本 1997–2006 的前段。
 
-## 7. war_risk isotonic 校准（训练段 GroupKFold 折外拟合）
-| 时代 | 方法 | Brier 前 | Brier 后 | ECE 前 | ECE 后 | bundle 含校准器 | stacking |
-|---|---|---|---|---|---|---|---|
-| era1 | isotonic | 0.3102 | 0.2955 | 0.2587 | 0.2000 | 是 | raw_only |
-| era2 | isotonic | 0.2807 | 0.1974 | 0.3028 | 0.1280 | 是 | raw_only |
-| era3 | isotonic | 0.1891 | 0.1037 | 0.2796 | 0.0603 | 是 | raw_only |
-| era4 | isotonic | 0.1899 | 0.1647 | 0.1656 | 0.0833 | 是 | raw_only |
+## 7. post-hoc isotonic 校准（GroupKFold OOF 拟合）
+| 时代 | 方法 | Brier 前 | Brier 后 | ECE 前 | ECE 后 | bundle 含校准器 |
+|---|---|---|---|---|---|---|
+| era1 | isotonic | 0.3102 | 0.2955 | 0.2587 | 0.2000 | 是 |
+| era2 | isotonic | 0.2807 | 0.1974 | 0.3028 | 0.1280 | 是 |
+| era3 | isotonic | 0.1891 | 0.1037 | 0.2796 | 0.0603 | 是 |
+| era4 | isotonic | 0.1899 | 0.1647 | 0.1656 | 0.0833 | 是 |
 
-> 校准器用训练段 `GroupKFold(5)` 折外概率拟合，测试段只用于前后对照，不参与拟合。stacking 因 bundle 内 `StackingClassifier.cv` 保存了绑定完整训练集行号的折外索引，无法在外部折子集上复用，故只报告原始测试 Brier/ECE。
+**stacking 熔炼概率（外层 GroupKFold OOF 拟合）**
+
+| 时代 | 状态 | OOF n | 测试 n | Brier 前 | Brier 后 | ECE 前 | ECE 后 | bundle 含校准器 | 备注 |
+|---|---|---|---|---|---|---|---|---|---|
+| era1 | isotonic | 631 | 155 | 0.2914 | 0.2686 | 0.2102 | 0.1057 | 是 |  |
+| era2 | isotonic | 1886 | 720 | 0.3221 | 0.2448 | 0.3787 | 0.1984 | 是 |  |
+| era3 | isotonic | 1136 | 240 | 0.2098 | 0.1068 | 0.3334 | 0.0652 | 是 |  |
+| era4 | isotonic | 1669 | 329 | 0.1905 | 0.1629 | 0.1562 | 0.0818 | 是 |  |
+
+> war_risk 校准器用训练段 `GroupKFold(5)` 折外概率拟合。stacking 校准器用**外层 `GroupKFold(5)`**：每折 clone 已部署的 stacking Pipeline，在折内训练集上重新拟合（内部 `cv=list` 绑定完整训练集行号，子集上失效时按子集重建 GroupKFold），再预测折外概率，最后在全部 OOF 概率上拟合 isotonic。测试段只用于前后对照，不参与拟合。**校准只改变概率刻度，不改变排序，因此不提升 AUC。**
 
 ## 8. 剧本窗口回测（hindcast，非样本外）
 | 时代 | 窗口 | n | 正例 | ROC-AUC | PR-AUC | Brier | ECE |
@@ -141,6 +150,10 @@
 - **era2 isotonic 校准**：测试 Brier 0.2807 → 0.1974，ECE 0.3028 → 0.1280；校准器 fit 于训练段 OOF。
 - **era3 isotonic 校准**：测试 Brier 0.1891 → 0.1037，ECE 0.2796 → 0.0603；校准器 fit 于训练段 OOF。
 - **era4 isotonic 校准**：测试 Brier 0.1899 → 0.1647，ECE 0.1656 → 0.0833；校准器 fit 于训练段 OOF。
+- **era1 stacking isotonic 校准**：测试 Brier 0.2914 → 0.2686，ECE 0.2102 → 0.1057；校准器 fit 于外层 GroupKFold(5) OOF，测试段不参与拟合。
+- **era2 stacking isotonic 校准**：测试 Brier 0.3221 → 0.2448，ECE 0.3787 → 0.1984；校准器 fit 于外层 GroupKFold(5) OOF，测试段不参与拟合。
+- **era3 stacking isotonic 校准**：测试 Brier 0.2098 → 0.1068，ECE 0.3334 → 0.0652；校准器 fit 于外层 GroupKFold(5) OOF，测试段不参与拟合。
+- **era4 stacking isotonic 校准**：测试 Brier 0.1905 → 0.1629，ECE 0.1562 → 0.0818；校准器 fit 于外层 GroupKFold(5) OOF，测试段不参与拟合。
 - **era1 剧本窗口 hindcast**：-500–-400，n=36，AUC=0.5417，PR-AUC=0.5310，Brier=0.3738；该窗口落在训练/验证段，不是样本外。
 - **era2 剧本窗口 hindcast**：1348–1376，n=145，AUC=0.6134，PR-AUC=0.4353，Brier=0.2089；该窗口落在训练/验证段，不是样本外。
 - **era3 剧本窗口 hindcast**：1905–1918，n=347，AUC=0.6763，PR-AUC=0.1802，Brier=0.1082；该窗口落在训练/验证段，不是样本外。
@@ -169,7 +182,7 @@
 
 1. **era1 / era2 war_outcome**：era1 测试 AUC 0.3465（低于 0.5），era2 测试 n=2。需要引入真实战争胜负标签（COW/MID）重训，或移除该模型的胜率输出。
 2. **era1 基模型覆盖**：kNN 参考切片已补到 -13600–-400（含 -500/-400 世纪分箱），但 era1 war_risk 训练段仍止于 -1100；要让模型真正见过剧本附近的世纪，需要重训并显式把 -500 前后样本纳入训练段。
-3. **校准与阈值**：isotonic 校准器只后处理现有 war_risk 概率，训练段 OOF 拟合、测试段诊断；它不会提升 AUC，也不能替代基模型重训。运行时 0.68/0.62 被映射到校准空间后，玩法平衡仍需单独回归验证。
+3. **校准与阈值**：isotonic 校准器（`war_risk_calibrator`、`stacking_calibrator`）只后处理现有概率，分别用训练段 GroupKFold OOF 与外层 GroupKFold OOF 拟合，测试段只做诊断；校准不提升 AUC，也不能替代基模型重训。运行时 0.68/0.62 被映射到校准空间后，玩法平衡仍需单独回归验证。
 4. **MID 同源相关（残余）**：era3 的 `relation_avg/relation_min` 由 `mid_hostility` 构造，`war_onset_next` 又来自同一张 MID 开战记录；且剧本 1905–1918 完全落在训练段 1870–1918 内。已修复的是未来信息泄漏：`mid_hostility` 由“争端最终 hostlev 铺满全部年份”改为 0/1 “争端正进行”指示，缺失值改为同国前向填充（不再线性插值），危机/LDA 标签不再读取最终敌对烈度，并按因果面板重训 era3。剩余风险是 MID 与目标同源、以及剧本窗口仍为样本内 hindcast，要彻底消除需外样本评估或改用滞后 MID 特征。
 5. **macro_regressor**：负 R² 指标需要重新设计目标/特征或更换模型族；monotonic/线性外推不能靠调阈值修复。
 6. **CART 展示口径**：若要让判词与原始多数类一致，需要在训练时去掉 `class_weight='balanced'` 或改为在叶节点显式保存原始类别比例，然后重训 CART。

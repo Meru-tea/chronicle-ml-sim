@@ -36,11 +36,14 @@
     "fit_split": "train_groupkfold_oof",
     "method": "isotonic",
     "stacking": {
+      "brier_after": 0.24479,
       "brier_before": 0.322103,
+      "ece_after": 0.19845,
       "ece_before": 0.378718,
+      "fit_split": "outer GroupKFold OOF",
       "n_test": 720,
-      "reason": "bundle 的 StackingClassifier 把 GroupKFold(5) 折外索引存成 cv=list（绑定完整训练集行号），无法在 GroupKFold 外层折的子集上复用；重建集成不属于后校准，故不拟合 stacking_calibrator。",
-      "status": "raw_only"
+      "n_train": 1886,
+      "status": "isotonic"
     },
     "war_risk": {
       "brier_after": 0.197425,
@@ -1124,7 +1127,7 @@
   },
   "refresh": {
     "base_retrain": false,
-    "calibration": "isotonic_war_risk",
+    "calibration": "isotonic_war_risk+stacking",
     "knn": "scenario_aware",
     "script": "ml_pipeline/refresh_bundles.py"
   },

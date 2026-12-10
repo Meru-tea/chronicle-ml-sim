@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""后处理四时代 v1 bundle：剧本感知 kNN + isotonic 风险校准 + 剧本窗口回测。
+"""后处理四时代 v1 bundle：剧本感知 kNN + isotonic 风险/stacking 校准 + 剧本窗口回测。
 
 不重训基模型、不改特征 schema。流程对每个时代：
 
@@ -7,7 +7,10 @@
    保证至少覆盖剧本窗口（era1 用 -500/-400 世纪分箱，era4 用 1995–2005）；
 2. 以训练段 ``GroupKFold(5)`` 折外概率拟合 ``IsotonicRegression``，写入
    ``bundle["war_risk_calibrator"]``，并记录测试段校准前后的 Brier/ECE；
-3. 在剧本窗口（era1 用最近世纪分箱）上计算 hindcast 指标。
+3. 以**外层 GroupKFold(5)** 折外 stacking 概率（每折 clone 已部署的 stacking
+   Pipeline 重新拟合）拟合 ``IsotonicRegression``，写入
+   ``bundle["stacking_calibrator"]``，同样记录测试段校准前后的 Brier/ECE；
+4. 在剧本窗口（era1 用最近世纪分箱）上计算 hindcast 指标。
 
 ``bundle.joblib`` / ``metrics.json`` 原子替换；``generated_at`` 沿用原值且不含
 运行时时间，因此重复运行产物哈希稳定。
@@ -108,6 +111,81 @@ def _group_oof_proba(
         else:
             oof[test_index] = float(y[train_index].mean())
     return oof
+
+
+def _group_cv_pairs(
+    n_samples: int, y: np.ndarray, groups: np.ndarray
+) -> list[tuple[np.ndarray, np.ndarray]] | None:
+    """在子集上构造显式 GroupKFold 索引；每折训练段都要求两类齐全。"""
+    n_groups = len(np.unique(groups))
+    for splits in range(min(N_CV_FOLDS, n_groups), 1, -1):
+        try:
+            pairs = list(
+                GroupKFold(n_splits=splits).split(np.zeros(n_samples), y, groups)
+            )
+        except ValueError:
+            continue
+        if all(len(np.unique(y[train])) > 1 for train, _ in pairs):
+            return pairs
+    return None
+
+
+def _stacking_cv_for_subset(
+    stack: Any, n_samples: int, y: np.ndarray, groups: np.ndarray
+) -> Any | None:
+    """复用原内部 CV；行号绑定的 cv=list 在子集上失效时按子集重建。"""
+    cv = getattr(stack, "cv", None)
+    if isinstance(cv, (int, np.integer)):
+        return int(cv) if int(cv) >= 2 else None
+    if not isinstance(cv, (list, tuple)):
+        return cv
+    try:
+        pairs = [(np.asarray(train), np.asarray(test)) for train, test in cv]
+    except (TypeError, ValueError):
+        return cv
+    valid = all(
+        len(train) > 0
+        and len(test) > 0
+        and int(train.max()) < n_samples
+        and int(test.max()) < n_samples
+        and len(np.unique(y[train])) > 1
+        for train, test in pairs
+    )
+    return cv if valid else _group_cv_pairs(n_samples, y, groups)
+
+
+def _stacking_oof_proba(
+    model: Any, X: np.ndarray, y: np.ndarray, groups: np.ndarray
+) -> tuple[np.ndarray | None, str | None]:
+    """外层 GroupKFold(5) 折外 stacking 概率（每折整条 Pipeline 重新拟合）。"""
+    if len(np.unique(y)) < 2:
+        return None, "训练段只有单一类别"
+    oof = np.full(len(y), float(np.mean(y)), dtype=float)
+    fitted = 0
+    for train_index, valid_index in GroupKFold(n_splits=N_CV_FOLDS).split(
+        X, y, groups
+    ):
+        y_fold = y[train_index]
+        if len(np.unique(y_fold)) < 2:
+            continue
+        fold = clone(model)
+        stack = getattr(fold, "named_steps", {}).get("stack")
+        if stack is not None:
+            cv = _stacking_cv_for_subset(
+                stack, len(train_index), y_fold, groups[train_index]
+            )
+            if cv is None:
+                return None, "外层折子集无法构造内部 GroupKFold"
+            stack.set_params(cv=cv)
+        try:
+            fold.fit(X[train_index], y_fold)
+        except Exception as exc:  # pragma: no cover - 防御训练失败
+            return None, f"外层折拟合失败：{exc}"
+        oof[valid_index] = _positive_proba(fold, X[valid_index])
+        fitted += 1
+    if fitted != N_CV_FOLDS:
+        return None, f"有效外层折不足（{fitted}/{N_CV_FOLDS}）"
+    return oof, None
 
 
 def _calibrated(calibrator: IsotonicRegression, probability: np.ndarray) -> np.ndarray:
@@ -239,27 +317,47 @@ def _fit_calibration(
     return calibrator, war_risk
 
 
-def _stacking_test_metrics(
-    bundle: dict[str, Any], X_test: np.ndarray, y_test: np.ndarray
-) -> dict[str, Any]:
+def _fit_stacking_calibration(
+    bundle: dict[str, Any],
+    X_train: np.ndarray,
+    y_train: np.ndarray,
+    groups: np.ndarray,
+    X_test: np.ndarray,
+    y_test: np.ndarray,
+) -> tuple[IsotonicRegression | None, dict[str, Any]]:
     model = bundle.get("stacking_model")
-    if model is None or len(y_test) == 0:
-        return {"status": "skipped", "reason": "bundle 无 stacking_model 或测试段无标签"}
+    fit_split = "outer GroupKFold OOF"
+    if model is None:
+        return None, {"status": "n/a", "reason": "bundle 无 stacking_model"}
+    if len(y_test) == 0:
+        return None, {"status": "n/a", "reason": "测试段无标签"}
     try:
-        probability = _positive_proba(model, X_test)
+        before = _positive_proba(model, X_test)
     except Exception as exc:  # pragma: no cover - 防御损坏 bundle
-        return {"status": "skipped", "reason": f"stacking predict_proba 失败：{exc}"}
-    return {
-        "status": "raw_only",
-        "reason": (
-            "bundle 的 StackingClassifier 把 GroupKFold(5) 折外索引存成 cv=list"
-            "（绑定完整训练集行号），无法在 GroupKFold 外层折的子集上复用；"
-            "重建集成不属于后校准，故不拟合 stacking_calibrator。"
-        ),
+        return None, {"status": "n/a", "reason": f"stacking predict_proba 失败：{exc}"}
+
+    summary: dict[str, Any] = {
+        "fit_split": fit_split,
+        "n_train": int(len(y_train)),
         "n_test": int(len(y_test)),
-        "brier_before": round(float(brier_score_loss(y_test, probability)), 6),
-        "ece_before": round(_ece(y_test, probability), 6),
+        "brier_before": round(float(brier_score_loss(y_test, before)), 6),
+        "ece_before": round(_ece(y_test, before), 6),
     }
+    oof, reason = _stacking_oof_proba(model, X_train, y_train, groups)
+    if oof is None:
+        summary.update({"status": "n/a", "reason": reason})
+        return None, summary
+
+    calibrator = IsotonicRegression(out_of_bounds="clip").fit(oof, y_train)
+    after = _calibrated(calibrator, before)
+    summary.update(
+        {
+            "status": "isotonic",
+            "brier_after": round(float(brier_score_loss(y_test, after)), 6),
+            "ece_after": round(_ece(y_test, after), 6),
+        }
+    )
+    return calibrator, summary
 
 
 def _scenario_evaluation(
@@ -375,11 +473,18 @@ def refresh_era(era: int) -> dict[str, Any]:
     )
     bundle["war_risk_calibrator"] = calibrator
 
+    stacking_calibrator, stacking_calibration = _fit_stacking_calibration(
+        bundle, X_train, y_train, groups, X_test, y_test
+    )
+    bundle.pop("stacking_calibrator", None)
+    if stacking_calibrator is not None:
+        bundle["stacking_calibrator"] = stacking_calibrator
+
     metrics["calibration"] = {
         "method": "isotonic",
         "fit_split": "train_groupkfold_oof",
         "war_risk": war_risk_calibration,
-        "stacking": _stacking_test_metrics(bundle, X_test, y_test),
+        "stacking": stacking_calibration,
     }
     metrics["scenario_evaluation"] = _scenario_evaluation(
         era, module, bundle, calibrator, frame
@@ -388,7 +493,7 @@ def refresh_era(era: int) -> dict[str, Any]:
         "script": "ml_pipeline/refresh_bundles.py",
         "base_retrain": False,
         "knn": "scenario_aware",
-        "calibration": "isotonic_war_risk",
+        "calibration": "isotonic_war_risk+stacking",
     }
 
     _atomic_dump(bundle, bundle_path)
@@ -397,6 +502,7 @@ def refresh_era(era: int) -> dict[str, Any]:
         "era": module.ERA_ID,
         "knn": knn_summary,
         "calibration": war_risk_calibration,
+        "stacking_calibration": stacking_calibration,
         "scenario": metrics["scenario_evaluation"],
         "bundle_sha256": _sha256(bundle_path),
         "metrics_sha256": _sha256(metrics_path),
@@ -420,6 +526,19 @@ def main() -> int:
             f"{calibration['brier_after']}，ECE {calibration['ece_before']} → "
             f"{calibration['ece_after']}"
         )
+        stacking = summary["stacking_calibration"]
+        if stacking.get("status") == "isotonic":
+            print(
+                f"         stacking Brier {stacking['brier_before']} → "
+                f"{stacking['brier_after']}，ECE {stacking['ece_before']} → "
+                f"{stacking['ece_after']}"
+            )
+        else:
+            print(
+                f"         stacking 校准 n/a：{stacking.get('reason')}；"
+                f"原始 Brier={stacking.get('brier_before')} "
+                f"ECE={stacking.get('ece_before')}"
+            )
         print(
             f"         scenario {scenario['window'][0]}..{scenario['window'][1]} "
             f"n={scenario['n']} AUC={scenario['roc_auc']} "

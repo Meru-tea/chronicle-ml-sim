@@ -142,7 +142,7 @@ def test_predict_macro_step_zeroes_unreliable_metrics() -> None:
 def test_optional_calibrator_is_applied_without_being_required() -> None:
     gateway = _gateway("era1")
     assert gateway.metadata()["war_risk_calibrated"] is True
-    assert gateway.metadata()["stacking_calibrated"] is False
+    assert gateway.metadata()["stacking_calibrated"] is True
 
     class _Calibrator:
         def predict(self, X: np.ndarray) -> np.ndarray:
@@ -151,12 +151,14 @@ def test_optional_calibrator_is_applied_without_being_required() -> None:
     bundle = gateway.bundle
     assert bundle is not None
     original_calibrator = bundle.get("war_risk_calibrator")
+    original_stacking = bundle.pop("stacking_calibrator", None)
     bundle["war_risk_calibrator"] = _Calibrator()
     bundle["war_outcome_trusted"] = True
     try:
         assert gateway._apply_calibrator("war_risk_calibrator", 0.1) == pytest.approx(0.9)
         assert gateway.metadata()["war_risk_calibrated"] is True
         assert gateway.risk_threshold(0.68) == pytest.approx(0.9)
+        # 无 stacking_calibrator 时阈值原样返回；有校准器时按单调映射处理。
         assert gateway.risk_threshold(0.62, "stacking") == pytest.approx(0.62)
         # bundle 显式键优先于 metrics（era1 指标本应判 False）。
         assert gateway.war_outcome_trusted is True
@@ -172,6 +174,8 @@ def test_optional_calibrator_is_applied_without_being_required() -> None:
             bundle.pop("war_risk_calibrator", None)
         else:
             bundle["war_risk_calibrator"] = original_calibrator
+        if original_stacking is not None:
+            bundle["stacking_calibrator"] = original_stacking
         bundle.pop("war_outcome_trusted", None)
 
 

@@ -1126,12 +1126,11 @@ def build_markdown(cards: dict[str, Any]) -> str:
     lines.append("")
 
     # ---------------------------------------------------------------- calibration
-    lines.append("## 7. war_risk isotonic 校准（训练段 GroupKFold 折外拟合）")
+    lines.append("## 7. post-hoc isotonic 校准（GroupKFold OOF 拟合）")
     rows = []
     for era in ordered:
         calibration = era.get("calibration") or {}
         war = calibration.get("war_risk") or {}
-        stacking = calibration.get("stacking") or {}
         rows.append(
             [
                 era["era"],
@@ -1141,29 +1140,60 @@ def build_markdown(cards: dict[str, Any]) -> str:
                 _fmt(war.get("ece_before")),
                 _fmt(war.get("ece_after")),
                 "是" if calibration.get("war_risk_calibrator_in_bundle") else "否",
-                str(stacking.get("status", "n/a")),
+            ]
+        )
+    lines.append(
+        _table(
+            ["时代", "方法", "Brier 前", "Brier 后", "ECE 前", "ECE 后", "bundle 含校准器"],
+            rows,
+        )
+    )
+    lines.append("")
+    lines.append("**stacking 熔炼概率（外层 GroupKFold OOF 拟合）**")
+    lines.append("")
+    rows = []
+    for era in ordered:
+        calibration = era.get("calibration") or {}
+        stacking = calibration.get("stacking") or {}
+        status = stacking.get("status", "n/a")
+        rows.append(
+            [
+                era["era"],
+                status,
+                str(stacking.get("n_train", "n/a")),
+                str(stacking.get("n_test", "n/a")),
+                _fmt(stacking.get("brier_before")),
+                _fmt(stacking.get("brier_after")),
+                _fmt(stacking.get("ece_before")),
+                _fmt(stacking.get("ece_after")),
+                "是" if calibration.get("stacking_calibrator_in_bundle") else "否",
+                stacking.get("reason") or "",
             ]
         )
     lines.append(
         _table(
             [
                 "时代",
-                "方法",
+                "状态",
+                "OOF n",
+                "测试 n",
                 "Brier 前",
                 "Brier 后",
                 "ECE 前",
                 "ECE 后",
                 "bundle 含校准器",
-                "stacking",
+                "备注",
             ],
             rows,
         )
     )
     lines.append("")
     lines.append(
-        "> 校准器用训练段 `GroupKFold(5)` 折外概率拟合，测试段只用于前后对照，不参与拟合。"
-        "stacking 因 bundle 内 `StackingClassifier.cv` 保存了绑定完整训练集行号的折外索引，"
-        "无法在外部折子集上复用，故只报告原始测试 Brier/ECE。"
+        "> war_risk 校准器用训练段 `GroupKFold(5)` 折外概率拟合。stacking 校准器用"
+        "**外层 `GroupKFold(5)`**：每折 clone 已部署的 stacking Pipeline，在折内训练集上"
+        "重新拟合（内部 `cv=list` 绑定完整训练集行号，子集上失效时按子集重建 GroupKFold），"
+        "再预测折外概率，最后在全部 OOF 概率上拟合 isotonic。测试段只用于前后对照，"
+        "不参与拟合。**校准只改变概率刻度，不改变排序，因此不提升 AUC。**"
     )
     lines.append("")
 
@@ -1341,6 +1371,23 @@ def build_markdown(cards: dict[str, Any]) -> str:
             )
 
     for era in ordered:
+        calibration = era.get("calibration") or {}
+        stacking = calibration.get("stacking") or {}
+        if stacking.get("status") == "isotonic":
+            findings.append(
+                f"- **{era['era']} stacking isotonic 校准**：测试 Brier "
+                f"{_fmt(stacking.get('brier_before'))} → {_fmt(stacking.get('brier_after'))}，"
+                f"ECE {_fmt(stacking.get('ece_before'))} → {_fmt(stacking.get('ece_after'))}；"
+                "校准器 fit 于外层 GroupKFold(5) OOF，测试段不参与拟合。"
+            )
+        else:
+            findings.append(
+                f"- **{era['era']} stacking 校准**：n/a（{stacking.get('reason', '未知原因')}），"
+                f"仅报告原始测试 Brier={_fmt(stacking.get('brier_before'))}、"
+                f"ECE={_fmt(stacking.get('ece_before'))}。"
+            )
+
+    for era in ordered:
         scenario = era.get("scenario_evaluation") or {}
         window = scenario.get("window") or [None, None]
         if scenario.get("n"):
@@ -1454,8 +1501,9 @@ def build_markdown(cards: dict[str, Any]) -> str:
         "要让模型真正见过剧本附近的世纪，需要重训并显式把 -500 前后样本纳入训练段。"
     )
     lines.append(
-        "3. **校准与阈值**：isotonic 校准器只后处理现有 war_risk 概率，"
-        "训练段 OOF 拟合、测试段诊断；它不会提升 AUC，也不能替代基模型重训。"
+        "3. **校准与阈值**：isotonic 校准器（`war_risk_calibrator`、`stacking_calibrator`）"
+        "只后处理现有概率，分别用训练段 GroupKFold OOF 与外层 GroupKFold OOF 拟合，"
+        "测试段只做诊断；校准不提升 AUC，也不能替代基模型重训。"
         "运行时 0.68/0.62 被映射到校准空间后，玩法平衡仍需单独回归验证。"
     )
     lines.append(
