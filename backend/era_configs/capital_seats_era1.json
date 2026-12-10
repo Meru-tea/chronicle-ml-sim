@@ -1,0 +1,210 @@
+{
+ "ATH": {
+  "province_id": "PV_ERA1_0077",
+  "name": "雅典",
+  "lon": 23.7275,
+  "lat": 37.9838,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "BOII": {
+  "province_id": "PV_ERA1_0158",
+  "name": "费尔西纳",
+  "lon": 11.34,
+  "lat": 44.49,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "CAR": {
+  "province_id": "PV_ERA1_0192",
+  "name": "迦太基",
+  "lon": 10.323,
+  "lat": 36.853,
+  "distance": 0.0882,
+  "foreign": false
+ },
+ "CHAVIN": {
+  "province_id": "PV_ERA1_0204",
+  "name": "查文",
+  "lon": -77.18,
+  "lat": -9.59,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "COR": {
+  "province_id": "PV_ERA1_0212",
+  "name": "科林斯",
+  "lon": 22.928,
+  "lat": 37.938,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "ETHIOP": {
+  "province_id": "PV_ERA1_0264",
+  "name": "亚的斯亚贝巴",
+  "lon": 38.7578,
+  "lat": 9.032,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "ETRURI": {
+  "province_id": "PV_ERA1_0272",
+  "name": "塔尔奎尼亚",
+  "lon": 11.756,
+  "lat": 42.254,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "GOJOSE": {
+  "province_id": "PV_ERA1_0320",
+  "name": "王险城",
+  "lon": 125.75,
+  "lat": 39.03,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "GRC": {
+  "province_id": "PV_ERA1_0326",
+  "name": "德尔斐",
+  "lon": 22.501,
+  "lat": 38.4824,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "KUSH": {
+  "province_id": "PV_ERA1_0447",
+  "name": "麦罗埃",
+  "lon": 33.75,
+  "lat": 16.94,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "MAC": {
+  "province_id": "PV_ERA1_0459",
+  "name": "佩拉",
+  "lon": 22.526,
+  "lat": 40.762,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "MAGADH": {
+  "province_id": "PV_ERA1_0466",
+  "name": "华氏城",
+  "lon": 85.137,
+  "lat": 25.594,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "OLMEC": {
+  "province_id": "PV_ERA1_0509",
+  "name": "圣洛伦索",
+  "lon": -94.8,
+  "lat": 17.75,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "PER": {
+  "province_id": "PV_ERA1_0653",
+  "name": "波斯波利斯",
+  "lon": 52.891,
+  "lat": 29.935,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "ROMANR": {
+  "province_id": "PV_ERA1_0747",
+  "name": "罗马",
+  "lon": 12.4964,
+  "lat": 41.9028,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "SABINI": {
+  "province_id": "PV_ERA1_0757",
+  "name": "雷阿特",
+  "lon": 12.86,
+  "lat": 42.4,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "SAMNIT": {
+  "province_id": "PV_ERA1_0784",
+  "name": "博维亚努姆",
+  "lon": 14.47,
+  "lat": 41.48,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "SCYTHI": {
+  "province_id": "PV_ERA1_0795",
+  "name": "卡缅卡",
+  "lon": 34.0,
+  "lat": 47.0,
+  "distance": 1.1826,
+  "foreign": true
+ },
+ "SIMHAL": {
+  "province_id": "PV_ERA1_0801",
+  "name": "阿努拉达普拉",
+  "lon": 80.403,
+  "lat": 8.335,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "SPA": {
+  "province_id": "PV_ERA1_0813",
+  "name": "斯巴达",
+  "lon": 22.4313,
+  "lat": 37.0745,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "SYR": {
+  "province_id": "PV_ERA1_0836",
+  "name": "叙拉古",
+  "lon": 15.292,
+  "lat": 37.075,
+  "distance": 0.0035,
+  "foreign": false
+ },
+ "THE": {
+  "province_id": "PV_ERA1_0847",
+  "name": "底比斯",
+  "lon": 23.317,
+  "lat": 38.32,
+  "distance": 0.0262,
+  "foreign": true
+ },
+ "XIONGN": {
+  "province_id": "PV_ERA1_0875",
+  "name": "鄂尔浑",
+  "lon": 102.8,
+  "lat": 47.0,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "ZAPOTE": {
+  "province_id": "PV_ERA1_0889",
+  "name": "蒙特阿尔班",
+  "lon": -96.77,
+  "lat": 17.04,
+  "distance": 0.3492,
+  "foreign": true
+ },
+ "ZHANGZ": {
+  "province_id": "PV_ERA1_0892",
+  "name": "穹隆",
+  "lon": 81.0,
+  "lat": 31.0,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "ZHOUST": {
+  "province_id": "PV_ERA1_0894",
+  "name": "洛邑",
+  "lon": 112.62,
+  "lat": 34.72,
+  "distance": 0.0,
+  "foreign": false
+ }
+}

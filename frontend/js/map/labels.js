@@ -668,8 +668,9 @@ export class MapLabels {
   }
 
   /**
-   * 首都星标：map_states[code].capital_province 指向的省份省份面位置绘金星。
-   * zoom ≥ 1.6 起渐显（低于此国名层级已足够）；与已放置标签盒碰撞时跳过。
+   * 首都星标：优先用后端吸附的 ``capital_uv``（真实首都坐标），
+   * 缺省时退回首都省省份面位置；zoom ≥ 1.6 起渐显（低于此国名层级已足够）；
+   * 与已放置标签盒碰撞时跳过。
    */
   _drawCapitalMarkers(ctx, placed) {
     if (this._isInteracting()) return;
@@ -680,10 +681,10 @@ export class MapLabels {
     const radius = 6.5;
     for (const [code, state] of Object.entries(this.states)) {
       const capitalPid = state?.capital_province;
-      if (!capitalPid) continue;
-      const province = byId.get(String(capitalPid));
-      if (!province || !province.polylabel_uv) continue;
-      const uv = this._uv(province.polylabel_uv);
+      const capitalUv = Array.isArray(state?.capital_uv) ? state.capital_uv : null;
+      const province = capitalPid ? byId.get(String(capitalPid)) : null;
+      if (!capitalUv && (!province || !province.polylabel_uv)) continue;
+      const uv = this._uv(capitalUv || province.polylabel_uv);
       const copies = this.renderer.uvToLocalCopies(uv.u, uv.v);
       for (const point of copies) {
         if (point.x < -20 || point.x > this.width + 20 || point.y < -20 || point.y > this.height + 20) continue;

@@ -15,7 +15,10 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Iterable, Mapping
+from functools import lru_cache
+from pathlib import Path
 from typing import Any
 
 # ---------------------------------------------------------------- 枚举与常量
@@ -609,11 +612,60 @@ CAPITAL_SEAT_HINTS: dict[str, dict[str, tuple[str, ...]]] = {
 }
 
 
+#: 首都坐标吸附结果（由 ``data_pipeline.geo.build_capital_seats`` 生成）。
+#: 文件缺失或损坏时静默回退到治所名/发展度规则，不影响开局。
+CAPITAL_SEAT_DIR = Path(__file__).resolve().parent / "era_configs"
+
+#: WebGL 贴图等距圆柱投影边界（与 ``provinces_meta.json`` 一致）。
+CAPITAL_UV_BOUNDS: tuple[float, float, float, float] = (-180.0, -60.0, 180.0, 82.0)
+
+#: 首都坐标距本政体最近省超过该值（度）时，星标改画在该省标签锚点，
+#: 避免底图简化/飞地导致星标落到邻国境内。草原汗国等简化较大的边界
+#: （如白帐汗国 Sighnaq）放宽到 2.5°。
+CAPITAL_ANCHOR_MAX_DISTANCE = 2.5
+
+#: 首都坐标落在别国省份内、且距本政体省份不超过该值（度）时，星标改用
+#: 本省标签锚点，修正底图边界简化造成的「星标画进邻国」；位移更大说明
+#: 领土本身与首都分离（底图归属问题），仍保留真实首都坐标。
+CAPITAL_FOREIGN_FALLBACK_MAX_DISTANCE = 0.6
+
+
+@lru_cache(maxsize=4)
+def capital_seats_for_era(era_key: str) -> dict[str, dict[str, Any]]:
+    """加载 ``era_configs/capital_seats_{era}.json``（按时代缓存）。"""
+
+    path = CAPITAL_SEAT_DIR / f"capital_seats_{era_key}.json"
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(raw, dict):
+        return {}
+    return {
+        str(code).strip().upper(): item
+        for code, item in raw.items()
+        if isinstance(item, dict)
+    }
+
+
+def capital_uv(lon: float, lat: float) -> list[float]:
+    """经纬度 -> WebGL 等距圆柱 UV（与烘焙省份 ``polylabel_uv`` 同口径）。"""
+
+    west, south, east, north = CAPITAL_UV_BOUNDS
+    u = (float(lon) - west) / (east - west)
+    v = (north - float(lat)) / (north - south)
+    return [round(min(max(u, 0.0), 1.0), 6), round(min(max(v, 0.0), 1.0), 6)]
+
+
 def assign_capital_provinces(state: Any) -> dict[str, str]:
     """为每个有领土的政体指定首都省（幂等）：写回 ``capital_province`` 并在省份上标 ``is_capital``。
 
-    优先级：配置已有 ``capital_province`` → ``CAPITAL_SEAT_HINTS`` 按治所/省名匹配 →
+    优先级：首都坐标表 ``capital_seats_{era}.json``（按真实首都经纬度吸附到本政体省份）
+    → 已有合法 ``capital_province`` → ``CAPITAL_SEAT_HINTS`` 按治所/省名匹配 →
     本政体发展度（其次生产/人力）最高省。返回 ``{政体码: province_id}``。
+
+    坐标表命中的政体同时写入 ``capital_name`` / ``capital_anchor`` / ``capital_uv``，
+    供地图星标与前端首都卡片使用。
     """
 
     polities = _as_mapping(_field(state, "polities", {}))
@@ -622,6 +674,7 @@ def assign_capital_provinces(state: Any) -> dict[str, str]:
         return {}
     era_key = str(_field(state, "era_id", "") or "").split("_", 1)[0].lower()
     hints_by_era = CAPITAL_SEAT_HINTS.get(era_key, {})
+    seats = capital_seats_for_era(era_key)
 
     by_owner: dict[str, list[str]] = {}
     for pid, province in provinces.items():
@@ -640,9 +693,40 @@ def assign_capital_provinces(state: Any) -> dict[str, str]:
         if not owned:
             continue
         chosen: str | None = None
-        existing = str(_field(polity, "capital_province", "") or "")
-        if existing in owned:
-            chosen = existing
+        capital_name: str = ""
+        capital_anchor: list[float] | None = None
+
+        seat = seats.get(key)
+        if seat:
+            seat_pid = str(seat.get("province_id") or "")
+            if seat_pid in owned:
+                chosen = seat_pid
+                capital_name = str(seat.get("name") or "")
+                try:
+                    lon = float(seat.get("lon"))
+                    lat = float(seat.get("lat"))
+                    distance = float(seat.get("distance") or 0.0)
+                except (TypeError, ValueError):
+                    lon = lat = None
+                    distance = 0.0
+                if lon is not None and lat is not None:
+                    # 底图边界简化导致坐标落进邻国省份时，星标退回本省锚点；
+                    # 位移过大则说明是底图归属问题，仍以真实首都坐标为准。
+                    foreign_misplaced = (
+                        bool(seat.get("foreign"))
+                        and distance <= CAPITAL_FOREIGN_FALLBACK_MAX_DISTANCE
+                    )
+                    if distance <= CAPITAL_ANCHOR_MAX_DISTANCE and not foreign_misplaced:
+                        capital_anchor = [round(lon, 4), round(lat, 4)]
+                    else:
+                        anchor = provinces[chosen].get("label_anchor")
+                        if isinstance(anchor, (list, tuple)) and len(anchor) >= 2:
+                            capital_anchor = [float(anchor[0]), float(anchor[1])]
+
+        if chosen is None:
+            existing = str(_field(polity, "capital_province", "") or "")
+            if existing in owned:
+                chosen = existing
         if chosen is None:
             for hint in hints_by_era.get(key, ()):
                 exact = [
@@ -672,6 +756,20 @@ def assign_capital_provinces(state: Any) -> dict[str, str]:
                 ),
             )
         polity["capital_province"] = chosen
+        if capital_name:
+            polity["capital_name"] = capital_name
+        else:
+            polity.pop("capital_name", None)
+        if capital_anchor is None:
+            anchor = provinces[chosen].get("label_anchor")
+            if isinstance(anchor, (list, tuple)) and len(anchor) >= 2:
+                capital_anchor = [float(anchor[0]), float(anchor[1])]
+        if capital_anchor is not None:
+            polity["capital_anchor"] = capital_anchor
+            polity["capital_uv"] = capital_uv(capital_anchor[0], capital_anchor[1])
+        else:
+            polity.pop("capital_anchor", None)
+            polity.pop("capital_uv", None)
         provinces[chosen]["is_capital"] = True
         result[key] = chosen
     return result
@@ -698,6 +796,7 @@ def _compact_polity(code: str, polity: Any) -> dict[str, Any]:
         "subject_type": _field(polity, "subject_type"),
         "cinc": round(_as_float(_field(polity, "cinc"), 0.0), 4),
         "capital_province": _field(polity, "capital_province"),
+        "capital_name": _field(polity, "capital_name"),
         "provinces": len(list(_field(polity, "provinces", []) or [])),
         "treaties": list(_field(polity, "treaties", []) or []),
         "available_actions": sorted(

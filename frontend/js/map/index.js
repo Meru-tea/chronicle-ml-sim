@@ -728,7 +728,12 @@ export class EraMap {
     ];
     const capitalPid = this.states?.[ownerCode]?.capital_province || this.states?.[normalizeCode(ownerCode)]?.capital_province;
     if (capitalPid && String(capitalPid) === String(province.province_id)) {
-      rows.push(`<span class="tip-war">★ ${escapeHtml(this._ownerDisplayName(ownerCode) || ownerCode)}首都 · 攻占可获战分加成</span>`);
+      const capitalName = this.states?.[ownerCode]?.capital_name
+        || this.states?.[normalizeCode(ownerCode)]?.capital_name;
+      const label = capitalName
+        ? `★ 首都：${escapeHtml(capitalName)}`
+        : `★ ${escapeHtml(this._ownerDisplayName(ownerCode) || ownerCode)}首都`;
+      rows.push(`<span class="tip-war">${label} · 攻占可获战分加成</span>`);
     }
     if (occupation) {
       rows.push(`<span class="tip-war">⚔ 被 ${escapeHtml(this._ownerDisplayName(occupation.code))} 占领</span>`);

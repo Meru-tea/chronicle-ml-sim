@@ -1,0 +1,850 @@
+{
+ "ACEH": {
+  "province_id": "PV_ERA2_0001",
+  "name": "班达亚齐",
+  "lon": 95.3238,
+  "lat": 5.5483,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "ALWA": {
+  "province_id": "PV_ERA2_0005",
+  "name": "索巴",
+  "lon": 32.7,
+  "lat": 15.5,
+  "distance": 0.195,
+  "foreign": true
+ },
+ "ARAGN": {
+  "province_id": "PV_ERA2_0031",
+  "name": "萨拉戈萨",
+  "lon": -0.8891,
+  "lat": 41.6488,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "AYUTTH": {
+  "province_id": "PV_ERA2_0076",
+  "name": "阿瑜陀耶",
+  "lon": 100.568,
+  "lat": 14.356,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "BENIN": {
+  "province_id": "PV_ERA2_0110",
+  "name": "贝宁城",
+  "lon": 5.6037,
+  "lat": 6.335,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "BLUEHO": {
+  "province_id": "PV_ERA2_0130",
+  "name": "萨莱",
+  "lon": 47.0,
+  "lat": 46.5,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "BOSNIA": {
+  "province_id": "PV_ERA2_0133",
+  "name": "亚伊采",
+  "lon": 17.27,
+  "lat": 44.34,
+  "distance": 0.1605,
+  "foreign": true
+ },
+ "BRITAN": {
+  "province_id": "PV_ERA2_0138",
+  "name": "雷恩",
+  "lon": -1.6778,
+  "lat": 48.1173,
+  "distance": 0.0949,
+  "foreign": true
+ },
+ "BULGAR": {
+  "province_id": "PV_ERA2_0139",
+  "name": "特尔诺沃",
+  "lon": 25.6333,
+  "lat": 43.0833,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "BYZ": {
+  "province_id": "PV_ERA2_0152",
+  "name": "君士坦丁堡",
+  "lon": 28.9784,
+  "lat": 41.0082,
+  "distance": 0.003,
+  "foreign": false
+ },
+ "CASTIL": {
+  "province_id": "PV_ERA2_0164",
+  "name": "托莱多",
+  "lon": -4.0245,
+  "lat": 39.8628,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "CHAGAT": {
+  "province_id": "PV_ERA2_0171",
+  "name": "阿力麻里",
+  "lon": 80.9,
+  "lat": 43.9,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "CHAMPA": {
+  "province_id": "PV_ERA2_0186",
+  "name": "毗阇耶",
+  "lon": 109.219,
+  "lat": 13.782,
+  "distance": 0.0741,
+  "foreign": false
+ },
+ "CHIMEM": {
+  "province_id": "PV_ERA2_0189",
+  "name": "昌昌",
+  "lon": -79.0747,
+  "lat": -8.105,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "CHOLAE": {
+  "province_id": "PV_ERA2_0191",
+  "name": "坦贾武尔",
+  "lon": 79.1378,
+  "lat": 10.787,
+  "distance": 0.5026,
+  "foreign": true
+ },
+ "CYPRUS": {
+  "province_id": "PV_ERA2_0194",
+  "name": "尼科西亚",
+  "lon": 33.3823,
+  "lat": 35.1856,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "ENGLIS": {
+  "province_id": "PV_ERA2_0220",
+  "name": "伦敦",
+  "lon": -0.1276,
+  "lat": 51.5072,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "ETHIOP": {
+  "province_id": "PV_ERA2_0229",
+  "name": "亚的斯亚贝巴",
+  "lon": 38.7578,
+  "lat": 9.032,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "FRANCE": {
+  "province_id": "PV_ERA2_0237",
+  "name": "巴黎",
+  "lon": 2.3522,
+  "lat": 48.8566,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "GEN": {
+  "province_id": "PV_ERA2_0247",
+  "name": "热那亚",
+  "lon": 8.9463,
+  "lat": 44.4056,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "GEORGI": {
+  "province_id": "PV_ERA2_0255",
+  "name": "第比利斯",
+  "lon": 44.8271,
+  "lat": 41.7151,
+  "distance": 0.4508,
+  "foreign": true
+ },
+ "GRANAD": {
+  "province_id": "PV_ERA2_0258",
+  "name": "格拉纳达",
+  "lon": -3.5986,
+  "lat": 37.1773,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "GREATK": {
+  "province_id": "PV_ERA2_0293",
+  "name": "大都",
+  "lon": 116.4074,
+  "lat": 39.9042,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "GREATZ": {
+  "province_id": "PV_ERA2_0302",
+  "name": "大津巴布韦",
+  "lon": 30.933,
+  "lat": -20.267,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "HADRAM": {
+  "province_id": "PV_ERA2_0313",
+  "name": "塔里姆",
+  "lon": 49.0,
+  "lat": 16.05,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "HAFSID": {
+  "province_id": "PV_ERA2_0322",
+  "name": "突尼斯",
+  "lon": 10.1815,
+  "lat": 36.8065,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "HRE_AUT": {
+  "province_id": "PV_ERA2_0326",
+  "name": "维也纳",
+  "lon": 16.3738,
+  "lat": 48.2082,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "HRE_BAD": {
+  "province_id": "PV_ERA2_0329",
+  "name": "巴登-巴登",
+  "lon": 8.2398,
+  "lat": 48.7606,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "HRE_BAV": {
+  "province_id": "PV_ERA2_0330",
+  "name": "慕尼黑",
+  "lon": 11.582,
+  "lat": 48.1351,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "HRE_BOH": {
+  "province_id": "PV_ERA2_0332",
+  "name": "布拉格",
+  "lon": 14.4378,
+  "lat": 50.0755,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "HRE_BRA": {
+  "province_id": "PV_ERA2_0337",
+  "name": "柏林",
+  "lon": 13.405,
+  "lat": 52.52,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "HRE_BRB": {
+  "province_id": "PV_ERA2_0339",
+  "name": "布鲁塞尔",
+  "lon": 4.3517,
+  "lat": 50.8503,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "HRE_BRE": {
+  "province_id": "PV_ERA2_0342",
+  "name": "不来梅",
+  "lon": 8.8017,
+  "lat": 53.0793,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "HRE_BRU": {
+  "province_id": "PV_ERA2_0343",
+  "name": "不伦瑞克",
+  "lon": 10.5268,
+  "lat": 52.2689,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "HRE_CLE": {
+  "province_id": "PV_ERA2_0344",
+  "name": "克莱沃",
+  "lon": 6.137,
+  "lat": 51.789,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "HRE_COL": {
+  "province_id": "PV_ERA2_0345",
+  "name": "科隆",
+  "lon": 6.9603,
+  "lat": 50.9375,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "HRE_HES": {
+  "province_id": "PV_ERA2_0346",
+  "name": "卡塞尔",
+  "lon": 9.4797,
+  "lat": 51.3127,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "HRE_HOL": {
+  "province_id": "PV_ERA2_0347",
+  "name": "基尔",
+  "lon": 10.1228,
+  "lat": 54.3233,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "HRE_HOL_NL": {
+  "province_id": "PV_ERA2_0348",
+  "name": "海牙",
+  "lon": 4.3007,
+  "lat": 52.0705,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "HRE_ITA": {
+  "province_id": "PV_ERA2_0353",
+  "name": "佛罗伦萨",
+  "lon": 11.2558,
+  "lat": 43.7696,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "HRE_LOR": {
+  "province_id": "PV_ERA2_0355",
+  "name": "南锡",
+  "lon": 6.1844,
+  "lat": 48.6921,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "HRE_LUX": {
+  "province_id": "PV_ERA2_0358",
+  "name": "卢森堡",
+  "lon": 6.1296,
+  "lat": 49.8153,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "HRE_MAI": {
+  "province_id": "PV_ERA2_0361",
+  "name": "美因茨",
+  "lon": 8.2473,
+  "lat": 50.0,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "HRE_MEC": {
+  "province_id": "PV_ERA2_0362",
+  "name": "什未林",
+  "lon": 11.581,
+  "lat": 53.635,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "HRE_MINOR": {
+  "province_id": "PV_ERA2_0364",
+  "name": "汉堡",
+  "lon": 9.9937,
+  "lat": 53.5511,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "HRE_MUN": {
+  "province_id": "PV_ERA2_0367",
+  "name": "明斯特",
+  "lon": 7.6261,
+  "lat": 51.9607,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "HRE_NUR": {
+  "province_id": "PV_ERA2_0368",
+  "name": "纽伦堡",
+  "lon": 11.077,
+  "lat": 49.452,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "HRE_PAL": {
+  "province_id": "PV_ERA2_0370",
+  "name": "海德堡",
+  "lon": 8.6908,
+  "lat": 49.3988,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "HRE_POM": {
+  "province_id": "PV_ERA2_0371",
+  "name": "什切青",
+  "lon": 14.552,
+  "lat": 53.4285,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "HRE_SAL": {
+  "province_id": "PV_ERA2_0372",
+  "name": "萨尔茨堡",
+  "lon": 13.055,
+  "lat": 47.8095,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "HRE_SAV": {
+  "province_id": "PV_ERA2_0373",
+  "name": "都灵",
+  "lon": 7.6869,
+  "lat": 45.0703,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "HRE_SAX": {
+  "province_id": "PV_ERA2_0378",
+  "name": "维滕贝格",
+  "lon": 12.65,
+  "lat": 51.87,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "HRE_SWI": {
+  "province_id": "PV_ERA2_0380",
+  "name": "伯尔尼",
+  "lon": 7.4474,
+  "lat": 46.948,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "HRE_THU": {
+  "province_id": "PV_ERA2_0384",
+  "name": "魏玛",
+  "lon": 11.329,
+  "lat": 50.979,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "HRE_TRI": {
+  "province_id": "PV_ERA2_0388",
+  "name": "特里尔",
+  "lon": 6.641,
+  "lat": 49.75,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "HRE_TYR": {
+  "province_id": "PV_ERA2_0389",
+  "name": "因斯布鲁克",
+  "lon": 11.4041,
+  "lat": 47.2692,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "HRE_UTR": {
+  "province_id": "PV_ERA2_0394",
+  "name": "乌得勒支",
+  "lon": 5.1214,
+  "lat": 52.0907,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "HRE_WRZ": {
+  "province_id": "PV_ERA2_0395",
+  "name": "维尔茨堡",
+  "lon": 9.953,
+  "lat": 49.7913,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "HRE_WUR": {
+  "province_id": "PV_ERA2_0396",
+  "name": "斯图加特",
+  "lon": 9.1829,
+  "lat": 48.7758,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "HUN": {
+  "province_id": "PV_ERA2_0401",
+  "name": "布达",
+  "lon": 19.0402,
+  "lat": 47.4979,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "IVIT": {
+  "province_id": "PV_ERA2_0419",
+  "name": "河内",
+  "lon": 105.8342,
+  "lat": 21.0278,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "KALMAR": {
+  "province_id": "PV_ERA2_0426",
+  "name": "哥本哈根",
+  "lon": 12.5683,
+  "lat": 55.6761,
+  "distance": 0.1049,
+  "foreign": false
+ },
+ "KANEMB": {
+  "province_id": "PV_ERA2_0454",
+  "name": "恩吉米",
+  "lon": 14.5,
+  "lat": 13.0,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "KASHMI": {
+  "province_id": "PV_ERA2_0464",
+  "name": "斯利那加",
+  "lon": 74.7973,
+  "lat": 34.0837,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "KEDIRI": {
+  "province_id": "PV_ERA2_0465",
+  "name": "特罗乌兰",
+  "lon": 112.4,
+  "lat": -7.55,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "KHMERE": {
+  "province_id": "PV_ERA2_0469",
+  "name": "吴哥",
+  "lon": 103.866,
+  "lat": 13.412,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "MADAGA": {
+  "province_id": "PV_ERA2_0494",
+  "name": "马哈赞加",
+  "lon": 46.3167,
+  "lat": -15.7167,
+  "distance": 0.0751,
+  "foreign": false
+ },
+ "MAKKUR": {
+  "province_id": "PV_ERA2_0495",
+  "name": "栋古拉",
+  "lon": 30.475,
+  "lat": 19.176,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "MALI": {
+  "province_id": "PV_ERA2_0501",
+  "name": "尼亚尼",
+  "lon": -8.8,
+  "lat": 11.2,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "MAM": {
+  "province_id": "PV_ERA2_0516",
+  "name": "开罗",
+  "lon": 31.2357,
+  "lat": 30.0444,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "MAYACI": {
+  "province_id": "PV_ERA2_0533",
+  "name": "奇琴伊察",
+  "lon": -88.568,
+  "lat": 20.683,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "MERINA": {
+  "province_id": "PV_ERA2_0540",
+  "name": "塔那那利佛",
+  "lon": 47.5079,
+  "lat": -18.8792,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "MIL": {
+  "province_id": "PV_ERA2_0545",
+  "name": "米兰",
+  "lon": 9.19,
+  "lat": 45.4642,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "MIXTEC": {
+  "province_id": "PV_ERA2_0557",
+  "name": "蒂兰通戈",
+  "lon": -97.4,
+  "lat": 17.3,
+  "distance": 1.6984,
+  "foreign": true
+ },
+ "MOLDOV": {
+  "province_id": "PV_ERA2_0558",
+  "name": "苏恰瓦",
+  "lon": 26.255,
+  "lat": 47.651,
+  "distance": 1.2034,
+  "foreign": true
+ },
+ "MOROCC": {
+  "province_id": "PV_ERA2_0565",
+  "name": "非斯",
+  "lon": -5.0,
+  "lat": 34.0333,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "MUSCAT": {
+  "province_id": "PV_ERA2_0567",
+  "name": "马斯喀特",
+  "lon": 58.4059,
+  "lat": 23.588,
+  "distance": 0.0821,
+  "foreign": false
+ },
+ "NAVARR": {
+  "province_id": "PV_ERA2_0573",
+  "name": "潘普洛纳",
+  "lon": -1.644,
+  "lat": 42.8125,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "NOVGOR": {
+  "province_id": "PV_ERA2_0577",
+  "name": "诺夫哥罗德",
+  "lon": 31.271,
+  "lat": 58.521,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "OTT": {
+  "province_id": "PV_ERA2_0591",
+  "name": "布尔萨",
+  "lon": 29.0611,
+  "lat": 40.1925,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "PAGAN": {
+  "province_id": "PV_ERA2_0594",
+  "name": "蒲甘",
+  "lon": 94.858,
+  "lat": 21.172,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "PANDYA": {
+  "province_id": "PV_ERA2_0615",
+  "name": "马杜赖",
+  "lon": 78.1198,
+  "lat": 9.9252,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "PAP": {
+  "province_id": "PV_ERA2_0617",
+  "name": "罗马",
+  "lon": 12.4964,
+  "lat": 41.9028,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "POLAND": {
+  "province_id": "PV_ERA2_0676",
+  "name": "克拉科夫",
+  "lon": 19.9445,
+  "lat": 50.0647,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "PORTUG": {
+  "province_id": "PV_ERA2_0696",
+  "name": "里斯本",
+  "lon": -9.1393,
+  "lat": 38.7223,
+  "distance": 0.0354,
+  "foreign": false
+ },
+ "PRINCI": {
+  "province_id": "PV_ERA2_0697",
+  "name": "特尔戈维什泰",
+  "lon": 25.456,
+  "lat": 44.925,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "SARDIN": {
+  "province_id": "PV_ERA2_0700",
+  "name": "奥里斯塔诺",
+  "lon": 8.591,
+  "lat": 39.903,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "SCOTLA": {
+  "province_id": "PV_ERA2_0721",
+  "name": "爱丁堡",
+  "lon": -3.1883,
+  "lat": 55.9533,
+  "distance": 0.0778,
+  "foreign": false
+ },
+ "SELJUK": {
+  "province_id": "PV_ERA2_0727",
+  "name": "科尼亚",
+  "lon": 32.4846,
+  "lat": 37.8714,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "SERBIA": {
+  "province_id": "PV_ERA2_0741",
+  "name": "斯科普里",
+  "lon": 21.4314,
+  "lat": 42.0,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "SHOA": {
+  "province_id": "PV_ERA2_0742",
+  "name": "安科贝尔",
+  "lon": 39.73,
+  "lat": 9.65,
+  "distance": 1.9496,
+  "foreign": true
+ },
+ "SHOGUN": {
+  "province_id": "PV_ERA2_0746",
+  "name": "镰仓",
+  "lon": 139.546,
+  "lat": 35.319,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "SICILY": {
+  "province_id": "PV_ERA2_0773",
+  "name": "巴勒莫",
+  "lon": 13.3615,
+  "lat": 38.1157,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "SINHAL": {
+  "province_id": "PV_ERA2_0780",
+  "name": "科特",
+  "lon": 79.908,
+  "lat": 6.889,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "SRIVIJ": {
+  "province_id": "PV_ERA2_0796",
+  "name": "巴邻旁",
+  "lon": 104.7458,
+  "lat": -2.9761,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "SUKHOT": {
+  "province_id": "PV_ERA2_0806",
+  "name": "素可泰",
+  "lon": 99.823,
+  "lat": 17.007,
+  "distance": 0.0083,
+  "foreign": true
+ },
+ "SULTAN": {
+  "province_id": "PV_ERA2_0808",
+  "name": "德里",
+  "lon": 77.209,
+  "lat": 28.6139,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "TEUTON": {
+  "province_id": "PV_ERA2_0831",
+  "name": "马尔堡",
+  "lon": 19.028,
+  "lat": 54.041,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "TIBET": {
+  "province_id": "PV_ERA2_0851",
+  "name": "逻些",
+  "lon": 91.1172,
+  "lat": 29.65,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "TIMURI": {
+  "province_id": "PV_ERA2_0887",
+  "name": "撒马尔罕",
+  "lon": 66.9597,
+  "lat": 39.627,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "TUITON": {
+  "province_id": "PV_ERA2_0892",
+  "name": "穆阿",
+  "lon": -175.1,
+  "lat": -21.15,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "VEN": {
+  "province_id": "PV_ERA2_0898",
+  "name": "威尼斯",
+  "lon": 12.3155,
+  "lat": 45.4408,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "VOLGAB": {
+  "province_id": "PV_ERA2_0906",
+  "name": "保加尔",
+  "lon": 49.0586,
+  "lat": 54.9744,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "WHITEH": {
+  "province_id": "PV_ERA2_0955",
+  "name": "昔格纳克",
+  "lon": 66.6,
+  "lat": 44.8,
+  "distance": 2.1223,
+  "foreign": true
+ },
+ "YEMEN": {
+  "province_id": "PV_ERA2_0975",
+  "name": "萨那",
+  "lon": 44.191,
+  "lat": 15.3694,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "ZAPOTE": {
+  "province_id": "PV_ERA2_0977",
+  "name": "蒙特阿尔班",
+  "lon": -96.77,
+  "lat": 17.04,
+  "distance": 0.0,
+  "foreign": false
+ }
+}

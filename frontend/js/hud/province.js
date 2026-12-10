@@ -407,6 +407,10 @@ function panelHtml(province) {
   const unrest = clamp(num(province?.unrest, 0), 0, 100);
   const unrestToneClass = unrestTone(unrest);
   const testOn = testOccupationMap.get(id) === true;
+  const capitalState = store.game.mapStates?.[ownerId];
+  const capitalPid = String(capitalState?.capital_province || '');
+  const isCapital = province?.is_capital === true || (capitalPid !== '' && capitalPid === id);
+  const capitalName = String(capitalState?.capital_name || '').trim();
 
   /* 三大核心指标共用同一软上限刻度，方便横向比较 */
   const manpower = Math.max(0, num(province?.manpower, 0));
@@ -422,8 +426,8 @@ function panelHtml(province) {
         <div class="pp-tags">
           <span class="pp-tag pp-terrain">${escapeHtml(terrainLabel(province?.terrain))}</span>
           ${isCore ? '<span class="pp-tag pp-core">核心省</span>' : ''}
-          ${(province?.is_capital === true || String(store.game.mapStates?.[ownerId]?.capital_province || '') === id)
-            ? '<span class="pp-tag pp-capital" title="首都：攻占敌方首都可获得额外战争分数">★ 首都</span>' : ''}
+          ${isCapital
+            ? `<span class="pp-tag pp-capital" title="首都${capitalName ? `：${escapeHtml(capitalName)}` : ''}；攻占敌方首都可获得额外战争分数">★ 首都${capitalName ? ` · ${escapeHtml(capitalName)}` : ''}</span>` : ''}
           ${isOccupied(province) ? '<span class="pp-tag pp-occupied-tag">军事占领中</span>' : ''}
           ${province?.is_colonial === true ? '<span class="pp-tag pp-colonial">殖民地</span>' : ''}
         </div>

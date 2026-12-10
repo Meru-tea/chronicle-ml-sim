@@ -1,6 +1,11 @@
 {
   "era_id": "era2_renaissance",
   "player_country": "VEN",
+  "province_owner_names": {
+    "BULGAR": "第二保加利亚帝国",
+    "VOLGAB": "伏尔加保加尔汗国",
+    "SERBIA": "塞尔维亚帝国"
+  },
   "major_countries": [
     {
       "id": "VEN",

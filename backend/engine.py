@@ -852,6 +852,14 @@ class SimulationEngine:
             )
             polities[code]["is_synthetic"] = True
 
+        # 1b2) 底图/剧本显示名覆盖（避免把伏尔加保加尔与第二保加利亚帝国混淆）
+        owner_name_overrides = (state.expansion_config or {}).get("province_owner_names") or {}
+        if isinstance(owner_name_overrides, dict):
+            for raw_code, raw_name in owner_name_overrides.items():
+                polity = polities.get(str(raw_code).strip().upper())
+                if isinstance(polity, dict) and str(raw_name or "").strip():
+                    polity["display_name"] = str(raw_name).strip()
+
         # 1c) 首都分配（地图星标 + 攻占首都战分加成的依据；幂等，已有首都保留）
         polity_registry.assign_capital_provinces(state)
 
@@ -1442,6 +1450,9 @@ class SimulationEngine:
         return index
 
     def _territory_display_name(self, state: GameState, code: str) -> str:
+        overrides = (state.expansion_config or {}).get("province_owner_names") or {}
+        if isinstance(overrides, dict) and overrides.get(code):
+            return str(overrides[code])
         feat = self._map_feature_index(state).get(code)
         if feat:
             return str(feat.get("display_name", code))
@@ -2231,12 +2242,24 @@ class SimulationEngine:
                 "display_name_suffix": suffix,
             }
 
-        # 首都省 id（地图星标）：注册表已在 _sync_polities 中分配。
+        # 首都省 id / 名称 / 坐标（地图星标）：注册表已在 _sync_polities 中分配。
+        _polities = state.polities if isinstance(state.polities, dict) else {}
+        _owner_names = (state.expansion_config or {}).get("province_owner_names") or {}
         for _code, _item in map_states.items():
-            if isinstance(_item, dict):
-                _polity = state.polities.get(str(_code)) if isinstance(state.polities, dict) else None
-                if isinstance(_polity, dict) and _polity.get("capital_province"):
-                    _item["capital_province"] = _polity["capital_province"]
+            if not isinstance(_item, dict):
+                continue
+            if isinstance(_owner_names, dict) and _owner_names.get(str(_code)):
+                _item["display_name"] = str(_owner_names[str(_code)])
+            _polity = _polities.get(str(_code))
+            if not isinstance(_polity, dict):
+                _resolved = resolve_actor_code(state.era_id, str(_code))
+                _polity = _polities.get(_resolved) if _resolved else None
+            if not isinstance(_polity, dict) or not _polity.get("capital_province"):
+                continue
+            _item["capital_province"] = _polity["capital_province"]
+            for _key in ("capital_name", "capital_anchor", "capital_uv"):
+                if _polity.get(_key) is not None:
+                    _item[_key] = _polity[_key]
 
         self._attach_country_attributes(state, map_states)
         self._compute_diplomacy_availability(state, player_cluster_id, neighbor_clusters, svm_rates)

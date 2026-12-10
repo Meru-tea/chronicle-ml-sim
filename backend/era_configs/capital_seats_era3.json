@@ -1,0 +1,570 @@
+{
+ "ABYSSI": {
+  "province_id": "PV_ERA3_0004",
+  "name": "亚的斯亚贝巴",
+  "lon": 38.7578,
+  "lat": 9.032,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "AFGHAN": {
+  "province_id": "PV_ERA3_0010",
+  "name": "喀布尔",
+  "lon": 69.2075,
+  "lat": 34.5553,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "ALBANI": {
+  "province_id": "PV_ERA3_0014",
+  "name": "地拉那",
+  "lon": 19.8187,
+  "lat": 41.3275,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "ARABIA": {
+  "province_id": "PV_ERA3_0016",
+  "name": "利雅得",
+  "lon": 46.6753,
+  "lat": 24.7136,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "ARGENT": {
+  "province_id": "PV_ERA3_0034",
+  "name": "布宜诺斯艾利斯",
+  "lon": -58.3816,
+  "lat": -34.6037,
+  "distance": 0.0807,
+  "foreign": false
+ },
+ "ARMENI": {
+  "province_id": "PV_ERA3_0045",
+  "name": "埃里温",
+  "lon": 44.5152,
+  "lat": 40.1872,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "AUSTRA": {
+  "province_id": "PV_ERA3_0049",
+  "name": "墨尔本",
+  "lon": 144.9631,
+  "lat": -37.8136,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "AUT": {
+  "province_id": "PV_ERA3_0063",
+  "name": "维也纳",
+  "lon": 16.3738,
+  "lat": 48.2082,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "AZERBA": {
+  "province_id": "PV_ERA3_0072",
+  "name": "巴库",
+  "lon": 49.8671,
+  "lat": 40.4093,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "BELGIU": {
+  "province_id": "PV_ERA3_0084",
+  "name": "布鲁塞尔",
+  "lon": 4.3517,
+  "lat": 50.8503,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "BHUTAN": {
+  "province_id": "PV_ERA3_0085",
+  "name": "廷布",
+  "lon": 89.6339,
+  "lat": 27.4728,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "BOLIVI": {
+  "province_id": "PV_ERA3_0086",
+  "name": "苏克雷",
+  "lon": -65.2615,
+  "lat": -19.0196,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "BRAZIL": {
+  "province_id": "PV_ERA3_0112",
+  "name": "里约热内卢",
+  "lon": -43.1729,
+  "lat": -22.9068,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "BULGAR": {
+  "province_id": "PV_ERA3_0118",
+  "name": "索非亚",
+  "lon": 23.3219,
+  "lat": 42.6977,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "CANADA": {
+  "province_id": "PV_ERA3_0121",
+  "name": "渥太华",
+  "lon": -75.6972,
+  "lat": 45.4215,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "CHILE": {
+  "province_id": "PV_ERA3_0131",
+  "name": "圣地亚哥",
+  "lon": -70.6693,
+  "lat": -33.4489,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "COLOMB": {
+  "province_id": "PV_ERA3_0143",
+  "name": "波哥大",
+  "lon": -74.0721,
+  "lat": 4.711,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "COSTAR": {
+  "province_id": "PV_ERA3_0150",
+  "name": "圣何塞",
+  "lon": -84.0907,
+  "lat": 9.9281,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "CUBA": {
+  "province_id": "PV_ERA3_0151",
+  "name": "哈瓦那",
+  "lon": -82.3666,
+  "lat": 23.1136,
+  "distance": 0.0355,
+  "foreign": false
+ },
+ "DENMAR": {
+  "province_id": "PV_ERA3_0158",
+  "name": "哥本哈根",
+  "lon": 12.5683,
+  "lat": 55.6761,
+  "distance": 0.0108,
+  "foreign": false
+ },
+ "DEU": {
+  "province_id": "PV_ERA3_0162",
+  "name": "柏林",
+  "lon": 13.405,
+  "lat": 52.52,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "DOMINI": {
+  "province_id": "PV_ERA3_0213",
+  "name": "圣多明各",
+  "lon": -69.9312,
+  "lat": 18.4861,
+  "distance": 0.0221,
+  "foreign": false
+ },
+ "DOMINION": {
+  "province_id": "PV_ERA3_0214",
+  "name": "圣约翰斯",
+  "lon": -52.7126,
+  "lat": 47.5615,
+  "distance": 0.0276,
+  "foreign": false
+ },
+ "ECUADO": {
+  "province_id": "PV_ERA3_0217",
+  "name": "基多",
+  "lon": -78.4678,
+  "lat": -0.1807,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "ELSALV": {
+  "province_id": "PV_ERA3_0218",
+  "name": "圣萨尔瓦多",
+  "lon": -89.2182,
+  "lat": 13.6929,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "FRA": {
+  "province_id": "PV_ERA3_0265",
+  "name": "巴黎",
+  "lon": 2.3522,
+  "lat": 48.8566,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "GBR": {
+  "province_id": "PV_ERA3_0473",
+  "name": "伦敦",
+  "lon": -0.1276,
+  "lat": 51.5072,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "GEORGI": {
+  "province_id": "PV_ERA3_0494",
+  "name": "第比利斯",
+  "lon": 44.8271,
+  "lat": 41.7151,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "GRANDD": {
+  "province_id": "PV_ERA3_0502",
+  "name": "赫尔辛基",
+  "lon": 24.9384,
+  "lat": 60.1699,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "GREECE": {
+  "province_id": "PV_ERA3_0503",
+  "name": "雅典",
+  "lon": 23.7275,
+  "lat": 37.9838,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "GUATEM": {
+  "province_id": "PV_ERA3_0505",
+  "name": "危地马拉城",
+  "lon": -90.5069,
+  "lat": 14.6349,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "HAITI": {
+  "province_id": "PV_ERA3_0506",
+  "name": "太子港",
+  "lon": -72.3388,
+  "lat": 18.5944,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "HONDUR": {
+  "province_id": "PV_ERA3_0507",
+  "name": "特古西加尔巴",
+  "lon": -87.1921,
+  "lat": 14.0723,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "ITA": {
+  "province_id": "PV_ERA3_0514",
+  "name": "罗马",
+  "lon": 12.4964,
+  "lat": 41.9028,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "JPN": {
+  "province_id": "PV_ERA3_0526",
+  "name": "东京",
+  "lon": 139.6917,
+  "lat": 35.6895,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "KUWAIT": {
+  "province_id": "PV_ERA3_0528",
+  "name": "科威特城",
+  "lon": 47.9774,
+  "lat": 29.3759,
+  "distance": 0.0994,
+  "foreign": false
+ },
+ "LIBERI": {
+  "province_id": "PV_ERA3_0529",
+  "name": "蒙罗维亚",
+  "lon": -10.7969,
+  "lat": 6.3156,
+  "distance": 0.053,
+  "foreign": false
+ },
+ "LIBYA": {
+  "province_id": "PV_ERA3_0538",
+  "name": "的黎波里",
+  "lon": 13.1913,
+  "lat": 32.8872,
+  "distance": 0.0955,
+  "foreign": false
+ },
+ "LUXEMB": {
+  "province_id": "PV_ERA3_0542",
+  "name": "卢森堡",
+  "lon": 6.1296,
+  "lat": 49.8153,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "MEXICO": {
+  "province_id": "PV_ERA3_0548",
+  "name": "墨西哥城",
+  "lon": -99.1332,
+  "lat": 19.4326,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "MONGOL": {
+  "province_id": "PV_ERA3_0565",
+  "name": "库伦",
+  "lon": 106.9057,
+  "lat": 47.8864,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "MONTEN": {
+  "province_id": "PV_ERA3_0581",
+  "name": "采蒂涅",
+  "lon": 18.9216,
+  "lat": 42.3911,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "MOROCC": {
+  "province_id": "PV_ERA3_0583",
+  "name": "拉巴特",
+  "lon": -6.8498,
+  "lat": 34.0209,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "NEPAL": {
+  "province_id": "PV_ERA3_0588",
+  "name": "加德满都",
+  "lon": 85.324,
+  "lat": 27.7172,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "NETHER": {
+  "province_id": "PV_ERA3_0591",
+  "name": "阿姆斯特丹",
+  "lon": 4.9041,
+  "lat": 52.3676,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "NEWZEA": {
+  "province_id": "PV_ERA3_0609",
+  "name": "惠灵顿",
+  "lon": 174.7762,
+  "lat": -41.2866,
+  "distance": 0.1196,
+  "foreign": false
+ },
+ "NICARA": {
+  "province_id": "PV_ERA3_0610",
+  "name": "马那瓜",
+  "lon": -86.2514,
+  "lat": 12.115,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "NIUE": {
+  "province_id": "PV_ERA3_0611",
+  "name": "阿洛菲",
+  "lon": -169.9187,
+  "lat": -19.0554,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "NORWAY": {
+  "province_id": "PV_ERA3_0613",
+  "name": "奥斯陆",
+  "lon": 10.7522,
+  "lat": 59.9139,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "OTT": {
+  "province_id": "PV_ERA3_0642",
+  "name": "君士坦丁堡",
+  "lon": 28.9784,
+  "lat": 41.0082,
+  "distance": 0.0462,
+  "foreign": false
+ },
+ "PANAMA": {
+  "province_id": "PV_ERA3_0645",
+  "name": "巴拿马城",
+  "lon": -79.5199,
+  "lat": 8.9824,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "PAPUAN": {
+  "province_id": "PV_ERA3_0646",
+  "name": "莫尔兹比港",
+  "lon": 147.15,
+  "lat": -9.4438,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "PARAGU": {
+  "province_id": "PV_ERA3_0649",
+  "name": "亚松森",
+  "lon": -57.5759,
+  "lat": -25.2637,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "PERSIA": {
+  "province_id": "PV_ERA3_0662",
+  "name": "德黑兰",
+  "lon": 51.389,
+  "lat": 35.6892,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "PERU": {
+  "province_id": "PV_ERA3_0672",
+  "name": "利马",
+  "lon": -77.0428,
+  "lat": -12.0464,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "PORTUG": {
+  "province_id": "PV_ERA3_0706",
+  "name": "里斯本",
+  "lon": -9.1393,
+  "lat": 38.7223,
+  "distance": 0.0354,
+  "foreign": false
+ },
+ "QATAR": {
+  "province_id": "PV_ERA3_0708",
+  "name": "多哈",
+  "lon": 51.531,
+  "lat": 25.2854,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "QNG": {
+  "province_id": "PV_ERA3_0717",
+  "name": "北京",
+  "lon": 116.4074,
+  "lat": 39.9042,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "RATTAN": {
+  "province_id": "PV_ERA3_0740",
+  "name": "曼谷",
+  "lon": 100.5018,
+  "lat": 13.7563,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "ROMANI": {
+  "province_id": "PV_ERA3_0743",
+  "name": "布加勒斯特",
+  "lon": 26.1025,
+  "lat": 44.4268,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "RUS": {
+  "province_id": "PV_ERA3_0837",
+  "name": "圣彼得堡",
+  "lon": 30.3351,
+  "lat": 59.9343,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "SAKHAL": {
+  "province_id": "PV_ERA3_0860",
+  "name": "亚历山德罗夫斯克",
+  "lon": 142.17,
+  "lat": 50.9,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "SERBIA": {
+  "province_id": "PV_ERA3_0862",
+  "name": "贝尔格莱德",
+  "lon": 20.4573,
+  "lat": 44.7872,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "SOUTHA": {
+  "province_id": "PV_ERA3_0870",
+  "name": "开普敦",
+  "lon": 18.4241,
+  "lat": -33.9249,
+  "distance": 0.0121,
+  "foreign": false
+ },
+ "SPAIN": {
+  "province_id": "PV_ERA3_0874",
+  "name": "马德里",
+  "lon": -3.7038,
+  "lat": 40.4168,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "SWEDEN": {
+  "province_id": "PV_ERA3_0886",
+  "name": "斯德哥尔摩",
+  "lon": 18.0686,
+  "lat": 59.3293,
+  "distance": 0.0046,
+  "foreign": false
+ },
+ "SWITZE": {
+  "province_id": "PV_ERA3_0893",
+  "name": "伯尔尼",
+  "lon": 7.4474,
+  "lat": 46.948,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "UNITEDST": {
+  "province_id": "PV_ERA3_0896",
+  "name": "夏洛特阿马利亚",
+  "lon": -64.9307,
+  "lat": 18.3419,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "URUGUA": {
+  "province_id": "PV_ERA3_0898",
+  "name": "蒙得维的亚",
+  "lon": -56.1645,
+  "lat": -34.9011,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "USA": {
+  "province_id": "PV_ERA3_0939",
+  "name": "华盛顿",
+  "lon": -77.0369,
+  "lat": 38.9072,
+  "distance": 0.0,
+  "foreign": false
+ },
+ "VENEZU": {
+  "province_id": "PV_ERA3_0950",
+  "name": "加拉加斯",
+  "lon": -66.9036,
+  "lat": 10.4806,
+  "distance": 0.0,
+  "foreign": false
+ }
+}
