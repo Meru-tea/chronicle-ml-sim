@@ -264,6 +264,76 @@ class ModelGateway:
             return float(self.bundle["gmm_threshold"])
         return -2.0
 
+    @property
+    def risk_semantics(self) -> str:
+        """本时代的 ``war_risk`` 语义：``war_onset``（era3）或 ``crisis``。"""
+        configured = str(self.config.get("risk_semantics") or "").strip()
+        if configured in ("war_onset", "crisis"):
+            return configured
+        return "war_onset" if self.era_id == "era3_imperial" else "crisis"
+
+    @property
+    def war_outcome_trusted(self) -> bool:
+        """战争胜负模型是否可信：权威标签 + 测试样本量 + 测试 ROC-AUC。
+
+        bundle 显式给出 ``war_outcome_trusted`` 时以 bundle 为准；否则读取
+        ``metrics.json``（权威标签在 ``war_outcome_model_v3.label_semantics``，
+        样本量与 ROC-AUC 在 ``models.war_outcome_model.metrics.test``）。
+        指标缺失或不是真实战争标签时一律 False（宁可退回先验）。
+        """
+        bundle = self.bundle or {}
+        explicit = bundle.get("war_outcome_trusted")
+        if explicit is not None:
+            return bool(explicit)
+        metrics = self.metrics or {}
+        models = metrics.get("models") or {}
+        node = models.get("war_outcome_model") or {}
+        label_semantics = (
+            (metrics.get("war_outcome_model_v3") or {}).get("label_semantics")
+            or node.get("label_semantics")
+            or {}
+        )
+        if not bool(label_semantics.get("authentic_war_label")):
+            return False
+        test = (node.get("metrics") or {}).get("test") or {}
+        n = test.get("n")
+        auc = test.get("roc_auc")
+        if n is None or auc is None:
+            return False
+        return int(n) >= 30 and float(auc) >= 0.55
+
+    @property
+    def macro_reliability(self) -> dict[str, bool]:
+        """逐指标宏回归可信度：测试集 R² > 0 才允许使用模型增量。
+
+        无 ``metrics.json``（合成/自训练 bundle）时没有不可信证据，视为可用；
+        有审计指标但缺失某指标 R² 时按不可信处理。
+        """
+        metrics = self.metrics or {}
+        node = ((metrics.get("models") or {}).get("macro_regressor") or {}).get(
+            "metrics"
+        ) or {}
+        if not metrics or not node:
+            # 无 metrics.json（合成/自训练 bundle）时没有“不可信”证据，不能反向禁用模型；
+            # 训练产物缺失审计指标时由调用方显式覆盖。
+            return {metric: True for metric in METRIC_KEYS}
+        test_node = node.get("test") if isinstance(node.get("test"), dict) else {}
+        reliability: dict[str, bool] = {}
+        for metric in METRIC_KEYS:
+            entry = test_node.get(metric) if metric in test_node else node.get(metric)
+            r2: Any = None
+            if isinstance(entry, dict):
+                split = entry.get("test")
+                r2 = split.get("r2") if isinstance(split, dict) else entry.get("r2")
+            if r2 is None:
+                reliability[metric] = False
+            else:
+                try:
+                    reliability[metric] = bool(float(r2) > 0.0)
+                except (TypeError, ValueError):
+                    reliability[metric] = False
+        return reliability
+
     def metadata(self) -> dict[str, Any]:
         references = list((self.bundle or {}).get("knn_reference") or [])
         reference_years = [
@@ -286,6 +356,15 @@ class ModelGateway:
             "bundle_v3_available": self.v3_bundle_path.exists(),
             "bundle_v3_path": str(self.v3_bundle_path),
             "war_outcome_method": (self.bundle or {}).get("war_outcome_method"),
+            "war_outcome_trusted": self.war_outcome_trusted,
+            "macro_reliability": self.macro_reliability,
+            "risk_semantics": self.risk_semantics,
+            "war_risk_calibrated": (self.bundle or {}).get("war_risk_calibrator") is not None,
+            "stacking_calibrated": (self.bundle or {}).get("stacking_calibrator") is not None,
+            "calibration": {
+                "war_risk": "war_risk_calibrator" if (self.bundle or {}).get("war_risk_calibrator") is not None else None,
+                "stacking": "stacking_calibrator" if (self.bundle or {}).get("stacking_calibrator") is not None else None,
+            },
             "ncp_weights": list((self.bundle or {}).get("ncp_weights") or []),
             "knn_reference_count": len(references),
             "knn_reference_year_range": (
@@ -373,11 +452,48 @@ class ModelGateway:
         return X if _is_pipeline(model) else self._scaled(X)
 
     def _predict_proba(self, model: Any, X: np.ndarray) -> float:
+        return float(self._predict_proba_many(model, X)[0])
+
+    def _predict_proba_many(self, model: Any, X: np.ndarray) -> np.ndarray:
+        """批量 probability：一次 ``predict_proba`` 处理多行，避免逐邻国重复校验。"""
         inp = self._model_input(model, X)
         proba = model.predict_proba(inp)
         classes = list(getattr(model, "classes_", [0, 1]))
         index = classes.index(1) if 1 in classes else len(classes) - 1
-        return float(proba[0][index])
+        return np.asarray(proba[:, index], dtype=float)
+
+    def _apply_calibrator(self, key: str, probability: float) -> float:
+        """可选后校准器（``war_risk_calibrator`` / ``stacking_calibrator``）。
+
+        校准器是 sklearn 回归器，输入 2D 概率矩阵、输出 1D 概率；键缺失时原样返回，
+        校准器异常时也安全退回原概率（绝不因可选产物阻断可玩性）。
+        """
+        calibrator = (self.bundle or {}).get(key)
+        if calibrator is None:
+            return float(probability)
+        try:
+            value = np.ravel(
+                calibrator.predict(np.array([[float(probability)]], dtype=float))
+            )
+            return _clamp(float(value[0]))
+        except Exception:  # pragma: no cover - 校准器异常时保持原始概率
+            return float(probability)
+
+    def risk_threshold(self, raw_threshold: float, channel: str = "war_risk") -> float:
+        """把历史绝对阈值映射到校准后的概率空间（无校准器时原样返回）。
+
+        ``channel="war_risk"`` 使用 ``war_risk_calibrator``；``"stacking"`` 使用
+        ``stacking_calibrator``。校准器须单调，否则阈值排序语义会漂移。
+        """
+        key = (
+            "stacking_calibrator"
+            if str(channel).lower() in ("stacking", "crisis", "stacking_consensus")
+            else "war_risk_calibrator"
+        )
+        raw = _clamp(float(raw_threshold))
+        if (self.bundle or {}).get(key) is None:
+            return raw
+        return _clamp(self._apply_calibrator(key, raw))
 
     # ----------------------------------------------------------- cabinet & gmm
     def predict_cabinet_and_stacking(
@@ -401,7 +517,9 @@ class ModelGateway:
                 "label": risk_label(risk),
                 "model": key,
             }
-        stacking_risk = self._predict_proba(self.bundle["stacking_model"], X)
+        stacking_risk = self._apply_calibrator(
+            "stacking_calibrator", self._predict_proba(self.bundle["stacking_model"], X)
+        )
         gmm_score, gmm_threshold, is_anomaly, bayes_prob = self._gmm_and_bayes(X)
         return {
             "cabinet_predictions": cabinet,
@@ -437,13 +555,48 @@ class ModelGateway:
             return self._fallback_macro(features)
 
         deltas: dict[str, float] = {}
+        reliability = self.macro_reliability
         for metric in METRIC_KEYS:
+            # 测试集 R² 为负的指标：模型增量不可信，契约要求返回 0.0（仍保留四个键）。
+            if not reliability.get(metric, False):
+                deltas[metric] = 0.0
+                continue
             model = self.bundle["macro_regressor"][metric]
             pred = float(np.ravel(model.predict(self._model_input(model, X)))[0])
             deltas[metric] = round(pred, 4)
         return deltas
 
     # --------------------------------------------------------------- war risk
+    def predict_war_risk_pair(
+        self,
+        state: dict[str, Any],
+        sliders: dict[str, Any],
+        neighbors: list[dict[str, Any]] | None,
+        target: dict[str, Any],
+    ) -> tuple[float, float]:
+        """一次前向返回 ``(双边, 全局)`` 两条 war_risk 概率。
+
+        地图热路径按邻国调用；两次 ``predict_war_risk`` 会重复特征组装、标准化与
+        ``predict_proba`` 校验。这里把两行拼成批量，且跳过可解释性归因。
+        """
+        neighbors = neighbors or []
+        bilateral_features = self._feature_dict(state, sliders, [target], target)
+        global_features = self._feature_dict(state, sliders, neighbors, target)
+        if self.fallback_mode:
+            return (
+                float(self._fallback_war_risk(bilateral_features)["probability"]),
+                float(self._fallback_war_risk(global_features)["probability"]),
+            )
+        model = self.bundle["war_risk_model"]
+        X = np.vstack(
+            [self._vector(bilateral_features), self._vector(global_features)]
+        )
+        probabilities = self._predict_proba_many(model, X)
+        return (
+            self._apply_calibrator("war_risk_calibrator", float(probabilities[0])),
+            self._apply_calibrator("war_risk_calibrator", float(probabilities[1])),
+        )
+
     def predict_war_risk(
         self,
         state: dict[str, Any],
@@ -458,19 +611,114 @@ class ModelGateway:
             return self._fallback_war_risk(features)
 
         model = self.bundle["war_risk_model"]
-        probability = self._predict_proba(model, X)
+        raw_probability = self._predict_proba(model, X)
+        probability = self._apply_calibrator(
+            "war_risk_calibrator", raw_probability
+        )
         attributions, coefs, intercept = self._linear_attributions(model, X)
+        raw_logit = float(np.sum(list(attributions.values()))) + intercept
+        # logit 必须与对外 probability 同源；校准器只改概率时由概率反算 logit，
+        # 原始线性分数另外以 raw_logit 暴露，避免 UI 展示自相矛盾的两个数。
+        calibrated = abs(probability - raw_probability) > 1e-9
+        if calibrated:
+            p = _clamp(probability, 1e-6, 1.0 - 1e-6)
+            logit = math.log(p / (1.0 - p))
+        else:
+            logit = raw_logit
         return {
             "probability": round(probability, 4),
             "label": risk_label(probability),
-            "logit": round(
-                float(np.sum(list(attributions.values()))) + intercept, 4
-            ),
+            "logit": round(float(logit), 4),
+            "raw_logit": round(raw_logit, 4),
+            "calibrated": calibrated,
             "attributions": attributions,
             "coefficients": coefs,
             "intercept": round(intercept, 4),
             "method": "logistic_regression",
         }
+
+    # --------------------------------------------------------- risk channels
+    def predict_risk_channels(
+        self,
+        state: dict[str, Any],
+        sliders: dict[str, Any],
+        neighbors: list[dict[str, Any]] | None = None,
+        target: dict[str, Any] | None = None,
+    ) -> dict[str, dict[str, Any]]:
+        """把单一 ``war_risk`` 拆成语义正确的两条风险通道。
+
+        * era3（``risk_semantics == "war_onset"``）：``war_onset`` 取真实
+          LogisticRegression 开战概率，``crisis`` 取 Stacking 共识（均为模型输出）；
+        * era1/2/4（``crisis``）：``crisis`` 取原 ``war_risk_model`` 概率，
+          ``war_onset`` 用关系 / 相对国力 / 同盟停战规则打分（``source="rules"``）。
+        """
+        neighbors = neighbors or []
+        features = self._feature_dict(state, sliders, neighbors, target)
+        X = self._vector(features)
+        rules_onset = self.rules_war_onset(target, neighbors)
+        if self.fallback_mode:
+            base = float(self._fallback_war_risk(features)["probability"])
+            stacking = float(
+                self._fallback_cabinet(features, neighbors)["stacking_consensus"][
+                    "war_risk"
+                ]
+            )
+            war_onset = base if self.risk_semantics == "war_onset" else rules_onset
+            crisis = stacking if self.risk_semantics == "war_onset" else base
+            onset_source = crisis_source = "rules"
+        else:
+            base = self._apply_calibrator(
+                "war_risk_calibrator",
+                self._predict_proba(self.bundle["war_risk_model"], X),
+            )
+            if self.risk_semantics == "war_onset":
+                crisis = self._apply_calibrator(
+                    "stacking_calibrator",
+                    self._predict_proba(self.bundle["stacking_model"], X),
+                )
+                war_onset = base
+                onset_source = crisis_source = "model"
+            else:
+                crisis = base
+                war_onset = rules_onset
+                onset_source = "rules"
+                crisis_source = "model"
+
+        def channel(probability: float, channel_source: str) -> dict[str, Any]:
+            probability = round(_clamp(float(probability)), 4)
+            return {
+                "probability": probability,
+                "label": risk_label(probability),
+                "source": channel_source,
+            }
+
+        return {
+            "war_onset": channel(war_onset, onset_source),
+            "crisis": channel(crisis, crisis_source),
+        }
+
+    def rules_war_onset(
+        self, target: dict[str, Any] | None, neighbors: list[dict[str, Any]]
+    ) -> float:
+        """era1/2/4 的确定性开战规则：邦交 + 相对国力 + 同盟/停战保护。"""
+        player_cinc = float(self.config.get("player_cinc", 0.1))
+        if target:
+            relation = float(target.get("relation", 0.0))
+            enemy_cinc = float(target.get("cinc", 0.05))
+            status = str(target.get("status", "active"))
+        elif neighbors:
+            worst = min(neighbors, key=lambda item: float(item.get("relation", 0.0)))
+            relation = float(worst.get("relation", 0.0))
+            enemy_cinc = float(worst.get("cinc", 0.05))
+            status = str(worst.get("status", "active"))
+        else:
+            relation, enemy_cinc, status = 0.0, player_cinc, "active"
+        score = 0.5 + (-relation - 30.0) / 50.0 + 2.0 * (enemy_cinc - player_cinc)
+        if status == "allied":
+            score -= 0.2
+        elif status == "truce":
+            score -= 0.1
+        return _clamp(score)
 
     def _linear_attributions(
         self, model: Any, X: np.ndarray
@@ -520,6 +768,30 @@ class ModelGateway:
                 "svm_used": False,
                 "features": {"strength_diff": diff, "strength_ratio": ratio},
             }
+        if not self.war_outcome_trusted:
+            # era1/2/4 的胜负标签是宏观代理 / 极小测试集：禁止展示 RBF SVM 胜率。
+            # 保留 method="rbf_svm" 只为兼容既有契约字段，method_detail 诚实标注先验。
+            win = _clamp(lanchester_prior, 0.02, 0.98)
+            # v3 的 era1/2/4 在 bundle 里明确标注 lanchester_prior；v1 保留
+            # rbf_svm 只为兼容旧契约字段（method_detail 已诚实标注先验）。
+            method = (
+                str((self.bundle or {}).get("war_outcome_method") or "lanchester_prior")
+                if self.bundle_family == "v3"
+                else "rbf_svm"
+            )
+            return {
+                "attacker_win_rate": round(win, 4),
+                "defender_win_rate": round(1.0 - win, 4),
+                "method": method,
+                "method_detail": "untrusted_label_prior",
+                "svm_used": False,
+                "war_outcome_trusted": False,
+                "features": {
+                    "strength_diff": diff,
+                    "strength_ratio": ratio,
+                    "lanchester_prior": round(lanchester_prior, 4),
+                },
+            }
         if self.bundle_family == "v3":
             return self._predict_war_outcome_v3(player_strength, enemy_strength, diff, ratio)
         model = self.bundle["war_outcome_model"]
@@ -549,6 +821,7 @@ class ModelGateway:
             "method": "rbf_svm",
             "method_detail": method_detail,
             "svm_used": svm_used,
+            "war_outcome_trusted": True,
             "features": {
                 "strength_diff": diff,
                 "strength_ratio": ratio,
@@ -587,19 +860,19 @@ class ModelGateway:
         }
         if model is None or model_weight <= 0.0:
             raw_win = prior
-            method = "lanchester_prior"
+            method_detail = "lanchester_prior"
         else:
             forward = self._combat_vector(player_strength, enemy_strength)
             backward = self._combat_vector(enemy_strength, player_strength)
             if forward is None or backward is None:
                 raw_win = prior
-                method = "lanchester_prior"
+                method_detail = "lanchester_prior"
             else:
                 symmetric = self._symmetric_proba(model, forward, backward)
                 # 与训练期一致：先验为锚点，分类器只做有界加性修正
                 raw_win = _clamp(prior + model_weight * (symmetric - 0.5), 0.02, 0.98)
                 payload["model_proba"] = round(symmetric, 4)
-                method = "rbf_svm_calibrated"
+                method_detail = "rbf_svm_fused"
         # 与 v1 相同的最小单调守卫：实力占优一方不会被小样本核概率岛反超
         if diff < -1e-4:
             win = min(0.48, max(0.05, raw_win))
@@ -611,9 +884,16 @@ class ModelGateway:
         return {
             "attacker_win_rate": round(win, 4),
             "defender_win_rate": round(1.0 - win, 4),
-            "method": method,
-            "method_detail": method,
-            "svm_used": method == "rbf_svm_calibrated",
+            # v3 的 era3 是“校准后的 SVM”，沿用 bundle 契约里的方法名；
+            # 纯先验分支明确返回 lanchester_prior，避免把先验伪装成 SVM。
+            "method": (
+                "rbf_svm_calibrated"
+                if method_detail == "rbf_svm_fused"
+                else "lanchester_prior"
+            ),
+            "method_detail": method_detail,
+            "svm_used": method_detail == "rbf_svm_fused",
+            "war_outcome_trusted": True,
             "features": payload,
         }
 
@@ -695,6 +975,7 @@ class ModelGateway:
             "bayes_crisis_prob": cabinet["bayes_crisis_prob"],
             "logistic_attributions": risk["attributions"],
             "war_risk": risk["probability"],
+            "risk_channels": self.predict_risk_channels(state, sliders, neighbors),
             "feature_ood": self._feature_ood(features),
         }
 

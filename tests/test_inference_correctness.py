@@ -85,8 +85,9 @@ def test_metadata_knn_reference_year_range(short_era: str) -> None:
     assert isinstance(year_range, list) and len(year_range) == 2
     assert year_range[0] <= year_range[1]
     if short_era == "era1":
-        # 参考样本止于 -1100，早于本局 -431..-401 的推演窗口。
-        assert year_range[1] < -400
+        # 参考样本纳入 -500/-400 世纪分箱，覆盖 -431..-403 剧本窗口。
+        assert year_range[1] == -400
+        assert year_range[0] < -1000
 
 
 @pytest.mark.parametrize("short_era", SHORT_ERAS)
@@ -98,6 +99,7 @@ def test_war_outcome_method_detail(short_era: str) -> None:
         "rbf_svm_fused",
         "lanchester_prior",
         "heuristic_fallback",
+        "untrusted_label_prior",
     }
     assert isinstance(outcome["svm_used"], bool)
 

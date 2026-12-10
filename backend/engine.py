@@ -509,6 +509,7 @@ class SimulationEngine:
         self._configs: dict[str, dict[str, Any]] = {}
         self._gateways: dict[str, ModelGateway] = {}
         self._map_features_cache: dict[str, dict[str, dict[str, Any]]] = {}
+        self._neighbor_cluster_cache: dict[tuple[Any, ...], dict[str, Any]] = {}
 
     # --------------------------------------------------------------- config io
     def load_era_config(self, era_id: str) -> dict[str, Any]:
@@ -569,6 +570,7 @@ class SimulationEngine:
             raise EngineError(f"不支持的难度：{difficulty}", 400)
         config = self.load_era_config(era_id)
         gateway = self._gateway(era_id, config)
+        self._neighbor_cluster_cache.clear()
         meta = config["era_meta"]
         sliders = self._default_sliders(config)
         neighbors: list[dict[str, Any]] = []
@@ -1546,12 +1548,9 @@ class SimulationEngine:
     def _neighbor_war_risk(self, state: GameState, neighbor: dict[str, Any]) -> float:
         if neighbor.get("status") == "at_war":
             return 1.0
-        bilateral = state.gateway.predict_war_risk(
-            state.metrics, state.sliders, [neighbor], target=neighbor
-        )["probability"]
-        global_risk = state.gateway.predict_war_risk(
-            state.metrics, state.sliders, state.neighbors, target=neighbor
-        )["probability"]
+        bilateral, global_risk = state.gateway.predict_war_risk_pair(
+            state.metrics, state.sliders, state.neighbors, neighbor
+        )
         # 70% 双边 LogisticRegression 概率 + 30% 全局局势概率，体现邻国差异
         risk = 0.70 * float(bilateral) + 0.30 * float(global_risk)
         # 关系越恶劣额外抬升局部风险，避免极低基线时代全部趋近 0
@@ -1568,6 +1567,54 @@ class SimulationEngine:
             risk = min(0.99, risk + 0.07)
         return round(_clamp(risk, 0.01, 0.99), 4)
 
+    def _neighbor_risk_channels(
+        self,
+        state: GameState,
+        neighbor: dict[str, Any],
+        global_channels: dict[str, dict[str, Any]] | None = None,
+        legacy_risk: float | None = None,
+    ) -> dict[str, float]:
+        """按语义拆分邻国风险：``war_onset`` 走 AI 宣战，``crisis`` 走动态危机。
+
+        地图热路径的不变式：每邻国只算一次 ``_neighbor_war_risk``（即该时代的
+        原生语义通道），另一条通道免费得到——era3 的 crisis 用每张图共享一次的
+        Stacking 共识；era1/2/4 的 war_onset 用确定性规则。绝不在此处调用
+        ``predict_risk_channels``。
+        """
+        legacy = (
+            float(legacy_risk)
+            if legacy_risk is not None
+            else self._neighbor_war_risk(state, neighbor)
+        )
+        gateway = state.gateway
+        if gateway.risk_semantics == "war_onset":
+            war_onset = legacy
+            if global_channels is None:
+                global_channels = self._player_risk_channels(state)
+            crisis = float(global_channels["crisis"]["probability"])
+        else:
+            crisis = legacy
+            war_onset = gateway.rules_war_onset(neighbor, state.neighbors)
+        return {
+            "war_onset": round(_clamp(war_onset, 0.01, 0.99), 4),
+            "crisis": round(_clamp(crisis, 0.01, 0.99), 4),
+        }
+
+    def _player_risk_channels(self, state: GameState) -> dict[str, dict[str, Any]]:
+        """玩家全局风险通道（era3 双模型；era1/2/4 crisis 模型 + 开战规则）。"""
+        return state.gateway.predict_risk_channels(
+            state.metrics, state.sliders, state.neighbors
+        )
+
+    @staticmethod
+    def _outcome_method_label(source: dict[str, Any]) -> str:
+        """战报里对胜率来源的诚实称呼：未融合时写“先验估算”。"""
+        used = source.get("svm_used")
+        if used is None:
+            detail = str(source.get("method_detail") or source.get("method") or "")
+            used = detail == "rbf_svm_fused"
+        return "RBF SVM" if used else "先验估算"
+
     def _neighbor_cluster(
         self,
         state: GameState,
@@ -1575,10 +1622,23 @@ class SimulationEngine:
         index: int,
         base_assignment: dict[str, Any],
     ) -> dict[str, Any]:
-        """用真实 KMeans 为每个邻国计算流派簇，体现各国发展路线差异。"""
+        """用真实 KMeans 为每个邻国计算流派簇，体现各国发展路线差异。
+
+        代理输入只取决于邻国 code / relation / cinc / index，同一回合内多次重建
+        地图（以及 AI 判定）可复用结果；关系漂移后 key 变化自动重算。
+        """
         player_cinc = max(0.01, float(state.config.get("player_cinc", 0.1)))
         rel_cinc = float(neighbor.get("cinc", 0.05)) / player_cinc
         rel = float(neighbor.get("relation", 0.0))
+        cache_key = (
+            str(neighbor.get("code", "")),
+            round(rel, 2),
+            round(float(neighbor.get("cinc", 0.05)), 6),
+            int(index),
+        )
+        cached = self._neighbor_cluster_cache.get(cache_key)
+        if cached is not None:
+            return dict(cached)
         proxy_metrics = {
             "economy": _clamp(50.0 + (rel_cinc - 0.8) * 28.0 + (index % 2) * 14.0),
             "military": _clamp(50.0 + (rel_cinc - 0.7) * 35.0 - rel * 0.22),
@@ -1601,6 +1661,7 @@ class SimulationEngine:
             merged["cluster_label"] = str(
                 entry.get("cluster_label", base_assignment.get("cluster_label", ""))
             )
+            self._neighbor_cluster_cache[cache_key] = dict(merged)
             return merged
         except Exception:
             return dict(base_assignment)
@@ -1614,6 +1675,8 @@ class SimulationEngine:
     ) -> dict[str, dict[str, Any]]:
         """EU4 风格硬关系门槛 + 4 源 ML（relation / Logistic / RBF SVM / KMeans）接受度拆解。"""
         all_avail: dict[str, dict[str, Any]] = {}
+        # 未受信时代的胜负模型只输出兰彻斯特先验，不得继续标注 RBF SVM。
+        svm_label = "RBF SVM" if state.gateway.war_outcome_trusted else "先验估算"
         logistic_center = 0.44 if state.difficulty == "standard" else 0.36
         for neighbor in state.neighbors:
             code = str(neighbor["code"])
@@ -1650,9 +1713,9 @@ class SimulationEngine:
                             "source": "Logistic",
                         },
                         {
-                            "label": f"RBF SVM 实力威慑（胜率 {svm_win * 100:.0f}%）",
+                            "label": f"{svm_label} 实力威慑（胜率 {svm_win * 100:.0f}%）",
                             "delta": svm_delta,
-                            "source": "RBF SVM",
+                            "source": svm_label,
                         },
                         {
                             "label": "KMeans 流派共鸣" if same_cluster else "KMeans 流派分歧",
@@ -1834,9 +1897,9 @@ class SimulationEngine:
                     turn_delta = turns_w * 8 - 10
                     svm_delta = int(round((svm_win - 0.5) * 20.0))
                     peace_breakdown = [
-                        {"label": f"战场分数（{ws:+.0f}%）", "delta": ws_delta, "source": "RBF SVM"},
+                        {"label": f"战场分数（{ws:+.0f}%）", "delta": ws_delta, "source": svm_label},
                         {"label": f"交战时长与厌战（{turns_w}回合/{exh:.0f}%）", "delta": turn_delta, "source": "relation"},
-                        {"label": f"RBF SVM 局势评估（{svm_win * 100:.0f}%）", "delta": svm_delta, "source": "RBF SVM"},
+                        {"label": f"{svm_label} 局势评估（{svm_win * 100:.0f}%）", "delta": svm_delta, "source": svm_label},
                     ]
                     p_score = (
                         max(10, sum(x["delta"] for x in peace_breakdown))
@@ -1898,6 +1961,7 @@ class SimulationEngine:
             mil = float(minor.get("military_strength", 0.03))
             outcome = state.gateway.predict_war_outcome(player_strength, max(0.012, mil * 0.9))
             svm_win = float(outcome["attacker_win_rate"])
+            svm_label = self._outcome_method_label(outcome)
             same_cluster = player_cluster_id >= 0 and int(minor.get("cluster_id", -1)) == player_cluster_id
             annexed = stance == "annexed"
             own_vassal = stance == "vassal" and minor.get("sphere_owner") == player_code
@@ -2006,7 +2070,7 @@ class SimulationEngine:
             kmeans_delta = 10 if same_cluster else -4
             v_breakdown = [
                 {"label": f"对我国倾向（{incl:+.0f}）", "delta": incl_delta, "source": "relation"},
-                {"label": f"RBF SVM 实力威慑（{svm_win * 100:.0f}%）", "delta": svm_delta, "source": "RBF SVM"},
+                {"label": f"{svm_label} 实力威慑（{svm_win * 100:.0f}%）", "delta": svm_delta, "source": svm_label},
                 {"label": f"小国自主抵抗意志（{will:.0f}）", "delta": will_delta, "source": "Logistic"},
                 {"label": "KMeans 发展流派共鸣" if same_cluster else "KMeans 流派差异", "delta": kmeans_delta, "source": "KMeans"},
             ]
@@ -2018,7 +2082,7 @@ class SimulationEngine:
             elif other_vassal:
                 v_allowed, v_reason = False, f"当前为{minor.get('sphere_owner_name', '他国')}附庸"
             elif incl < 15.0 and svm_win < 0.62:
-                v_allowed, v_reason = False, "需倾向 ≥ +15 或 RBF SVM 实力压制 ≥ 62%"
+                v_allowed, v_reason = False, f"需倾向 ≥ +15 或 {svm_label} 实力压制 ≥ 62%"
             else:
                 v_allowed, v_reason = True, None
             avail["demand_vassalage"] = {
@@ -2051,10 +2115,22 @@ class SimulationEngine:
             str(neighbor["code"]): self._neighbor_war_risk(state, neighbor)
             for neighbor in state.neighbors
         }
+        player_channels = self._player_risk_channels(state)
+        channels = {
+            str(neighbor["code"]): self._neighbor_risk_channels(
+                state,
+                neighbor,
+                player_channels,
+                legacy_risk=risks[str(neighbor["code"])],
+            )
+            for neighbor in state.neighbors
+        }
         svm_rates: dict[str, float] = {}
         for neighbor in state.neighbors:
             code = str(neighbor["code"])
             neighbor["war_risk"] = risks[code]
+            neighbor["war_onset_risk"] = channels[code]["war_onset"]
+            neighbor["crisis_risk"] = channels[code]["crisis"]
             neighbor["diplomacy_status"] = (
                 "交战" if neighbor.get("status") == "at_war" else relation_status(neighbor["relation"])
             )
@@ -2077,6 +2153,14 @@ class SimulationEngine:
                 "is_actor": True,
                 "centroid": list(config.get("era_meta", {}).get("map_center", [0.0, 0.0])),
                 "war_risk": round(max(risks.values()), 4) if risks else 0.0,
+                "war_onset_risk": (
+                    round(max(item["war_onset"] for item in channels.values()), 4)
+                    if channels
+                    else 0.0
+                ),
+                "crisis_risk": round(
+                    float(player_channels["crisis"]["probability"]), 4
+                ),
                 "cluster_id": player_cluster_id,
                 "cluster_label": str(player_assignment.get("cluster_label", "")),
                 "gmm_score": float(player_assignment.get("gmm_score", 0.0)),
@@ -2108,6 +2192,8 @@ class SimulationEngine:
                 "is_actor": True,
                 "centroid": list(neighbor.get("centroid", [0.0, 0.0])),
                 "war_risk": float(neighbor["war_risk"]),
+                "war_onset_risk": float(channels[code]["war_onset"]),
+                "crisis_risk": float(channels[code]["crisis"]),
                 "cluster_id": int(assignment.get("cluster_id", -1)),
                 "cluster_label": str(assignment.get("cluster_label", "")),
                 "gmm_score": float(assignment.get("gmm_score", 0.0)),
@@ -2171,6 +2257,8 @@ class SimulationEngine:
                 "is_minor": True,
                 "centroid": list(minor.get("centroid", [0.0, 0.0])),
                 "war_risk": agg_risk,
+                "war_onset_risk": agg_risk,
+                "crisis_risk": 0.0,
                 "cluster_id": minor_cluster,
                 "cluster_label": str(minor["cluster_label"]),
                 "gmm_score": float(player_assignment.get("gmm_score", 0.0)),
@@ -2214,6 +2302,8 @@ class SimulationEngine:
                 "is_minor": False,
                 "centroid": list(polity.get("centroid", [0.0, 0.0])),
                 "war_risk": 0.0,
+                "war_onset_risk": 0.0,
+                "crisis_risk": 0.0,
                 "cluster_id": player_cluster_id,
                 "cluster_label": str(player_assignment.get("cluster_label", "")),
                 "gmm_score": float(player_assignment.get("gmm_score", 0.0)),
@@ -2251,6 +2341,8 @@ class SimulationEngine:
                 "is_actor": False,
                 "centroid": list(feat.get("centroid", [0.0, 0.0])),
                 "war_risk": 0.0,
+                "war_onset_risk": 0.0,
+                "crisis_risk": 0.0,
                 "cluster_id": player_cluster_id,
                 "cluster_label": str(player_assignment.get("cluster_label", "")),
                 "gmm_score": float(player_assignment.get("gmm_score", 0.0)),
@@ -2465,24 +2557,32 @@ class SimulationEngine:
         )
         deltas = self._compute_effective_deltas(state, merged, prediction)
         penalty = state.config.get("anomaly_penalty") or {}
+        grace = int(state.config.get("anomaly_grace_turns", 1))
+        anomaly_penalty_applied = bool(prediction["is_anomaly"]) and (
+            state.current_turn > grace
+        )
         return {
             "cabinet_predictions": prediction["cabinet_predictions"],
             "stacking_consensus": prediction["stacking_consensus"],
             "gmm_anomaly_score": prediction["gmm_anomaly_score"],
             "is_anomaly": prediction["is_anomaly"],
+            "anomaly_penalty_applied": anomaly_penalty_applied,
             "budget_used": used,
             "budget_limit": state.budget_limit,
             "budget_valid": valid,
             "budget_breakdown": breakdown,
             "gmm_threshold": prediction["gmm_threshold"],
-            "gmm_penalty_warning": penalty.get("message") if prediction["is_anomaly"] else None,
+            "gmm_penalty_warning": (
+                penalty.get("message") if prediction["is_anomaly"] else None
+            ),
             "projected_deltas": self._apply_turn_multipliers(
-                state, deltas, bool(prediction["is_anomaly"])
+                state, deltas, anomaly_penalty_applied
             ),
             "projected_deltas_raw": {
                 key: round(float(deltas.get(key, 0.0)), 3) for key in METRIC_KEYS
             },
             "bayes_crisis_prob": prediction["bayes_crisis_prob"],
+            "risk_channels": self._player_risk_channels(state),
             "model_status": state.gateway.metadata(),
             **self._v2_payload(state),
         }
@@ -2873,6 +2973,10 @@ class SimulationEngine:
                 + ("（大国纵深：单挑极难动摇其本土，务必联合盟友或稳守破交）" if is_super else "")
             ),
             "svm_win_rate": round(win_rate, 4),
+            "svm_method_detail": str(
+                outcome.get("method_detail") or outcome.get("method") or ""
+            ),
+            "svm_used": bool(outcome.get("svm_used", False)),
             "initiated_by": initiated_by,
             "contested_territories": contested,
             "allies_called": [],
@@ -2893,8 +2997,11 @@ class SimulationEngine:
                 actor_name=player_name,
                 kind="war",
                 title=f"{player_name}向{neighbor['display_name']}正式宣战",
-                detail=f"RBF SVM 评估首轮战局胜率 {win_rate * 100:.0f}%，双方围绕前线、补给与士气进入多回合战局。",
-                model_driver="RBF SVM",
+                detail=(
+                    f"{self._outcome_method_label(outcome)} 评估首轮战局胜率 "
+                    f"{win_rate * 100:.0f}%，双方围绕前线、补给与士气进入多回合战局。"
+                ),
+                model_driver=self._outcome_method_label(outcome),
             )
         else:
             self._emit_dispatch(
@@ -2904,7 +3011,7 @@ class SimulationEngine:
                 actor_name=str(neighbor["display_name"]),
                 kind="war",
                 title=f"{neighbor['display_name']}主动向我国宣战！",
-                detail=f"Logistic 判定敌意突破红线（风险 {float(neighbor.get('war_risk', 0.8)) * 100:.0f}%），{neighbor['display_name']}越境进攻！",
+                detail=f"开战风险突破红线（{float(neighbor.get('war_onset_risk', 0.8)) * 100:.0f}%），{neighbor['display_name']}越境进攻！",
                 model_driver="Logistic",
             )
         return war
@@ -3868,12 +3975,17 @@ class SimulationEngine:
             )
             message = (
                 f"已向 {neighbor['display_name']} 宣战！战局进入多回合三维推演"
-                f"（RBF SVM 胜率 {outcome['attacker_win_rate'] * 100:.0f}%，当前战争分数 {war['warscore']:+.0f}%）。"
+                f"（{self._outcome_method_label(outcome)} 胜率 {outcome['attacker_win_rate'] * 100:.0f}%，当前战争分数 {war['warscore']:+.0f}%）。"
             )
         elif action in WARTIME_ACTIONS:
             war = state.active_wars[code]
             win_rate = float(outcome["attacker_win_rate"])
             war["svm_win_rate"] = round(win_rate, 4)
+            war["svm_method_detail"] = str(
+                outcome.get("method_detail") or outcome.get("method") or ""
+            )
+            war["svm_used"] = bool(outcome.get("svm_used", False))
+            method_label = self._outcome_method_label(outcome)
             is_super = war.get("strategic_depth") == "superpower" or self._is_superpower_enemy(state, neighbor)
             if action == "war_offensive":
                 war["stance"] = "offensive"
@@ -3900,7 +4012,7 @@ class SimulationEngine:
                 self._recalc_warscore(war)
                 self._sync_war_occupation(state, war)
                 message = (
-                    f"已下达本回合战术「正面强攻」（RBF SVM 胜率 {win_rate * 100:.0f}%）：{clash_note}，"
+                    f"已下达本回合战术「正面强攻」（{method_label} 胜率 {win_rate * 100:.0f}%）：{clash_note}，"
                     f"综合战分 {war['warscore']:+.1f}%；回合推进时将与敌军正面决算。"
                 )
             elif action == "war_flank":
@@ -3929,7 +4041,7 @@ class SimulationEngine:
                     self._recalc_warscore(war)
                     self._sync_war_occupation(state, war)
                     message = (
-                        f"「侧翼穿插」遭 {neighbor['display_name']} 纵深重兵反包围（RBF SVM 胜率仅 {win_rate * 100:.0f}%）："
+                        f"「侧翼穿插」遭 {neighbor['display_name']} 纵深重兵反包围（{method_label} 胜率仅 {win_rate * 100:.0f}%）："
                         f"前线后退 {fl_loss:.0f}%，士气骤降至 {war['player_morale']:.0f}%。"
                     )
             elif action == "war_defensive":
@@ -4171,6 +4283,10 @@ class SimulationEngine:
                 if call_results:
                     outcome = self._war_outcome_for(state, neighbor, war)
                     war["svm_win_rate"] = round(float(outcome["attacker_win_rate"]), 4)
+                    war["svm_method_detail"] = str(
+                        outcome.get("method_detail") or outcome.get("method") or ""
+                    )
+                    war["svm_used"] = bool(outcome.get("svm_used", False))
                     self._recalc_warscore(war)
                     self._sync_war_occupation(state, war)
                 parts: list[str] = []
@@ -4182,7 +4298,7 @@ class SimulationEngine:
                     )
                 message = (
                     "；".join(parts)
-                    + f"。联军 RBF SVM 胜率 {war['svm_win_rate'] * 100:.0f}%"
+                    + f"。联军 {self._outcome_method_label(war)} 胜率 {war['svm_win_rate'] * 100:.0f}%"
                     + f"（综合战分 {war['warscore']:+.1f}%，本次号召未消耗外交点）。"
                 )
             elif action == "war_mobilize":
@@ -4939,8 +5055,10 @@ class SimulationEngine:
         state.last_prediction = copy.deepcopy(prediction)
         penalty = state.config.get("anomaly_penalty") or {}
         anomaly = bool(prediction["is_anomaly"])
+        grace = int(state.config.get("anomaly_grace_turns", 1))
+        anomaly_penalty_applied = anomaly and state.current_turn > grace
         gmm_shield = int(state.regime_state.get("gmm_shield_turns", 0)) > 0
-        if anomaly:
+        if anomaly_penalty_applied:
             pen_scale = 0.5 if gmm_shield else 1.0
             for key in METRIC_KEYS:
                 state.metrics[key] = _clamp(
@@ -4950,9 +5068,15 @@ class SimulationEngine:
                 str(penalty.get("message", "GMM 判定异常，施加惩罚"))
                 + ("（政体稳汇护盾生效，惩罚减半）" if gmm_shield else "")
             )
+        elif anomaly:
+            summary.append(
+                f"GMM 判定当前国策组合偏离历史分布，但新朝开局享有 {grace} 回合豁免，本回合不施加异常惩罚。"
+            )
 
         deltas = self._compute_effective_deltas(state, merged, prediction)
-        applied_deltas = self._apply_turn_multipliers(state, deltas, anomaly)
+        applied_deltas = self._apply_turn_multipliers(
+            state, deltas, anomaly_penalty_applied
+        )
         for key in METRIC_KEYS:
             state.metrics[key] = round(
                 _clamp(float(state.metrics.get(key, 0.0)) + applied_deltas[key]), 2
@@ -5108,6 +5232,8 @@ class SimulationEngine:
             "state_metrics": dict(state.metrics),
             "triggered_event": triggered,
             "historical_diff": self._historical_diff(state),
+            "is_anomaly": anomaly,
+            "anomaly_penalty_applied": anomaly_penalty_applied,
             "current_turn": state.current_turn,
             "budget_limit": state.budget_limit,
             "diplomacy_points": state.diplomacy_points,
@@ -5210,6 +5336,10 @@ class SimulationEngine:
             outcome = self._war_outcome_for(state, neighbor, war)
             win_rate = float(outcome["attacker_win_rate"])
             war["svm_win_rate"] = round(win_rate, 4)
+            war["svm_method_detail"] = str(
+                outcome.get("method_detail") or outcome.get("method") or ""
+            )
+            war["svm_used"] = bool(outcome.get("svm_used", False))
 
             stance = str(war.get("stance", "balanced"))
             enemy_stance = self._choose_enemy_stance(war, win_rate)
@@ -5303,10 +5433,11 @@ class SimulationEngine:
                 state.metrics["society"] = round(_clamp(state.metrics["society"] - 1.5), 2)
 
             self._sync_war_occupation(state, war)
+            method_label = self._outcome_method_label(outcome)
             battle_report = (
                 f"第 {war['turns_at_war']} 回合交锋：我方「{PLAYER_STANCE_CN.get(stance, stance)}」"
                 f" vs 敌军「{ENEMY_STANCE_CN.get(enemy_stance, enemy_stance)}」——{counter_note}"
-                f"（RBF SVM 胜率 {win_rate * 100:.0f}%，前线变动 {swing:+.1f}%，综合战分 {war['warscore']:+.1f}%）。"
+                f"（{method_label} 胜率 {win_rate * 100:.0f}%，前线变动 {swing:+.1f}%，综合战分 {war['warscore']:+.1f}%）。"
             )
             war["last_battle_report"] = battle_report
             summary.append(f"战报【对{war['enemy_name']}】：{battle_report}")
@@ -5347,6 +5478,11 @@ class SimulationEngine:
         hostile_rel_thresh = -15.0 if state.difficulty == "standard" else -5.0
         war_risk_thresh = 0.68 if state.difficulty == "standard" else 0.56
         war_rel_thresh = -45.0 if state.difficulty == "standard" else -25.0
+        # 阈值作用于 `war_onset_risk`；era3 是模型通道，需经 war_risk_calibrator 映射，
+        # era1/2/4 是规则通道，保持原始常数。每回合只映射一次，绝不逐邻国重复。
+        if state.gateway.risk_semantics == "war_onset":
+            hostile_risk_thresh = state.gateway.risk_threshold(hostile_risk_thresh)
+            war_risk_thresh = state.gateway.risk_threshold(war_risk_thresh)
 
         declared_war_this_turn = False
         annexed_this_turn = False
@@ -5363,7 +5499,12 @@ class SimulationEngine:
             name = str(neighbor["display_name"])
             status = str(neighbor.get("status", "active"))
             rel = float(neighbor.get("relation", 0.0))
-            risk = float(neighbor.get("war_risk", 0.0))
+            if "war_onset_risk" not in neighbor:
+                neighbor["war_onset_risk"] = self._neighbor_risk_channels(state, neighbor)[
+                    "war_onset"
+                ]
+            # AI 宣战 / 敌对行动只看开战通道；危机通道专供动态事件阈值。
+            risk = float(neighbor["war_onset_risk"])
             truce_until = int(neighbor.get("truce_until_turn", 0))
 
             outcome = state.gateway.predict_war_outcome(
@@ -5453,8 +5594,8 @@ class SimulationEngine:
                             actor_name=name,
                             kind="embargo",
                             title=f"{name}对{player_name}实施贸易禁运",
-                            detail=f"RBF SVM 与 Logistic 联动预警，{name}封锁商路，经济 -{econ_hit:.1f}、外交 -2。",
-                            model_driver="RBF SVM",
+                            detail=f"{self._outcome_method_label(outcome)} 与 Logistic 联动预警，{name}封锁商路，经济 -{econ_hit:.1f}、外交 -2。",
+                            model_driver=self._outcome_method_label(outcome),
                         )
                         summary.append(f"【外交速报】{name} 实施贸易禁运，经济 -{econ_hit:.1f}、外交 -2。")
 
@@ -5538,8 +5679,8 @@ class SimulationEngine:
                         state, dispatches, actor_code=code, actor_name=str(minor["display_name"]),
                         kind="minor_repel",
                         title=f"{minor['display_name']}击退{agg_name}进攻，守住独立！",
-                        detail=f"RBF SVM 决算显示{minor['display_name']}凭高昂抵抗意志击溃侵略军，{agg_name}国力受损。",
-                        model_driver="RBF SVM",
+                        detail=f"{self._outcome_method_label(outcome)} 决算显示{minor['display_name']}凭高昂抵抗意志击溃侵略军，{agg_name}国力受损。",
+                        model_driver=self._outcome_method_label(outcome),
                     )
                     summary.append(f"【保卫战胜利】{minor['display_name']} 击退 {agg_name} 入侵，独立得以保全。")
                 elif minor["defense_progress"] <= -55.0:
@@ -5934,6 +6075,14 @@ class SimulationEngine:
                 state.active_event = card
                 return card
         # 2) 94 事件库：由双方数值 / ML 预测 / 外交记忆确定性抽取
+        policy = state.config.get("event_trigger_policy") or {}
+        # crisis 通道可能带 stacking 校准；绝对阈值按同一映射换算一次（保持排序语义）。
+        crisis_threshold = state.gateway.risk_threshold(
+            float(policy.get("stacking_risk_threshold", 0.62)), "stacking"
+        )
+        crisis_risk = float(
+            self._player_risk_channels(state)["crisis"]["probability"]
+        )
         card = None
         try:
             card = event_engine.select_turn_event(
@@ -5945,25 +6094,21 @@ class SimulationEngine:
             card["engine_managed"] = True
             card.setdefault("source", "event_library")
             card.setdefault("category", "diplomacy")
-            # 触发源标签：GMM 异常 / 堆叠风险抬升的回合向前端如实标注 ML 驱动
-            policy = state.config.get("event_trigger_policy") or {}
-            risk = float((prediction.get("stacking_consensus") or {}).get("war_risk", 0.0))
+            # 触发源标签：GMM 异常 / 危机通道抬升的回合向前端如实标注 ML 驱动
             if bool(prediction.get("is_anomaly")):
                 card["source"] = "gmm_anomaly"
-            elif risk >= float(policy.get("stacking_risk_threshold", 0.62)):
+            elif crisis_risk >= crisis_threshold:
                 card["source"] = "stacking_risk"
             state.active_event = card
             self._mark_event_fired_turn(state, card)
             return card
 
-        # 3) 旧版动态危机池兜底（GMM 异常 / 堆叠风险）
-        policy = state.config.get("event_trigger_policy") or {}
-        threshold = float(policy.get("stacking_risk_threshold", 0.62))
-        risk = float(prediction["stacking_consensus"]["war_risk"])
+        # 3) 旧版动态危机池兜底（GMM 异常 / 危机通道超阈值）
+        threshold = crisis_threshold
         anomaly = bool(prediction["is_anomaly"])
         cooldown = int(policy.get("dynamic_cooldown_turns", 2))
         if (
-            (risk >= threshold or anomaly)
+            (crisis_risk >= threshold or anomaly)
             and state.current_turn - state.dynamic_last_turn >= cooldown
         ):
             pool = state.config.get("dynamic_crisis_pool") or []
@@ -6233,6 +6378,9 @@ class SimulationEngine:
             "is_anomaly": payload["is_anomaly"],
             "logistic_attributions": payload["logistic_attributions"],
             "bayes_crisis_prob": payload["bayes_crisis_prob"],
+            "risk_channels": payload["risk_channels"],
+            "war_outcome_trusted": state.gateway.war_outcome_trusted,
+            "macro_reliability": state.gateway.macro_reliability,
             "history_series": list(state.history_series),
             "cluster_assignments": cluster,
             "model_status": state.gateway.metadata(),
@@ -6315,6 +6463,7 @@ class SimulationEngine:
         meta = config.get("era_meta") or {}
         briefing = config.get("intro_briefing") or {}
         specs = config.get("metric_specs") or {}
+        gateway = self._gateway(str(config.get("era_id", "")), config)
         signature_models = list(
             dict.fromkeys(
                 str(badge.get("model"))
@@ -6363,6 +6512,7 @@ class SimulationEngine:
             "player_cinc": float(config.get("player_cinc", 0.1)),
             "neighbors_preview": neighbors_preview,
             "risk_semantics": self._risk_semantics(config),
+            "war_outcome_trusted": bool(gateway.war_outcome_trusted),
             "regime_summary": get_regime_summary(str(config.get("era_id", "era1_ancient"))),
         }
 
@@ -6910,6 +7060,8 @@ class SimulationEngine:
                 "relation": round(float(neighbor["relation"]), 2),
                 "cinc": float(neighbor["cinc"]),
                 "war_risk": round(float(neighbor["war_risk"]), 4),
+                "war_onset_risk": round(float(neighbor.get("war_onset_risk", 0.0)), 4),
+                "crisis_risk": round(float(neighbor.get("crisis_risk", 0.0)), 4),
                 "diplomacy_status": str(neighbor["diplomacy_status"]),
                 "historical_relations": list(neighbor.get("historical_relations") or []),
                 "status": str(neighbor.get("status", "active")),

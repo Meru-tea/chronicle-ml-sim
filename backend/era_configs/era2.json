@@ -1118,6 +1118,7 @@
     "dynamic_cooldown_turns": 2,
     "historical_precedence": true
   },
+  "anomaly_grace_turns": 1,
   "anomaly_penalty": {
     "economy": -3.0,
     "military": -2.0,

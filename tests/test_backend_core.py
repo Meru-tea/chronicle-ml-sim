@@ -481,16 +481,27 @@ def test_gmm_anomaly_penalty_and_dynamic_crisis(client: TestClient):
     body = preview.json()
     assert body["is_anomaly"] is True
     assert body["gmm_penalty_warning"]
+    # 新朝宽限：era3 第 1 回合判定异常但不施加惩罚/减半。
+    assert body["anomaly_penalty_applied"] is False
 
     turned = client.post(
         "/api/turn/next", json={"sliders": sliders, "selected_event_option_id": None}
     )
     assert turned.status_code == 200, turned.text
     result = turned.json()
-    assert result["state_metrics"]["society"] < start["state_metrics"]["society"] - 5
+    assert result["anomaly_penalty_applied"] is False
     assert any("GMM" in line for line in result["turn_summary"])
     assert result["triggered_event"] is not None
     assert result["triggered_event"]["source"] in {"gmm_anomaly", "stacking_risk"}
+
+    # 宽限结束后仍异常 → 第 2 回合真正施加异常惩罚（社会指标大幅下滑）。
+    second = client.post(
+        "/api/turn/next", json={"sliders": sliders, "selected_event_option_id": None}
+    )
+    assert second.status_code == 200, second.text
+    second_result = second.json()
+    assert second_result["anomaly_penalty_applied"] is True
+    assert second_result["state_metrics"]["society"] < start["state_metrics"]["society"] - 5
 
 
 def test_xray_endpoint(client: TestClient):

@@ -330,6 +330,8 @@ class NeighborState(ResponseModel):
     relation: float
     cinc: float
     war_risk: float
+    war_onset_risk: float = 0.0
+    crisis_risk: float = 0.0
     diplomacy_status: str
     historical_relations: list[dict[str, Any]] = Field(default_factory=list)
     status: str = "active"
@@ -343,6 +345,8 @@ class MapState(ResponseModel):
     is_actor: bool
     centroid: list[float]
     war_risk: float = 0.0
+    war_onset_risk: float = 0.0
+    crisis_risk: float = 0.0
     cluster_id: int = -1
     cluster_label: str = ""
     gmm_score: float = 0.0
@@ -558,6 +562,8 @@ class TurnPreviewResponse(ResponseModel):
     stacking_consensus: StackingConsensus
     gmm_anomaly_score: float
     is_anomaly: bool
+    anomaly_penalty_applied: bool = False
+    risk_channels: dict[str, Any] = Field(default_factory=dict)
     # —— 扩展字段 ——
     budget_used: float
     budget_limit: float
@@ -649,6 +655,8 @@ class TurnNextResponse(ResponseModel):
     state_metrics: dict[str, float]
     triggered_event: ActiveEvent | None = None
     historical_diff: dict[str, Any] = Field(default_factory=dict)
+    is_anomaly: bool = False
+    anomaly_penalty_applied: bool = False
     # —— 扩展字段 ——
     current_turn: int
     budget_limit: float
@@ -720,6 +728,9 @@ class XrayResponse(ResponseModel):
     is_anomaly: bool
     logistic_attributions: dict[str, float] = Field(default_factory=dict)
     bayes_crisis_prob: float
+    risk_channels: dict[str, Any] = Field(default_factory=dict)
+    war_outcome_trusted: bool = False
+    macro_reliability: dict[str, bool] = Field(default_factory=dict)
     history_series: list[HistoryPoint] = Field(default_factory=list)
     cluster_assignments: dict[str, dict[str, Any]] = Field(default_factory=dict)
     model_status: dict[str, Any] = Field(default_factory=dict)
@@ -759,6 +770,8 @@ class EraCatalogEntry(ResponseModel):
     initial_state: dict[str, float] = Field(default_factory=dict)
     player_cinc: float = 0.1
     neighbors_preview: list[dict[str, Any]] = Field(default_factory=list)
+    risk_semantics: str = "crisis"
+    war_outcome_trusted: bool = False
     regime_summary: EraRegimeSummary | None = None
 
 
