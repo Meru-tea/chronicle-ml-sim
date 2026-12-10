@@ -4,7 +4,8 @@
 
 * 默认：在后台线程启动 uvicorn 后打开 pywebview 原生桌面窗口；
 * ``--web``：启动系统浏览器访问页面（开发期配合 F12 调试）；
-* ``--check-only``：后台起服务并校验 ``/`` 与 ``/api/models/guide`` 均返回 200 后退出 0。
+* ``--check-only``：后台起服务并校验前端入口资源返回 200、``/api/models/guide``
+  四时代模型均为真实 ``trained`` bundle 后退出 0。
 
 冻结模式（``--windowed``）没有控制台，``sys.stdout`` / ``sys.stderr`` 可能为 ``None``，
 这里统一重定向到 ``os.devnull``，并给 uvicorn 显式传 ``log_config=None``，
@@ -14,6 +15,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import socket
 import sys
@@ -28,6 +30,8 @@ from typing import Any, Sequence
 HOST = "127.0.0.1"
 APP_TITLE = "跨时代治国模拟 · ML 沙盘"
 READY_PATH = "/api/models/guide"
+# 除 API 外还须 200 的前端入口资源（同源静态托管；缺失会让页面停在空白骨架）。
+STATIC_PATHS = ("/", "/js/main.js", "/styles/tokens.css")
 READY_TIMEOUT = 60.0
 STOP_TIMEOUT = 10.0
 POLL_INTERVAL = 0.1
@@ -124,6 +128,42 @@ def http_status(url: str, timeout: float = 5.0) -> int:
         return int(response.status)
 
 
+def http_json(url: str, timeout: float = 10.0) -> Any:
+    """GET 请求并解析 JSON 响应体。"""
+    with urllib.request.urlopen(url, timeout=timeout) as response:
+        return json.loads(response.read().decode("utf-8"))
+
+
+def validate_guide_payload(payload: dict[str, Any]) -> list[str]:
+    """校验 `/api/models/guide` 的 ``model_status``：四个时代都必须加载真实 bundle。
+
+    纯函数（不发网络请求）：缺时代、``fallback_mode`` 不为 False 或
+    ``model_status != "trained"`` 都视为失败，返回人类可读的失败描述列表。
+    """
+    from backend.engine import ERA_ORDER
+
+    failures: list[str] = []
+    status_map = payload.get("model_status")
+    if not isinstance(status_map, dict):
+        return [f"{READY_PATH} 响应缺少 model_status 映射"]
+    for era_id in ERA_ORDER:
+        entry = status_map.get(era_id)
+        if not isinstance(entry, dict):
+            failures.append(f"{READY_PATH} 缺少 {era_id} 的 model_status 条目")
+            continue
+        if entry.get("fallback_mode") is not False:
+            failures.append(
+                f"{era_id} 模型处于降级模式 fallback_mode="
+                f"{entry.get('fallback_mode')!r}（model_status={entry.get('model_status')!r}）"
+            )
+            continue
+        if entry.get("model_status") != "trained":
+            failures.append(
+                f"{era_id} 模型状态为 {entry.get('model_status')!r}，期望 'trained'"
+            )
+    return failures
+
+
 def wait_for_ready(port: int, timeout: float = READY_TIMEOUT) -> None:
     """轮询就绪探针，超时抛出带诊断信息的 RuntimeError。"""
     url = f"http://{HOST}:{port}{READY_PATH}"
@@ -144,9 +184,12 @@ def wait_for_ready(port: int, timeout: float = READY_TIMEOUT) -> None:
 
 
 def verify_endpoints(base_url: str) -> list[str]:
-    """校验 ``/`` 与就绪探针均返回 200，返回失败描述列表（空表示通过）。"""
+    """校验前端入口资源与就绪探针：静态资源 200、guide 200 且四时代模型均为 trained。
+
+    返回失败描述列表（空表示通过）。
+    """
     failures: list[str] = []
-    for path in ("/", READY_PATH):
+    for path in (*STATIC_PATHS, READY_PATH):
         url = f"{base_url}{path}"
         try:
             status = http_status(url)
@@ -155,11 +198,22 @@ def verify_endpoints(base_url: str) -> list[str]:
             continue
         if status != 200:
             failures.append(f"{url} 返回 {status}，期望 200")
+
+    guide_url = f"{base_url}{READY_PATH}"
+    try:
+        guide = http_json(guide_url)
+    except (urllib.error.URLError, OSError, ValueError) as exc:
+        failures.append(f"{guide_url} JSON 读取失败：{type(exc).__name__}: {exc}")
+    else:
+        if not isinstance(guide, dict):
+            failures.append(f"{guide_url} 响应不是 JSON 对象")
+        else:
+            failures.extend(validate_guide_payload(guide))
     return failures
 
 
 def run_check_only(port: int, timeout: float = READY_TIMEOUT) -> int:
-    """起服务 → 校验两个端点均为 200 → 优雅关闭；返回进程退出码。"""
+    """起服务 → 校验前端资源 200 与四时代模型均为 trained → 优雅关闭；返回进程退出码。"""
     background = start_server(port)
     try:
         wait_for_ready(port, timeout=timeout)
@@ -168,7 +222,10 @@ def run_check_only(port: int, timeout: float = READY_TIMEOUT) -> int:
             for message in failures:
                 print(f"[ChronicleML] 自检失败：{message}", file=sys.stderr)
             return 1
-        print(f"[ChronicleML] 自检通过：{background.base_url}（/ 与 {READY_PATH} 均为 200）")
+        print(
+            f"[ChronicleML] 自检通过：{background.base_url}"
+            f"（{'、'.join(STATIC_PATHS)} 均为 200，{READY_PATH} 四时代模型均为 trained）"
+        )
         return 0
     except RuntimeError as exc:
         print(f"[ChronicleML] {exc}", file=sys.stderr)

@@ -68,6 +68,51 @@ def test_background_server_serves_root_and_models_guide(background):
     assert background.thread.is_alive()
 
 
+def _trained_status() -> dict[str, dict[str, object]]:
+    return {
+        era_id: {
+            "era_id": era_id,
+            "fallback_mode": False,
+            "model_status": "trained",
+        }
+        for era_id in (
+            "era1_ancient",
+            "era2_renaissance",
+            "era3_imperial",
+            "era4_modern",
+        )
+    }
+
+
+def test_validate_guide_payload_accepts_all_trained():
+    failures = launcher.validate_guide_payload({"model_status": _trained_status()})
+    assert failures == []
+
+
+def test_validate_guide_payload_rejects_fallback_era():
+    status = _trained_status()
+    status["era3_imperial"] = {
+        "era_id": "era3_imperial",
+        "fallback_mode": True,
+        "model_status": "invalid_bundle",
+    }
+    failures = launcher.validate_guide_payload({"model_status": status})
+    assert len(failures) == 1
+    assert "era3_imperial" in failures[0]
+    assert "降级" in failures[0]
+
+
+def test_validate_guide_payload_requires_every_era():
+    status = _trained_status()
+    status.pop("era4_modern")
+    failures = launcher.validate_guide_payload({"model_status": status})
+    assert len(failures) == 1
+    assert "era4_modern" in failures[0]
+    assert launcher.validate_guide_payload({}) == [
+        f"{launcher.READY_PATH} 响应缺少 model_status 映射"
+    ]
+
+
 def test_server_stops_gracefully():
     server = launcher.start_server(launcher.find_free_port())
     try:

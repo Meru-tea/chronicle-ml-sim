@@ -5,7 +5,6 @@ from __future__ import annotations
 from typing import Any, Callable, TypeVar
 
 from fastapi import FastAPI, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 
@@ -16,13 +15,6 @@ from .paths import get_resource_path
 T = TypeVar("T")
 
 app = FastAPI(title="Chronicle ML Sim", version="1.0.0")
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=False,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
 # Phase 2：大载荷（省份索引 / 多国容器）压缩，阈值 1024 字节
 app.add_middleware(GZipMiddleware, minimum_size=1024)
 

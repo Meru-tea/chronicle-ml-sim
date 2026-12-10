@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import copy
+import functools
 import json
+import threading
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -73,6 +75,24 @@ from .code_aliases import load_code_aliases
 ERA_ORDER = ("era1_ancient", "era2_renaissance", "era3_imperial", "era4_modern")
 VALID_DIFFICULTIES = ("standard", "hardcore")
 MAX_CRISIS_TURNS = 2
+# 单个 AI 邻国两次敌对行动（最后通牒 / 禁运 / 反玩家包围网）之间至少间隔的回合数。
+HOSTILE_COOLDOWN_TURNS = 2
+# 每回合允许的敌对行动总数（宣战不计入，保持原有宣战节奏）。
+MAX_HOSTILE_ACTIONS_PER_TURN = 1
+HOSTILE_DISPATCH_KINDS = frozenset({"ultimatum", "embargo", "coalition"})
+
+
+def _locked(method: Callable[..., Any]) -> Callable[..., Any]:
+    """用引擎级 RLock 串行化公开的状态读写方法（RLock 允许 `_require_state` 重入 `start_era`）。"""
+
+    @functools.wraps(method)
+    def wrapper(self: "SimulationEngine", *args: Any, **kwargs: Any) -> Any:
+        with self._lock:
+            return method(self, *args, **kwargs)
+
+    return wrapper
+
+
 # Phase 2：背景国系统压力传导的温和缩放（保护四时代玩法基线）
 SYSTEMIC_PRESSURE_SCALE = 0.05
 
@@ -464,6 +484,8 @@ class GameState:
     event_last_turn: int = 0
     last_event_turn: int = 0
     last_prediction: dict[str, Any] | None = None
+    # AI 邻国敌对行动冷却：code → 最早可再次采取敌对行动的回合（含该回合之前均跳过）
+    hostile_cooldowns: dict[str, int] = field(default_factory=dict)
 
 
 class SimulationEngine:
@@ -483,6 +505,7 @@ class SimulationEngine:
         )
         self.gateway_factory = gateway_factory
         self.state: GameState | None = None
+        self._lock = threading.RLock()
         self._configs: dict[str, dict[str, Any]] = {}
         self._gateways: dict[str, ModelGateway] = {}
         self._map_features_cache: dict[str, dict[str, dict[str, Any]]] = {}
@@ -538,6 +561,7 @@ class SimulationEngine:
             )
         return self.state
 
+    @_locked
     def start_era(self, era_id: str, difficulty: str = "standard") -> dict[str, Any]:
         if era_id not in ERA_ORDER:
             raise EngineError(f"未知时代：{era_id}", 404)
@@ -2415,6 +2439,24 @@ class SimulationEngine:
         return combined
 
     # --------------------------------------------------------------- preview
+    def _apply_turn_multipliers(
+        self, state: GameState, deltas: dict[str, float], is_anomaly: bool
+    ) -> dict[str, float]:
+        """把异常惩罚缩放与政体宏观乘数应用到四维增量上（next_turn / preview_turn 共用）。"""
+        penalty = state.config.get("anomaly_penalty") or {}
+        multiplier = (
+            float(penalty.get("macro_effect_multiplier", 1.0)) if is_anomaly else 1.0
+        )
+        regime_mult = regime_macro_multiplier(state.regime_state)
+        applied: dict[str, float] = {}
+        for key in METRIC_KEYS:
+            raw_d = float(deltas.get(key, 0.0)) * multiplier
+            if raw_d > 0:
+                raw_d *= regime_mult
+            applied[key] = round(raw_d, 3)
+        return applied
+
+    @_locked
     def preview_turn(self, era_id: str, sliders: dict[str, Any]) -> dict[str, Any]:
         state = self._require_state(era_id)
         merged, used, valid, breakdown = self._validate_sliders(state, sliders)
@@ -2434,7 +2476,12 @@ class SimulationEngine:
             "budget_breakdown": breakdown,
             "gmm_threshold": prediction["gmm_threshold"],
             "gmm_penalty_warning": penalty.get("message") if prediction["is_anomaly"] else None,
-            "projected_deltas": deltas,
+            "projected_deltas": self._apply_turn_multipliers(
+                state, deltas, bool(prediction["is_anomaly"])
+            ),
+            "projected_deltas_raw": {
+                key: round(float(deltas.get(key, 0.0)), 3) for key in METRIC_KEYS
+            },
             "bayes_crisis_prob": prediction["bayes_crisis_prob"],
             "model_status": state.gateway.metadata(),
             **self._v2_payload(state),
@@ -2524,6 +2571,7 @@ class SimulationEngine:
         )
         state.budget_limit = round(max(10.0, float(state.base_budget_limit) + bonus), 2)
 
+    @_locked
     def act_regime(self, action_id: str) -> dict[str, Any]:
         """执行当前政体专属大决议（3 回合冷却，不占外交点数，含清晰收益与 ML 代价）。"""
         state = self._require_state()
@@ -3063,6 +3111,7 @@ class SimulationEngine:
         }
 
     # ------------------------------------------------ Phase 2 公共动作入口
+    @_locked
     def act_province(self, province_id: str, action: str) -> dict[str, Any]:
         """Phase 2 省份动作入口（门控 / 校验在 `province_actions` 内，错误已映射 HTTP 状态）。"""
         state = self._require_state()
@@ -3512,6 +3561,8 @@ class SimulationEngine:
             return str(self.transfer_hre_emperor(candidates[0])["new_emperor"])
         except EngineError:  # pragma: no cover - 候选人不合格时保持原状
             return None
+
+    @_locked
     def act_diplomacy(
         self,
         target_country: str,
@@ -4801,6 +4852,7 @@ class SimulationEngine:
         return max(0.02, min(0.30, blended))
 
     # -------------------------------------------------------------- next turn
+    @_locked
     def next_turn(
         self,
         sliders: dict[str, Any] | None,
@@ -4900,14 +4952,7 @@ class SimulationEngine:
             )
 
         deltas = self._compute_effective_deltas(state, merged, prediction)
-        multiplier = float(penalty.get("macro_effect_multiplier", 1.0)) if anomaly else 1.0
-        regime_mult = regime_macro_multiplier(state.regime_state)
-        applied_deltas: dict[str, float] = {}
-        for key in METRIC_KEYS:
-            raw_d = float(deltas.get(key, 0.0)) * multiplier
-            if raw_d > 0:
-                raw_d *= regime_mult
-            applied_deltas[key] = round(raw_d, 3)
+        applied_deltas = self._apply_turn_multipliers(state, deltas, anomaly)
         for key in METRIC_KEYS:
             state.metrics[key] = round(
                 _clamp(float(state.metrics.get(key, 0.0)) + applied_deltas[key]), 2
@@ -5305,6 +5350,7 @@ class SimulationEngine:
 
         declared_war_this_turn = False
         annexed_this_turn = False
+        hostile_actions_this_turn = 0
         hostile_neighbors = [
             n
             for n in state.neighbors
@@ -5359,7 +5405,12 @@ class SimulationEngine:
                         declared_war_this_turn = True
                         continue
 
-                if risk >= hostile_risk_thresh and rel <= hostile_rel_thresh:
+                if (
+                    risk >= hostile_risk_thresh
+                    and rel <= hostile_rel_thresh
+                    and hostile_actions_this_turn < MAX_HOSTILE_ACTIONS_PER_TURN
+                    and state.current_turn > state.hostile_cooldowns.get(code, 0)
+                ):
                     if len(hostile_neighbors) >= 2 and not same_cluster and (state.current_turn + idx) % 3 == 0:
                         state.metrics["diplomacy"] = round(_clamp(state.metrics["diplomacy"] - 3.0), 2)
                         state.metrics["economy"] = round(_clamp(state.metrics["economy"] - 2.0), 2)
@@ -5406,6 +5457,12 @@ class SimulationEngine:
                             model_driver="RBF SVM",
                         )
                         summary.append(f"【外交速报】{name} 实施贸易禁运，经济 -{econ_hit:.1f}、外交 -2。")
+
+                    # 敌对行动已落地：该国进入冷却，且本回合不再追加敌对行动
+                    state.hostile_cooldowns[code] = (
+                        state.current_turn + HOSTILE_COOLDOWN_TURNS
+                    )
+                    hostile_actions_this_turn += 1
 
             # 2) 友好/同盟国偶尔发出正向声援；背景小国扩张改为 _step_minor_polities 多阶段自主生态
             if status == "allied" and state.current_turn % 3 == (idx % 3) and len(dispatches) < 3:
@@ -6151,6 +6208,7 @@ class SimulationEngine:
         return badges
 
     # ------------------------------------------------------------------- xray
+    @_locked
     def get_xray(self) -> dict[str, Any]:
         state = self._require_state()
         payload = state.gateway.get_xray_payload(
@@ -6163,6 +6221,9 @@ class SimulationEngine:
             "lda_projection": payload["lda_projection"],
             "cart_verdict": payload["cart_verdict"],
             "cart_path": payload.get("cart_path", []),
+            "cart_leaf_probability": payload.get("cart_leaf_probability"),
+            "cart_leaf_probability_label": payload.get("cart_leaf_probability_label"),
+            "feature_ood": payload.get("feature_ood"),
             "knn_matches": payload["knn_matches"],
             "feature_importances": payload["feature_importances"],
             "cabinet_predictions": payload["cabinet_predictions"],
@@ -6178,6 +6239,7 @@ class SimulationEngine:
         }
 
     # ------------------------------------------------------------ models guide
+    @_locked
     def get_models_guide(self) -> dict[str, Any]:
         chapters: dict[int, dict[str, Any]] = {}
         status: dict[str, Any] = {}
@@ -6300,6 +6362,7 @@ class SimulationEngine:
             },
             "player_cinc": float(config.get("player_cinc", 0.1)),
             "neighbors_preview": neighbors_preview,
+            "risk_semantics": self._risk_semantics(config),
             "regime_summary": get_regime_summary(str(config.get("era_id", "era1_ancient"))),
         }
 
@@ -6624,6 +6687,7 @@ class SimulationEngine:
     # [OWNER:B3] v3 §3.1 / §4：政体注册表查询与属国 / 殖民地动作端点
     # ------------------------------------------------------------------ #
 
+    @_locked
     def get_polities(self) -> dict[str, Any]:
         """政体注册表全景（契约 §3.1）：缺字段的政体一律回退默认值，不抛 500。"""
         state = self._require_state()
@@ -6722,6 +6786,7 @@ class SimulationEngine:
             "colonies": subjects_module.serialize_colonies(state),
         }
 
+    @_locked
     def get_polity_detail(self, code: str) -> dict[str, Any]:
         """单政体详情（契约 §3.1）；未知政体抛 404。"""
         overview = self.get_polities()
@@ -6874,7 +6939,20 @@ class SimulationEngine:
         meta["victory_thresholds"] = {
             key: spec.get("victory_threshold") for key, spec in specs.items()
         }
+        meta["risk_semantics"] = self._risk_semantics(config)
         return meta
+
+    @staticmethod
+    def _risk_semantics(config: dict[str, Any]) -> str:
+        """war_risk 的语义标签：era3 是真实开战概率，其余时代是危机压力指数。"""
+        return str(
+            config.get("risk_semantics")
+            or (
+                "war_onset"
+                if config.get("era_id") == "era3_imperial"
+                else "crisis"
+            )
+        )
 
     def _start_payload(self, state: GameState) -> dict[str, Any]:
         config = state.config

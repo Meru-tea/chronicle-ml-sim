@@ -347,6 +347,10 @@ def test_diplomacy_actions_and_point_limit(client: TestClient):
 
     # 停战期对玩家生效（§3.3）：RUS 开局与玩家有互不侵犯条约 → 不可宣战。
     # 宣战需 2 点而此时只剩 1 点，因此先补满点数再验证停战门槛本身。
+    # 先抬到存续红线之上：默认滑块 6 回合会触发崩溃终局，后续外交调用将 409。
+    api_engine.state.metrics.update(
+        {"economy": 60.0, "military": 60.0, "society": 60.0, "diplomacy": 60.0}
+    )
     for _ in range(3):
         client.post("/api/turn/next", json={"sliders": {}, "selected_event_option_id": None})
     refilled = client.post(
@@ -364,9 +368,14 @@ def test_diplomacy_actions_and_point_limit(client: TestClient):
     # 3 回合不操作后应从 1 点涨到 10 点（1 + 3×3），且停战期内宣战不扣点。
     assert refilled.json()["remaining_points"] == 10, "停战期宣战不得扣点"
 
-    # 累计上限 12：继续推进 3 回合也不会超过 12
-    for _ in range(3):
-        client.post("/api/turn/next", json={"sliders": {}, "selected_event_option_id": None})
+    # 累计上限 12：直接置 11 点推进 1 回合（+3 但封顶 12），再验证封顶与扣点。
+    # 不再依赖「再活 3 回合」，只验证点数规则本身。
+    api_engine.state.diplomacy_points = 11
+    advanced = client.post(
+        "/api/turn/next", json={"sliders": {}, "selected_event_option_id": None}
+    )
+    assert advanced.status_code == 200, advanced.text
+    assert advanced.json()["diplomacy_points"] == 12, "点数上限 12"
     capped = client.post(
         "/api/diplomacy/act", json={"target_country": "GBR", "action": "improve_relations"}
     )
