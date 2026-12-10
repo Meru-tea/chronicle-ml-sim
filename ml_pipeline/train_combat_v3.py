@@ -134,8 +134,8 @@ ERA_SPECS: dict[str, EraSpec] = {
         label_col="war_win",
         authentic_war_label=False,
         label_note=(
-            "era1 `war_win` 实测语义为「100 年内崩溃/终结」（与 polity_ends_within_100y "
-            "高度同源），不是战争胜负 → 不训练分类器。"
+            "era1 `war_win` = 该世纪有外部战争（ExternalW ≥ 0.5）且下一世纪疆域扩大（PolTerr 增长 > 0）；"
+            "是「战争结果/领土收益」代理，不是战争爆发或战役胜负 → 不训练真实战争分类器。"
         ),
         prior_weights=(0.22, 0.34, 0.18, 0.12, 0.06, 0.08),
         strength_proxy_col="polity_power",
@@ -154,7 +154,8 @@ ERA_SPECS: dict[str, EraSpec] = {
         label_col="war_win",
         authentic_war_label=False,
         label_note=(
-            "era2 `war_win` 实测语义为「次年人均 GDP ≤ -2%」，不是战争胜负 → 不训练分类器。"
+            "era2 `war_win` = Seshat 同 NGA 政体该世纪有外部战争且下一世纪疆域扩大（PolTerr 增长 > 0）；"
+            "是「战争结果/领土收益」代理，不是战争爆发或战役胜负 → 不训练真实战争分类器。"
         ),
         prior_weights=(0.28, 0.30, 0.16, 0.12, 0.09, 0.05),
         strength_proxy_col="gdppc",

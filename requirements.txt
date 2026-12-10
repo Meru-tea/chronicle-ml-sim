@@ -1,3 +1,4 @@
+# Core versions used to train the bundles are pinned in requirements.lock.
 fastapi>=0.115.0
 uvicorn>=0.32.0
 pydantic>=2.9.0

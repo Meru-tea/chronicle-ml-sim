@@ -425,8 +425,10 @@ def test_option_applies_stability_reputation_manpower_and_war() -> None:
     assert applied["stability"]["delta"] == pytest.approx(0.2)
     assert applied["reputation"]["delta"] == pytest.approx(-6.0)
     assert applied["manpower"]["delta"] == pytest.approx(-40.0)
+    # 事件引擎把人力结算到 2 位小数；初始 manpower_pool 可能带更多小数位
+    # （如 320.1485），因此比较按结算精度取整后的期望值。
     assert float(state.countries[player]["manpower_pool"]) == pytest.approx(
-        manpower_before - 40.0, abs=1e-6
+        round(manpower_before - 40.0, 2), abs=1e-6
     )
     assert applied["flags_set"] == ["caravan_war_declared"]
     assert state.event_flags and "caravan_war_declared" in state.event_flags

@@ -16,6 +16,8 @@
 - `is_actor`: 布尔值，`true` 表示属于当前剧本主角国或核心外交对象，`false` 为背景政体
 - `centroid`: `[lat, lng]` 浮点数二元组（用于绘制外交贝塞尔连线与标注，注意 GeoJSON 坐标是 `[lng, lat]`，此处 `centroid` 统一存 Leaflet 顺序 `[lat, lng]`）
 
+> **地图数据分工**：`era_meta.map_geojson_url` 指向的是**简化政体底图** `data/maps/world_*.geojson`（仅用于外交连线/兼容 v1 客户端）。实际 WebGL 游戏从 `data/maps/eraN/provinces.geojson` 加载省份几何，并配套读取同目录的 `provinces.index.json` / `provinces_meta.json` / `adjacency.json` / `country-borders.geojson` / `country-inner-buffers.geojson` / `province-lines.geojson` / `terrain_paper.png` / `border_sdf.png` / `provinces_id.png`。两者不要混用：`world_*.geojson` 不含省界，省界文件不保证 `is_actor` 等 v1 要素属性齐全。
+
 ## 3. 模型导出包契约 (`models/<era_id>/bundle.joblib` + `metrics.json`)
 每个时代的 `train_era*.py` 除保存各独立 `.joblib` 外，必须同时输出统一加载入口 `models/<era_id>/bundle.joblib`（Python `dict`）与 `models/<era_id>/metrics.json`：
 - `bundle.joblib` 键清单：
@@ -36,7 +38,23 @@
   - `feature_importances`: dict[str, float]
 - `metrics.json`：包含 `era_id`, `dataset_summary`, `models`（各模型在时序测试集/GroupKFold 上的真实指标与中文图鉴条目）、`ccp_alpha_curve`、`backtest_summary`。
 
-## 4. 6 个 RESTful API 契约（向后兼容扩展）
+### 3.1 可选扩展键（v2 / v3，缺省即 v1 行为）
+
+以下键均为**可选**。bundle 中不存在时，加载器 `backend/inference.py` 必须回退到 v1 语义；v2/v3 只在 `model_bundle` 被显式选中（环境变量 `CHRONICLE_MODEL_BUNDLE` 优先，其次剧本顶层 `model_bundle`）时生效。
+
+| 键 | 类型 | 说明 |
+| :--- | :--- | :--- |
+| `model_bundle` | `str` | `"v1"` / `"v2"` / `"v3"`，标识实际生效的模型包族。 |
+| `feature_schema_version` | `int` | 特征模式版本：v1=`1`、v2=`2`、v3=`3`；决定运行时特征向量布局。 |
+| `war_outcome_method` | `str` | 战力决算方法：`"rbf_svm_calibrated"`（v3 era3）或 `"lanchester_prior"`（era1/2/4 无真实战争标签时的兰彻斯特先验）。 |
+| `ncp_weights` | `list[float]` | 六维 NCP 战力权重，顺序与 `backend/military.py` 消费方约定一致；也可同值存放于 `metrics.json: ncp_weights`。 |
+| `combat_scaling` | `dict` | 省际战力缩放：`army_unit`, `cp3_k`, `prod_k`, `manpower_k`, `dev_scale`。 |
+| `lanchester_calibration` | `dict` | 兰彻斯特先验混合参数：`anchor`, `prior_weight`, `model_weight`, `fit_scope`, `fusion`，可含 OOF `oof_brier` / `runtime_oof_auc` 等证据。 |
+| `gmm_calibration` | `dict` | GMM 异常阈值的可选校准载荷；缺省时使用 `gmm_threshold`（训练集第 5 百分位对数似然）。 |
+
+`metrics.json` 中对应的 v3 证据块为 `war_outcome_model_v3`，包含 `label_semantics`（标签语义与是否真实战争标签）、`feature_schema_version`、`combat_scaling`、`lanchester_calibration`、`ncp_weights` 与 `splits`。消费方不得把 `label_semantics.authentic_war_label=false` 的模型当作真实战争胜负分类器使用。
+
+## 4. 12 个 RESTful API 契约（6 个 v1 核心 + 6 个 v3 扩展，向后兼容）
 1. `POST /api/era/start` Req: `{ "era_id": "era3_imperial", "difficulty": "standard" | "hardcore" }`（`difficulty` 可选，默认 `"standard"`）
    Resp 必含第8节原字段：`current_turn`, `year`, `player_country`, `state_metrics`, `budget_limit`, `diplomacy_points`, `neighbors`, `map_geojson_url`；扩展字段：`era_id`, `difficulty`, `era_meta` (含 `title`, `subtitle`, `skin`, `start_year`, `end_year`, `total_turns`, `map_center`, `map_zoom`, `map_geojson_url`, `slider_defs`, `diplomacy_actions` 含 `improve_relations`, `ml_badges`), `map_states` (按 `code` 索引各政体 `war_risk`, `cluster_id`, `cluster_label`, `gmm_score`, `gmm_threshold`, `is_anomaly`, `knn_tag`, `svm_win_rate`, `relation`, `diplomacy_status`, `status`, `owner_code`, `occupied_by`, `display_name_suffix`), `history_series`, `active_event`, `current_sliders`, `model_status`, `diplomacy_availability` (`{code: {action: {allowed, gate_reason, acceptance_score, will_accept, breakdown}}}`), `active_wars`, `world_dispatches` (开局为空), `territory_overrides`, `crisis_countdown` (`{active, turns_below, max_turns, breached_metrics}`)。
 2. `POST /api/turn/preview` Req: `{ "era_id": "...", "sliders": { ... } }`
@@ -53,6 +71,27 @@
    Resp 必含原字段：`lda_projection` (`x`, `y`, `boundary_status`, 扩展 `boundary_x`, `safe_points`, `crisis_points`), `cart_verdict`, `knn_matches`, `feature_importances`；扩展字段：`cabinet_predictions`, `stacking_consensus`, `gmm_anomaly_score`, `gmm_threshold`, `is_anomaly`, `logistic_attributions`, `bayes_crisis_prob`, `history_series`。
 6. `GET /api/models/guide`
    Resp 必含原字段：`chapters`（按教材第 3–10 章排序，每项含 `chapter`, `model_type`, `role`, `math_summary`, `metrics`，扩展 `test_metrics` (按 `era_id` 索引的测试集指标胶囊), `era_bindings`, `dataset_source`, `ccp_alpha_curve`, `ccp_alpha_curves` (按 `era_id` 索引的四时代真实剪枝曲线)），另含 `eras_catalog`、`model_status` 与 `has_active_game`（布尔值，指示后端当前是否已有活动对局）。
+
+### 4.1 v3 扩展端点（6 个，向后兼容新增）
+
+7. `GET /api/polities`
+   Resp：`player_country`, `diplomacy_points`, `reputation`, `polities`（政体 dict 列表）, `wars`, `subjects`, `colonies`。未开局时返回安全默认值（空列表/0/50.0），不报错。
+8. `GET /api/polities/{code}`
+   Resp：`code`, `polity`, `relations`, `treaties`, `action_availability`, `wars`, `subjects`, `colonies`；未知政体代码返回 HTTP 404。
+9. `POST /api/subject/act`
+   Req：`{ "code": "…", "action": "…", "params": { … } }`（`params` 可选，默认 `{}`）。
+   Resp：`success`, `message`, `applied`, `subjects`, `colonies`, `diplomacy_points`, `subject_income`。一般业务失败返回 HTTP 200 + `success: false`；外交点数不足返回 HTTP 400。
+10. `POST /api/colony/act`
+    Req：`{ "colony_id": "…", "action": "…", "params": { … } }`。
+    Resp 与点数错误语义同 `subject/act`：`success`, `message`, `applied`, `subjects`, `colonies`, `diplomacy_points`, `subject_income`；一般失败 200，点数不足 400。
+11. `POST /api/regime/act`
+    Req：`{ "action": "…" }`。
+    Resp：`success`, `message`, `regime_state`, `brewing_situations`, `budget_limit`, `state_metrics`, `neighbors`, `map_states`, `active_wars`, `world_dispatches`, `diplomacy_availability`。
+12. `POST /api/province/act`
+    Req：`{ "province_id": "…", "action": "develop_invest" | "fortify" | "assault" }`。
+    Resp：`success`, `province_id`, `action`, `message`, `completed`, `province`, `country_aggregate`, `country_aggregates`, `state_metrics`, `countries`。
+
+所有 v3 端点的响应模型继续继承 `ResponseModel`（`extra="allow"`），请求模型保持 `extra="forbid"`；v1 客户端可完全忽略这些端点。
 
 ## 5. v2 架构升级扩展契约（向后兼容）
 
