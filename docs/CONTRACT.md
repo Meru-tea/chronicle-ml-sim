@@ -54,6 +54,19 @@
 
 `metrics.json` 中对应的 v3 证据块为 `war_outcome_model_v3`，包含 `label_semantics`（标签语义与是否真实战争标签）、`feature_schema_version`、`combat_scaling`、`lanchester_calibration`、`ncp_weights` 与 `splits`。消费方不得把 `label_semantics.authentic_war_label=false` 的模型当作真实战争胜负分类器使用。
 
+### 3.2 可信度、校准与场景评测扩展（v4，全部可选）
+
+| 位置 | 键 | 说明 |
+| :--- | :--- | :--- |
+| `bundle.joblib` | `war_risk_calibrator` | 可选 isotonic/回归校准器；输入 2D 概率、输出 1D 概率，单调。存在时 `metadata.war_risk_calibrated=true`。 |
+| `bundle.joblib` | `stacking_calibrator` | 同上，用于 Stacking 共识；当前四时代 v1 只校准 `war_risk`，Stacking 仍为 raw。 |
+| `bundle.joblib` | `war_outcome_trusted` | 可选显式覆盖；缺省由 `metrics.json` 的权威标签、测试 n、测试 ROC-AUC 推导。`false` 时胜负输出必须是兰彻斯特先验。 |
+| `metrics.json` | `calibration` | `{method, fit_split, war_risk:{brier_before,after,ece_before,after}, stacking:{status,reason}}`。 |
+| `metrics.json` | `scenario_evaluation` | 现有 bundle 在剧本窗口内的 **hindcast** 指标（n/pos/AUC/PR/Brier/ECE），必须带 `kind="hindcast"` 与 `caveat`。 |
+| `metrics.json` | `scenario_cutoff_backtest` | 只用窗口前数据拟合的固定 Logistic 基线，在剧本窗口上的 OOS-style 指标；era1 使用世纪分箱并带 `bin_approximation`。 |
+
+`war_outcome_trusted` 的推荐判定：`label_semantics.authentic_war_label=true`、测试 `n>=30`、测试 `ROC-AUC>=0.55`。不满足时必须返回 `method_detail="untrusted_label_prior"` / `svm_used=false`，UI 不得显示“RBF SVM 决算”。
+
 ## 4. 12 个 RESTful API 契约（6 个 v1 核心 + 6 个 v3 扩展，向后兼容）
 1. `POST /api/era/start` Req: `{ "era_id": "era3_imperial", "difficulty": "standard" | "hardcore" }`（`difficulty` 可选，默认 `"standard"`）
    Resp 必含第8节原字段：`current_turn`, `year`, `player_country`, `state_metrics`, `budget_limit`, `diplomacy_points`, `neighbors`, `map_geojson_url`；扩展字段：`era_id`, `difficulty`, `era_meta` (含 `title`, `subtitle`, `skin`, `start_year`, `end_year`, `total_turns`, `map_center`, `map_zoom`, `map_geojson_url`, `slider_defs`, `diplomacy_actions` 含 `improve_relations`, `ml_badges`), `map_states` (按 `code` 索引各政体 `war_risk`, `cluster_id`, `cluster_label`, `gmm_score`, `gmm_threshold`, `is_anomaly`, `knn_tag`, `svm_win_rate`, `relation`, `diplomacy_status`, `status`, `owner_code`, `occupied_by`, `display_name_suffix`), `history_series`, `active_event`, `current_sliders`, `model_status`, `diplomacy_availability` (`{code: {action: {allowed, gate_reason, acceptance_score, will_accept, breakdown}}}`), `active_wars`, `world_dispatches` (开局为空), `territory_overrides`, `crisis_countdown` (`{active, turns_below, max_turns, breached_metrics}`)。
@@ -92,6 +105,20 @@
     Resp：`success`, `province_id`, `action`, `message`, `completed`, `province`, `country_aggregate`, `country_aggregates`, `state_metrics`, `countries`。
 
 所有 v3 端点的响应模型继续继承 `ResponseModel`（`extra="allow"`），请求模型保持 `extra="forbid"`；v1 客户端可完全忽略这些端点。
+
+### 4.2 风险通道与可信度响应字段（v4，向后兼容）
+
+- `NeighborState` / `MapState` 新增：
+  - `war_onset_risk`：AI 宣战/敌意行动消费通道；era3 为模型概率，era1/2/4 为规则分（`source="rules"`）。
+  - `crisis_risk`：动态危机/GMM 触发消费通道；era1/2/4 为原危机模型，era3 为 Stacking 共识。
+  - `war_risk` 保留时代语义（era3=开战、其余=危机），不得再把它同时当两条通道使用。
+- `TurnPreviewResponse` / `TurnNextResponse` 新增：
+  - `anomaly_penalty_applied`：本回合是否实际施加 GMM 异常惩罚；开局 `anomaly_grace_turns` 内可为 `false`。
+  - `risk_channels`：`{war_onset:{probability,label,source}, crisis:{probability,label,source}}`。
+  - `TurnNextResponse` 另含 `is_anomaly`。
+- `XrayResponse` 新增：`risk_channels`、`war_outcome_trusted`、`macro_reliability`、`cart_leaf_probability`、`feature_ood`。
+- `model_status` 新增：`war_outcome_trusted`、`macro_reliability`、`risk_semantics`、`war_risk_calibrated`、`stacking_calibrated`、`calibration`、`knn_reference_count`、`knn_reference_year_range`。
+- v3 战局方法字段：`method` 在 era3 融合分支为 `"rbf_svm_calibrated"`，纯先验为 `"lanchester_prior"`；`method_detail`/`svm_used` 进一步说明是否真正使用 SVM。v1 继续保留 `method="rbf_svm"` 兼容旧客户端，但 `method_detail="untrusted_label_prior"` 时 UI 必须显示「先验估算」。
 
 ## 5. v2 架构升级扩展契约（向后兼容）
 

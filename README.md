@@ -45,7 +45,15 @@
 - **GMM 黑天鹅刻度**：对数似然 vs 训练集第 5 百分位阈值，异常时触发宏观效果惩罚与动态危机。
 - **CART 史官判词**：遍历真实 `tree_` 得到每条 `特征 值 → 阈值` 路径，输出中文判词。
 - **kNN 史鉴**：历史国家/年份/标签/距离，点击邻国可看到对应 kNN 标签。
-- **RBF SVM 决算**：宣战立即用双方国力差特征计算攻方胜率并判定终局。
+- **战局决算**：era3 使用校准后的 RBF SVM（`war_outcome_trusted=true`）；era1/2/4 的 `war_win` 不是真实战争胜负，统一退回兰彻斯特先验并在 UI 标注「先验估算」。
+
+**风险通道与可信度（v4）**：`war_risk` 保持向后兼容的时代语义（era3=开战、其余=危机），另下发两条显式通道：
+
+- `risk_channels.war_onset`：AI 宣战 / 敌意行动消费；era3 为模型概率，era1/2/4 为关系+国力+同盟/停战规则分。
+- `risk_channels.crisis`：动态危机/GMM 触发消费；era1/2/4 为原危机模型，era3 为 Stacking 共识。
+- `model_status.war_outcome_trusted`：只有 era3 为 true；其余时代战报不得再声称 RBF SVM。
+- `model_status.macro_reliability`：测试 R² 为负的宏观指标在运行时回退 0.0，并在透视/图鉴标注「弱于均值基线，已回退」。
+- `war_risk_calibrator`：四时代 v1 bundle 内置 isotonic 校准器；运行时 0.68/0.62 阈值会映射到校准空间。
 
 ---
 
@@ -71,7 +79,10 @@
 5. **窗口外回测**：era1 古典崩溃预警、era2 1348 黑死病、era3 1914 德意志、era4 1997 韩国，模型/GMM/预处理只 fit 于窗口前数据。
 6. **剪枝而非过拟合**：CART 用 `ccp_alpha` 代价复杂度剪枝，`metrics.json` 保存完整 alpha / 叶数 / 深度 / 验证集得分曲线。
 
-> **评测边界**：第 5 条的回测模型与线上 `bundle.joblib` 不是同一训练集。四个剧本窗口在主 `war_risk` 时序切分中分别落在验证集（era1）或训练集（era2–4），因此主测试集指标不能当作剧本窗口的样本外成绩；剧本窗口的样本外证据以 `metrics.json: backtest_summary` 为准。
+> **评测边界**：第 5 条的回测模型与线上 `bundle.joblib` 不是同一训练集。四个剧本窗口在主 `war_risk` 时序切分中分别落在验证集（era1）或训练集（era2–4），因此主测试集指标不能当作剧本窗口的样本外成绩。`reports/MODEL_AUDIT.md` 现在同时给出：
+> - **剧本窗口 hindcast**（现有 bundle 在窗口内的表现，非 OOS）；
+> - **cutoff 回测**（只用在窗口前数据拟合的固定 Logistic 基线）：era1 AUC 0.568、era2 0.618、era3 **0.523**、era4 0.768。era3 的 cutoff 基线接近随机，说明线上 0.71 的测试 AUC 不能外推为“能预测 1905–1918 的开战”。
+> - **isotonic 校准**：测试 Brier/ECE 四时代均下降，但校准不改变 AUC，也不能替代重训。
 
 `data/raw/` 中的原始压缩包与下载 CSV 不入库；`data/processed/` 的清洗面板与 `models/*/metrics.json` 入库，保证离线可复现实验结论。
 
@@ -249,7 +260,7 @@ dist/ChronicleML/ChronicleML.exe --check-only
 | :--- | :--- | :--- |
 | `POST` | `/api/era/start` | 载入时代、初始化状态/地图/历史序列/开盘事件 |
 | `POST` | `/api/turn/preview` | 300ms 防抖推演：四顾问 + Stacking + GMM + Bayes + 预算 + 宏观变化 |
-| `POST` | `/api/diplomacy/act` | 同盟 / 贸易 / 互不侵犯 / 威慑 / 宣战（RBF SVM 决算） |
+| `POST` | `/api/diplomacy/act` | 同盟 / 贸易 / 互不侵犯 / 威慑 / 宣战（era3 校准 SVM 决算；其余时代先验估算） |
 | `POST` | `/api/turn/next` | 结算政策、事件选项、宏观推演、邻国漂移、终局判定 |
 | `GET` | `/api/turn/xray` | LDA 散点、CART 判词、kNN 三切片、特征重要性、Logistic 归因 |
 | `GET` | `/api/models/guide` | 第 3–10 章图鉴、四时代真实指标、`ccp_alpha_curve` |
