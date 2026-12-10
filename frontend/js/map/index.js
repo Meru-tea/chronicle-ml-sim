@@ -20,6 +20,8 @@ import { ProvincePicker } from './picker.js';
 import { ProvinceLut, MAP_MODES, LUT_WIDTH } from './lut.js';
 import { MapLabels } from './labels.js';
 import { renderFlagSvg } from '../flags.js';
+import { riskTerm } from '../format.js';
+import { store } from '../state.js';
 
 const ERA_PREFIXES = ['era1', 'era2', 'era3', 'era4'];
 
@@ -698,7 +700,7 @@ export class EraMap {
       case 'prov_development':
         return `发展度：<b>${escapeHtml(num(province.development))}</b>`;
       case 'crisis':
-        return `开战风险：<b>${escapeHtml(pct(state.war_risk))}</b>`;
+        return `${riskTerm(store.game.eraMeta)}：<b>${escapeHtml(pct(state.war_risk))}</b>`;
       case 'diplomacy':
         return Number.isFinite(Number(state.relation))
           ? `关系：<b>${escapeHtml(Math.round(Number(state.relation)))}</b>`
@@ -799,7 +801,7 @@ export class EraMap {
         };
       case 'crisis':
         return {
-          caption: '开战风险',
+          caption: riskTerm(store.game.eraMeta),
           gradient: [t.riskLow, t.riskMid, t.riskHigh],
           labels: ['低', '高'],
           items: [],

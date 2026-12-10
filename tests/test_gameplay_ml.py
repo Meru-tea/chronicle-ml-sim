@@ -318,7 +318,9 @@ def test_multiturn_war_stances_peace_treaty_and_territory_transfer(client: TestC
     ).json()
     assert peace["success"] is True
     assert peace["is_game_over"] is False
-    assert peace["active_wars"] == []
+    # 只验证 FRA 战局已关闭；AI 可能在推高战分的 7 个回合里对玩家另开战场
+    # （例如英国），这不属于本用例要验证的 FRA 和谈闭环。
+    assert not any(w["enemy_code"] == "FRA" for w in peace["active_wars"])
     assert peace["map_states"]["FRA"]["status"] == "truce"
     assert peace["state_metrics"]["economy"] > econ_before
     # 省份永久划归 DEU（省级割让，非整国吞并）

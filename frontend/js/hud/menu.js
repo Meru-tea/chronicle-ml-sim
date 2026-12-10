@@ -18,6 +18,7 @@ import {
   physicalValue,
   formatPhysical,
   metricTier,
+  riskTerm,
 } from '../format.js';
 import { renderFlagSvg } from '../flags.js';
 import { whereToSee } from '../i18n.js';
@@ -66,7 +67,7 @@ const DIFFICULTY_OPTIONS = [
 ];
 
 const MODEL_META = {
-  war_risk_model: { label: '开战风险模型', algo: 'Logistic' },
+  war_risk_model: { label: '风险模型', algo: 'Logistic' },
   war_outcome_model: { label: '战力决算模型', algo: 'RBF SVM' },
   macro_regressor: { label: '宏观回归器', algo: 'Ridge / GBDT / SVR' },
   stacking_model: { label: 'Stacking 内阁', algo: 'Stacking' },
@@ -158,7 +159,7 @@ function resolveModelBadges(era) {
       : null;
     return {
       key,
-      label: meta.label || key,
+      label: key === 'war_risk_model' ? `${riskTerm(era)}模型` : (meta.label || key),
       algo: meta.algo || '',
       chapter: overview?.chapter ?? null,
       role: overview?.role || '',

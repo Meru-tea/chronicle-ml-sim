@@ -6,7 +6,7 @@
  * 在任意分辨率（1280×720 / 1440×900 / 1920×1080 / 最大化）下实时重算聚光框。
  */
 
-import { escapeHtml } from '../format.js';
+import { escapeHtml, riskTerm } from '../format.js';
 import { openOverlay, closeOverlay } from '../overlay.js';
 import { store } from '../state.js';
 
@@ -64,15 +64,17 @@ const STEPS = [
     targets: ['#layer-bar'],
     placement: 'top',
     pad: 6,
-    body: `
+    get body() {
+      return `
       <p>右下角图层条提供五种视图（快捷键 <b>1–5</b>）：</p>
       <ul>
         <li><b>政治疆域</b> · 动态吞并归属、战火占领斜纹与活跃战线</li>
-        <li><b>危机热力</b> · Logistic 预测的开战风险分布</li>
+        <li><b>危机热力</b> · Logistic 预测的${riskTerm(store.game.eraMeta)}分布</li>
         <li><b>外交军事</b> · 同盟 / 交战连线与 RBF SVM 胜率</li>
         <li><b>发展流派</b> · KMeans 聚类出的经济体类型</li>
         <li><b>黑天鹅预警</b> · GMM 识别出的政策异常区域</li>
-      </ul>`,
+      </ul>`;
+    },
   },
   {
     id: 'xray',

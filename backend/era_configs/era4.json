@@ -1,5 +1,6 @@
 {
   "era_id": "era4_modern",
+  "risk_semantics": "crisis",
   "player_country": "KOR",
   "player_country_name": "韩国",
   "player_cinc": 0.04,
@@ -8,7 +9,7 @@
   "years_per_turn": 1,
   "slider_effect_scale": 2.4,
   "structural_headwind": {
-    "economy": -1.4,
+    "economy": -2.2,
     "military": -1.0,
     "society": -1.1,
     "diplomacy": -1.1
@@ -1116,7 +1117,7 @@
     },
     "survive_to_year": 2006,
     "bonus_no_war": 8,
-    "description": "十年内化解外债违约风险、把经济推回 45 以上并完成产业升级，判定「汉江重生」胜利；外汇见底违约、社会崩溃或深陷滞胀则失败。",
+    "description": "十年内化解外债违约风险、把经济推回 50 以上并完成产业升级，判定「汉江重生」胜利；外汇见底违约、社会崩溃或深陷滞胀则失败。",
     "victory_reason": "韩国提前偿还 IMF 贷款，外汇储备重建，半导体与通信产业完成升级，汉江奇迹进入新阶段。",
     "defeat_reason": "外汇储备再次见底、财阀连锁违约与社会动荡叠加，国家陷入长期滞胀与主权债务危机。",
     "target_miss_reason": "外债危机虽未立即违约，但产业升级停滞、增长与就业未恢复，韩国陷入长期低增长。"

@@ -12,6 +12,7 @@ import {
   riskText,
   riskPercent,
   riskTone,
+  riskTerm,
   relationBand,
   yearShort,
 } from '../format.js';
@@ -217,7 +218,7 @@ export function renderNeighbors() {
       : riskLabel;
     return `
       <button type="button" class="neighbor-row${isAtWar ? ' is-at-war' : ''}" data-country-code="${escapeHtml(code)}"
-              aria-label="${escapeHtml(name)}，关系${escapeHtml(band)}，开战风险 ${escapeHtml(riskText(risk))}，点击开展外交">
+              aria-label="${escapeHtml(name)}，关系${escapeHtml(band)}，${escapeHtml(riskTerm(store.game.eraMeta))} ${escapeHtml(riskText(risk))}，点击开展外交">
         <span class="neighbor-flag">${renderFlagSvg(code, { size: 26, name })}</span>
         <span class="neighbor-meta">
           <span class="neighbor-name">${escapeHtml(name)}</span>

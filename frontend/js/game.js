@@ -393,6 +393,7 @@ export async function nextTurn() {
       gameOver: ended,
       endReport: data.end_report || null,
     });
+    invalidateXray();
 
     if (Array.isArray(data.world_dispatches) && data.world_dispatches.length) {
       store.pushDispatches(data.world_dispatches);
@@ -456,6 +457,7 @@ export async function performRegimeAction(actionId) {
         ? data.diplomacy_availability : game.diplomacyAvailability,
       ...extractV2State(data, game),
     });
+    invalidateXray();
 
     if (Array.isArray(data.world_dispatches) && data.world_dispatches.length) {
       store.pushDispatches(data.world_dispatches);
@@ -483,6 +485,12 @@ export async function performRegimeAction(actionId) {
 }
 
 /* -------------------------------------------------------------- 透视 */
+
+/** 缓存与在途请求一起失效；透视页可见时由 xray 订阅自动重拉。 */
+export function invalidateXray() {
+  xrayToken += 1;
+  if (store.game.xray !== null) store.setGame({ xray: null });
+}
 
 export async function fetchXray() {
   if (!store.game.eraId) return;

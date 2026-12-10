@@ -12,8 +12,10 @@
 import {
   escapeHtml,
   num,
+  riskPercent,
   riskText,
   riskTone,
+  yearShort,
 } from '../format.js';
 import { polityName } from '../i18n.js';
 import { store, subscribe } from '../state.js';
@@ -60,7 +62,15 @@ export function renderXrayLive() {
 
 /* -------------------------------------------------------------- 局势栏 */
 
-function cartPathHtml(path) {
+function rawText(value) {
+  if (!Number.isFinite(value)) return '—';
+  const abs = Math.abs(value);
+  if (abs >= 1000) return value.toLocaleString('zh-CN', { maximumFractionDigits: 2 });
+  if (abs >= 1) return value.toFixed(2);
+  return value.toFixed(4);
+}
+
+function cartPathHtml(path, leafProbability) {
   if (!Array.isArray(path) || !path.length) return '';
   const steps = path.map((step) => {
     const feature = step.feature_cn || step.feature || '特征';
@@ -70,11 +80,40 @@ function cartPathHtml(path) {
     return `
       <li class="cart-step">
         <span class="cs-feature">${escapeHtml(feature)}</span>
-        <span class="cs-value">${Number.isFinite(value) ? value.toFixed(3) : '—'} ${escapeHtml(step.relation || '')} ${Number.isFinite(threshold) ? threshold.toFixed(3) : '—'}</span>
+        <span class="cs-value"><span class="cs-key">特征值</span> ${rawText(value)} ${escapeHtml(step.relation || '')} ${rawText(threshold)}</span>
         <span class="cs-dir${over ? '' : ' is-under'}">${escapeHtml(step.direction || (over ? '超出' : '未及'))}</span>
       </li>`;
   }).join('');
-  return `<ol class="cart-path">${steps}</ol>`;
+  const probability = num(leafProbability, NaN);
+  const probHtml = Number.isFinite(probability)
+    ? `<p class="cart-prob">模型判定概率 ${riskPercent(probability).toFixed(1)}%</p>`
+    : '';
+  return `<ol class="cart-path">${steps}</ol>${probHtml}`;
+}
+
+function knnReferenceHtml(range, eraMeta) {
+  if (!Array.isArray(range) || range.length < 2) return '';
+  const lo = num(range[0], NaN);
+  const hi = num(range[1], NaN);
+  if (!Number.isFinite(lo) || !Number.isFinite(hi)) return '';
+  const start = num(eraMeta?.start_year, NaN);
+  const end = num(eraMeta?.end_year, NaN);
+  const overlaps = Number.isFinite(start) && Number.isFinite(end)
+    ? hi >= start && lo <= end
+    : true;
+  const warn = overlaps ? '' : '<span class="knn-ref-warn">参考期不含剧本期</span>';
+  return `<p class="knn-ref">参考年份 ${escapeHtml(yearShort(lo))}–${escapeHtml(yearShort(hi))}${warn}</p>`;
+}
+
+function oodWarningHtml(featureOod, labels) {
+  if (!featureOod?.is_ood) return '';
+  const z = num(featureOod.max_abs_z, NaN);
+  const top = Array.isArray(featureOod.features) && featureOod.features.length
+    ? featureOod.features[0]
+    : null;
+  const topName = top ? (labels?.[top.feature] || top.feature) : '';
+  const zText = Number.isFinite(z) ? z.toFixed(2) : '—';
+  return `<p class="xray-ood-warn">模型外推：最大 |z| = ${escapeHtml(zText)}${topName ? ` · ${escapeHtml(String(topName))}` : ''}</p>`;
 }
 
 function knnHtml(matches) {
@@ -98,29 +137,34 @@ function knnHtml(matches) {
 export function renderXrayState() {
   const { xray, eraMeta } = store.game;
   const data = xray || {};
+  const labels = eraMeta?.feature_labels || {};
 
   renderLdaChart('chart-lda', data.lda_projection || {});
 
   const verdictBox = document.querySelector('#cart-verdict');
   if (verdictBox) {
+    const parts = [oodWarningHtml(data.feature_ood, labels)];
     const verdict = data.cart_verdict;
     if (!verdict) {
-      verdictBox.innerHTML = '<span class="empty-note">等待模型判词…</span>';
+      parts.push('<span class="empty-note">等待模型判词…</span>');
     } else {
       const text = typeof verdict === 'string' ? verdict : (verdict.verdict || verdict.text || '');
-      verdictBox.innerHTML = `<span class="cv-text">${escapeHtml(text)}</span>${cartPathHtml(data.cart_path)}`;
+      parts.push(`<span class="cv-text">${escapeHtml(text)}</span>${cartPathHtml(data.cart_path, data.cart_leaf_probability)}`);
     }
+    verdictBox.innerHTML = parts.join('');
   }
 
   const knnBox = document.querySelector('#knn-matches');
-  if (knnBox) knnBox.innerHTML = knnHtml(data.knn_matches);
+  if (knnBox) {
+    knnBox.innerHTML = `${knnReferenceHtml(data.model_status?.knn_reference_year_range, eraMeta)}${knnHtml(data.knn_matches)}`;
+  }
 
   // feature_importances（随机森林）与 logistic_attributions（Logistic 系数）语义不同：
   // 只在对应数组有值时才画，标签用 era_meta.feature_labels 的中文名。
   const importances = data.feature_importances && Object.values(data.feature_importances).some((v) => Number(v) !== 0)
     ? data.feature_importances
     : data.logistic_attributions || {};
-  renderFeatureImportanceChart('chart-feature-importance', importances, eraMeta?.feature_labels || {});
+  renderFeatureImportanceChart('chart-feature-importance', importances, labels);
 }
 
 /* ------------------------------------------------------------------ 绑定 */
@@ -137,9 +181,35 @@ export function bindXray() {
       resizeAllCharts();
     });
   });
-  // 首次切到透视页签时按需拉取（后端 xray 不接受 sliders，只反映已结算状态）。
-  subscribe(['ui.dockTab'], () => {
-    if (store.ui.dockTab !== 'xray' || store.game.xray || !store.game.eraId) return;
-    void import('../game.js').then(({ fetchXray }) => fetchXray());
-  });
+  // 切到透视页签 / 回合推进 / 外交等动作将 xray 置空后按需重新拉取。
+  // 三个条件同时满足才发请求，成功写入 xray 后条件不成立，不会成环。
+  subscribe(['ui.dockTab', 'currentTurn', 'xray'], maybeFetchXray);
+}
+
+let xrayFetching = false;
+let xrayPending = false;
+
+function maybeFetchXray() {
+  if (store.ui.dockTab !== 'xray' || !store.game.eraId || store.game.xray) return;
+  if (xrayFetching) {
+    xrayPending = true;
+    return;
+  }
+  xrayFetching = true;
+  import('../game.js')
+    .then(({ fetchXray }) => fetchXray())
+    .then(() => {
+      // 首帧渲染可能发生在面板尚未完成布局时；数据到达后再补一次，
+      // 保证 CART / kNN / OOD 不会停在“等待模型判词”。
+      if (store.ui.dockTab === 'xray' && store.game.xray) {
+        window.requestAnimationFrame(() => renderXrayState());
+      }
+    })
+    .finally(() => {
+      xrayFetching = false;
+      if (xrayPending) {
+        xrayPending = false;
+        maybeFetchXray();
+      }
+    });
 }

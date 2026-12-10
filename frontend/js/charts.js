@@ -10,6 +10,9 @@
  *  - 新增 renderCcpAlphaCurves（图鉴第 4 章的四时代剪枝曲线对比）。
  */
 
+import { riskTerm } from './format.js';
+import { store } from './state.js';
+
 const instances = new Map();
 
 function cssVar(name, fallback) {
@@ -169,7 +172,7 @@ export function renderCabinetChart(target, predictions = {}, consensus = null) {
       ...tooltipCommon(theme),
       formatter: (params) => {
         const p = params?.[0];
-        return `${p?.axisValue || ''}<br/>开战风险 <b style="color:${theme.accent}">${p?.value ?? '—'}%</b>`;
+        return `${p?.axisValue || ''}<br/>${riskTerm(store.game.eraMeta)} <b style="color:${theme.accent}">${p?.value ?? '—'}%</b>`;
       },
     },
     xAxis: {

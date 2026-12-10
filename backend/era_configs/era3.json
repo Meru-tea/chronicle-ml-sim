@@ -1,5 +1,6 @@
 {
   "era_id": "era3_imperial",
+  "risk_semantics": "war_onset",
   "player_country": "DEU",
   "player_country_name": "德意志帝国",
   "player_cinc": 0.145,

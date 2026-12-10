@@ -6,7 +6,7 @@
  * ccp_alpha 剪枝曲线只有第 4 章有数据（4 条时代曲线），其余章节不画空图。
  */
 
-import { escapeHtml } from '../format.js';
+import { escapeHtml, riskTerm } from '../format.js';
 import { metricPillVerdict } from '../i18n.js';
 import { openOverlay, closeOverlay } from '../overlay.js';
 import { store } from '../state.js';
@@ -15,7 +15,7 @@ import { renderCcpAlphaCurves, resizeAllCharts } from '../charts.js';
 const OVERLAY_ID = 'guide';
 
 const NUMERIC_MAPPING = {
-  3: 'σ(w·x+b) → 0–100% 开战风险热力',
+  get 3() { return `σ(w·x+b) → 0–100% ${riskTerm(store.game.eraMeta)}热力`; },
   4: '叶节点危机率 → 史官白话判词',
   5: '隐层输出 → 四维指标预测',
   6: '胜率概率 → 外交卡 RBF SVM 胜率',

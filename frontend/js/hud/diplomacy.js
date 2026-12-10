@@ -15,6 +15,7 @@ import {
   clamp,
   riskText,
   riskTone,
+  riskTerm,
   relationPercent,
   relationBand,
 } from '../format.js';
@@ -34,7 +35,7 @@ import {
   MINOR_ACTIONS,
   isPlayer,
 } from '../state.js';
-import { normalizeNeighbors, extractV2State } from '../game.js';
+import { normalizeNeighbors, extractV2State, invalidateXray } from '../game.js';
 import { renderLegend } from './shell.js';
 import { toast } from '../toast.js';
 import {
@@ -611,7 +612,7 @@ function resultHtml(data) {
       <span class="res-title">${success ? '行动生效' : '对方拒绝 / 未通过'}</span>
       ${escapeHtml(data.message || '外交指令已执行。')}
       ${data.updated_relation !== undefined ? `<br/>关系值更新：${Math.round(num(data.updated_relation, 0))}` : ''}
-      ${data.updated_war_risk !== undefined ? ` · 开战风险：${escapeHtml(riskText(data.updated_war_risk))}` : ''}
+      ${data.updated_war_risk !== undefined ? ` · ${escapeHtml(riskTerm(store.game.eraMeta))}：${escapeHtml(riskText(data.updated_war_risk))}` : ''}
       ${warLine}
       ${callHtml}
     </div>`;
@@ -873,6 +874,7 @@ export async function performDiplomacy(code, actionId, card = null, peaceTerms =
     }
 
     store.setGame(patch);
+    if (data.success !== false) invalidateXray();
     if (Array.isArray(data.world_dispatches) && data.world_dispatches.length) {
       store.pushDispatches(data.world_dispatches);
     }

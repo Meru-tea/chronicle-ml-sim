@@ -9,6 +9,9 @@
  * 绝不在此处猜测或杜撰译名。
  */
 
+import { riskTerm } from './format.js';
+import { store } from './state.js';
+
 /* --------------------------------------------------------------------------
    1. kNN 史鉴国名
    -------------------------------------------------------------------------- */
@@ -229,7 +232,7 @@ export const POLITY_MAP_SIZE = Object.keys(POLITY_BY_NAME).length + Object.keys(
    -------------------------------------------------------------------------- */
 
 const WHERE_TO_SEE = {
-  war_risk_model: '顶栏开战风险、外交卡与算法透视 · 归因列表',
+  get war_risk_model() { return `顶栏${riskTerm(store.game.eraMeta)}、外交卡与算法透视 · 归因列表`; },
   macro_regressor: '内政坞的下回合指标预测与史实双轨折线',
   war_outcome_model: '宣战确认的胜率环与战报',
   stacking_model: '算法透视 · 内阁圆桌与元共识',
@@ -293,7 +296,7 @@ export const LAYER_MODES = Object.freeze([
   { id: 'terrain', label: '自然地形', hint: '山体阴影与羊皮纸地貌', group: 'geo' },
   { id: 'manpower', label: '省份人力', hint: '各省战争人口储备热力', group: 'geo' },
   { id: 'prov_development', label: '省份发展度', hint: '各省经济与科技发展度', group: 'geo' },
-  { id: 'crisis', label: '危机热力', hint: 'Logistic 开战风险', group: 'ml' },
+  { id: 'crisis', label: '危机热力', get hint() { return `Logistic ${riskTerm(store.game.eraMeta)}`; }, group: 'ml' },
   { id: 'diplomacy', label: '外交军事', hint: '关系连线与 RBF SVM 胜率', group: 'ml' },
   { id: 'development', label: '发展流派', hint: 'KMeans 聚类着色', group: 'ml' },
   { id: 'anomaly', label: '黑天鹅预警', hint: 'GMM 对数似然分级', group: 'ml' },

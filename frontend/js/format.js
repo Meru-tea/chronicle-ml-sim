@@ -51,12 +51,35 @@ export function riskText(value) {
   return `${riskPercent(value).toFixed(1)}%`;
 }
 
-/** 开战风险 / 危机后验共用的三档配色类。 */
+/** 风险（开战 / 危机）共用的三档配色类。 */
 export function riskTone(value) {
   const pct = riskPercent(value);
   if (pct >= 65) return 'is-bad';
   if (pct >= 35) return 'is-warn';
   return 'is-good';
+}
+
+/**
+ * 风险语义：era3 的模型输出是「开战风险」，其余剧本是「危机风险」。
+ * 优先读配置下发的 risk_semantics；旧接口未下发时按 era id / skin / 起始年回退。
+ */
+export function riskTerm(eraMeta) {
+  const semantic = eraMeta?.risk_semantics
+    || eraMeta?.riskSemantics
+    || (riskEraId(eraMeta) === 'era3' ? 'war_onset' : 'crisis');
+  return semantic === 'war_onset' ? '开战风险' : '危机风险';
+}
+
+function riskEraId(eraMeta) {
+  if (!eraMeta || typeof eraMeta !== 'object') return '';
+  const ids = [eraMeta.era_id, eraMeta.eraId, eraMeta.skin];
+  for (const raw of ids) {
+    const match = String(raw ?? '').toLowerCase().match(/era\s*([1-4])/);
+    if (match) return `era${match[1]}`;
+  }
+  const start = num(eraMeta.start_year, NaN);
+  if (Number.isFinite(start) && start >= 1905 && start <= 1918) return 'era3';
+  return '';
 }
 
 export function fixed(value, digits = 1) {
