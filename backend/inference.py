@@ -265,6 +265,12 @@ class ModelGateway:
         return -2.0
 
     def metadata(self) -> dict[str, Any]:
+        references = list((self.bundle or {}).get("knn_reference") or [])
+        reference_years = [
+            int(ref.get("year", 0))
+            for ref in references
+            if ref.get("year") is not None
+        ]
         return {
             "era_id": self.era_id,
             "fallback_mode": self.fallback_mode,
@@ -281,6 +287,12 @@ class ModelGateway:
             "bundle_v3_path": str(self.v3_bundle_path),
             "war_outcome_method": (self.bundle or {}).get("war_outcome_method"),
             "ncp_weights": list((self.bundle or {}).get("ncp_weights") or []),
+            "knn_reference_count": len(references),
+            "knn_reference_year_range": (
+                [min(reference_years), max(reference_years)]
+                if reference_years
+                else []
+            ),
             "bundle_selection_note": self.bundle_selection_note,
             "v2_extra_features": self.v2_extra_feature_names,
             "gmm_calibration": (self.bundle or {}).get("gmm_calibration"),
@@ -504,6 +516,8 @@ class ModelGateway:
                 "attacker_win_rate": round(win, 4),
                 "defender_win_rate": round(1.0 - win, 4),
                 "method": "heuristic_fallback",
+                "method_detail": "heuristic_fallback",
+                "svm_used": False,
                 "features": {"strength_diff": diff, "strength_ratio": ratio},
             }
         if self.bundle_family == "v3":
@@ -517,8 +531,12 @@ class ModelGateway:
         svm_sym = 0.5 + 0.5 * (p_fwd - p_rev)
         if (diff >= 0.0 and svm_sym >= 0.5) or (diff <= 0.0 and svm_sym <= 0.5):
             raw_win = 0.65 * lanchester_prior + 0.35 * svm_sym
+            method_detail = "rbf_svm_fused"
+            svm_used = True
         else:
             raw_win = lanchester_prior
+            method_detail = "lanchester_prior"
+            svm_used = False
         if diff < -1e-4:
             win = min(0.48, max(0.05, raw_win))
         elif diff > 1e-4:
@@ -529,6 +547,8 @@ class ModelGateway:
             "attacker_win_rate": round(win, 4),
             "defender_win_rate": round(1.0 - win, 4),
             "method": "rbf_svm",
+            "method_detail": method_detail,
+            "svm_used": svm_used,
             "features": {
                 "strength_diff": diff,
                 "strength_ratio": ratio,
@@ -592,6 +612,8 @@ class ModelGateway:
             "attacker_win_rate": round(win, 4),
             "defender_win_rate": round(1.0 - win, 4),
             "method": method,
+            "method_detail": method,
+            "svm_used": method == "rbf_svm_calibrated",
             "features": payload,
         }
 
@@ -673,6 +695,35 @@ class ModelGateway:
             "bayes_crisis_prob": cabinet["bayes_crisis_prob"],
             "logistic_attributions": risk["attributions"],
             "war_risk": risk["probability"],
+            "feature_ood": self._feature_ood(features),
+        }
+
+    def _feature_ood(self, features: dict[str, float]) -> dict[str, Any]:
+        """按训练 scaler 计算当前特征的逐维 z 分数，标记分布外输入。"""
+        scaler = (self.bundle or {}).get("scaler")
+        names = list(self.feature_names)
+        if scaler is None or not names:
+            return {"max_abs_z": 0.0, "is_ood": False, "features": []}
+        means = np.ravel(getattr(scaler, "mean_", []))
+        scales = np.ravel(getattr(scaler, "scale_", []))
+        if means.size < len(names) or scales.size < len(names):
+            return {"max_abs_z": 0.0, "is_ood": False, "features": []}
+        scores: list[dict[str, Any]] = []
+        for index, name in enumerate(names):
+            scale = float(scales[index])
+            if not math.isfinite(scale) or scale == 0.0:
+                continue
+            raw = float(features.get(name, default_feature_value(name)))
+            z = (raw - float(means[index])) / scale
+            if not math.isfinite(z):
+                continue
+            scores.append({"feature": name, "z": round(float(z), 4)})
+        top = sorted(scores, key=lambda item: abs(item["z"]), reverse=True)[:5]
+        max_abs_z = max((abs(item["z"]) for item in scores), default=0.0)
+        return {
+            "max_abs_z": round(float(max_abs_z), 4),
+            "is_ood": bool(max_abs_z > 3.0),
+            "features": top,
         }
 
     def _real_xray(self, X: np.ndarray, features: dict[str, float]) -> dict[str, Any]:
@@ -706,7 +757,8 @@ class ModelGateway:
                 else:
                     (crisis_points if coords[0] >= threshold else safe_points).append(coords)
 
-        cart_verdict, cart_path, leaf_class = self._cart_verdict(scaled)
+        cart_verdict, cart_path, leaf_class = self._cart_verdict(scaled, features)
+        cart_leaf_probability = self._cart_leaf_probability(X, leaf_class)
         knn_matches = self._real_knn(scaled, references)
         return {
             "lda_projection": {
@@ -720,6 +772,8 @@ class ModelGateway:
             "cart_verdict": cart_verdict,
             "cart_path": cart_path,
             "cart_leaf_class": leaf_class,
+            "cart_leaf_probability": cart_leaf_probability,
+            "cart_leaf_probability_label": "模型判定概率（训练加权叶节点概率）",
             "knn_matches": knn_matches,
             "feature_importances": {
                 str(k): round(float(v), 4)
@@ -728,12 +782,18 @@ class ModelGateway:
         }
 
     def _cart_verdict(
-        self, X: np.ndarray
+        self,
+        X: np.ndarray,
+        features: dict[str, float] | None = None,
     ) -> tuple[str, list[dict[str, Any]], str]:
         model = _tree_of(self.bundle["cart_model"])
         if model is None:
             return "", [], ""
         tree = model.tree_
+        scaler = (self.bundle or {}).get("scaler")
+        means = np.ravel(getattr(scaler, "mean_", []))
+        scales = np.ravel(getattr(scaler, "scale_", []))
+        can_inverse = means.size and scales.size
         node = 0
         path: list[dict[str, Any]] = []
         while tree.children_left[node] != tree.children_right[node]:
@@ -743,15 +803,30 @@ class ModelGateway:
                 if 0 <= feature_index < len(self.feature_names)
                 else f"feature_{feature_index}"
             )
-            threshold = float(tree.threshold[node])
-            value = float(X[0][feature_index])
-            go_left = value <= threshold
+            threshold_scaled = float(tree.threshold[node])
+            value_scaled = float(X[0][feature_index])
+            go_left = value_scaled <= threshold_scaled
+            # 展示层用原始量纲：滑条 0–100，z 分数对玩家不可读。
+            if features is not None and name in features:
+                value = float(features[name])
+            elif can_inverse and feature_index < min(means.size, scales.size):
+                value = float(means[feature_index] + value_scaled * scales[feature_index])
+            else:
+                value = value_scaled
+            if can_inverse and feature_index < min(means.size, scales.size):
+                display_threshold = float(
+                    means[feature_index] + threshold_scaled * scales[feature_index]
+                )
+            else:
+                display_threshold = threshold_scaled
             path.append(
                 {
                     "feature": name,
                     "feature_cn": self.feature_labels.get(name, name),
                     "value": round(value, 3),
-                    "threshold": round(threshold, 3),
+                    "threshold": round(display_threshold, 3),
+                    "value_scaled": round(value_scaled, 4),
+                    "threshold_scaled": round(threshold_scaled, 4),
                     "direction": "未及" if go_left else "超出",
                     "relation": "<=" if go_left else ">",
                 }
@@ -776,6 +851,22 @@ class ModelGateway:
         )
         verdict = "；".join(verdict_parts) + "。" + conclusion if verdict_parts else conclusion
         return verdict, path, leaf_class
+
+    def _cart_leaf_probability(
+        self, X: np.ndarray, leaf_class: str
+    ) -> float | None:
+        """CART 叶节点对应类别的模型概率（训练加权；非历史多数票）。"""
+        model = (self.bundle or {}).get("cart_model")
+        if model is None:
+            return None
+        try:
+            positive = self._predict_proba(model, X)
+        except Exception:
+            return None
+        classes = [str(item) for item in getattr(model, "classes_", [0, 1])]
+        negative = classes[0] if classes else "0"
+        probability = 1.0 - positive if leaf_class == negative else positive
+        return round(float(_clamp(probability)), 4)
 
     def _real_knn(self, scaled: np.ndarray, references: list[dict[str, Any]]) -> list[dict[str, Any]]:
         if not references:
@@ -1029,6 +1120,8 @@ class ModelGateway:
             "cart_verdict": verdict,
             "cart_path": path,
             "cart_leaf_class": leaf_class,
+            "cart_leaf_probability": None,
+            "cart_leaf_probability_label": "模型判定概率（训练加权叶节点概率）",
             "knn_matches": self._fallback_knn(features, k=3),
             "feature_importances": {
                 str(k): round(float(v), 4)
