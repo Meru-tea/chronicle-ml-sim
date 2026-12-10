@@ -50,6 +50,7 @@ hiddenimports = [
     "sklearn.ensemble._weight_boosting",
     "sklearn.impute",
     "sklearn.impute._base",
+    "sklearn.isotonic",
     "sklearn.linear_model",
     "sklearn.linear_model._logistic",
     "sklearn.linear_model._ridge",
