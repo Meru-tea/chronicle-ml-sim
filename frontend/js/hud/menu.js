@@ -19,6 +19,7 @@ import {
   formatPhysical,
   metricTier,
   riskTerm,
+  warOutcomeTrust,
 } from '../format.js';
 import { renderFlagSvg } from '../flags.js';
 import { whereToSee } from '../i18n.js';
@@ -152,17 +153,23 @@ function resolveModelBadges(era) {
       if (k && !keys.includes(k)) keys.push(k);
     }
   }
+  const outcomeTrusted = warOutcomeTrust(era, null, eraCatalog());
   return keys.map((key) => {
     const meta = MODEL_META[key] || { label: key, algo: '' };
     const overview = Array.isArray(era?.ml_overview)
       ? era.ml_overview.find((item) => String(item?.model || '') === key)
       : null;
+    const untrustedOutcome = key === 'war_outcome_model' && outcomeTrusted === false;
     return {
       key,
-      label: key === 'war_risk_model' ? `${riskTerm(era)}模型` : (meta.label || key),
-      algo: meta.algo || '',
+      label: key === 'war_risk_model'
+        ? `${riskTerm(era)}模型`
+        : (untrustedOutcome ? '先验估算' : (meta.label || key)),
+      algo: untrustedOutcome ? '先验规则' : (meta.algo || ''),
       chapter: overview?.chapter ?? null,
-      role: overview?.role || '',
+      role: untrustedOutcome
+        ? String(overview?.role || '').replace(/RBF\s*SVM/gi, '先验估算')
+        : (overview?.role || ''),
     };
   });
 }
@@ -870,19 +877,26 @@ export function openIntroBriefing() {
     ? `<div class="intro-hero"><img src="${escapeHtml(heroSrc)}" alt="${escapeHtml(eraMeta?.title || playerName || '时代剧本')} · 开局简报头图" decoding="async"></div>`
     : '';
 
+  const outcomeTrusted = warOutcomeTrust(eraMeta, store.game.guide?.model_status, store.game.erasCatalog);
   const modelsHtml = models.length
     ? `<div class="intro-model-grid">${models.map((item, index) => {
       const key = String(item.model || '');
       const meta = MODEL_META[key] || {};
+      const untrustedOutcome = key === 'war_outcome_model' && outcomeTrusted === false;
+      const title = untrustedOutcome ? '先验估算' : (meta.label || key);
+      const algo = untrustedOutcome ? '先验规则' : (meta.algo || '');
+      const role = untrustedOutcome
+        ? String(item.role || '').replace(/RBF\s*SVM/gi, '先验估算')
+        : String(item.role || '');
       return `
         <article class="intro-model-card">
           <div class="im-top">
             <span class="im-index">${String(index + 1).padStart(2, '0')}</span>
-            <h3>${escapeHtml(meta.label || key)}</h3>
-            <span class="im-algo">${escapeHtml(meta.algo || '')}</span>
+            <h3>${escapeHtml(title)}</h3>
+            <span class="im-algo">${escapeHtml(algo)}</span>
           </div>
           <div class="im-chapter">《机器学习》第 ${escapeHtml(String(item.chapter ?? '—'))} 章 · ${escapeHtml(CHAPTER_TITLES[item.chapter] || '模型方法')}</div>
-          <p class="im-role">${escapeHtml(item.role || '')}</p>
+          <p class="im-role">${escapeHtml(role)}</p>
           <p class="im-where"><b>在哪里看：</b>${escapeHtml(whereToSee(key, item.where_to_see))}</p>
         </article>`;
     }).join('')}</div>`

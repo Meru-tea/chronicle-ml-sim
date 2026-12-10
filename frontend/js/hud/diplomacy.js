@@ -14,10 +14,16 @@ import {
   num,
   clamp,
   riskText,
+  riskPercent,
   riskTone,
   riskTerm,
+  riskSemantic,
   relationPercent,
   relationBand,
+  primaryRisk,
+  ruleWarOnset,
+  warOutcomeTrust,
+  warOutcomeLabel,
 } from '../format.js';
 import { renderFlagSvg } from '../flags.js';
 import { actionLabel } from '../i18n.js';
@@ -95,6 +101,42 @@ const ENEMY_STANCE_LABELS = {
   encircle: '钳形包抄',
   attrition_raid: '破交袭扰',
 };
+
+/** 胜负模型可信度：xray / guide 的 model_status 优先，回退 era_meta 与剧本目录。 */
+function outcomeTrusted() {
+  return warOutcomeTrust(
+    store.game.eraMeta,
+    store.game.xray || store.game.guide,
+    store.game.erasCatalog,
+  );
+}
+
+function outcomeLabel() {
+  return warOutcomeLabel(outcomeTrusted());
+}
+
+/** 优先读取国家条目上的 risk_channels，其次地图状态，最后旧 war_risk。 */
+function hasRiskChannels(holder) {
+  return Boolean(holder) && ['risk_channels', 'war_onset_risk', 'crisis_risk']
+    .some((key) => holder[key] !== undefined && holder[key] !== null);
+}
+
+function riskHolderFor(neighbor, mapState) {
+  if (hasRiskChannels(neighbor)) return neighbor;
+  if (hasRiskChannels(mapState)) return mapState;
+  return neighbor || mapState || {};
+}
+
+/** 规则先验开战估算的次行；era3 主标签已含开战语义或数值相同时不重复展示。 */
+function ruleWarOnsetHtml(primary, sourceHolder, ...holders) {
+  if (!primary || primary.semantic === 'war_onset') return '';
+  const rule = holders.reduce((found, holder) => found || ruleWarOnset(holder, sourceHolder), null);
+  if (!rule) return '';
+  const primaryPct = riskPercent(primary.value);
+  const rulePct = riskPercent(rule.value);
+  if (Math.abs(primaryPct - rulePct) < 0.05) return '';
+  return `<p class="diplo-rule-risk">开战估算（规则）${rulePct.toFixed(1)}%</p>`;
+}
 
 export function stanceLabel(stance) {
   switch (String(stance || '').toLowerCase()) {
@@ -504,7 +546,10 @@ function frontHtml(code, result) {
   const neighbor = neighborByCode(code) || {};
   const name = mapState.display_name || neighbor.display_name || neighbor.name || code;
   const relation = num(neighbor.relation ?? mapState.relation, 0);
-  const warRisk = neighbor.war_risk ?? mapState.war_risk;
+  const primary = primaryRisk(riskHolderFor(neighbor, mapState), store.game.eraMeta);
+  const warRisk = primary.value ?? neighbor.war_risk ?? mapState.war_risk;
+  const ruleLine = ruleWarOnsetHtml(primary, store.game.preview || store.game.xray, neighbor, mapState);
+  const outcome = outcomeLabel();
   const winRate = neighbor.svm_win_rate ?? mapState.svm_win_rate;
   const band = relationBand(relation);
   const points = num(store.game.diplomacyPoints, 0);
@@ -536,7 +581,7 @@ function frontHtml(code, result) {
         <div class="card-heading">
           <span class="card-eyebrow">${isAtWar ? '战时交涉与前线指挥' : '外交互动 · EU4 接受度评估'}</span>
           <h2 class="card-title">${renderFlagSvg(code, { size: 26, name })}${escapeHtml(name)}</h2>
-          <p class="card-sub">关系 / Logistic 开战概率 / RBF SVM 预估胜率</p>
+          <p class="card-sub">关系 / ${escapeHtml(primary.term)} / ${escapeHtml(outcome)} 预估胜率</p>
         </div>
         ${repCapsule}
         <button type="button" class="card-close" data-overlay-close aria-label="关闭外交卡">×</button>
@@ -549,14 +594,15 @@ function frontHtml(code, result) {
             <div class="relation-bar${relation < 0 ? ' negative' : ''}"><i style="width:${relationPercent(relation)}%"></i></div>
           </div>
           <div class="diplo-stat">
-            <span class="k">开战概率</span>
+            <span class="k">${escapeHtml(primary.term)}</span>
             <span class="v ${riskTone(warRisk)}">${escapeHtml(riskText(warRisk))}</span>
           </div>
           <div class="diplo-stat">
-            <span class="k">回合胜率</span>
+            <span class="k">${escapeHtml(outcome)} 胜率</span>
             <span class="v is-good">${escapeHtml(riskText(winRate))}</span>
           </div>
         </div>
+        ${ruleLine}
         <p class="diplo-status-line">当前关系：<b>${escapeHtml(band)}</b> · 状态：<b class="${isAtWar ? 'is-bad' : ''}">${escapeHtml(diploStatusLabel(rawStatus))}</b></p>
         ${result ? resultHtml(result) : ''}
         ${actionsBlock}
@@ -584,9 +630,23 @@ function resultHtml(data) {
   const callResults = Array.isArray(data.call_results) ? data.call_results : [];
   let warLine = '';
   if (warResult) {
-    warLine = `<br/>战局决算：${escapeHtml(warResult.winner || '')} 占优（攻方胜率 `
-      + `${escapeHtml(riskText(warResult.attacker_win_rate))}，${escapeHtml(warResult.method || 'RBF SVM')}）`;
+    const trusted = typeof warResult.war_outcome_trusted === 'boolean'
+      ? warResult.war_outcome_trusted
+      : outcomeTrusted();
+    const method = trusted === false ? '先验估算' : (warResult.method || 'RBF SVM');
+    const verb = trusted === false ? '战局估算' : '战局决算';
+    warLine = `<br/>${verb}：${escapeHtml(warResult.winner || '')} 占优（攻方胜率 `
+      + `${escapeHtml(riskText(warResult.attacker_win_rate))}，${escapeHtml(method)}）`;
   }
+  const primary = riskSemantic(store.game.eraMeta) === 'war_onset'
+    ? null
+    : ruleWarOnset(data, store.game.preview || store.game.xray);
+  const ruleLine = primary && (
+    data?.updated_war_risk === undefined
+    || Math.abs(riskPercent(primary.value) - riskPercent(data.updated_war_risk)) >= 0.05
+  )
+    ? `<br/>开战估算（规则）${riskPercent(primary.value).toFixed(1)}%`
+    : '';
   const callHtml = callResults.length ? `
     <div class="cta-call-results">
       <span class="cta-call-title">盟友号召回执</span>
@@ -613,6 +673,7 @@ function resultHtml(data) {
       ${escapeHtml(data.message || '外交指令已执行。')}
       ${data.updated_relation !== undefined ? `<br/>关系值更新：${Math.round(num(data.updated_relation, 0))}` : ''}
       ${data.updated_war_risk !== undefined ? ` · ${escapeHtml(riskTerm(store.game.eraMeta))}：${escapeHtml(riskText(data.updated_war_risk))}` : ''}
+      ${ruleLine}
       ${warLine}
       ${callHtml}
     </div>`;
@@ -625,9 +686,14 @@ function confirmHtml(code) {
   const attackerRate = num(neighbor.svm_win_rate ?? mapState.svm_win_rate, 0.5);
   const playerCinc = num(store.game.eraMeta?.player_cinc, NaN);
   const targetCinc = num(neighbor.cinc ?? mapState.cinc, NaN);
-  const outcome = attackerRate >= 0.5
-    ? `RBF SVM 预估我方每回合胜率 ${(attackerRate * 100).toFixed(1)}%，占据战场优势。`
-    : `RBF SVM 预估我方每回合胜率仅 ${(attackerRate * 100).toFixed(1)}%，敌强我弱。`;
+  const trusted = outcomeTrusted();
+  const outcome = trusted === false ? '先验估算' : 'RBF SVM 预估';
+  const outcomeLine = attackerRate >= 0.5
+    ? `${outcome}我方每回合胜率 ${(attackerRate * 100).toFixed(1)}%，占据战场优势。`
+    : `${outcome}我方每回合胜率仅 ${(attackerRate * 100).toFixed(1)}%，敌强我弱。`;
+  const warEngineLine = trusted === false
+    ? '按先验规则逐回合估算战争分数与占领区，可和谈割地'
+    : '由 RBF SVM 逐回合决算战争分数与占领区，可和谈割地';
 
   // 呼叫盟国（Call to Arms）：复用 alliedNonCombatAllies，逐国展示好感消耗与参战倾向
   const playerReputation = clamp(num(store.game.reputation, 50), 0, 100);
@@ -653,7 +719,7 @@ function confirmHtml(code) {
         ${winRateRingSvg(attackerRate)}
         <div class="war-verdict">
           <div class="wv-title">向${escapeHtml(name)}宣战？</div>
-          <p class="wv-line">${escapeHtml(outcome)}</p>
+          <p class="wv-line">${escapeHtml(outcomeLine)}</p>
           <p class="wv-line">攻方胜率 <b>${(attackerRate * 100).toFixed(1)}%</b> · 守方 <b>${((1 - attackerRate) * 100).toFixed(1)}%</b></p>
           ${Number.isFinite(playerCinc) && Number.isFinite(targetCinc)
             ? `<p class="wv-line">国力份额 我方 <b>${playerCinc.toFixed(3)}</b> · 对方 <b>${targetCinc.toFixed(3)}</b></p>`
@@ -661,7 +727,7 @@ function confirmHtml(code) {
         </div>
       </div>
       <div class="war-warning">
-        <b>将进入多回合动态战局（由 RBF SVM 逐回合决算战争分数与占领区，可和谈割地）</b>。
+        <b>将进入多回合动态战局（${escapeHtml(warEngineLine)}）</b>。
         战争分数达到 +55% 可签约割地获胜；仅在跌至 -100% 全线溃败时才会导致终局失利。
       </div>
       ${allyPanelHtml}
@@ -1019,7 +1085,7 @@ export function allyTendency(pWin, relation, playerReputation) {
 /** 参战倾向评级标签（`.cta-ally-tendency` 无独立样式表，附默认排版）。 */
 function allyTendencyTagHtml(tendency) {
   return `<span class="cta-ally-tendency ${tendency.tone}"
-    title="综合 RBF SVM 胜率、盟国好感度与我方外交声誉估算，对照 backend evaluate_call_to_arms 规则"
+    title="综合 ${escapeHtml(outcomeLabel())} 胜率、盟国好感度与我方外交声誉估算，对照 backend evaluate_call_to_arms 规则"
     style="display:inline-flex;align-items:center;font-size:var(--fs-micro, 11px);font-weight:600;line-height:1.35;color:${tendency.color};border:1px solid currentColor;border-radius:999px;padding:2px 8px;white-space:normal;text-align:left;">${escapeHtml(tendency.label)}</span>`;
 }
 
@@ -1131,6 +1197,10 @@ function warHqHtml(code, result = null) {
   const points = num(store.game.diplomacyPoints, 0);
   const availability = availabilityFor(code);
   const peaceOptions = Array.isArray(war.peace_options) ? war.peace_options : [];
+  const trusted = typeof war.war_outcome_trusted === 'boolean'
+    ? war.war_outcome_trusted
+    : outcomeTrusted();
+  const outcome = warOutcomeLabel(trusted);
 
   const fillStyle = ws >= 0
     ? `left:50%;width:${(ws / 2).toFixed(1)}%`
@@ -1208,7 +1278,7 @@ function warHqHtml(code, result = null) {
       <div class="card-heading">
         <span class="card-eyebrow">EU4 战时司令部 · 三维战局指挥与和约谈判</span>
         <h2 class="card-title">${renderFlagSvg(code, { size: 28, name })}对 ${escapeHtml(name)} 战局（第 ${turns} 回合）</h2>
-        <p class="card-sub">当前姿态：${escapeHtml(stanceLabel(stance))} · 联军 RBF SVM 回合胜率 ${escapeHtml(riskText(war.svm_win_rate))} · 厌战 ${Math.round(exhaustion)}%</p>
+        <p class="card-sub">当前姿态：${escapeHtml(stanceLabel(stance))} · 联军 ${escapeHtml(outcome)} 回合胜率 ${escapeHtml(riskText(war.svm_win_rate))} · 厌战 ${Math.round(exhaustion)}%</p>
       </div>
       <button type="button" class="card-close" data-overlay-close aria-label="关闭战时司令部">×</button>
     </div>
@@ -1270,7 +1340,7 @@ function warHqHtml(code, result = null) {
       </div>
     </div>
     <div class="card-foot">
-      <span class="foot-hint">当前可用外交点数 <b>${points}</b> · 所有战术均由 RBF SVM / Logistic / GMM 实时联动决算</span>
+      <span class="foot-hint">当前可用外交点数 <b>${points}</b> · 所有战术均由 ${escapeHtml(outcome)} / Logistic / GMM ${trusted === false ? '实时联动估算' : '实时联动决算'}</span>
     </div>`;
 }
 

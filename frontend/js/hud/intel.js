@@ -12,9 +12,12 @@ import {
   riskText,
   riskPercent,
   riskTone,
-  riskTerm,
   relationBand,
   yearShort,
+  primaryRisk,
+  ruleWarOnset,
+  anomalyGraceActive,
+  ANOMALY_GRACE_TEXT,
 } from '../format.js';
 import { renderFlagSvg } from '../flags.js';
 import { store, subscribe, mapStateFor, activeWarFor, displayName } from '../state.js';
@@ -35,6 +38,11 @@ function dispatchKindMeta(kind) {
   return DISPATCH_KIND_META[String(kind || '').toLowerCase()] || { label: '外交', tone: 'is-info' };
 }
 
+function hasRiskChannels(holder) {
+  return Boolean(holder) && ['risk_channels', 'war_onset_risk', 'crisis_risk']
+    .some((key) => holder[key] !== undefined && holder[key] !== null);
+}
+
 /* ------------------------------------------------------------------ 研判 */
 
 export function renderSummary() {
@@ -48,6 +56,7 @@ export function renderSummary() {
   const anomaly = preview?.is_anomaly ?? xray?.is_anomaly;
   const budgetKnown = Number.isFinite(num(budgetUsed, NaN)) && Number.isFinite(num(budgetLimit, NaN));
   const over = budgetKnown && Number(budgetUsed) > Number(budgetLimit);
+  const grace = anomalyGraceActive(preview);
 
   const cells = [
     {
@@ -62,8 +71,8 @@ export function renderSummary() {
     },
     {
       label: 'GMM 异常',
-      value: anomaly === true ? '黑天鹅' : anomaly === false ? '常态' : (gmmScore === undefined ? '—' : num(gmmScore, 0).toFixed(2)),
-      cls: anomaly === true ? 'is-bad' : '',
+      value: grace ? '校准期 · 免罚' : (anomaly === true ? '黑天鹅' : anomaly === false ? '常态' : (gmmScore === undefined ? '—' : num(gmmScore, 0).toFixed(2))),
+      cls: anomaly === true && !grace ? 'is-bad' : '',
     },
     {
       label: '预算状态',
@@ -76,7 +85,8 @@ export function renderSummary() {
     <div class="summary-cell">
       <span class="k">${escapeHtml(cell.label)}</span>
       <span class="v ${cell.cls}">${escapeHtml(cell.value)}</span>
-    </div>`).join('');
+    </div>`).join('')
+    + (grace ? `<p class="summary-note">${escapeHtml(ANOMALY_GRACE_TEXT)}</p>` : '');
 }
 
 /* ------------------------------------------------------------------ 事件抉择回显 */
@@ -203,7 +213,15 @@ export function renderNeighbors() {
     const code = String(neighbor.code || '');
     const stateFor = mapStateFor(code);
     const relation = neighbor.relation ?? stateFor.relation;
-    const risk = neighbor.war_risk ?? stateFor.war_risk;
+    const riskHolder = hasRiskChannels(neighbor)
+      ? neighbor
+      : (hasRiskChannels(stateFor) ? stateFor : neighbor);
+    const riskInfo = primaryRisk(riskHolder, store.game.eraMeta);
+    const risk = riskInfo.value ?? neighbor.war_risk ?? stateFor.war_risk;
+    const ruleRisk = riskInfo.semantic === 'war_onset'
+      ? null
+      : (ruleWarOnset(neighbor, store.game.preview || store.game.xray)
+        || ruleWarOnset(stateFor, store.game.preview || store.game.xray));
     const winRate = neighbor.svm_win_rate ?? stateFor.svm_win_rate;
     const riskValue = riskPercent(risk);
     const riskCls = riskValue >= 65 ? 'risk-high' : riskValue >= 35 ? 'risk-mid' : 'risk-low';
@@ -216,13 +234,16 @@ export function renderNeighbors() {
     const chipLabel = isAtWar
       ? `⚔ ${Number.isFinite(Number(war?.warscore)) ? `${Number(war.warscore) >= 0 ? '+' : ''}${Math.round(Number(war.warscore))}%` : '交战'}`
       : riskLabel;
+    const ruleLine = ruleRisk && Math.abs(riskPercent(ruleRisk.value) - riskValue) >= 0.05
+      ? ` · 开战估算（规则）${riskPercent(ruleRisk.value).toFixed(1)}%`
+      : '';
     return `
       <button type="button" class="neighbor-row${isAtWar ? ' is-at-war' : ''}" data-country-code="${escapeHtml(code)}"
-              aria-label="${escapeHtml(name)}，关系${escapeHtml(band)}，${escapeHtml(riskTerm(store.game.eraMeta))} ${escapeHtml(riskText(risk))}，点击开展外交">
+              aria-label="${escapeHtml(name)}，关系${escapeHtml(band)}，${escapeHtml(riskInfo.term)} ${escapeHtml(riskText(risk))}，点击开展外交">
         <span class="neighbor-flag">${renderFlagSvg(code, { size: 26, name })}</span>
         <span class="neighbor-meta">
           <span class="neighbor-name">${escapeHtml(name)}</span>
-          <span class="neighbor-rel">关系 ${escapeHtml(band)} · 风险 ${escapeHtml(riskText(risk))} · 胜率 ${escapeHtml(riskText(winRate))}</span>
+          <span class="neighbor-rel">关系 ${escapeHtml(band)} · ${escapeHtml(riskInfo.term)} ${escapeHtml(riskText(risk))} · 胜率 ${escapeHtml(riskText(winRate))}${escapeHtml(ruleLine)}</span>
         </span>
         <span class="risk-chip ${chipCls}">${escapeHtml(chipLabel)}</span>
       </button>`;

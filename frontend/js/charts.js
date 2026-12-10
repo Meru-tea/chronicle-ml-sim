@@ -346,6 +346,8 @@ export function renderGmmGauge(target, payload = {}) {
   const score = num(payload.gmm_anomaly_score ?? payload.score, NaN);
   const threshold = num(payload.gmm_threshold ?? payload.threshold, NaN);
   const isAnomaly = Boolean(payload.is_anomaly);
+  const grace = payload.anomaly_grace === true
+    || (payload.anomaly_penalty_applied === false && isAnomaly);
 
   if (!Number.isFinite(score)) {
     chart.setOption(emptyOption('暂无 GMM 对数似然', theme), true);
@@ -418,7 +420,10 @@ export function renderGmmGauge(target, payload = {}) {
         fontSize: 10.5,
         fontFamily: theme.font,
       },
-      data: [{ value: score, name: isAnomaly ? '黑天鹅预警' : '常态区间' }],
+      data: [{
+        value: score,
+        name: grace ? '校准期 · 免罚' : (isAnomaly ? '黑天鹅预警' : '常态区间'),
+      }],
     }],
     graphic: [{
       type: 'text',

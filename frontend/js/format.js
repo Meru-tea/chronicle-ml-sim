@@ -63,12 +63,231 @@ export function riskTone(value) {
  * 风险语义：era3 的模型输出是「开战风险」，其余剧本是「危机风险」。
  * 优先读配置下发的 risk_semantics；旧接口未下发时按 era id / skin / 起始年回退。
  */
-export function riskTerm(eraMeta) {
-  const semantic = eraMeta?.risk_semantics
+export function riskSemantic(eraMeta) {
+  return eraMeta?.risk_semantics
     || eraMeta?.riskSemantics
     || (riskEraId(eraMeta) === 'era3' ? 'war_onset' : 'crisis');
-  return semantic === 'war_onset' ? '开战风险' : '危机风险';
 }
+
+export function riskTerm(eraMeta) {
+  return riskSemantic(eraMeta) === 'war_onset' ? '开战风险' : '危机风险';
+}
+
+/** risk_channels 中单个通道 → { value, source }；兼容裸数字与 { probability, source }。 */
+function channelValue(raw, fallbackSource = '') {
+  if (raw === null || raw === undefined) return null;
+  if (typeof raw === 'object') {
+    const value = raw.value ?? raw.probability ?? raw.risk ?? raw.war_risk ?? raw.score ?? raw.p;
+    if (value === null || value === undefined) return null;
+    const source = String(raw.source ?? raw.method ?? raw.channel ?? fallbackSource ?? '').toLowerCase();
+    return { value, source };
+  }
+  return { value: raw, source: String(fallbackSource ?? '').toLowerCase() };
+}
+
+/**
+ * 读取 preview / xray / map_states[code] 上的双风险通道。
+ * 后端新增 risk_channels 前返回 null 通道，调用方回退旧的 war_risk。
+ */
+export function riskChannelsOf(holder) {
+  const src = holder && typeof holder === 'object' ? holder : {};
+  const channels = src.risk_channels && typeof src.risk_channels === 'object' && !Array.isArray(src.risk_channels)
+    ? src.risk_channels
+    : null;
+  const warOnset = channelValue(
+    src.war_onset_risk ?? channels?.war_onset_risk ?? channels?.war_onset ?? channels?.warOnset,
+    src.war_onset_source ?? channels?.war_onset_source
+      ?? channels?.sources?.war_onset ?? channels?.sources?.war_onset_risk ?? '',
+  );
+  const crisis = channelValue(
+    src.crisis_risk ?? channels?.crisis_risk ?? channels?.crisis ?? channels?.crisisRisk,
+    src.crisis_source ?? channels?.crisis_source
+      ?? channels?.sources?.crisis ?? channels?.sources?.crisis_risk ?? '',
+  );
+  return { warOnset, crisis };
+}
+
+/** 按时代语义选择主风险通道；无 risk_channels 时回退 war_risk。 */
+export function primaryRisk(holder, eraMeta) {
+  const semantic = riskSemantic(eraMeta);
+  const channels = riskChannelsOf(holder);
+  const chosen = semantic === 'war_onset' ? channels.warOnset : channels.crisis;
+  if (chosen) {
+    return { value: chosen.value, source: chosen.source, semantic, term: riskTerm(eraMeta) };
+  }
+  const fallback = holder?.war_risk ?? channels.warOnset?.value ?? channels.crisis?.value;
+  return { value: fallback, source: null, semantic, term: riskTerm(eraMeta) };
+}
+
+/** 规则先验的开战估算：仅当 war_onset 通道显式标注 source=rules 时返回。 */
+export function ruleWarOnset(holder, sourceHolder = null) {
+  const { warOnset } = riskChannelsOf(holder);
+  if (!warOnset) return null;
+  let source = String(warOnset.source || '');
+  if (!source && sourceHolder) {
+    source = String(riskChannelsOf(sourceHolder).warOnset?.source || '');
+  }
+  return /rule|规则|heuristic|prior/.test(source) ? { ...warOnset, source } : null;
+}
+
+function readWarOutcomeTrusted(source) {
+  if (!source || typeof source !== 'object') return null;
+  if (typeof source.war_outcome_trusted === 'boolean') return source.war_outcome_trusted;
+  if (source.model_status && typeof source.model_status === 'object'
+    && typeof source.model_status.war_outcome_trusted === 'boolean') {
+    return source.model_status.war_outcome_trusted;
+  }
+  return null;
+}
+
+function catalogEntryFor(erasCatalog, eraMeta) {
+  if (!Array.isArray(erasCatalog)) return null;
+  const ids = [eraMeta?.era_id, eraMeta?.eraId, eraMeta?.skin].filter(Boolean).map((v) => String(v));
+  if (!ids.length) return null;
+  return erasCatalog.find((entry) => {
+    if (!entry || typeof entry !== 'object') return false;
+    return ids.includes(String(entry.era_id ?? ''))
+      || ids.includes(String(entry.skin ?? ''))
+      || String(entry.era_id ?? '').startsWith(`${ids[0].slice(0, 4)}`);
+  }) || null;
+}
+
+/** 兼容 /api/models/guide 的 model_status（按 era_id 分桶）与单时代扁平 metadata。 */
+export function modelStatusFor(modelStatus, eraMeta = null) {
+  if (!modelStatus || typeof modelStatus !== 'object') return null;
+  if (typeof modelStatus.model_status === 'string' || modelStatus.era_id !== undefined) return modelStatus;
+  const keys = [eraMeta?.era_id, eraMeta?.skin, eraMeta?.eraId, riskEraId(eraMeta)]
+    .filter(Boolean)
+    .map((key) => String(key));
+  for (const key of keys) {
+    const hit = modelStatus[key];
+    if (hit && typeof hit === 'object') return hit;
+  }
+  const fallbackKey = Object.keys(modelStatus).find((key) => /^era[1-4](_[a-z]+)?$/i.test(key));
+  return fallbackKey && modelStatus[fallbackKey] && typeof modelStatus[fallbackKey] === 'object'
+    ? modelStatus[fallbackKey]
+    : modelStatus;
+}
+
+/**
+ * 战争胜负模型是否可信：读 model_status.war_outcome_trusted，其次 era_meta，
+ * 再回退 eras_catalog 条目。返回 null 表示旧接口未下发（保持现有文案）。
+ */
+export function warOutcomeTrust(eraMeta, modelStatus = null, erasCatalog = null) {
+  const scoped = modelStatusFor(modelStatus, eraMeta) || modelStatus;
+  const direct = readWarOutcomeTrusted(scoped) ?? readWarOutcomeTrusted(eraMeta);
+  if (direct !== null) return direct;
+  return readWarOutcomeTrusted(catalogEntryFor(erasCatalog, eraMeta));
+}
+
+/** 胜负模型展示名：不可信时只称「先验估算」，禁止再冒称 RBF SVM 决算。 */
+export function warOutcomeLabel(trusted, fallback = 'RBF SVM') {
+  return trusted === false ? '先验估算' : fallback;
+}
+
+/* ---------------------------------------------------------- 宏观可靠性 */
+
+const MACRO_METRIC_ALIASES = {
+  economy: 'economy',
+  economic: 'economy',
+  military: 'military',
+  society: 'society',
+  social: 'society',
+  diplomacy: 'diplomacy',
+  diplomatic: 'diplomacy',
+};
+
+function macroMetricKey(raw) {
+  const text = String(raw ?? '').trim().toLowerCase()
+    .replace(/^(test|val|validation|train)_/, '')
+    .replace(/_(r2|r_squared|score|accuracy)$/, '');
+  return MACRO_METRIC_ALIASES[text] || '';
+}
+
+function isNegativeR2(value) {
+  const n = num(value, NaN);
+  return Number.isFinite(n) && n < 0;
+}
+
+/**
+ * model_status.macro_reliability → 不可靠指标键列表。
+ * 兼容 `{ economy: { r2: -1.0, reliable: false } }`、`{ unreliable_metrics: [...] }`
+ * 与按 era 嵌套的对象；无法解析时返回空列表。
+ */
+export function unreliableMacroMetrics(raw, eraMeta = null) {
+  let value = raw;
+  if (!value || typeof value !== 'object') return [];
+  const eraId = riskEraId(eraMeta);
+  const eraKeys = [eraMeta?.era_id, eraMeta?.skin, eraMeta?.eraId, eraId]
+    .filter(Boolean)
+    .map((key) => String(key));
+  const eraHit = eraKeys.map((key) => value[key]).find((item) => item && typeof item === 'object');
+  if (eraHit) value = eraHit;
+  else if (value.eras && typeof value.eras === 'object') {
+    const hit = eraKeys.map((key) => value.eras[key]).find((item) => item && typeof item === 'object');
+    if (hit) value = hit;
+    else return [];
+  } else if (Object.keys(value).some((key) => /^era[1-4](_[a-z]+)?$/i.test(key))) {
+    return []; // 按时代分桶但当前时代未命中：不猜测其它时代的可靠性
+  }
+
+  const found = new Set();
+  const visit = (node, depth = 0) => {
+    if (!node || depth > 5) return;
+    if (Array.isArray(node)) {
+      for (const item of node) {
+        if (typeof item === 'string') {
+          const key = macroMetricKey(item);
+          if (key) found.add(key);
+        } else {
+          visit(item, depth + 1);
+        }
+      }
+      return;
+    }
+    if (typeof node !== 'object') return;
+    for (const [key, entry] of Object.entries(node)) {
+      const metric = macroMetricKey(key);
+      if (metric) {
+        if (entry === false) {
+          found.add(metric);
+        } else if (typeof entry === 'number') {
+          if (entry < 0) found.add(metric);
+        } else if (entry && typeof entry === 'object') {
+          const reliable = entry.reliable ?? entry.is_reliable ?? entry.ok;
+          const fallback = entry.fallback ?? entry.fallback_to_mean ?? entry.degraded;
+          const r2 = entry.r2 ?? entry.r_squared ?? entry.test_r2 ?? entry.r2_score ?? entry.score;
+          if (reliable === false || fallback === true || isNegativeR2(r2)) found.add(metric);
+        }
+        continue;
+      }
+      if (/^(unreliable|unreliable_metrics|weak_metrics|fallback_metrics|degraded_metrics)$/i.test(key)) {
+        visit(entry, depth + 1);
+      } else if (/^(metrics|per_metric|details|by_metric|scores)$/i.test(key) || /^era[1-4]$/i.test(key)) {
+        visit(entry, depth + 1);
+      }
+    }
+  };
+  visit(value);
+  return [...found];
+}
+
+/** 紧凑可靠性提示；无不可靠指标时返回空串。 */
+export function macroReliabilityNote(raw, eraMeta = null) {
+  const metrics = unreliableMacroMetrics(raw, eraMeta);
+  if (!metrics.length) return '';
+  const labels = metrics.map((key) => METRIC_FALLBACK_TITLES[key] || key).join('、');
+  return `${labels} 弱于均值基线，已回退`;
+}
+
+/* ---------------------------------------------------------- 异常宽限 */
+
+/** 开局校准期：GMM 判定异常但本轮未施加惩罚。 */
+export function anomalyGraceActive(preview) {
+  return preview?.anomaly_penalty_applied === false && Boolean(preview?.is_anomaly);
+}
+
+export const ANOMALY_GRACE_TEXT = '开局校准期：本轮不施加异常惩罚';
 
 function riskEraId(eraMeta) {
   if (!eraMeta || typeof eraMeta !== 'object') return '';

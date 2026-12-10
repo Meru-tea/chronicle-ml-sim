@@ -16,6 +16,12 @@ import {
   riskText,
   riskTone,
   yearShort,
+  riskChannelsOf,
+  primaryRisk,
+  ruleWarOnset,
+  anomalyGraceActive,
+  ANOMALY_GRACE_TEXT,
+  macroReliabilityNote,
 } from '../format.js';
 import { polityName } from '../i18n.js';
 import { store, subscribe } from '../state.js';
@@ -29,8 +35,57 @@ import {
 
 /* -------------------------------------------------------------- 实时栏 */
 
+function riskSourceLabel(source) {
+  const text = String(source || '').toLowerCase();
+  if (/rule|规则|heuristic|prior/.test(text)) return '规则先验';
+  if (/model|模型|sklearn|bundle/.test(text)) return '模型';
+  return '';
+}
+
+function renderRiskChannel(preview, xray, eraMeta) {
+  const box = document.querySelector('#xray-risk-channel');
+  if (!box) return;
+  const holder = [preview, xray].find((item) => {
+    const channels = item ? riskChannelsOf(item) : null;
+    return Boolean(channels && (channels.warOnset || channels.crisis));
+  }) || (preview?.war_risk !== undefined ? preview : (xray?.war_risk !== undefined ? xray : null));
+
+  if (!holder) {
+    box.hidden = true;
+    box.textContent = '—';
+  } else {
+    const primary = primaryRisk(holder, eraMeta);
+    const source = riskSourceLabel(primary.source);
+    box.hidden = false;
+    box.className = `xray-risk-channel ${riskTone(primary.value)}`;
+    box.innerHTML = `
+      <span class="xr-label">${escapeHtml(primary.term)}</span>
+      <strong class="xr-value">${escapeHtml(riskText(primary.value))}</strong>
+      ${source ? `<span class="xr-source">${escapeHtml(source)}</span>` : ''}`;
+  }
+
+  const secondaryEl = document.querySelector('#xray-risk-secondary');
+  if (!secondaryEl) return;
+  const semantic = primaryRisk(holder || {}, eraMeta).semantic;
+  const secondary = semantic === 'war_onset' ? null : (ruleWarOnset(preview) || ruleWarOnset(xray));
+  if (!secondary || !holder) {
+    secondaryEl.hidden = true;
+    secondaryEl.textContent = '';
+    return;
+  }
+  const primaryPct = riskPercent(primaryRisk(holder, eraMeta).value);
+  const secondaryPct = riskPercent(secondary.value);
+  if (Math.abs(primaryPct - secondaryPct) < 0.05) {
+    secondaryEl.hidden = true;
+    secondaryEl.textContent = '';
+    return;
+  }
+  secondaryEl.hidden = false;
+  secondaryEl.textContent = `开战估算（规则）${secondaryPct.toFixed(1)}%`;
+}
+
 export function renderXrayLive() {
-  const { preview, xray } = store.game;
+  const { preview, xray, eraMeta } = store.game;
 
   const cabinet = preview?.cabinet_predictions || xray?.cabinet_predictions || {};
   const consensus = preview?.stacking_consensus ?? xray?.stacking_consensus;
@@ -39,11 +94,22 @@ export function renderXrayLive() {
   const gmmScore = preview?.gmm_anomaly_score ?? xray?.gmm_anomaly_score;
   const gmmThreshold = preview?.gmm_threshold ?? xray?.gmm_threshold;
   const isAnomaly = preview?.is_anomaly ?? xray?.is_anomaly;
+  const grace = anomalyGraceActive(preview);
   renderGmmGauge('chart-gmm', {
     gmm_anomaly_score: gmmScore,
     gmm_threshold: gmmThreshold,
     is_anomaly: isAnomaly,
+    anomaly_penalty_applied: preview?.anomaly_penalty_applied,
+    anomaly_grace: grace,
   });
+
+  renderRiskChannel(preview, xray, eraMeta);
+
+  const graceEl = document.querySelector('#xray-grace-note');
+  if (graceEl) {
+    graceEl.hidden = !grace;
+    graceEl.textContent = grace ? ANOMALY_GRACE_TEXT : '';
+  }
 
   const bayes = preview?.bayes_crisis_prob ?? xray?.bayes_crisis_prob;
   const bayesEl = document.querySelector('#bayes-readout');
@@ -135,9 +201,17 @@ function knnHtml(matches) {
 }
 
 export function renderXrayState() {
-  const { xray, eraMeta } = store.game;
+  const { xray, eraMeta, preview } = store.game;
   const data = xray || {};
   const labels = eraMeta?.feature_labels || {};
+
+  const macroEl = document.querySelector('#xray-macro-note');
+  if (macroEl) {
+    const note = macroReliabilityNote(data.model_status?.macro_reliability || data.macro_reliability, eraMeta)
+      || macroReliabilityNote(preview?.model_status?.macro_reliability || preview?.macro_reliability, eraMeta);
+    macroEl.hidden = !note;
+    macroEl.textContent = note;
+  }
 
   renderLdaChart('chart-lda', data.lda_projection || {});
 

@@ -6,7 +6,7 @@
  * ccp_alpha 剪枝曲线只有第 4 章有数据（4 条时代曲线），其余章节不画空图。
  */
 
-import { escapeHtml, riskTerm } from '../format.js';
+import { escapeHtml, riskTerm, warOutcomeTrust, macroReliabilityNote, modelStatusFor } from '../format.js';
 import { metricPillVerdict } from '../i18n.js';
 import { openOverlay, closeOverlay } from '../overlay.js';
 import { store } from '../state.js';
@@ -18,7 +18,7 @@ const NUMERIC_MAPPING = {
   get 3() { return `σ(w·x+b) → 0–100% ${riskTerm(store.game.eraMeta)}热力`; },
   4: '叶节点危机率 → 史官白话判词',
   5: '隐层输出 → 四维指标预测',
-  6: '胜率概率 → 外交卡 RBF SVM 胜率',
+  6: '胜率概率 → 外交卡回合胜率',
   7: '后验 P(C|x) → 动态事件触发概率',
   8: '元学习器输出 → 算法透视的元共识',
   9: '簇中心距离 → 发展流派着色',
@@ -74,22 +74,27 @@ function metricPills(metrics) {
     .join('');
 }
 
-function eraMetricsHtml(chapter, eraTitles) {
+function eraMetricsHtml(chapter, eraTitles, outcomeTrusted) {
   const metrics = chapter.metrics && typeof chapter.metrics === 'object' ? chapter.metrics : {};
   const bindings = Array.isArray(chapter.era_bindings) ? chapter.era_bindings : [];
   return Object.entries(metrics).map(([eraId, raw]) => {
     const binding = bindings.find((item) => item?.era_id === eraId);
     const pills = metricPills(chapter.test_metrics?.[eraId]) || metricPills(raw);
     if (!pills) return '';
+    const bindsOutcome = Array.isArray(binding?.model_keys)
+      && binding.model_keys.includes('war_outcome_model');
+    const trustPill = outcomeTrusted === false && bindsOutcome
+      ? '<span class="metric-pill is-weak">先验估算</span>'
+      : '';
     return `
       <div class="guide-era">
         <span class="guide-era-name">${escapeHtml(binding?.era_title || eraTitles[eraId] || eraId)}</span>
-        <div class="chapter-metrics">${pills}</div>
+        <div class="chapter-metrics">${pills}${trustPill}</div>
       </div>`;
   }).filter(Boolean).join('');
 }
 
-function chaptersHtml(chapters, eraTitles) {
+function chaptersHtml(chapters, eraTitles, outcomeTrusted) {
   return chapters.map((chapter) => {
     const no = chapterNumber(chapter) || 0;
     const bindings = Array.isArray(chapter.era_bindings)
@@ -97,7 +102,7 @@ function chaptersHtml(chapters, eraTitles) {
         .filter(Boolean).join(' / ')
       : String(chapter.era_bindings || '');
     const mapping = chapter.numeric_mapping || chapter.mapping || NUMERIC_MAPPING[no] || '';
-    const eraMetrics = eraMetricsHtml(chapter, eraTitles);
+    const eraMetrics = eraMetricsHtml(chapter, eraTitles, outcomeTrusted);
     return `
       <article class="chapter-card" id="guide-chapter-${no}" data-chapter="${no}">
         <header>
@@ -129,6 +134,12 @@ function renderGuide(data) {
   const ccpCurves = ccpChapter?.ccp_alpha_curves && Object.keys(ccpChapter.ccp_alpha_curves).length
     ? ccpChapter.ccp_alpha_curves
     : null;
+  const guideStatus = modelStatusFor(data?.model_status, store.game.eraMeta);
+  const macroNote = macroReliabilityNote(guideStatus?.macro_reliability, store.game.eraMeta);
+  const outcomeTrust = warOutcomeTrust(store.game.eraMeta, data?.model_status, data?.eras_catalog);
+  const trustNote = outcomeTrust === false
+    ? '胜负模型未通过可信度校验：相关卡片只展示先验估算，不冒称 RBF SVM 决算。'
+    : '';
 
   const navHtml = chapters.map((chapter) => {
     const no = chapterNumber(chapter);
@@ -164,6 +175,8 @@ function renderGuide(data) {
               <span><i style="background:var(--panel-border)"></i>R² &lt; 0：测试集外推劣于均值基线</span>
             </div>
             <div class="gn-legend"><span>当前数据集来源：${escapeHtml(dataset)}</span></div>
+            ${macroNote ? `<div class="gn-legend"><span>宏观回归可靠性：${escapeHtml(macroNote)}</span></div>` : ''}
+            ${trustNote ? `<div class="gn-legend"><span>${escapeHtml(trustNote)}</span></div>` : ''}
           </div>
           ${ccpCurves ? `
             <div class="guide-ccp">
@@ -171,7 +184,7 @@ function renderGuide(data) {
               <p>横轴 ccp_alpha 为对数轴；菱形标记各时代验证准确率最高点。alpha 增大 → 子树更浅。</p>
               <div class="chart-box" id="chart-ccp-alpha" style="height:210px"></div>
             </div>` : ''}
-          <div class="guide-chapters">${chaptersHtml(chapters, eraTitles)
+          <div class="guide-chapters">${chaptersHtml(chapters, eraTitles, outcomeTrust)
             || '<p class="empty-note">后端尚未返回章节数据。</p>'}</div>
         </div>
       </div>`,

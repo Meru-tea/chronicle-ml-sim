@@ -9,7 +9,7 @@
  * 绝不在此处猜测或杜撰译名。
  */
 
-import { riskTerm } from './format.js';
+import { riskTerm, warOutcomeTrust, warOutcomeLabel } from './format.js';
 import { store } from './state.js';
 
 /* --------------------------------------------------------------------------
@@ -297,7 +297,14 @@ export const LAYER_MODES = Object.freeze([
   { id: 'manpower', label: '省份人力', hint: '各省战争人口储备热力', group: 'geo' },
   { id: 'prov_development', label: '省份发展度', hint: '各省经济与科技发展度', group: 'geo' },
   { id: 'crisis', label: '危机热力', get hint() { return `Logistic ${riskTerm(store.game.eraMeta)}`; }, group: 'ml' },
-  { id: 'diplomacy', label: '外交军事', hint: '关系连线与 RBF SVM 胜率', group: 'ml' },
+  { id: 'diplomacy', label: '外交军事', get hint() {
+    const trusted = warOutcomeTrust(
+      store.game.eraMeta,
+      store.game.xray || store.game.guide,
+      store.game.erasCatalog,
+    );
+    return `关系连线与 ${warOutcomeLabel(trusted)} 胜率`;
+  }, group: 'ml' },
   { id: 'development', label: '发展流派', hint: 'KMeans 聚类着色', group: 'ml' },
   { id: 'anomaly', label: '黑天鹅预警', hint: 'GMM 对数似然分级', group: 'ml' },
 ]);

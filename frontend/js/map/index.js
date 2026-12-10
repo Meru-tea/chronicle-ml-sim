@@ -20,7 +20,7 @@ import { ProvincePicker } from './picker.js';
 import { ProvinceLut, MAP_MODES, LUT_WIDTH } from './lut.js';
 import { MapLabels } from './labels.js';
 import { renderFlagSvg } from '../flags.js';
-import { riskTerm } from '../format.js';
+import { riskTerm, primaryRisk, warOutcomeTrust, warOutcomeLabel } from '../format.js';
 import { store } from '../state.js';
 
 const ERA_PREFIXES = ['era1', 'era2', 'era3', 'era4'];
@@ -38,6 +38,29 @@ const TERRAIN_LABELS = {
 
 function terrainLabelOf(terrain) {
   return TERRAIN_LABELS[String(terrain || '').toLowerCase()] || '平原';
+}
+
+/** 后端下发 risk_channels 时，把当前时代主通道投影到 war_risk（LUT 只认这个字段）。 */
+function statesWithPrimaryRisk(states, eraMeta) {
+  if (!states || typeof states !== 'object') return states;
+  let next = null;
+  for (const [code, state] of Object.entries(states)) {
+    if (!state || typeof state !== 'object') continue;
+    if (!(state.risk_channels !== undefined || state.war_onset_risk !== undefined || state.crisis_risk !== undefined)) continue;
+    const primary = primaryRisk(state, eraMeta);
+    if (primary.value === undefined || primary.value === null || primary.value === state.war_risk) continue;
+    if (!next) next = { ...states };
+    next[code] = { ...state, war_risk: primary.value };
+  }
+  return next || states;
+}
+
+function outcomeLabelNow() {
+  return warOutcomeLabel(warOutcomeTrust(
+    store.game.eraMeta,
+    store.game.xray || store.game.guide,
+    store.game.erasCatalog,
+  ));
 }
 
 const ERA_ID_ALIASES = {
@@ -417,7 +440,10 @@ export class EraMap {
    * 与旧版同参。extra 可含 territoryOverrides / activeWars / countries / provinceOverrides。
    */
   setStates(mapStates, playerCode, neighbors, extra = {}) {
-    this.states = mapStates && typeof mapStates === 'object' ? mapStates : {};
+    this.states = statesWithPrimaryRisk(
+      mapStates && typeof mapStates === 'object' ? mapStates : {},
+      store.game.eraMeta,
+    );
     if (playerCode) this.playerCode = normalizeCode(playerCode);
     if (Array.isArray(neighbors)) {
       this.neighbors = neighbors
@@ -699,12 +725,14 @@ export class EraMap {
         return `人力：<b>${escapeHtml(num(province.manpower))}</b>`;
       case 'prov_development':
         return `发展度：<b>${escapeHtml(num(province.development))}</b>`;
-      case 'crisis':
-        return `${riskTerm(store.game.eraMeta)}：<b>${escapeHtml(pct(state.war_risk))}</b>`;
+      case 'crisis': {
+        const primary = primaryRisk(state, store.game.eraMeta);
+        return `${primary.term}：<b>${escapeHtml(pct(primary.value))}</b>`;
+      }
       case 'diplomacy':
         return Number.isFinite(Number(state.relation))
           ? `关系：<b>${escapeHtml(Math.round(Number(state.relation)))}</b>`
-          : `RBF SVM 胜率：<b>${escapeHtml(pct(state.svm_win_rate))}</b>`;
+          : `${outcomeLabelNow()} 胜率：<b>${escapeHtml(pct(state.svm_win_rate))}</b>`;
       case 'development':
         return `发展流派：<b>${escapeHtml(state.cluster_label || (state.cluster_id ?? '—'))}</b>`;
       case 'anomaly':
