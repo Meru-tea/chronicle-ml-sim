@@ -36,6 +36,7 @@ from sklearn.isotonic import IsotonicRegression
 from sklearn.metrics import average_precision_score, brier_score_loss, roc_auc_score
 from sklearn.model_selection import GroupKFold
 from sklearn.neighbors import NearestNeighbors
+from sklearn.preprocessing import StandardScaler
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -211,6 +212,42 @@ def _round_nested(value: Any) -> Any:
 # ---------------------------------------------------------------------------
 # 后处理块
 # ---------------------------------------------------------------------------
+def _require_scaler(bundle: dict[str, Any]) -> Any:
+    """取 bundle 的标准化器；缺失时显式报错，避免静默用错预处理口径。"""
+    scaler = bundle.get("scaler")
+    if scaler is None or not hasattr(scaler, "transform"):
+        raise RuntimeError("bundle 缺少可用 scaler，无法与推理侧 _scaled 对齐")
+    return scaler
+
+
+def _fill_with_scaler_mean(scaler: Any, raw: Any) -> Any:
+    """用 scaler 的 ``mean_`` 填补 NaN（等价于标准化后的 0 = 训练中位/均值）。
+
+    推理侧 ``ModelGateway._scaled`` 只做 ``scaler.transform``，没有 imputer；
+    但历史参考切片存在缺失特征。为了让训练侧矩阵与推理侧共用同一个 scaler，
+    这里只用 scaler 自身统计量做中性填补，而不再借用另一条 Pipeline 的 imputer。
+    """
+    values = np.asarray(raw, dtype=float)
+    if not np.isnan(values).any():
+        return values
+    means = np.ravel(getattr(scaler, "mean_", []))
+    if means.size == values.shape[1]:
+        values = np.where(np.isnan(values), means, values)
+    else:  # pragma: no cover - 非 StandardScaler 的防御分支
+        values = np.nan_to_num(values, nan=0.0)
+    return values
+
+
+def _scaled_reference_matrix(
+    bundle: dict[str, Any], reference_frame: Any, feature_names: list[str]
+) -> tuple[Any, Any]:
+    scaler = _require_scaler(bundle)
+    raw = _fill_with_scaler_mean(
+        scaler, reference_frame[feature_names].to_numpy(dtype=float)
+    )
+    return raw, scaler.transform(raw)
+
+
 def _refresh_knn(
     module: Any,
     bundle: dict[str, Any],
@@ -226,11 +263,11 @@ def _refresh_knn(
     if reference_frame.empty:
         raise RuntimeError(f"{module.ERA_ID}: kNN 参考切片为空")
 
-    prep = bundle["war_risk_model"].named_steps["prep"]
-    reference_raw = prep.named_steps["imputer"].transform(
-        reference_frame[module.FEATURE_NAMES].to_numpy(dtype=float)
+    # 与推理侧 ModelGateway._scaled 严格对齐：只用 bundle["scaler"]，
+    # 不再借用 war_risk_model 的 imputer+scaler Pipeline（可能与其不同源）。
+    reference_raw, reference_matrix = _scaled_reference_matrix(
+        bundle, reference_frame, list(module.FEATURE_NAMES)
     )
-    reference_matrix = prep.named_steps["scaler"].transform(reference_raw)
     bundle["knn_model"] = NearestNeighbors(
         n_neighbors=min(KNN_K, len(reference_frame)), metric="euclidean"
     ).fit(reference_matrix)
@@ -272,6 +309,139 @@ def _refresh_knn(
         "reference_year_range": knn_metrics["reference_year_range"],
         "scenario_window": knn_metrics["scenario_window"],
         "scenario_overlap": knn_metrics["scenario_overlap"],
+    }
+
+
+V2_BUNDLE_FILENAME = "bundle_v2.joblib"
+V3_BUNDLE_FILENAME = "bundle_v3.joblib"
+
+#: v3 bundle 相对 v1 的专属字段；同步基模型时必须原样保留。
+V3_PRESERVE_KEYS = (
+    "model_bundle",
+    "feature_schema_version",
+    "war_outcome_model",
+    "war_outcome_method",
+    "war_outcome_trusted",
+    "lanchester_calibration",
+    "ncp_weights",
+    "combat_scaling",
+    "combat_feature_names",
+    "combat_feature_quantiles",
+)
+
+
+def _default_value(name: str, defaults: dict[str, float]) -> float:
+    return float(defaults.get(name, 0.0))
+
+
+def _refresh_v2_bundle(
+    era: int,
+    module: Any,
+    frame: Any,
+    v1_bundle: dict[str, Any],
+) -> dict[str, Any] | None:
+    """同步刷新 ``bundle_v2.joblib`` 的校准器与 kNN 切片（不改 v2 基模型）。
+
+    v2 的特征集比 v1 多 4 个玩法特征，因此不能用 v1 的 scaler/参考矩阵：
+    以 ``train_v2.add_v2_features`` 的同一派生口径重建参考帧，再用 **v2 自己的**
+    ``bundle["scaler"]`` 变换，与推理侧 ``_scaled`` 完全一致。
+    """
+    path = ROOT / "models" / f"era{era}" / V2_BUNDLE_FILENAME
+    if not path.exists():
+        return None
+    bundle = joblib.load(path)
+    if not isinstance(bundle, dict):
+        return None
+    try:
+        from ml_pipeline import train_v2
+    except Exception:  # pragma: no cover - pandas 缺失时跳过 v2 同步
+        return None
+    spec = train_v2.ERAS.get(module.ERA_ID)
+    scaler = _require_scaler(bundle)
+    if spec is None or not isinstance(scaler, StandardScaler):
+        return None
+    try:
+        frame_v2 = train_v2.add_v2_features(spec, frame)
+        splits = module.split_years(frame_v2)
+        train_frame = frame_v2[frame_v2["year"].isin(splits["train"])]
+        reference_frame = module.knn_reference_rows(train_frame, frame_v2).reset_index(
+            drop=True
+        )
+        feature_names = [str(name) for name in bundle.get("feature_names") or []]
+        reference_raw, reference_matrix = _scaled_reference_matrix(
+            bundle, reference_frame, feature_names
+        )
+    except Exception:
+        return None
+    bundle["knn_model"] = NearestNeighbors(
+        n_neighbors=min(KNN_K, len(reference_frame)), metric="euclidean"
+    ).fit(reference_matrix)
+    name_fn = getattr(module, ERA_SPECS[era]["name"], None)
+    key = ERA_SPECS[era]["key"]
+    bundle["knn_reference"] = [
+        {
+            "country": name_fn(row) if name_fn else str(row[key]),
+            "year": int(row["year"]),
+            "label": module.reference_label(row),
+            "features": {
+                feature: round(float(value), 4)
+                for feature, value in zip(feature_names, reference_raw[position])
+            },
+        }
+        for position, (_, row) in enumerate(reference_frame.iterrows())
+    ]
+    for calibrator_key in ("war_risk_calibrator", "stacking_calibrator"):
+        bundle.pop(calibrator_key, None)
+        if v1_bundle.get(calibrator_key) is not None:
+            bundle[calibrator_key] = v1_bundle[calibrator_key]
+    _atomic_dump(bundle, path)
+    return {
+        "bundle": str(path.relative_to(ROOT)).replace("\\", "/"),
+        "knn_rows": len(bundle["knn_reference"]),
+        "reference_year_range": [
+            int(reference_frame["year"].min()),
+            int(reference_frame["year"].max()),
+        ],
+        "calibrators": [
+            key
+            for key in ("war_risk_calibrator", "stacking_calibrator")
+            if bundle.get(key) is not None
+        ],
+    }
+
+
+def _refresh_v3_bundle(
+    era: int, v1_bundle: dict[str, Any]
+) -> dict[str, Any] | None:
+    """用刷新后的 v1 基模型同步 ``bundle_v3.joblib``，保留 v3 专属战争结果模型。
+
+    v3 payload 本就是「v1 基模型 + war_outcome 覆盖」，因此刷新 v1 的
+    cabinet/macro/cart/lda/kmeans/gmm/knn/scaler 后必须把同一批基模型同步进 v3，
+    否则同一进程内 v1 与 v3 的可解释性产物会分叉。
+    """
+    path = ROOT / "models" / f"era{era}" / V3_BUNDLE_FILENAME
+    if not path.exists():
+        return None
+    bundle = joblib.load(path)
+    if not isinstance(bundle, dict):
+        return None
+    preserved = {key: bundle.get(key) for key in V3_PRESERVE_KEYS if key in bundle}
+    merged = dict(v1_bundle)
+    merged.update(preserved)
+    # v1 的 feature_names 必须与 v3 的战争模型列约定一致
+    if list(bundle.get("feature_names") or []) != list(merged.get("feature_names") or []):
+        merged["feature_names"] = list(bundle.get("feature_names") or [])
+    _atomic_dump(merged, path)
+    return {
+        "bundle": str(path.relative_to(ROOT)).replace("\\", "/"),
+        "war_outcome_method": merged.get("war_outcome_method"),
+        "preserved": sorted(preserved),
+        "knn_rows": len(list(merged.get("knn_reference") or [])),
+        "calibrators": [
+            key
+            for key in ("war_risk_calibrator", "stacking_calibrator")
+            if merged.get(key) is not None
+        ],
     }
 
 
@@ -498,12 +668,18 @@ def refresh_era(era: int) -> dict[str, Any]:
 
     _atomic_dump(bundle, bundle_path)
     _atomic_write_json(metrics, metrics_path)
+    # v1 刷新完成后，把同源校准器 / kNN 切片 / 基模型同步进 v2 与 v3 bundle，
+    # 保证三个家族在同一回合看到一致的可解释性与概率标定。
+    v2_summary = _refresh_v2_bundle(era, module, frame, bundle)
+    v3_summary = _refresh_v3_bundle(era, bundle)
     return {
         "era": module.ERA_ID,
         "knn": knn_summary,
         "calibration": war_risk_calibration,
         "stacking_calibration": stacking_calibration,
         "scenario": metrics["scenario_evaluation"],
+        "v2_sync": v2_summary,
+        "v3_sync": v3_summary,
         "bundle_sha256": _sha256(bundle_path),
         "metrics_sha256": _sha256(metrics_path),
     }

@@ -157,6 +157,8 @@ class ModelGateway:
         self.bundle_path = self._select_bundle_path()
         self.metrics_path = self._resolve_artifact(era_id, "metrics.json")
         self._fallback_reference_cache: list[dict[str, Any]] | None = None
+        # 静态 kNN 参考切片的 LDA 投影在加载期预计算，避免每次 X-Ray 重建矩阵。
+        self._xray_projection_cache: dict[str, list[list[float]]] | None = None
         self._load()
 
     def _select_bundle_path(self) -> Path:
@@ -201,14 +203,27 @@ class ModelGateway:
         return candidates[0]
 
     # ------------------------------------------------------------------ loading
-    def _load(self) -> None:
-        """加载并校验 bundle；v2 校验失败时自动回退 v1，保持应用可启动。"""
+    def _fallback_chain(self) -> list[Path]:
+        """按请求家族返回**单调**降级链：v3→(v3,v2,v1)、v2→(v2,v1)、v1→(v1,)。
+
+        请求 v1/v2 时即使高层 bundle 存在也绝不向上升级；只有显式请求 v3 才允许
+        ``bundle_v3.joblib``。路径按存在性过滤并去重，保持链序不变。
+        """
+        chains: dict[str, tuple[Path, ...]] = {
+            "v3": (self.v3_bundle_path, self.v2_bundle_path, self.v1_bundle_path),
+            "v2": (self.v2_bundle_path, self.v1_bundle_path),
+            "v1": (self.v1_bundle_path,),
+        }
+        chain = chains.get(self.requested_bundle, chains["v1"])
         attempts: list[Path] = []
-        if self.bundle_path.exists():
-            attempts.append(self.bundle_path)
-        for fallback in (self.v3_bundle_path, self.v2_bundle_path, self.v1_bundle_path):
-            if fallback.exists() and fallback not in attempts:
-                attempts.append(fallback)
+        for candidate in chain:
+            if candidate.exists() and candidate not in attempts:
+                attempts.append(candidate)
+        return attempts
+
+    def _load(self) -> None:
+        """加载并校验 bundle；严格单调降级，保持应用可启动且不越级升级。"""
+        attempts = self._fallback_chain()
         if not attempts:
             self.fallback_mode = True
             self.model_status = "untrained"
@@ -241,6 +256,7 @@ class ModelGateway:
                     self.metrics = json.loads(self.metrics_path.read_text(encoding="utf-8"))
                 self.fallback_mode = False
                 self.model_status = "trained"
+                self._xray_projection_cache = self._build_xray_projection_cache()
                 if errors:
                     self.bundle_selection_note = "；".join(errors)
                 self.load_error = None
@@ -250,6 +266,7 @@ class ModelGateway:
 
         self.bundle = None
         self.metrics = None
+        self._xray_projection_cache = None
         self.bundle_family = "v1"
         self.feature_schema_version = 1
         self.bundle_path = self.v1_bundle_path
@@ -501,10 +518,15 @@ class ModelGateway:
         state: dict[str, Any],
         sliders: dict[str, Any],
         neighbors: list[dict[str, Any]] | None = None,
+        *,
+        features: dict[str, float] | None = None,
+        X: np.ndarray | None = None,
     ) -> dict[str, Any]:
         neighbors = neighbors or []
-        features = self._feature_dict(state, sliders, neighbors)
-        X = self._vector(features)
+        if features is None:
+            features = self._feature_dict(state, sliders, neighbors)
+        if X is None:
+            X = self._vector(features)
         if self.fallback_mode:
             return self._fallback_cabinet(features, neighbors)
 
@@ -534,9 +556,13 @@ class ModelGateway:
             "bayes_crisis_prob": round(bayes_prob, 4),
         }
 
-    def _gmm_and_bayes(self, X: np.ndarray) -> tuple[float, float, bool, float]:
+    def _gmm_and_bayes(
+        self, X: np.ndarray, scaled: np.ndarray | None = None
+    ) -> tuple[float, float, bool, float]:
         gmm = self.bundle["gmm_model"]
-        score = float(gmm.score_samples(self._scaled(X))[0])
+        if scaled is None:
+            scaled = self._scaled(X)
+        score = float(gmm.score_samples(scaled)[0])
         threshold = float(self.bundle["gmm_threshold"])
         bayes = self._predict_proba(self.bundle["event_bayes_model"], X)
         return score, threshold, score < threshold, bayes
@@ -651,10 +677,15 @@ class ModelGateway:
         sliders: dict[str, Any],
         neighbors: list[dict[str, Any]] | None = None,
         target: dict[str, Any] | None = None,
+        *,
+        features: dict[str, float] | None = None,
+        X: np.ndarray | None = None,
     ) -> dict[str, Any]:
         neighbors = neighbors or []
-        features = self._feature_dict(state, sliders, neighbors, target)
-        X = self._vector(features)
+        if features is None:
+            features = self._feature_dict(state, sliders, neighbors, target)
+        if X is None:
+            X = self._vector(features)
         if self.fallback_mode:
             return self._fallback_war_risk(features)
 
@@ -692,6 +723,9 @@ class ModelGateway:
         sliders: dict[str, Any],
         neighbors: list[dict[str, Any]] | None = None,
         target: dict[str, Any] | None = None,
+        *,
+        features: dict[str, float] | None = None,
+        X: np.ndarray | None = None,
     ) -> dict[str, dict[str, Any]]:
         """把单一 ``war_risk`` 拆成语义正确的两条风险通道。
 
@@ -701,8 +735,10 @@ class ModelGateway:
           ``war_onset`` 用关系 / 相对国力 / 同盟停战规则打分（``source="rules"``）。
         """
         neighbors = neighbors or []
-        features = self._feature_dict(state, sliders, neighbors, target)
-        X = self._vector(features)
+        if features is None:
+            features = self._feature_dict(state, sliders, neighbors, target)
+        if X is None:
+            X = self._vector(features)
         rules_onset = self.rules_war_onset(target, neighbors)
         if self.fallback_mode:
             base = float(self._fallback_war_risk(features)["probability"])
@@ -1005,14 +1041,20 @@ class ModelGateway:
         neighbors: list[dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
         neighbors = neighbors or []
+        # 只组装一次特征与标准化矩阵：cabinet / war_risk / risk_channels / xray 全部复用。
         features = self._feature_dict(state, sliders, neighbors)
         X = self._vector(features)
-        cabinet = self.predict_cabinet_and_stacking(state, sliders, neighbors)
-        risk = self.predict_war_risk(state, sliders, neighbors)
+        scaled = None if self.fallback_mode else self._scaled(X)
+        cabinet = self.predict_cabinet_and_stacking(
+            state, sliders, neighbors, features=features, X=X
+        )
+        risk = self.predict_war_risk(
+            state, sliders, neighbors, features=features, X=X
+        )
         if self.fallback_mode:
             xray = self._fallback_xray(features)
         else:
-            xray = self._real_xray(X, features)
+            xray = self._real_xray(X, features, scaled)
         return {
             **xray,
             "cabinet_predictions": cabinet["cabinet_predictions"],
@@ -1023,9 +1065,58 @@ class ModelGateway:
             "bayes_crisis_prob": cabinet["bayes_crisis_prob"],
             "logistic_attributions": risk["attributions"],
             "war_risk": risk["probability"],
-            "risk_channels": self.predict_risk_channels(state, sliders, neighbors),
+            "risk_channels": self.predict_risk_channels(
+                state, sliders, neighbors, features=features, X=X
+            ),
             "feature_ood": self._feature_ood(features),
+            "macro_reliability": self.macro_reliability,
         }
+
+    def _build_xray_projection_cache(self) -> dict[str, list[list[float]]] | None:
+        """加载期预计算静态 kNN 参考切片的 LDA 投影（safe / crisis 两组）。
+
+        参考切片与 ``lda_model`` 在运行期不变，故只需在 :meth:`_load` 成功时构建
+        一次；每次 X-Ray 请求直接复用，避免重建 360×D 矩阵并重复 ``transform``。
+        """
+        bundle = self.bundle or {}
+        lda = bundle.get("lda_model")
+        references = list(bundle.get("knn_reference") or [])
+        if lda is None or not references:
+            return {"safe_points": [], "crisis_points": []}
+        try:
+            ref_matrix = np.array(
+                [
+                    [
+                        float(
+                            ref.get("features", {}).get(
+                                name, default_feature_value(name)
+                            )
+                        )
+                        for name in self.feature_names
+                    ]
+                    for ref in references
+                ],
+                dtype=float,
+            )
+            ref_proj = lda.transform(self._scaled(ref_matrix))
+        except Exception:  # 缓存失败时按无缓存处理，绝不阻断启动
+            return None
+        threshold = float(bundle.get("lda_threshold", 0.0))
+        safe_points: list[list[float]] = []
+        crisis_points: list[list[float]] = []
+        for ref, point in zip(references, ref_proj):
+            coords = [
+                round(float(point[0]), 4),
+                round(float(point[1]) if point.size > 1 else 0.0, 4),
+            ]
+            label = str(ref.get("label", ""))
+            if any(token in label for token in CRISIS_TOKENS):
+                crisis_points.append(coords)
+            elif any(token in label for token in ("安全", "和平", "稳")):
+                safe_points.append(coords)
+            else:
+                (crisis_points if coords[0] >= threshold else safe_points).append(coords)
+        return {"safe_points": safe_points, "crisis_points": crisis_points}
 
     def _feature_ood(self, features: dict[str, float]) -> dict[str, Any]:
         """按训练 scaler 计算当前特征的逐维 z 分数，标记分布外输入。"""
@@ -1055,8 +1146,14 @@ class ModelGateway:
             "features": top,
         }
 
-    def _real_xray(self, X: np.ndarray, features: dict[str, float]) -> dict[str, Any]:
-        scaled = self._scaled(X)
+    def _real_xray(
+        self,
+        X: np.ndarray,
+        features: dict[str, float],
+        scaled: np.ndarray | None = None,
+    ) -> dict[str, Any]:
+        if scaled is None:
+            scaled = self._scaled(X)
         lda = self.bundle["lda_model"]
         projection = np.ravel(lda.transform(scaled))
         px = float(projection[0]) if projection.size else 0.0
@@ -1065,28 +1162,15 @@ class ModelGateway:
         boundary_status = "crisis" if px >= threshold else "safe"
 
         references = list(self.bundle.get("knn_reference") or [])
-        safe_points: list[list[float]] = []
-        crisis_points: list[list[float]] = []
-        if references:
-            ref_matrix = np.array(
-                [
-                    [float(ref.get("features", {}).get(name, default_feature_value(name))) for name in self.feature_names]
-                    for ref in references
-                ],
-                dtype=float,
-            )
-            ref_proj = lda.transform(self._scaled(ref_matrix))
-            for ref, point in zip(references, ref_proj):
-                coords = [round(float(point[0]), 4), round(float(point[1]) if point.size > 1 else 0.0, 4)]
-                label = str(ref.get("label", ""))
-                if any(token in label for token in CRISIS_TOKENS):
-                    crisis_points.append(coords)
-                elif any(token in label for token in ("安全", "和平", "稳")):
-                    safe_points.append(coords)
-                else:
-                    (crisis_points if coords[0] >= threshold else safe_points).append(coords)
+        cache = self._xray_projection_cache
+        if cache is None:
+            cache = self._build_xray_projection_cache()
+        safe_points = list((cache or {}).get("safe_points") or [])
+        crisis_points = list((cache or {}).get("crisis_points") or [])
 
-        cart_verdict, cart_path, leaf_class = self._cart_verdict(scaled, features)
+        cart_verdict, cart_path, leaf_class, cart_is_crisis = self._cart_verdict(
+            scaled, features
+        )
         cart_leaf_probability = self._cart_leaf_probability(X, leaf_class)
         knn_matches = self._real_knn(scaled, references)
         return {
@@ -1101,6 +1185,7 @@ class ModelGateway:
             "cart_verdict": cart_verdict,
             "cart_path": cart_path,
             "cart_leaf_class": leaf_class,
+            "cart_is_crisis": bool(cart_is_crisis),
             "cart_leaf_probability": cart_leaf_probability,
             "cart_leaf_probability_label": "模型判定概率（训练加权叶节点概率）",
             "knn_matches": knn_matches,
@@ -1114,10 +1199,10 @@ class ModelGateway:
         self,
         X: np.ndarray,
         features: dict[str, float] | None = None,
-    ) -> tuple[str, list[dict[str, Any]], str]:
+    ) -> tuple[str, list[dict[str, Any]], str, bool]:
         model = _tree_of(self.bundle["cart_model"])
         if model is None:
-            return "", [], ""
+            return "", [], "", False
         tree = model.tree_
         scaler = (self.bundle or {}).get("scaler")
         means = np.ravel(getattr(scaler, "mean_", []))
@@ -1170,7 +1255,7 @@ class ModelGateway:
         crisis = any(token in leaf_class for token in CRISIS_TOKENS) or leaf_class in ("1", "True")
         verdict_parts = [
             f"史官循 CART 之枝：{step['feature_cn']}为 {step['value']}，"
-            f"{step['direction']} {abs(step['threshold'])} 之界"
+            f"{step['direction']} {step['threshold']} 之界"
             for step in path
         ]
         conclusion = (
@@ -1179,7 +1264,7 @@ class ModelGateway:
             else "终至安稳叶节点，帝国尚在正轨。"
         )
         verdict = "；".join(verdict_parts) + "。" + conclusion if verdict_parts else conclusion
-        return verdict, path, leaf_class
+        return verdict, path, leaf_class, bool(crisis)
 
     def _cart_leaf_probability(
         self, X: np.ndarray, leaf_class: str
@@ -1254,12 +1339,21 @@ class ModelGateway:
                     f"{nearest[0]['year']}·{nearest[0]['label']}" if nearest else ""
                 )
             player_strength = self._strength(state, self.config.get("player_cinc", 0.1))
-            enemy_cinc = (
-                float(target.get("cinc", 0.05))
-                if target is not None
-                else float(self.config.get("player_cinc", 0.1))
-            )
-            enemy_strength = self._strength(state, enemy_cinc)
+            if target is not None:
+                enemy_cinc = float(target.get("cinc", 0.05))
+                # 敌军战力只由邻国自身军备决定；缺失时取中性基准 50，
+                # 绝不复用玩家 state["military"]（否则所有邻国战力被玩家污染）。
+                raw_military = target.get("military", 50.0)
+                enemy_military = (
+                    float(raw_military)
+                    if isinstance(raw_military, (int, float))
+                    and not isinstance(raw_military, bool)
+                    else 50.0
+                )
+                enemy_strength = self._strength_of(enemy_cinc, enemy_military)
+            else:
+                enemy_cinc = float(self.config.get("player_cinc", 0.1))
+                enemy_strength = self._strength(state, enemy_cinc)
             outcome = self.predict_war_outcome(player_strength, enemy_strength)
             result[code] = {
                 "cluster_id": cluster_id,
@@ -1273,7 +1367,12 @@ class ModelGateway:
 
     @staticmethod
     def _strength(state: dict[str, Any], cinc: float) -> float:
-        return float(cinc) * (0.5 + float(state.get("military", 50.0)) / 100.0)
+        return ModelGateway._strength_of(cinc, float(state.get("military", 50.0)))
+
+    @staticmethod
+    def _strength_of(cinc: float, military: float) -> float:
+        """国力 × 军备系数；军备取显式入参而非玩家状态。"""
+        return float(cinc) * (0.5 + float(military) / 100.0)
 
     # ---------------------------------------------------------------- aliases
     def predict_preview(
@@ -1437,6 +1536,10 @@ class ModelGateway:
                 safe_points.append(point)
 
         verdict, path, leaf_class = self._fallback_cart(features)
+        cart_is_crisis = bool(
+            any(token in str(leaf_class) for token in CRISIS_TOKENS)
+            or str(leaf_class) in ("1", "True")
+        )
         return {
             "lda_projection": {
                 "x": round(px, 4),
@@ -1449,6 +1552,7 @@ class ModelGateway:
             "cart_verdict": verdict,
             "cart_path": path,
             "cart_leaf_class": leaf_class,
+            "cart_is_crisis": cart_is_crisis,
             "cart_leaf_probability": None,
             "cart_leaf_probability_label": "模型判定概率（训练加权叶节点概率）",
             "knn_matches": self._fallback_knn(features, k=3),

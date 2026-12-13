@@ -41,6 +41,7 @@ from __future__ import annotations
 import argparse
 import importlib
 import json
+import os
 import warnings
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -50,14 +51,17 @@ from typing import Any, Callable, Iterable
 import joblib
 import numpy as np
 import pandas as pd
+from sklearn.base import clone
 from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
 from sklearn.ensemble import StackingClassifier
 from sklearn.exceptions import ConvergenceWarning
+from sklearn.isotonic import IsotonicRegression
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, roc_auc_score
 from sklearn.mixture import GaussianMixture
 from sklearn.naive_bayes import GaussianNB
 from sklearn.neighbors import NearestNeighbors
+from sklearn.model_selection import GroupKFold
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVC
@@ -269,12 +273,41 @@ def _select_war_risk_c(
     return float(best_c)
 
 
+def _stacking_cv(
+    X: np.ndarray, y: np.ndarray, groups: np.ndarray, n_splits: int = N_CV_FOLDS
+) -> Any:
+    """按国家分组构造 Stacking 内部 CV，返回显式折索引或折数。
+
+    Stacking 的折外概率若用随机 KFold，同一国家的相邻年份会跨折泄露；这里优先
+    用 ``GroupKFold`` 分组切分（每折训练段都必须含两类），失败时退回 ``n_splits``。
+    """
+    n_groups = len(np.unique(groups))
+    for splits in range(min(n_splits, n_groups), 1, -1):
+        try:
+            pairs = list(GroupKFold(n_splits=splits).split(X, y, groups))
+        except ValueError:
+            continue
+        if all(len(np.unique(y[train])) > 1 for train, _ in pairs):
+            return [(train, test) for train, test in pairs]
+    return n_splits
+
+
 def _make_stacking(
-    module: Any, preprocessor: Pipeline, n_splits: int = 3
+    module: Any,
+    preprocessor: Pipeline,
+    X: np.ndarray | None = None,
+    y: np.ndarray | None = None,
+    groups: np.ndarray | None = None,
 ) -> Pipeline:
-    """四顾问折外概率 → LogisticRegression 元学习器；退化时回退为单 Logit。"""
+    """四顾问折外概率 → LogisticRegression 元学习器；退化时回退为单 Logit。
+
+    传入 ``X`` / ``y`` / ``groups`` 时内部 CV 使用 ``GroupKFold`` 分组切分。
+    """
     cabinet = module.make_cabinet_models(preprocessor)
     estimators = [(key, model.named_steps["clf"]) for key, model in cabinet.items()]
+    cv: Any = N_CV_FOLDS
+    if X is not None and y is not None and groups is not None:
+        cv = _stacking_cv(X, y, groups)
     try:
         stack = StackingClassifier(
             estimators=estimators,
@@ -282,7 +315,7 @@ def _make_stacking(
                 max_iter=1000, class_weight="balanced", random_state=RANDOM_STATE
             ),
             stack_method="predict_proba",
-            cv=n_splits,
+            cv=cv,
             n_jobs=1,
         )
         pipeline = Pipeline([("prep", module.make_preprocessor()), ("stack", stack)])
@@ -334,7 +367,7 @@ def _calibrate_gmm(
             "threshold": round(threshold, 6),
             "holdout_rows": int(holdout.shape[0]),
             "train_anomaly_rate": round(train_rate, 4),
-            "method": "留出分布（验证+测试年份）对数似然分位数重标定",
+            "method": "验证段对数似然分位数重标定（不使用测试集，避免泄露）",
         },
         "metrics": {
             "train_anomaly_rate": round(train_rate, 4),
@@ -343,6 +376,61 @@ def _calibrate_gmm(
             "holdout_mean_log_likelihood": round(float(holdout_scores.mean()), 4),
         },
     }
+
+
+def _group_oof_proba(
+    model: Any,
+    X: np.ndarray,
+    y: np.ndarray,
+    groups: np.ndarray,
+    n_splits: int = N_CV_FOLDS,
+) -> np.ndarray | None:
+    """GroupKFold 折外正类概率；有效折不足时返回 ``None``（不写校准器）。"""
+    n_groups = len(np.unique(groups))
+    if len(np.unique(y)) < 2 or n_groups < 2:
+        return None
+    splits = min(n_splits, n_groups)
+    try:
+        pairs = list(GroupKFold(n_splits=splits).split(X, y, groups))
+    except ValueError:
+        return None
+    oof = np.full(len(y), float(np.mean(y)), dtype=float)
+    fitted = 0
+    for train_index, valid_index in pairs:
+        if len(np.unique(y[train_index])) < 2:
+            continue
+        fold = clone(model)
+        stack = getattr(fold, "named_steps", {}).get("stack")
+        if stack is not None:
+            # 原 Stacking 的 cv 是全量行索引，子集上必须按子集重建 GroupKFold。
+            stack.set_params(
+                cv=_stacking_cv(
+                    X[train_index], y[train_index], groups[train_index]
+                )
+            )
+        fold.fit(X[train_index], y[train_index])
+        oof[valid_index] = _binary_proba(fold, X[valid_index])
+        fitted += 1
+    return oof if fitted == splits else None
+
+
+def _fit_calibrators(
+    war_risk_model: Any,
+    stacking_model: Any,
+    X_train_raw: np.ndarray,
+    y_train: np.ndarray,
+    groups: np.ndarray,
+) -> tuple[IsotonicRegression | None, IsotonicRegression | None]:
+    """在训练段 GroupKFold OOF 概率上拟合 isotonic 校准器（不接触测试集）。"""
+
+    def _fit(model: Any) -> IsotonicRegression | None:
+        oof = _group_oof_proba(model, X_train_raw, y_train, groups)
+        if oof is None or len(np.unique(oof)) < 2:
+            return None
+        calibrator = IsotonicRegression(out_of_bounds="clip").fit(oof, y_train)
+        return calibrator
+
+    return _fit(war_risk_model), _fit(stacking_model)
 
 
 # ---------------------------------------------------------------------------
@@ -365,6 +453,11 @@ def train_era(era_id: str) -> dict[str, Any]:
     train_frame = frame[train_mask].reset_index(drop=True)
     val_frame = frame[val_mask].reset_index(drop=True)
     test_frame = frame[test_mask].reset_index(drop=True)
+    # 只保留真实有 war_label 的观测行：不得用 fillna(0.0) 把「未知」伪装成「无战」，
+    # 否则会向训练集注入大量伪负样本并泄露标签分布。
+    train_frame = train_frame[train_frame["war_label"].notna()].reset_index(drop=True)
+    val_frame = val_frame[val_frame["war_label"].notna()].reset_index(drop=True)
+    test_frame = test_frame[test_frame["war_label"].notna()].reset_index(drop=True)
 
     X_train_raw = train_frame[feature_names].to_numpy(dtype=float)
     X_val_raw = val_frame[feature_names].to_numpy(dtype=float)
@@ -375,9 +468,10 @@ def train_era(era_id: str) -> dict[str, Any]:
     X_val = _scale(preprocessor, X_val_raw)
     X_test = _scale(preprocessor, X_test_raw)
 
-    y_train = train_frame["war_label"].fillna(0.0).astype(int).to_numpy()
-    y_val = val_frame["war_label"].fillna(0.0).astype(int).to_numpy()
-    y_test = test_frame["war_label"].fillna(0.0).astype(int).to_numpy()
+    y_train = train_frame["war_label"].astype(int).to_numpy()
+    y_val = val_frame["war_label"].astype(int).to_numpy()
+    y_test = test_frame["war_label"].astype(int).to_numpy()
+    groups_train = train_frame[spec.group_col].astype(str).to_numpy()
 
     # ------------------------------------------------------------ war risk
     best_c = _select_war_risk_c(module, X_train_raw, y_train, X_val_raw, y_val)
@@ -402,7 +496,9 @@ def train_era(era_id: str) -> dict[str, Any]:
         cabinet_models[key].fit(X_train_raw, y_train)
 
     # ------------------------------------------------------------- stacking
-    stacking_model = _make_stacking(module, preprocessor)
+    stacking_model = _make_stacking(
+        module, preprocessor, X_train_raw, y_train, groups_train
+    )
     try:
         stacking_model.fit(X_train_raw, y_train)
     except Exception:  # pragma: no cover - 折内单类退化时回退线性顾问
@@ -524,12 +620,15 @@ def train_era(era_id: str) -> dict[str, Any]:
         n_init=8,
         random_state=RANDOM_STATE,
     ).fit(X_train)
-    holdout = np.vstack([X_val, X_test]) if len(X_val) + len(X_test) else X_train
+    # 只用验证段标定阈值：测试集必须保持完全样本外，禁止参与任何超参/阈值选择。
+    holdout = X_val if len(X_val) else X_train
     calibration = _calibrate_gmm(gmm_model, X_train, holdout)
     gmm_threshold = float(calibration["gmm_threshold"])
 
     # ------------------------------------------------------------------ knn
-    reference_frame = module.knn_reference_rows(train_frame).reset_index(drop=True)
+    reference_frame = module.knn_reference_rows(train_frame, frame).reset_index(
+        drop=True
+    )
     reference_raw = reference_frame[feature_names].to_numpy(dtype=float)
     reference_imputed = preprocessor.named_steps["imputer"].transform(reference_raw)
     reference_matrix = preprocessor.named_steps["scaler"].transform(reference_imputed)
@@ -555,6 +654,12 @@ def train_era(era_id: str) -> dict[str, Any]:
         for name, value in zip(feature_names, cart_model.feature_importances_)
     }
 
+    # 训练段 GroupKFold OOF isotonic 校准器：与 refresh_bundles.py 同一口径，
+    # 运行期 ModelGateway 直接消费，避免每次重训后还要额外跑后处理脚本。
+    war_risk_calibrator, stacking_calibrator = _fit_calibrators(
+        war_risk_model, stacking_model, X_train_raw, y_train, groups_train
+    )
+
     bundle: dict[str, Any] = {
         # ---- v1 契约（REQUIRED_BUNDLE_KEYS 全量对齐）
         "era_id": spec.era_id,
@@ -576,6 +681,8 @@ def train_era(era_id: str) -> dict[str, Any]:
         "knn_model": knn_model,
         "knn_reference": knn_reference,
         "feature_importances": feature_importances,
+        "war_risk_calibrator": war_risk_calibrator,
+        "stacking_calibrator": stacking_calibrator,
         # ---- v2 元信息
         "model_bundle": MODEL_BUNDLE,
         "feature_schema_version": V2_SCHEMA_VERSION,
@@ -632,7 +739,9 @@ def export_bundle(spec: EraSpec, bundle: dict[str, Any]) -> Path:
     output_dir = MODELS_ROOT / spec.short_dir
     output_dir.mkdir(parents=True, exist_ok=True)
     target = output_dir / "bundle_v2.joblib"
-    joblib.dump(bundle, target, compress=3)
+    tmp = target.with_name(target.name + ".tmp")
+    joblib.dump(bundle, tmp, compress=3)
+    os.replace(tmp, target)
     return target
 
 

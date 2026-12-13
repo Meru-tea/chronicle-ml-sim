@@ -487,6 +487,34 @@ class GameState:
     # AI 邻国敌对行动冷却：code → 最早可再次采取敌对行动的回合（含该回合之前均跳过）
     hostile_cooldowns: dict[str, int] = field(default_factory=dict)
 
+    def ml_state(self) -> dict[str, float]:
+        """推理用状态视图：四维指标 + v2 玩法特征（stability/reputation/technology/manpower_ratio）。
+
+        ``technology`` 取玩家军事科技（0–100，缺失时 50）；``manpower_ratio`` 取
+        现役军 / 兵源池比值（0–1，缺失或兵源池为 0 时 0.5），与 ``train_v2`` 的
+        派生口径及推理侧中性缺省值一致。所有 gateway 调用都应传入本视图，避免
+        只用 ``metrics`` 导致 v2 特征永远走缺省值。
+        """
+        payload: dict[str, float] = {
+            key: float(self.metrics.get(key, 0.0)) for key in METRIC_KEYS
+        }
+        payload["stability"] = float(self.stability)
+        payload["reputation"] = float(self.reputation)
+        player_code = str(self.config.get("player_country", "PLAYER"))
+        player = self.countries.get(player_code) or {}
+
+        def _number(value: Any, fallback: float) -> float:
+            if isinstance(value, (int, float)) and not isinstance(value, bool):
+                return float(value)
+            return fallback
+
+        payload["technology"] = _number(player.get("technology"), 50.0)
+        pool = _number(player.get("manpower_pool"), 0.0)
+        standing = _number(player.get("standing_army"), 0.0)
+        ratio = standing / pool if pool > 0.0 else 0.5
+        payload["manpower_ratio"] = max(0.0, min(1.0, ratio))
+        return payload
+
 
 class SimulationEngine:
     """跨时代状态机服务。单进程内持有一个活动对局。"""
@@ -647,10 +675,10 @@ class SimulationEngine:
         state.systemic_pressure = self._init_systemic_pressure(state)
         state.map_states = self._build_map_states(state)
         init_pred = state.gateway.predict_cabinet_and_stacking(
-            state.metrics, state.sliders, state.neighbors
+            state.ml_state(), state.sliders, state.neighbors
         )
         init_lda = state.gateway.predict_lda_scalar(
-            state.metrics, state.sliders, state.neighbors
+            state.ml_state(), state.sliders, state.neighbors
         )
         cluster_matches = self._count_same_cluster_neighbors(state)
         state.regime_state = init_regime_state(
@@ -1598,7 +1626,7 @@ class SimulationEngine:
         if neighbor.get("status") == "at_war":
             return 1.0
         pair = state.gateway.predict_war_risk_pair(
-            state.metrics, state.sliders, state.neighbors, neighbor
+            state.ml_state(), state.sliders, state.neighbors, neighbor
         )
         return self._war_risk_from_pair(state, neighbor, pair)
 
@@ -1634,7 +1662,7 @@ class SimulationEngine:
         ]
         if batch_targets:
             pairs = state.gateway.predict_war_risk_pairs_batch(
-                state.metrics, state.sliders, state.neighbors
+                state.ml_state(), state.sliders, state.neighbors
             )
         else:
             pairs = []
@@ -1645,7 +1673,7 @@ class SimulationEngine:
         else:  # pragma: no cover - 批量不可用时安全回退
             pair_by_code = {
                 str(n["code"]): state.gateway.predict_war_risk_pair(
-                    state.metrics, state.sliders, state.neighbors, n
+                    state.ml_state(), state.sliders, state.neighbors, n
                 )
                 for n in batch_targets
             }
@@ -1697,7 +1725,7 @@ class SimulationEngine:
     def _player_risk_channels(self, state: GameState) -> dict[str, dict[str, Any]]:
         """玩家全局风险通道（era3 双模型；era1/2/4 crisis 模型 + 开战规则）。"""
         return state.gateway.predict_risk_channels(
-            state.metrics, state.sliders, state.neighbors
+            state.ml_state(), state.sliders, state.neighbors
         )
 
     @staticmethod
@@ -2202,7 +2230,7 @@ class SimulationEngine:
         # 保证地图节点、WARTIME_ACTIONS 可用性与回合战局推演全部生效
         self._ensure_all_war_neighbors(state)
         assignments = gateway.get_cluster_assignments(
-            state.metrics, state.sliders, state.neighbors
+            state.ml_state(), state.sliders, state.neighbors
         )
         player_code = str(config.get("player_country", "PLAYER"))
         risks = self._neighbor_war_risks(state)
@@ -2513,7 +2541,7 @@ class SimulationEngine:
         prediction: dict[str, Any],
     ) -> dict[str, float]:
         """融合真实 macro_regressor、滑块施政杠杆、历史逆风、外交红利与 Stacking 风险拖累。"""
-        ml_deltas = state.gateway.predict_macro_step(state.metrics, sliders, state.neighbors)
+        ml_deltas = state.gateway.predict_macro_step(state.ml_state(), sliders, state.neighbors)
         scale = float(state.config.get("slider_effect_scale", 1.2))
         headwind = state.config.get("structural_headwind") or {}
         diff_mult = 1.28 if state.difficulty == "hardcore" else 1.0
@@ -2644,7 +2672,7 @@ class SimulationEngine:
         state = self._require_state(era_id)
         merged, used, valid, breakdown = self._validate_sliders(state, sliders)
         prediction = state.gateway.predict_cabinet_and_stacking(
-            state.metrics, merged, state.neighbors
+            state.ml_state(), merged, state.neighbors
         )
         deltas = self._compute_effective_deltas(state, merged, prediction)
         penalty = state.config.get("anomaly_penalty") or {}
@@ -2761,7 +2789,7 @@ class SimulationEngine:
         """
         p_code = str(state.config.get("player_country", ""))
         assignments = state.gateway.get_cluster_assignments(
-            state.metrics, state.sliders, state.neighbors
+            state.ml_state(), state.sliders, state.neighbors
         )
         p_cid = int((assignments.get(p_code) or {}).get("cluster_id", -1))
         if p_cid < 0:
@@ -2863,8 +2891,8 @@ class SimulationEngine:
                 nb["relation"] = round(_clamp(float(nb["relation"]) + rel_delta + extra, -100.0, 100.0), 2)
 
         self._sync_regime_budget_limit(state)
-        pred = state.gateway.predict_cabinet_and_stacking(state.metrics, state.sliders, state.neighbors)
-        lda_val = state.gateway.predict_lda_scalar(state.metrics, state.sliders, state.neighbors)
+        pred = state.gateway.predict_cabinet_and_stacking(state.ml_state(), state.sliders, state.neighbors)
+        lda_val = state.gateway.predict_lda_scalar(state.ml_state(), state.sliders, state.neighbors)
         from .regime import _ml_diagnostics
         diag, readings = _ml_diagnostics(
             state.era_id,
@@ -5165,7 +5193,7 @@ class SimulationEngine:
             state.active_event = None
 
         prediction = state.gateway.predict_cabinet_and_stacking(
-            state.metrics, merged, state.neighbors
+            state.ml_state(), merged, state.neighbors
         )
         # E4：缓存最近预测，供 _v2_payload 实时计算 Top 3 酝酿局势
         state.last_prediction = copy.deepcopy(prediction)
@@ -5282,7 +5310,7 @@ class SimulationEngine:
         # 战争结算会改 `occupied_territories` / `territory_overrides` / 政体状态。
         # 回合末统一重建一次 `map_states`（下面 `_build_map_states` 之前没有任何
         # 消费者，因此不再在中途重复全量重建）。
-        turn_lda = state.gateway.predict_lda_scalar(state.metrics, state.sliders, state.neighbors)
+        turn_lda = state.gateway.predict_lda_scalar(state.ml_state(), state.sliders, state.neighbors)
         tick_regime_turn(
             state.regime_state,
             prediction=prediction,
@@ -5583,7 +5611,7 @@ class SimulationEngine:
         player_code = str(state.config.get("player_country"))
         player_name = str(state.config.get("player_country_name", player_code))
         assignments = state.gateway.get_cluster_assignments(
-            state.metrics, state.sliders, state.neighbors
+            state.ml_state(), state.sliders, state.neighbors
         )
         player_cluster = int((assignments.get(player_code) or {}).get("cluster_id", -1))
         expand_map = state.config.get("expandable_territories") or {}
@@ -6431,11 +6459,11 @@ class SimulationEngine:
 
     def _evaluate_badges(self, state: GameState) -> list[dict[str, Any]]:
         payload = state.gateway.get_xray_payload(
-            state.metrics, state.sliders, state.neighbors
+            state.ml_state(), state.sliders, state.neighbors
         )
         stacking = float(payload["stacking_consensus"]["war_risk"])
         cluster = state.gateway.get_cluster_assignments(
-            state.metrics, state.sliders, state.neighbors
+            state.ml_state(), state.sliders, state.neighbors
         )
         win_rates = [item["svm_win_rate"] for item in cluster.values()] or [0.0]
         checks = {
@@ -6444,7 +6472,7 @@ class SimulationEngine:
             "badge_logistic": float(payload["war_risk"]) < 0.35,
             "badge_svm": max(win_rates) > 0.6,
             "badge_lda": payload["lda_projection"]["boundary_status"] == "safe",
-            "badge_cart": "危机" not in str(payload.get("cart_leaf_class", "")),
+            "badge_cart": not bool(payload.get("cart_is_crisis", False)),
             "badge_knn": bool(payload["knn_matches"]),
             "badge_kmeans": int(cluster.get(str(state.config.get("player_country")), {}).get("cluster_id", -1)) >= 0,
             "badge_mlp": float(
@@ -6472,10 +6500,10 @@ class SimulationEngine:
     def get_xray(self) -> dict[str, Any]:
         state = self._require_state()
         payload = state.gateway.get_xray_payload(
-            state.metrics, state.sliders, state.neighbors
+            state.ml_state(), state.sliders, state.neighbors
         )
         cluster = state.gateway.get_cluster_assignments(
-            state.metrics, state.sliders, state.neighbors
+            state.ml_state(), state.sliders, state.neighbors
         )
         return {
             "lda_projection": payload["lda_projection"],
