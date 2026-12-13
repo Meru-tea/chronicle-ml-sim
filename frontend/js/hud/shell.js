@@ -172,6 +172,24 @@ function applyDock() {
   }
 }
 
+/**
+ * 换局时把左栏所有可滚动容器归零：新剧本不得继承上一局的面板滚动偏移。
+ */
+export function resetDockScroll() {
+  const targets = [
+    '#panel-domestic',
+    '.dock-body',
+    '#panel-intel',
+    '#panel-regime',
+    '#panel-xray',
+    '#dock-subview',
+  ];
+  for (const selector of targets) {
+    const el = $(selector);
+    if (el) el.scrollTop = 0;
+  }
+}
+
 /* ------------------------------------------------ 军事页（占位 + 战力总览） */
 
 const MILITARY_PLACEHOLDER = `

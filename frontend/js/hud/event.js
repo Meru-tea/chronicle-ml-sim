@@ -180,9 +180,7 @@ function effectChips(option) {
   if (effects.queue_chain === true) {
     chips.push('<span class="fx-chip is-chain-hint">⛓ 将引发后续事件</span>');
   }
-  for (const flag of effects.flags || []) {
-    if (flag) chips.push(`<span class="fx-chip is-flag">标记 ${escapeHtml(String(flag))}</span>`);
-  }
+  /* 内部旗标（如 imf_bailout）仅供引擎与事件链流转，绝不把 snake_case 原码曝给玩家。 */
   return chips.join('');
 }
 
@@ -236,7 +234,7 @@ function effectDetailHtml(option) {
       <strong class="fx-title">${escapeHtml(option?.text || '选项')}</strong>
     </div>
     <div class="fx-rows">${rows.join('') || '<p class="fx-empty">无直接数值影响</p>'}</div>
-    ${flags.length ? `<div class="fx-flag-list">特殊标记${flags.map((f) => `<b>${escapeHtml(String(f))}</b>`).join('')}</div>` : ''}`;
+    ${flags.length ? '<div class="fx-flag-list">将在局势中留下后续伏笔</div>' : ''}`;
 }
 
 let tipEl = null;
@@ -360,11 +358,13 @@ export function openEventCard() {
       <div class="card-foot">
         <span class="foot-hint" id="event-choice-summary">请选择一项</span>
         <div class="foot-actions">
-          <button type="button" class="btn btn-primary" id="event-confirm" disabled>确认抉择</button>
+          <button type="button" class="btn" id="event-stage" disabled>仅暂存抉择</button>
+          <button type="button" class="btn btn-primary" id="event-confirm" disabled>确认并推进回合</button>
         </div>
       </div>`,
     onMount: (card) => {
       const confirm = card.querySelector('#event-confirm');
+      const stage = card.querySelector('#event-stage');
       const summary = card.querySelector('#event-choice-summary');
 
       // 配图加载失败 → 退化为时代纹章底纹
@@ -390,6 +390,7 @@ export function openEventCard() {
           item.setAttribute('aria-pressed', String(active));
         }
         if (confirm) confirm.disabled = false;
+        if (stage) stage.disabled = false;
         if (summary) summary.textContent = `已选：${option.text}`;
       };
 
@@ -408,13 +409,25 @@ export function openEventCard() {
         const found = options.find((item) => String(item.id) === String(selectedId));
         if (found && summary) summary.textContent = `已选：${found.text}`;
         if (found && confirm) confirm.disabled = false;
+        if (found && stage) stage.disabled = false;
       }
 
-      confirm?.addEventListener('click', () => {
+      /* 仅暂存：锁定选项后关闭卡片，先调政策条再手动推进。 */
+      stage?.addEventListener('click', () => {
         if (store.game.selectedEventOptionId === null) return;
         hideTip(true);
         closeOverlay(OVERLAY_ID);
-        toast('抉择已锁定：调整内政与外交后，点击「推进回合」结算。', 'ok');
+        toast('抉择已暂存：调整内政与外交后，点击「推进回合」结算。', 'ok');
+      });
+
+      /* 主按钮：锁定选项 + 立即结算本回合（已在结算中则忽略，避免双重推进）。 */
+      confirm?.addEventListener('click', async () => {
+        if (store.game.selectedEventOptionId === null) return;
+        if (store.game.nextLocked) return;
+        hideTip(true);
+        closeOverlay(OVERLAY_ID);
+        const { nextTurn } = await import('../game.js');
+        await nextTurn();
       });
     },
   });

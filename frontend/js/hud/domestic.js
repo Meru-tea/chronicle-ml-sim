@@ -62,13 +62,16 @@ export function renderSliders() {
 
   list.innerHTML = sliderDefs.map((def) => {
     const value = num(sliders[def.key], def.value);
+    /* 每条政策都带即时提示：优先后端 hint / description，否则回落到预算说明。 */
+    const hint = def.hint || def.description || `${def.label}（每档预算 ${sliderCostText(def.cost)}）`;
     return `
-      <div class="slider-row">
-        <label class="slider-name" for="slider-${escapeHtml(def.key)}" title="${escapeHtml(def.hint || '')}">${escapeHtml(def.label)}</label>
+      <div class="slider-row" title="${escapeHtml(hint)}">
+        <label class="slider-name" for="slider-${escapeHtml(def.key)}" title="${escapeHtml(hint)}">${escapeHtml(def.label)}</label>
         <div class="slider-control">
           <input id="slider-${escapeHtml(def.key)}" data-slider-key="${escapeHtml(def.key)}"
                  type="range" min="${def.min}" max="${def.max}" step="0.1" value="${value}"
                  style="--pct:${pctFor(def, value)}%"
+                 title="${escapeHtml(hint)}"
                  aria-describedby="slider-out-${escapeHtml(def.key)}">
           <span class="slider-ticks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
         </div>
@@ -301,7 +304,7 @@ function reputationTone(value) {
   return { tone: 'is-rep-low', label: '声誉受损' };
 }
 
-/** 四维漂移胶囊的短名（与顶栏详卡一一对应）。 */
+/** 四维漂移胶囊的短名；时代有专属指标标题时优先用本时代叫法。 */
 const DRIFT_LABEL = {
   economy: '商贸',
   military: '军备',
@@ -309,20 +312,25 @@ const DRIFT_LABEL = {
   diplomacy: '外交',
 };
 
+function driftLabel(key) {
+  return metricSpec(key)?.title || DRIFT_LABEL[key] || String(key || '');
+}
+
 function signedText(value, digits = 1) {
   const n = num(value, 0);
   return `${n > 0 ? '+' : ''}${n.toFixed(digits)}`;
 }
 
-/** 稳定度对四维核心指标的实时漂移紧凑胶囊（商贸 +0.5 · 军备 +0.2 · …）。 */
+/** 稳定度对四维核心指标的实时漂移紧凑胶囊（本时代指标名 +0.5 · …）。 */
 function stabilityDriftPillsHtml(effects) {
   return Object.keys(DRIFT_LABEL).map((key) => {
+    const label = driftLabel(key);
     const drift = num(effects.drifts?.[key], 0);
     const mult = num(effects.posMultipliers?.[key], 1);
     const tone = drift > 0 ? 'is-up' : drift < 0 ? 'is-down' : 'is-flat';
     return `<span class="sr-drift ${tone}" data-metric="${escapeHtml(key)}"`
-      + ` title="${escapeHtml(DRIFT_LABEL[key])}：每回合漂移 ${signedText(drift, 2)}，正向政策乘数 ×${mult.toFixed(2)}">`
-      + `${escapeHtml(DRIFT_LABEL[key])} ${signedText(drift, 1)}</span>`;
+      + ` title="${escapeHtml(label)}：每回合漂移 ${signedText(drift, 2)}，正向政策乘数 ×${mult.toFixed(2)}">`
+      + `${escapeHtml(label)} ${signedText(drift, 1)}</span>`;
   }).join('');
 }
 

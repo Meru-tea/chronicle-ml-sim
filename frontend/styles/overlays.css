@@ -556,7 +556,8 @@ body[data-era] .overlay-scrim.is-transparent,
 /* 事件影响详卡（hover / focus 展开在选项右侧） */
 .event-effect-tip {
   position: absolute;
-  z-index: var(--z-float);
+  /* 层级必须高于 .overlay-root（事件卡遮罩），否则 hover 详卡被暗底吞掉 */
+  z-index: calc(var(--z-overlay, 1000) + 50);
   width: 280px;
   padding: 9px 11px 10px;
   background: var(--tooltip-bg);
