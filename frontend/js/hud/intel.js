@@ -23,6 +23,8 @@ import { renderFlagSvg } from '../flags.js';
 import { store, subscribe, mapStateFor, activeWarFor, displayName } from '../state.js';
 
 let logFilter = 'all'; // 'all' | 'dispatches'
+let neighborScope = 'major'; // 'major' | 'all'
+let neighborQuery = '';
 
 const DISPATCH_KIND_META = {
   war: { label: '宣战', tone: 'is-danger' },
@@ -166,7 +168,7 @@ export function renderBrewingSituations() {
   }
   box.hidden = false;
   box.innerHTML = `
-    <div class="panel-head"><h2>酝酿中的局势（数值预警）</h2></div>
+    <div class="panel-head"><h2>酝酿局势</h2></div>
     ${cards}`;
 }
 
@@ -188,44 +190,82 @@ function repBannerHtml() {
       ? { label: '声望平稳', color: 'var(--accent-strong, var(--ink))' }
       : { label: '声誉受损', color: 'var(--danger, #c24a3f)' };
   return `
-    <div class="rep-banner" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 8px;padding:8px 12px;border:1px solid var(--panel-border-strong, var(--panel-border, currentColor));border-radius:var(--radius, 2px);background:var(--panel-inset, transparent);">
-      <span style="font-size:var(--fs-micro, 11px);letter-spacing:.08em;color:var(--ink-dim, currentColor);">外交声誉</span>
+    <div class="rep-banner" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 8px;padding:6px 10px;border:1px solid var(--panel-border-strong, var(--panel-border, currentColor));border-radius:var(--radius, 2px);background:var(--panel-inset, transparent);">
+      <span style="font-size:var(--fs-micro, 11px);color:var(--ink-dim, currentColor);">外交声誉</span>
       <strong style="font-family:var(--font-num, inherit);font-size:var(--fs-lead, 15px);color:${tier.color};">${Math.round(rep)}</strong>
-      <span style="font-size:var(--fs-micro, 11px);font-weight:600;color:${tier.color};border:1px solid currentColor;border-radius:999px;padding:1px 8px;">${tier.label}</span>
-      <span class="rep-mod-tag" style="font-family:var(--font-num, inherit);font-size:var(--fs-small, 12px);font-weight:700;color:${delta >= 0 ? 'var(--ok, #6a9a72)' : 'var(--danger, #c24a3f)'};">条约接受度修正 ${deltaSign}${delta.toFixed(1)}</span>
-      <span style="flex-basis:100%;font-size:var(--fs-micro, 11px);color:var(--ink-faint, currentColor);">履约参战/调停和谈可提升声誉，违约拒战/背信宣战将大幅扣减</span>
+      <span style="font-size:var(--fs-micro, 11px);font-weight:600;color:${tier.color};border:1px solid currentColor;border-radius:999px;padding:1px 7px;">${tier.label}</span>
+      <span class="rep-mod-tag" style="margin-left:auto;font-family:var(--font-num, inherit);font-size:var(--fs-small, 12px);font-weight:700;color:${delta >= 0 ? 'var(--ok, #6a9a72)' : 'var(--danger, #c24a3f)'};">条约修正 ${deltaSign}${delta.toFixed(1)}</span>
     </div>`;
+}
+
+function isMajorActor(neighbor, stateFor) {
+  const role = String(neighbor?.role || stateFor?.role || '').toLowerCase();
+  if (role === 'major' || role === 'great_power' || role === 'player') return true;
+  if (neighbor?.is_major || stateFor?.is_major) return true;
+  if (activeWarFor(neighbor?.code)) return true;
+  const rel = Number(neighbor?.relation ?? stateFor?.relation);
+  if (Number.isFinite(rel) && Math.abs(rel) >= 15) return true;
+  const status = String(neighbor?.status || stateFor?.status || '').toLowerCase();
+  if (/ally|allied|vassal|tributary|war|rival|sanction/.test(status)) return true;
+  return false;
 }
 
 export function renderNeighbors() {
   const container = document.querySelector('#neighbor-brief');
   if (!container) return;
-  const list = store.game.neighbors;
+  const rawList = store.game.neighbors;
   const started = Boolean(store.game.eraId);
-  if (!Array.isArray(list) || !list.length) {
+  const playerCode = String(store.game.playerCode || '').toUpperCase();
+  if (!Array.isArray(rawList) || !rawList.length) {
     container.innerHTML = started
       ? `${repBannerHtml()}<p class="empty-note">暂无邻国情报</p>`
       : '<p class="empty-note">暂无邻国情报</p>';
     return;
   }
 
-  container.innerHTML = repBannerHtml() + list.map((neighbor) => {
+  // 过滤掉玩家本国，并按「交战 > 主要国家/关键邻国 > 关系波动 > 其余」排序
+  const cleaned = rawList.filter((n) => String(n?.code || '').toUpperCase() !== playerCode);
+  const scored = cleaned.map((neighbor) => {
     const code = String(neighbor.code || '');
     const stateFor = mapStateFor(code);
+    const war = activeWarFor(code);
+    const major = isMajorActor(neighbor, stateFor);
+    const rel = Number(neighbor.relation ?? stateFor.relation ?? 0);
+    const priority = (war ? 1000 : 0) + (major ? 200 : 0) + Math.min(100, Math.abs(rel));
+    return { neighbor, code, stateFor, major, priority };
+  }).sort((a, b) => b.priority - a.priority);
+
+  const majorCount = scored.filter((item) => item.major).length;
+  const query = neighborQuery.trim().toLowerCase();
+  const filtered = scored.filter(({ neighbor, code, stateFor, major }) => {
+    if (query) {
+      const name = displayName(code, stateFor.display_name, neighbor.display_name, neighbor.name).toLowerCase();
+      return name.includes(query) || code.toLowerCase().includes(query);
+    }
+    if (neighborScope === 'major' && majorCount > 0) return major;
+    return true;
+  });
+
+  const toolbarHtml = `
+    <div class="neighbor-toolbar">
+      <div class="mini-tabs" role="group" aria-label="邻国筛选">
+        <button type="button" class="mini-tab${neighborScope === 'major' ? ' is-active' : ''}" data-nb-scope="major">主要 (${majorCount || scored.length})</button>
+        <button type="button" class="mini-tab${neighborScope === 'all' ? ' is-active' : ''}" data-nb-scope="all">全部 (${scored.length})</button>
+      </div>
+      <input type="search" class="neighbor-search" id="neighbor-search" value="${escapeHtml(neighborQuery)}" placeholder="搜索国家…" aria-label="搜索邻国">
+    </div>`;
+
+  const rowsHtml = filtered.length ? filtered.map(({ neighbor, code, stateFor }) => {
     const relation = neighbor.relation ?? stateFor.relation;
     const riskHolder = hasRiskChannels(neighbor)
       ? neighbor
       : (hasRiskChannels(stateFor) ? stateFor : neighbor);
     const riskInfo = primaryRisk(riskHolder, store.game.eraMeta);
     const risk = riskInfo.value ?? neighbor.war_risk ?? stateFor.war_risk;
-    const ruleRisk = riskInfo.semantic === 'war_onset'
-      ? null
-      : (ruleWarOnset(neighbor, store.game.preview || store.game.xray)
-        || ruleWarOnset(stateFor, store.game.preview || store.game.xray));
     const winRate = neighbor.svm_win_rate ?? stateFor.svm_win_rate;
     const riskValue = riskPercent(risk);
     const riskCls = riskValue >= 65 ? 'risk-high' : riskValue >= 35 ? 'risk-mid' : 'risk-low';
-    const riskLabel = riskValue >= 65 ? '高风险' : riskValue >= 35 ? '警戒' : '稳定';
+    const riskLabel = riskValue >= 65 ? '高危' : riskValue >= 35 ? '警戒' : '稳定';
     const name = displayName(code, stateFor.display_name, neighbor.display_name, neighbor.name);
     const band = Number.isFinite(Number(relation)) ? relationBand(relation) : '—';
     const war = activeWarFor(code);
@@ -234,20 +274,19 @@ export function renderNeighbors() {
     const chipLabel = isAtWar
       ? `⚔ ${Number.isFinite(Number(war?.warscore)) ? `${Number(war.warscore) >= 0 ? '+' : ''}${Math.round(Number(war.warscore))}%` : '交战'}`
       : riskLabel;
-    const ruleLine = ruleRisk && Math.abs(riskPercent(ruleRisk.value) - riskValue) >= 0.05
-      ? ` · 开战估算（规则）${riskPercent(ruleRisk.value).toFixed(1)}%`
-      : '';
     return `
       <button type="button" class="neighbor-row${isAtWar ? ' is-at-war' : ''}" data-country-code="${escapeHtml(code)}"
               aria-label="${escapeHtml(name)}，关系${escapeHtml(band)}，${escapeHtml(riskInfo.term)} ${escapeHtml(riskText(risk))}，点击开展外交">
-        <span class="neighbor-flag">${renderFlagSvg(code, { size: 26, name })}</span>
+        <span class="neighbor-flag">${renderFlagSvg(code, { size: 24, name })}</span>
         <span class="neighbor-meta">
           <span class="neighbor-name">${escapeHtml(name)}</span>
-          <span class="neighbor-rel">关系 ${escapeHtml(band)} · ${escapeHtml(riskInfo.term)} ${escapeHtml(riskText(risk))} · 胜率 ${escapeHtml(riskText(winRate))}${escapeHtml(ruleLine)}</span>
+          <span class="neighbor-rel">${escapeHtml(band)} · ${escapeHtml(riskInfo.term)} ${escapeHtml(riskText(risk))} · 胜率 ${escapeHtml(riskText(winRate))}</span>
         </span>
         <span class="risk-chip ${chipCls}">${escapeHtml(chipLabel)}</span>
       </button>`;
-  }).join('');
+  }).join('') : '<p class="empty-note">未找到匹配国家</p>';
+
+  container.innerHTML = repBannerHtml() + toolbarHtml + rowsHtml;
 }
 
 /* ------------------------------------------------------------------ 编年史与世界速报 */
@@ -310,9 +349,28 @@ export function renderEventLog() {
 }
 
 export function bindIntel({ onSelectCountry, onReopenEvent }) {
-  document.querySelector('#neighbor-brief')?.addEventListener('click', (event) => {
+  const nbBox = document.querySelector('#neighbor-brief');
+  nbBox?.addEventListener('click', (event) => {
+    const scopeBtn = event.target.closest('[data-nb-scope]');
+    if (scopeBtn) {
+      neighborScope = scopeBtn.dataset.nbScope === 'all' ? 'all' : 'major';
+      renderNeighbors();
+      return;
+    }
     const row = event.target.closest('[data-country-code]');
     if (row) onSelectCountry?.(row.dataset.countryCode);
+  });
+  nbBox?.addEventListener('input', (event) => {
+    const input = event.target.closest('#neighbor-search');
+    if (!input) return;
+    neighborQuery = input.value || '';
+    const pos = input.selectionStart ?? neighborQuery.length;
+    renderNeighbors();
+    const nextInput = document.querySelector('#neighbor-search');
+    if (nextInput) {
+      nextInput.focus({ preventScroll: true });
+      try { nextInput.setSelectionRange(pos, pos); } catch { /* noop */ }
+    }
   });
   document.querySelector('#event-decision')?.addEventListener('click', () => onReopenEvent?.());
   document.querySelector('#brewing-situations')?.addEventListener('click', (event) => {

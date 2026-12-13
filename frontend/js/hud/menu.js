@@ -55,15 +55,15 @@ const INTRO_HERO_SRC = {
 const DIFFICULTY_OPTIONS = [
   {
     id: 'standard',
-    label: '历史标准（推荐 · 挂机必败）',
+    label: '历史标准（推荐）',
     shortLabel: '历史标准',
-    note: '真实历史压力与预算博弈：不作为将触发赤字与外交危机，合理施政可逆转危局。',
+    note: '还原真实历史压力与预算博弈，不作为将触发危机。',
   },
   {
     id: 'hardcore',
     label: '铁人硬核',
     shortLabel: '铁人硬核',
-    note: '更严苛的红线门槛、更高的邻国敌意与外部冲击，适合老练战略家挑战极限。',
+    note: '更严苛的红线门槛与邻国敌意，适合进阶挑战。',
   },
 ];
 
@@ -322,7 +322,7 @@ function renderTitleView(catalog, canResume, error) {
         <nav class="menu-nav-stack" aria-label="主菜单导航">
           <button type="button" class="menu-btn menu-btn-primary" data-menu-act="start">
             <span class="mb-label">开始游戏</span>
-            <span class="mb-sub">选择四大历史时代与挑战难度</span>
+            <span class="mb-sub">选择历史时代与难度</span>
           </button>
           ${canResume
             ? `<button type="button" class="menu-btn menu-btn-resume" data-menu-act="resume">
@@ -332,11 +332,11 @@ function renderTitleView(catalog, canResume, error) {
             : ''}
           <button type="button" class="menu-btn" data-menu-act="tutorial">
             <span class="mb-label">操作教程</span>
-            <span class="mb-sub">7 步交互式聚光灯引导</span>
+            <span class="mb-sub">交互式新手引导</span>
           </button>
           <button type="button" class="menu-btn" data-menu-act="guide">
             <span class="mb-label">模型图鉴</span>
-            <span class="mb-sub">《机器学习》第 3–10 章算法与评测</span>
+            <span class="mb-sub">内置算法原理与评测</span>
           </button>
         </nav>
 
@@ -471,8 +471,8 @@ function scenarioDetailHtml(era) {
         </div>` : ''}
       </div>
 
-      <aside class="v3s-models-col overlay-scroll" aria-label="本剧本标志性机器学习模型">
-        <div class="v3s-sec-title">标志性机器学习模型（${models.length}）</div>
+      <aside class="v3s-models-col overlay-scroll" aria-label="核心机器学习模型">
+        <div class="v3s-sec-title">核心机器学习模型（${Math.min(models.length, 6)}）</div>
         <div class="msd-model-list">${modelRows}</div>
       </aside>
     </div>`;
@@ -582,8 +582,8 @@ function renderScenariosView(catalog, error) {
             : '<button type="button" class="menu-back-btn" data-menu-act="back">← 返回主菜单</button>'}
         </div>
         <div class="menu-sc-heading">
-          <h2>${isExpanded ? `${escapeHtml(lockedEra.player_country_name)} · 国家全貌档案` : '选择推荐国家'}</h2>
-          <p>${isExpanded ? '左侧可随时切换其他推荐国家 · 确认挑战难度后即可启程治国' : '维多利亚大战略剧本台 · 悬停预览时代画卷，点击任意竖卡展开国家全貌'}</p>
+          <h2>${isExpanded ? `${escapeHtml(lockedEra.player_country_name)} · 国家档案` : '选择推荐国家'}</h2>
+          <p>${isExpanded ? '左侧可切换国家 · 确认难度后即可开始' : '悬停预览时代画卷 · 点击竖卡展开国家全貌'}</p>
         </div>
         <div class="menu-diff-group" role="radiogroup" aria-label="对局难度">
           <span class="menu-diff-label">难度</span>
@@ -611,7 +611,7 @@ function renderScenariosView(catalog, error) {
                  </div>
                  <button type="button" class="menu-btn menu-btn-primary menu-launch-btn v3d-launch-btn" data-menu-act="launch">
                    <span class="mb-label">执掌 ${escapeHtml(lockedEra.player_country_name)} · 开始游戏</span>
-                   <span class="mb-sub">时代剧本：${escapeHtml(lockedEra.title)} · ${Number(lockedEra.total_turns) || '—'} 回合</span>
+                   <span class="mb-sub">${escapeHtml(lockedEra.title)} · ${Number(lockedEra.total_turns) || '—'} 回合</span>
                  </button>
                </footer>
              </aside>
@@ -626,7 +626,7 @@ function renderLoadingView(note) {
   return `
     <div class="menu-loading-view menu-view-enter" role="status" aria-live="polite">
       <div class="menu-crest menu-crest-sm">${crestSvg()}</div>
-      <div class="ml-title">正在载入历史剧本 · 初始化本地模型包…</div>
+      <div class="ml-title">正在载入历史剧本…</div>
       <div class="ml-bar"><i></i></div>
       <div class="ml-note">${escapeHtml(note)}</div>
     </div>`;
@@ -663,7 +663,7 @@ function syncSelectionUI(rootEl) {
     const label = launchBtn.querySelector('.mb-label');
     const sub = launchBtn.querySelector('.mb-sub');
     if (label) label.textContent = lockedEra ? `执掌 ${lockedEra.player_country_name} · 开始游戏` : '开始游戏';
-    if (sub) sub.textContent = lockedEra ? `时代剧本：${lockedEra.title} · ${Number(lockedEra.total_turns) || '—'} 回合` : '请先选择国家';
+    if (sub) sub.textContent = lockedEra ? `${lockedEra.title} · ${Number(lockedEra.total_turns) || '—'} 回合` : '请先选择国家';
   }
 }
 
@@ -895,7 +895,7 @@ export function openIntroBriefing() {
             <h3>${escapeHtml(title)}</h3>
             <span class="im-algo">${escapeHtml(algo)}</span>
           </div>
-          <div class="im-chapter">《机器学习》第 ${escapeHtml(String(item.chapter ?? '—'))} 章 · ${escapeHtml(CHAPTER_TITLES[item.chapter] || '模型方法')}</div>
+          <div class="im-chapter">${key === 'macro_regressor' ? '回归与集成预测' : `《机器学习》第 ${escapeHtml(String(item.chapter ?? '—'))} 章 · ${escapeHtml(CHAPTER_TITLES[item.chapter] || '模型方法')}`}</div>
           <p class="im-role">${escapeHtml(role)}</p>
           <p class="im-where"><b>在哪里看：</b>${escapeHtml(whereToSee(key, item.where_to_see))}</p>
         </article>`;
@@ -911,7 +911,7 @@ export function openIntroBriefing() {
         <div class="card-heading">
           <span class="card-eyebrow">御前简报 · ${escapeHtml(briefing.difficulty || '')}</span>
           <h2 class="card-title">${renderFlagSvg(playerCode, { size: 30, name: playerName })}${escapeHtml(playerName || '未知政权')}</h2>
-          <p class="card-sub">${escapeHtml(eraMeta?.title || '')} · ${escapeHtml(eraMeta?.subtitle || '')} · ${Number(totalTurns) || '—'} 回合 · 起始 ${escapeHtml(yearFull(year))}</p>
+          <p class="card-sub">${escapeHtml(eraMeta?.title || '')} · ${Number(totalTurns) || '—'} 回合 · 始于 ${escapeHtml(yearFull(year))}</p>
         </div>
         <button type="button" class="card-close" data-overlay-close aria-label="关闭简报">×</button>
       </div>

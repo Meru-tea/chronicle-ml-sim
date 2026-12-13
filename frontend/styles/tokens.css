@@ -53,8 +53,8 @@
   --topbar-h: 64px;
   --layerbar-h: 40px;
   --dock-side-w: min(504px, calc(100vw - 24px));
-  /* F1 两级导航：外交 / 和谈子页的宽模式宽度（body.dock-wide） */
-  --dock-wide-w: 720px;
+  /* F1 两级导航：外交 / 和谈子页的宽模式宽度（确保 1280px 下也不遮挡右下角图层条） */
+  --dock-wide-w: 504px;
   --edge: 16px;
   --radius: 2px;
 
@@ -214,8 +214,8 @@ body[data-era="era1"] {
 body[data-era="era2"] {
   --bg: #d8c7a4;
   --ink: #3a2a1c;
-  --ink-dim: #5c4632;
-  --ink-faint: #7d6650;
+  --ink-dim: #4c3826;
+  --ink-faint: #67523e;
 
   --panel-bg: rgba(236, 224, 196, .94);
   --panel-solid: #ece0c4;

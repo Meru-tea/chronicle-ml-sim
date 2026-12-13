@@ -909,7 +909,7 @@ export class EraMap {
         if (this.activeWars.length > 0) {
           items.push({ label: '交战前线', color: t.riskHigh, style: 'dashed' });
         }
-        items.push({ label: '占领斜纹（Phase 2）', color: t.danger, style: 'dashed' });
+        items.push({ label: '军事占领区', color: t.danger, style: 'dashed' });
         return { caption: '政治疆域', items };
       }
     }

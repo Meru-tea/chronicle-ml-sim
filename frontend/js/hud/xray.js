@@ -120,9 +120,9 @@ export function renderXrayLive() {
 
   const noteEl = document.querySelector('#stacking-note');
   if (noteEl) {
-    const note = consensus?.weight_note || '';
-    const label = consensus?.label ? `元学习器判定：${consensus.label}。` : '';
-    noteEl.textContent = `${label}${note}`;
+    noteEl.textContent = bayes === null || bayes === undefined
+      ? ''
+      : 'GaussianNB 基于当前宏观特征估算的危机后验概率。';
   }
 }
 
@@ -222,8 +222,13 @@ export function renderXrayState() {
     if (!verdict) {
       parts.push('<span class="empty-note">等待模型判词…</span>');
     } else {
-      const text = typeof verdict === 'string' ? verdict : (verdict.verdict || verdict.text || '');
-      parts.push(`<span class="cv-text">${escapeHtml(text)}</span>${cartPathHtml(data.cart_path, data.cart_leaf_probability)}`);
+      const rawTextStr = typeof verdict === 'string' ? verdict : (verdict.verdict || verdict.text || '');
+      const hasPath = Array.isArray(data.cart_path) && data.cart_path.length > 0;
+      // 当下方已展示结构化决策路径卡片时，精简掉重复的「史官循 CART 之枝：...」长句
+      const shortText = hasPath
+        ? rawTextStr.replace(/史官循\s*CART\s*之枝[：:][^。！？\n]*[。；]?/g, '').trim() || rawTextStr
+        : rawTextStr;
+      parts.push(`<span class="cv-text">${escapeHtml(shortText)}</span>${cartPathHtml(data.cart_path, data.cart_leaf_probability)}`);
     }
     verdictBox.innerHTML = parts.join('');
   }
