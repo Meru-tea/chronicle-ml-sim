@@ -128,12 +128,6 @@ def http_status(url: str, timeout: float = 5.0) -> int:
         return int(response.status)
 
 
-def http_json(url: str, timeout: float = 10.0) -> Any:
-    """GET 请求并解析 JSON 响应体。"""
-    with urllib.request.urlopen(url, timeout=timeout) as response:
-        return json.loads(response.read().decode("utf-8"))
-
-
 def validate_guide_payload(payload: dict[str, Any]) -> list[str]:
     """校验 `/api/models/guide` 的 ``model_status``：四个时代都必须加载真实 bundle。
 
@@ -186,10 +180,13 @@ def wait_for_ready(port: int, timeout: float = READY_TIMEOUT) -> None:
 def verify_endpoints(base_url: str) -> list[str]:
     """校验前端入口资源与就绪探针：静态资源 200、guide 200 且四时代模型均为 trained。
 
+    ``/api/models/guide`` 只发一次请求：HTTP 状态与 JSON 内容用同一份响应校验
+    （旧实现先 ``http_status`` 再 ``http_json``，同一 URL 白跑两次）。
+
     返回失败描述列表（空表示通过）。
     """
     failures: list[str] = []
-    for path in (*STATIC_PATHS, READY_PATH):
+    for path in STATIC_PATHS:
         url = f"{base_url}{path}"
         try:
             status = http_status(url)
@@ -201,14 +198,29 @@ def verify_endpoints(base_url: str) -> list[str]:
 
     guide_url = f"{base_url}{READY_PATH}"
     try:
-        guide = http_json(guide_url)
-    except (urllib.error.URLError, OSError, ValueError) as exc:
-        failures.append(f"{guide_url} JSON 读取失败：{type(exc).__name__}: {exc}")
+        with urllib.request.urlopen(guide_url, timeout=10.0) as response:
+            status = int(response.status)
+            raw = response.read()
+    except urllib.error.HTTPError as exc:
+        failures.append(f"{guide_url} 返回 {exc.code}，期望 200")
+        return failures
+    except (urllib.error.URLError, OSError) as exc:
+        failures.append(f"{guide_url} 请求失败：{type(exc).__name__}: {exc}")
+        return failures
+
+    if status != 200:
+        failures.append(f"{guide_url} 返回 {status}，期望 200")
+        return failures
+    try:
+        guide = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError) as exc:
+        failures.append(f"{guide_url} JSON 解析失败：{type(exc).__name__}: {exc}")
+        return failures
+
+    if not isinstance(guide, dict):
+        failures.append(f"{guide_url} 响应不是 JSON 对象")
     else:
-        if not isinstance(guide, dict):
-            failures.append(f"{guide_url} 响应不是 JSON 对象")
-        else:
-            failures.extend(validate_guide_payload(guide))
+        failures.extend(validate_guide_payload(guide))
     return failures
 
 

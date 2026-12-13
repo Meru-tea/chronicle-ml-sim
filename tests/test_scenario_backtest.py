@@ -1,7 +1,9 @@
 import numpy as np
-import pandas as pd
+import pytest
 
-from ml_pipeline.audit_models import cutoff_backtest
+pd = pytest.importorskip("pandas")
+
+from ml_pipeline.audit_models import cutoff_backtest  # noqa: E402
 
 
 def test_cutoff_backtest_is_deterministic_and_labels_small_samples():

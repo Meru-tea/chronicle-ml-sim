@@ -412,6 +412,7 @@ def test_declare_war_settlement(client: TestClient):
     assert any(w["enemy_code"] == "FRA" for w in body["active_wars"])
 
 
+@pytest.mark.slow
 def test_full_14_turn_run_reaches_end_report(client: TestClient):
     start = _start(client)
     assert start["current_turn"] == 1

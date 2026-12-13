@@ -130,6 +130,28 @@ function notify(field) {
   for (const fn of [...anyListeners]) fn(field);
 }
 
+/**
+ * 批量通知：同一次写入涉及多个字段时，先写完所有变更键，
+ * 再把监听器去重（同一回调只跑一次），消除半更新状态的多次重绘。
+ * 回调参数为本次变更的字段数组（历史单字段字符串调用方均忽略此参数）。
+ */
+function notifyMany(fields) {
+  if (!fields.length) return;
+  const targets = new Set();
+  for (const field of fields) {
+    const bucket = listeners.get(field);
+    if (bucket) for (const fn of bucket) targets.add(fn);
+  }
+  for (const fn of anyListeners) targets.add(fn);
+  for (const fn of targets) {
+    try {
+      fn(fields.length === 1 ? fields[0] : fields.slice());
+    } catch (error) {
+      console.error('[state] listener error', error);
+    }
+  }
+}
+
 /* ------------------------------------------------------------------ 订阅 */
 
 export function subscribe(fields, fn) {
@@ -154,42 +176,44 @@ export const store = {
   get game() { return game; },
   get ui() { return ui; },
 
-  /** 写对局字段并通知。 */
+  /** 写对局字段并通知（批量写入时只广播一次）。 */
   setGame(patch) {
-    let changed = false;
+    const changed = [];
     for (const [key, value] of Object.entries(patch)) {
       if (game[key] !== value) {
         game[key] = value;
-        changed = true;
-        notify(key);
+        changed.push(key);
       }
     }
-    return changed;
+    notifyMany(changed);
+    return changed.length > 0;
   },
 
   /** 写 UI 偏好并通知（可持久化的字段同步落盘）。 */
   setUi(patch) {
-    let changed = false;
+    const changed = [];
     for (const [key, value] of Object.entries(patch)) {
       if (ui[key] !== value) {
         ui[key] = value;
-        changed = true;
-        notify(`ui.${key}`);
+        changed.push(`ui.${key}`);
       }
     }
-    if (changed) persistUi();
-    return changed;
+    if (changed.length) {
+      notifyMany(changed);
+      persistUi();
+    }
+    return changed.length > 0;
   },
 
-  /** 替换整局状态（startEra）。 */
+  /** 替换整局状态（startEra）：写完再一次性通知。 */
   resetGame(patch = {}) {
     Object.assign(game, emptyGame(), { booted: true }, patch);
-    for (const key of Object.keys(game)) notify(key);
+    notifyMany(Object.keys(game));
   },
 
   resetUi(patch = {}) {
     Object.assign(ui, emptyUi(), patch);
-    for (const key of Object.keys(ui)) notify(`ui.${key}`);
+    notifyMany(Object.keys(ui).map((key) => `ui.${key}`));
     persistUi();
   },
 
@@ -317,6 +341,14 @@ export function diplomacyActions() {
 
 export function isPlayer(code) {
   return String(code || '').toUpperCase() === String(game.playerCode || '').toUpperCase();
+}
+
+/**
+ * 引擎是否正处于不可并发写入的阶段（回合结算 / 外交 / 政体决议 / 剧本载入）。
+ * game.js、hud/subjects.js、hud/province.js 共享同一判定，避免局部写 store 造成半更新。
+ */
+export function isEngineBusy() {
+  return Boolean(game.nextLocked || ui.diplomacyBusy || game.regimeBusy || ui.startingEra);
 }
 
 export function canAdvance() {

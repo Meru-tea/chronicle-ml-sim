@@ -213,6 +213,7 @@ def test_frontend_assets_are_offline(client: TestClient):
     assert not offenders, f"前端自有文件存在外网依赖：{offenders}"
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("era_id", ERA_IDS)
 def test_full_campaign_for_every_era(client: TestClient, era_id: str):
     config = ERA_CONFIGS[era_id]

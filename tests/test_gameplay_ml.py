@@ -18,6 +18,9 @@ from backend import polities as polity_registry
 
 ERA_IDS = list(ERA_ORDER)
 
+# 全程多回合对战 + 四时代挂机/策略胜负校验：属于分钟级端到端，默认排除在快测之外。
+pytestmark = pytest.mark.slow
+
 SMART_SLIDERS = {
     "era1_ancient": {"navy_defense": 40, "agriculture_infra": 70, "civic_admin": 65, "league_tribute": 55},
     "era2_renaissance": {"overseas_trade": 65, "public_health": 55, "guild_tax": 50, "fleet_academy": 40},

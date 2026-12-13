@@ -21,9 +21,14 @@
 from __future__ import annotations
 
 import hashlib
+import logging
 import math
 from collections.abc import Iterable, Mapping, MutableMapping
 from typing import Any
+
+from backend.state_utils import clamp
+
+logger = logging.getLogger(__name__)
 
 # --------------------------------------------------------------------------- #
 # 常量
@@ -259,8 +264,9 @@ def _as_int(value: Any, default: int = 0) -> int:
         return default
 
 
-def _clamp(value: float, lo: float = 0.0, hi: float = 100.0) -> float:
-    return max(lo, min(hi, float(value)))
+# 限幅统一走 `backend.state_utils.clamp`（含 NaN / ±Inf 防护）；
+# 保留模块内 `_clamp` 别名，既有内部与测试调用零改动。
+_clamp = clamp
 
 
 def _hash_unit(*parts: Any) -> float:
@@ -473,6 +479,7 @@ def _sync_province_aggregates(state: Any) -> None:
     try:
         from backend.province_actions import sync_country_province_aggregates
     except Exception:  # pragma: no cover - 依赖缺失时静默降级
+        logger.warning("省份聚合同步不可用，跳过本次回写", exc_info=True)
         return
     sync_country_province_aggregates(countries, provinces)
 
@@ -1785,6 +1792,10 @@ def _cede_border_provinces(
     if ceded:
         _sync_province_aggregates(state)
     return ceded
+
+
+# 公开名称：`backend.peace` / `backend.engine` 通过它结算边境割让。
+cede_border_provinces = _cede_border_provinces
 
 
 def _transfer_province(state: Any, province_id: str, to_code: str) -> dict[str, Any] | None:

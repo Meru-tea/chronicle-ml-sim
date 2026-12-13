@@ -15,7 +15,7 @@
 
 import { escapeHtml, num, clamp } from '../format.js';
 import { renderFlagSvg } from '../flags.js';
-import { store, subscribe, neighborByCode, displayName } from '../state.js';
+import { store, subscribe, neighborByCode, displayName, isEngineBusy } from '../state.js';
 import { api } from '../api.js';
 import { toast } from '../toast.js';
 import {
@@ -385,6 +385,10 @@ function applyActResponse(data) {
 
 async function runSubjectAct(code, action) {
   if (actionBusy) return;
+  if (isEngineBusy()) {
+    toast('回合结算中，请稍候再执行属国行动。', 'warn', 3600);
+    return;
+  }
   actionBusy = true;
   try {
     const data = await api.subjectAct(code, action);
@@ -399,6 +403,10 @@ async function runSubjectAct(code, action) {
 
 async function runColonyAct(colonyId, action) {
   if (actionBusy) return;
+  if (isEngineBusy()) {
+    toast('回合结算中，请稍候再执行殖民地行动。', 'warn', 3600);
+    return;
+  }
   actionBusy = true;
   try {
     const data = await api.colonyAct(colonyId, action);

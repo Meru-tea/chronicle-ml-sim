@@ -465,19 +465,34 @@ def _audit_cart(
         na.append({"field": "cart", "reason": "bundle 无可用的 CART 树"})
         return {"status": "n/a", "reason": "bundle 无可用的 CART 树"}
 
-    # CART 训练时喂的是「预处理后」特征；优先复用 bundle 内已 fit 的 preprocessor。
+    # CART 训练时喂的是「预处理后」特征：与推理侧 ModelGateway._scaled 严格对齐，
+    # 优先使用 bundle["scaler"] 单独变换，不能借用可能多一步 imputer 的 Pipeline。
+    scaler = bundle.get("scaler")
     prep = None
-    war_model = bundle.get("war_risk_model")
-    if hasattr(war_model, "named_steps") and "prep" in war_model.named_steps:
-        prep = war_model.named_steps["prep"]
-    if prep is None:
-        prep = getattr(bundle.get("stacking_model"), "named_steps", {}).get("prep")
+    if scaler is None or not hasattr(scaler, "transform"):
+        war_model = bundle.get("war_risk_model")
+        if hasattr(war_model, "named_steps") and "prep" in war_model.named_steps:
+            prep = war_model.named_steps["prep"]
+        if prep is None:
+            prep = getattr(bundle.get("stacking_model"), "named_steps", {}).get("prep")
+
+    def _transform(raw: Any) -> Any:
+        if scaler is not None and hasattr(scaler, "transform"):
+            values = np.asarray(raw, dtype=float)
+            if np.isnan(values).any():
+                means = np.ravel(getattr(scaler, "mean_", []))
+                if means.size == values.shape[1]:
+                    values = np.where(np.isnan(values), means, values)
+                else:  # pragma: no cover - 非 StandardScaler 的防御分支
+                    values = np.nan_to_num(values, nan=0.0)
+            return scaler.transform(values)
+        return prep.transform(raw) if prep is not None else raw
 
     train_mask = train_sub["war_label"].notna().to_numpy()
     y = train_sub.loc[train_mask, "war_label"].astype(int).to_numpy()
     X_raw = train_sub.loc[train_mask, feature_names].to_numpy(dtype=float)
     try:
-        X = prep.transform(X_raw) if prep is not None else X_raw
+        X = _transform(X_raw)
     except Exception as exc:
         na.append({"field": "cart", "reason": f"preprocessor.transform 失败：{exc}"})
         return {"status": "n/a", "reason": str(exc)}
@@ -531,9 +546,9 @@ def _audit_cart(
     X_test_raw = test_sub.loc[test_mask, feature_names].to_numpy(dtype=float)
     test_rows = 0
     test_flipped = 0
-    if len(X_test_raw) and prep is not None:
+    if len(X_test_raw) and (scaler is not None or prep is not None):
         try:
-            test_nodes = tree.apply(prep.transform(X_test_raw))
+            test_nodes = tree.apply(_transform(X_test_raw))
             test_rows = int(len(test_nodes))
             for node in np.unique(test_nodes):
                 node = int(node)

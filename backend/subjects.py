@@ -19,10 +19,15 @@
 
 from __future__ import annotations
 
+import logging
+import math
 from collections.abc import Iterable, Mapping, MutableMapping
 from typing import Any
 
 from backend.paths import get_resource_path
+from backend.state_utils import clamp
+
+logger = logging.getLogger(__name__)
 
 # --------------------------------------------------------------------------- #
 # 常量
@@ -38,6 +43,10 @@ LOYALTY_MAX = 100.0
 INTEGRATION_TURNS = 10
 INTEGRATION_RELATION_MIN = 100.0
 INTEGRATION_LOYALTY_MIN = 80.0
+
+#: 单次朝贡调整的限幅（防止一次点击把贡率拉满 / 清零）
+TRIBUTE_DELTA_MIN = -20.0
+TRIBUTE_DELTA_MAX = 20.0
 
 COLONY_INDEPENDENCE_REBEL = 100.0
 
@@ -107,25 +116,52 @@ def _as_list(value: Any) -> list[Any]:
 
 
 def _as_float(value: Any, default: float = 0.0) -> float:
+    """安全浮点转换：非法输入与 ``NaN`` / ``±Inf`` 一律返回默认值。"""
     if isinstance(value, bool):
         return default
     try:
-        return float(value)
-    except (TypeError, ValueError):
+        number = float(value)
+    except (TypeError, ValueError, OverflowError):
         return default
+    return number if math.isfinite(number) else default
 
 
 def _as_int(value: Any, default: int = 0) -> int:
     if isinstance(value, bool):
         return default
     try:
-        return int(value)
-    except (TypeError, ValueError):
+        number = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return default
+    if not math.isfinite(number):
+        return default
+    try:
+        return int(number)
+    except (TypeError, ValueError, OverflowError):
         return default
 
 
-def _clamp(value: float, lo: float = 0.0, hi: float = 100.0) -> float:
-    return max(lo, min(hi, float(value)))
+# 限幅统一走 `backend.state_utils.clamp`（含 NaN / ±Inf 防护）；
+# 保留模块内 `_clamp` 别名，既有内部与测试调用零改动。
+_clamp = clamp
+
+
+def _finite_or_none(value: Any) -> float | None:
+    """把外部浮点参数归一化为有限浮点数；非数值 / ``NaN`` / ``Inf`` 返回 ``None``。"""
+    if isinstance(value, bool):
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if math.isfinite(number) else None
+
+
+def _engine_error(message: str, status_code: int = 400) -> Exception:
+    """延迟导入 `EngineError`，保持本模块「不 import engine」的解耦约束。"""
+    from backend.engine import EngineError
+
+    return EngineError(message, status_code)
 
 
 def _turn(state: Any) -> int:
@@ -201,6 +237,7 @@ def _load_json(relative_path: str) -> dict[str, Any]:
     try:
         path = get_resource_path(relative_path)
     except Exception:  # pragma: no cover - 资源路径异常时优雅降级
+        logger.warning("属国资源路径解析失败：%s", relative_path, exc_info=True)
         return {}
     try:
         import json
@@ -208,6 +245,7 @@ def _load_json(relative_path: str) -> dict[str, Any]:
         with open(path, encoding="utf-8") as handle:
             payload = json.load(handle)
     except Exception:
+        logger.warning("属国名册读取失败：%s", relative_path, exc_info=True)
         return {}
     return payload if isinstance(payload, dict) else {}
 
@@ -489,16 +527,49 @@ def _spend(state: Any, cost: int) -> None:
     _set_field(state, "diplomacy_points", max(0, _as_int(_field(state, "diplomacy_points", 0), 0) - cost))
 
 
+def gate_error_code(gate_reason: Any) -> str:
+    """把门控原因归一化为**结构化错误码**（HTTP 层不再依赖中文子串匹配）。
+
+    与既有人类可读 `message` 共存，前端/测试可同时消费两者。
+    """
+    text = str(gate_reason or "")
+    if "外交点数不足" in text:
+        return "insufficient_diplomacy_points"
+    if "未知属国动作" in text or "未知殖民地动作" in text:
+        return "unknown_action"
+    if "不是我国属国" in text or "非我国殖民地" in text:
+        return "not_owned"
+    if "不存在" in text:
+        return "not_found"
+    return "action_not_allowed"
+
+
+def _failure(gate_reason: Any, label: str, *, prefix: str = "无法执行") -> dict[str, Any]:
+    """统一的失败载荷：`success=False` + 人类可读消息 + 结构化 `error_code`。"""
+    return {
+        "success": False,
+        "message": f"{prefix}「{label}」：{gate_reason}",
+        "error_code": gate_error_code(gate_reason),
+        "gate_reason": str(gate_reason or ""),
+        "applied": {},
+    }
+
+
 def act_subject(state: Any, code: str, action: str, params: Mapping[str, Any] | None = None) -> dict[str, Any]:
     """执行属国动作。失败时**不改 state**。"""
 
     availability = subject_action_availability(state, code, action)
     if not availability["allowed"]:
-        return {
-            "success": False,
-            "message": f"无法执行「{SUBJECT_ACTIONS.get(action, {}).get('label', action)}」：{availability['gate_reason']}",
-            "applied": {},
-        }
+        return _failure(
+            availability["gate_reason"],
+            str(SUBJECT_ACTIONS.get(action, {}).get("label", action)),
+        )
+    params = _as_mapping(params)
+    subjects = _ensure_container(state, "subjects")
+    key = str(code).strip().upper()
+    subject = subjects.get(key)
+    if not isinstance(subject, MutableMapping):
+        return _failure("属国不存在", str(SUBJECT_ACTIONS.get(action, {}).get("label", action)))
     params = _as_mapping(params)
     subjects = _ensure_container(state, "subjects")
     key = str(code).strip().upper()
@@ -512,10 +583,26 @@ def act_subject(state: Any, code: str, action: str, params: Mapping[str, Any] | 
     message = ""
 
     if action == "adjust_tribute":
-        delta = _as_float(params.get("delta"), 10.0)
-        subject["tribute_rate"] = round(_clamp(_as_float(subject.get("tribute_rate"), 30.0) + delta), 1)
-        subject["loyalty"] = round(_clamp(loyalty - delta * 0.6), 1)
-        applied.update({"tribute_rate": subject["tribute_rate"], "loyalty": subject["loyalty"]})
+        raw_delta = params.get("delta", 10.0)
+        delta = _finite_or_none(raw_delta)
+        if delta is None:
+            raise _engine_error(
+                f"朝贡调整量必须为有限数值（收到 {raw_delta!r}）", 400
+            )
+        delta = max(TRIBUTE_DELTA_MIN, min(TRIBUTE_DELTA_MAX, delta))
+        old_rate = round(_clamp(_as_float(subject.get("tribute_rate"), 30.0)), 1)
+        new_rate = round(_clamp(old_rate + delta), 1)
+        actual_delta = new_rate - old_rate
+        subject["tribute_rate"] = new_rate
+        subject["loyalty"] = round(_clamp(loyalty - actual_delta * 0.6), 1)
+        applied.update(
+            {
+                "tribute_rate": subject["tribute_rate"],
+                "loyalty": subject["loyalty"],
+                "requested_delta": round(delta, 3),
+                "actual_delta": round(actual_delta, 3),
+            }
+        )
         message = f"对 {_display_name(state, key)} 调整朝贡至 {subject['tribute_rate']:.0f}%"
     elif action == "send_advisor":
         subject["loyalty"] = round(_clamp(loyalty + 8.0), 1)
@@ -581,16 +668,15 @@ def _release_subject(state: Any, code: str, *, relation_delta: float, hostile: b
 def act_colony(state: Any, colony_id: str, action: str, params: Mapping[str, Any] | None = None) -> dict[str, Any]:
     availability = colony_action_availability(state, colony_id, action)
     if not availability["allowed"]:
-        return {
-            "success": False,
-            "message": f"无法执行「{COLONY_ACTIONS.get(action, {}).get('label', action)}」：{availability['gate_reason']}",
-            "applied": {},
-        }
+        return _failure(
+            availability["gate_reason"],
+            str(COLONY_ACTIONS.get(action, {}).get("label", action)),
+        )
     params = _as_mapping(params)
     colonies = _ensure_container(state, "colonies")
     colony = colonies.get(str(colony_id))
     if not isinstance(colony, MutableMapping):
-        return {"success": False, "message": "殖民地不存在", "applied": {}}
+        return _failure("殖民地不存在", str(COLONY_ACTIONS.get(action, {}).get("label", action)))
 
     turn = _turn(state)
     applied: dict[str, Any] = {"action": action, "colony_id": str(colony_id)}
@@ -625,7 +711,12 @@ def act_colony(state: Any, colony_id: str, action: str, params: Mapping[str, Any
     elif action == "cede_colony":
         target = str(params.get("target") or "").strip().upper()
         if not target:
-            return {"success": False, "message": "需指定割让对象", "applied": {}}
+            return {
+                "success": False,
+                "message": "需指定割让对象",
+                "error_code": "missing_target",
+                "applied": {},
+            }
         colony["owner"] = target
         colony["loyalty"] = round(_clamp(_as_float(colony.get("loyalty"), 50.0) - 25.0), 1)
         colony["active"] = True
@@ -1157,12 +1248,15 @@ __all__ = [
     "SUBJECT_ACTIONS",
     "SUBJECT_ACTION_IDS",
     "SUBJECT_TYPES",
+    "TRIBUTE_DELTA_MAX",
+    "TRIBUTE_DELTA_MIN",
     "act_colony",
     "act_subject",
     "apply_colonial_dividends",
     "colonial_owner_of",
     "colony_action_availability",
     "colony_provinces",
+    "gate_error_code",
     "init_subjects",
     "is_colonial_province",
     "load_era_subjects",

@@ -22,7 +22,7 @@
 
 import { escapeHtml, num, clamp } from '../format.js';
 import { renderFlagSvg } from '../flags.js';
-import { store, subscribe, isPlayer, displayName } from '../state.js';
+import { store, subscribe, isPlayer, displayName, isEngineBusy } from '../state.js';
 import { api } from '../api.js';
 import { toast } from '../toast.js';
 import { pushDockPage } from './docknav.js';
@@ -128,6 +128,11 @@ function devProgressPercent(province) {
 async function runProvinceActionLocal(provinceId, action, label) {
   if (!provinceId || !phase2Enabled()) {
     toast(`${label}：Phase 2 未解锁。`, 'warn', 3600);
+    return;
+  }
+  /* 引擎忙（回合结算 / 外交 / 政体决议 / 剧本载入）时禁止并发写入。 */
+  if (isEngineBusy()) {
+    toast('回合结算中，请稍候再执行省份行动。', 'warn', 3600);
     return;
   }
   try {

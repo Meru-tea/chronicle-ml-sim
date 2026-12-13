@@ -17,6 +17,8 @@ import math
 from collections.abc import Iterable, Mapping
 from typing import Any
 
+from backend.state_utils import clamp
+
 CORE_MANPOWER_BONUS = 1.15
 OCCUPIED_MANPOWER_RATIO = 0.45
 AUTONOMY_BASE = 0.35
@@ -29,8 +31,9 @@ TECH_PROD_WEIGHT = 0.4
 TECH_SATURATION = 0.02
 
 
-def _clamp(value: float, lo: float = 0.0, hi: float = 100.0) -> float:
-    return max(lo, min(hi, float(value)))
+# 限幅统一走 `backend.state_utils.clamp`（含 NaN / ±Inf 防护）；
+# 保留模块内 `_clamp` 别名，既有内部与测试调用零改动。
+_clamp = clamp
 
 
 def _field(obj: Any, key: str, default: Any = None) -> Any:
@@ -80,17 +83,41 @@ def aggregate_country_provinces(
     无归属省时返回零值占位（`technology = tech_floor`）。
     """
     owned = [p for p in _iter_provinces(provinces) if _field(p, "owner_id") == country_id]
+    return _aggregate_owned(
+        country_id,
+        owned,
+        tax_rate=tax_rate,
+        tech_floor=tech_floor,
+        tech_cap=tech_cap,
+        prod_ref=prod_ref,
+    )
 
+
+def _empty_aggregate(country_id: str, tech_floor: float = 20.0) -> dict[str, Any]:
+    """无归属省时的零值占位（``technology = tech_floor``）。"""
+    return {
+        "country_id": country_id,
+        "manpower_pool": 0.0,
+        "revenue": 0.0,
+        "development_total": 0.0,
+        "technology": float(tech_floor),
+        "unrest_mean": 0.0,
+        "province_count": 0,
+    }
+
+
+def _aggregate_owned(
+    country_id: str,
+    owned: list[Any],
+    *,
+    tax_rate: float = 0.5,
+    tech_floor: float = 20.0,
+    tech_cap: float = 100.0,
+    prod_ref: float = 10.0,
+) -> dict[str, Any]:
+    """对**已按 owner 分组**的省份列表做聚合（`aggregate_country_provinces` 的内核）。"""
     if not owned:
-        return {
-            "country_id": country_id,
-            "manpower_pool": 0.0,
-            "revenue": 0.0,
-            "development_total": 0.0,
-            "technology": float(tech_floor),
-            "unrest_mean": 0.0,
-            "province_count": 0,
-        }
+        return _empty_aggregate(country_id, tech_floor)
 
     manpower_pool = 0.0
     dev_total = 0.0
@@ -138,4 +165,36 @@ def aggregate_country_provinces(
         "technology": technology,
         "unrest_mean": unrest_mean,
         "province_count": province_count,
+    }
+
+
+def aggregate_provinces_by_owner(
+    provinces: Any,
+    tax_rate: float = 0.5,
+    tech_floor: float = 20.0,
+    tech_cap: float = 100.0,
+    prod_ref: float = 10.0,
+) -> dict[str, dict[str, Any]]:
+    """单次 O(P) 遍历按 ``owner_id`` 分组后逐国聚合。
+
+    这是 `sync_country_province_aggregates` 的热路径：原实现按国家重复全表扫描
+    （O(C × P)）。返回值 ``{country_id: aggregate}``，与逐国调用
+    `aggregate_country_provinces` 的结果逐字段一致。
+    """
+    grouped: dict[str, list[Any]] = {}
+    for province in _iter_provinces(provinces):
+        owner = _field(province, "owner_id")
+        if owner is None:
+            continue
+        grouped.setdefault(str(owner), []).append(province)
+    return {
+        country_id: _aggregate_owned(
+            country_id,
+            owned,
+            tax_rate=tax_rate,
+            tech_floor=tech_floor,
+            tech_cap=tech_cap,
+            prod_ref=prod_ref,
+        )
+        for country_id, owned in grouped.items()
     }

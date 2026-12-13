@@ -948,7 +948,34 @@ def _time_split(years: np.ndarray) -> tuple[set[int], set[int], set[int]]:
     return set(unique[:train_end]), set(unique[train_end:val_end]), set(unique[val_end:])
 
 
-def _build_model(c_value: float, gamma: Any) -> Pipeline:
+def _calibration_cv(
+    y: np.ndarray, groups: np.ndarray, n_splits: int = 5
+) -> Any:
+    """校准器内部 CV：按 ``(year, event)`` 分组，保证镜像对不跨折泄露。
+
+    镜像行是同一战争事件的左右互换，若被随机分到训练/校准两侧，概率校准会
+    直接记住事件，从而系统性高估运行期判别力。分组数不足或单类折时退回 ``3``。
+    """
+    n_groups = len(np.unique(groups))
+    for splits in range(min(n_splits, n_groups), 1, -1):
+        try:
+            pairs = list(GroupKFold(n_splits=splits).split(np.zeros(len(y)), y, groups))
+        except ValueError:
+            continue
+        if all(len(np.unique(y[train])) > 1 for train, _ in pairs):
+            return [(train, test) for train, test in pairs]
+    return 3
+
+
+def _build_model(
+    c_value: float,
+    gamma: Any,
+    y: np.ndarray | None = None,
+    groups: np.ndarray | None = None,
+) -> Pipeline:
+    cv: Any = 3
+    if y is not None and groups is not None:
+        cv = _calibration_cv(np.asarray(y), np.asarray(groups))
     return Pipeline(
         [
             ("imputer", SimpleImputer(strategy="median")),
@@ -957,7 +984,7 @@ def _build_model(c_value: float, gamma: Any) -> Pipeline:
                 "classifier",
                 CalibratedClassifierCV(
                     SVC(kernel="rbf", C=c_value, gamma=gamma, random_state=42),
-                    cv=3,
+                    cv=cv,
                     ensemble=False,
                 ),
             ),
@@ -1000,7 +1027,9 @@ def _fold_scores(
     for train_idx, test_idx in GroupKFold(n_splits=n_splits).split(x, y, groups):
         if len(np.unique(y[train_idx])) < 2:
             continue
-        model = _build_model(c_value, gamma).fit(x[train_idx], y[train_idx])
+        model = _build_model(
+            c_value, gamma, y[train_idx], groups[train_idx]
+        ).fit(x[train_idx], y[train_idx])
         probability = model.predict_proba(x[test_idx])[:, 1]
         oof[test_idx] = probability
         if oof_runtime is not None:
@@ -1029,6 +1058,9 @@ def _fold_scores(
 
 RUNTIME_FUSION = "prior_anchor_additive"
 MAX_MODEL_SHIFT = 0.5
+#: 运行期 OOF Brier 达到该阈值（≈随机猜）时给模型权重设上限，避免先验被噪声覆盖。
+RUNTIME_RANDOM_BRIER = 0.25
+RUNTIME_MODEL_WEIGHT_CAP = 0.35
 
 
 def _lanchester_calibration(
@@ -1061,6 +1093,7 @@ def _lanchester_calibration(
     labels = y[usable]
     prior_values = prior[usable]
     prior_brier = float(brier_score_loss(labels, prior_values))
+    runtime_brier = float(brier_score_loss(labels, probability))
     grid = np.linspace(0.0, 1.0, 21)
     losses = [
         float(
@@ -1073,14 +1106,28 @@ def _lanchester_calibration(
     ]
     best_index = int(np.argmin(losses))
     best_weight = float(grid[best_index])
+    # 运行期 OOF Brier >= 0.25 意味着模型几乎接近随机（二分类均匀先验 Brier=0.25）；
+    # 此时禁止把 1.0 权重交给它，否则会覆盖物理正确的兰彻斯特先验。
+    capped = runtime_brier >= RUNTIME_RANDOM_BRIER
+    if capped:
+        best_weight = min(best_weight, RUNTIME_MODEL_WEIGHT_CAP)
+    fused_brier = float(
+        brier_score_loss(
+            labels,
+            np.clip(prior_values + best_weight * (probability - 0.5), 0.02, 0.98),
+        )
+    )
     report: dict[str, Any] = {
         "anchor": "lanchester_prior",
         "prior_weight": 1.0,
         "model_weight": round(best_weight, 4),
         "fit_scope": "groupkfold_oof_runtime_inputs",
         "fusion": RUNTIME_FUSION,
-        "oof_brier": round(losses[best_index], 4),
+        "oof_brier": round(fused_brier, 4),
         "oof_brier_prior_only": round(prior_brier, 4),
+        "runtime_oof_brier": round(runtime_brier, 4),
+        "model_weight_capped": bool(capped),
+        "model_weight_cap": RUNTIME_MODEL_WEIGHT_CAP if capped else None,
         "runtime_oof_auc": _safe_auc(labels, probability),
         "runtime_oof_auc_prior_only": _safe_auc(labels, prior_values),
     }
@@ -1134,6 +1181,14 @@ def train_era3_classifier(
         ]
     )
     x_runtime = _runtime_feature_matrix(war_table)
+    # 镜像对共享同一 (year, event) 分组，校准器内部 CV 绝不跨折。
+    pair_groups = np.array(
+        [
+            f"{int(year)}|{group}"
+            for year, group in zip(war_table["year"], war_table["group"])
+        ],
+        dtype=object,
+    )
     select_mask = train_mask | val_mask
 
     grid_rows: list[dict[str, Any]] = []
@@ -1167,7 +1222,12 @@ def train_era3_classifier(
     calibration = _lanchester_calibration(
         folds["oof_runtime"], folds["oof"], y[select_mask], prior[select_mask]
     )
-    final_model = _build_model(best_c, best_gamma).fit(x[select_mask], y[select_mask])
+    final_model = _build_model(
+        best_c,
+        best_gamma,
+        y[select_mask],
+        pair_groups[select_mask],
+    ).fit(x[select_mask], y[select_mask])
     metrics = {
         "train": _score_split(final_model, x[train_mask], y[train_mask]),
         "val": _score_split(final_model, x[val_mask], y[val_mask]),
@@ -1352,7 +1412,7 @@ def train_era(short: str, *, force: bool = False) -> dict[str, Any]:
     )
     import joblib
 
-    joblib.dump(bundle, bundle_path)
+    joblib.dump(bundle, bundle_path, compress=3)
     print(f"[{short}] 已写出 {bundle_path}（{time.time() - started:.1f}s）")
 
     section = {

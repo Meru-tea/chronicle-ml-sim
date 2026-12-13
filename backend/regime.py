@@ -315,6 +315,10 @@ def _ml_diagnostics(
     return diag, readings
 
 
+# 公开名称：引擎等外部调用方不应依赖下划线私有符号。
+ml_diagnostics = _ml_diagnostics
+
+
 def init_regime_state(
     era_id: str,
     prediction: dict[str, Any] | None = None,

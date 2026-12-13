@@ -87,6 +87,11 @@ from sklearn.tree import DecisionTreeClassifier
 warnings.filterwarnings("ignore", category=ConvergenceWarning)
 warnings.filterwarnings("ignore", category=FutureWarning, module="sklearn.svm")
 
+try:  # 以 `python ml_pipeline/train_era*.py` 直接运行时包路径不可用
+    from ml_pipeline.train_common import carry_over_sidecars
+except ImportError:  # pragma: no cover - 脚本模式回退
+    from train_common import carry_over_sidecars
+
 ROOT = Path(__file__).resolve().parents[1]
 DATA_PATH = ROOT / "data" / "processed" / "era4.csv"
 OUTPUT_DIR = ROOT / "models" / "era4"
@@ -1436,8 +1441,10 @@ def export(
     joblib.dump(
         bundle["event_bayes_model"], OUTPUT_DIR / "naive_bayes_crisis.joblib", compress=3
     )
-    (OUTPUT_DIR / "metrics.json").write_text(
-        json.dumps(_round_nested(metrics), ensure_ascii=False, indent=2),
+    metrics_path = OUTPUT_DIR / "metrics.json"
+    payload = carry_over_sidecars(metrics_path, _round_nested(metrics))
+    metrics_path.write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
 

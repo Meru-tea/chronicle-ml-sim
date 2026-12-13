@@ -102,7 +102,7 @@ function wrap(inner, { size = 32, code = '', className = '' } = {}) {
   const width = Number(size) || 32;
   const height = Math.round(width * RATIO * 100) / 100;
   const cls = className ? ` ${className}` : '';
-  return `<svg class="flag-svg${cls}" width="${width}" height="${height}" viewBox="0 0 32 22" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${code} 国旗" focusable="false">${inner}</svg>`;
+  return `<svg class="flag-svg${cls}" width="${width}" height="${height}" viewBox="0 0 32 22" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${escapeAttr(code)} 国旗" focusable="false">${inner}</svg>`;
 }
 
 function field(color) {

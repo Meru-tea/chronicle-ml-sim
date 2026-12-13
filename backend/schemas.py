@@ -1,4 +1,4 @@
-"""Pydantic v2 契约模型：覆盖 CONTRACT.md 第 4 节 6 个接口。
+"""Pydantic v2 契约模型：覆盖 CONTRACT.md 第 4 节全部接口（时代 / 回合 / 事件 / 外交 / 省份 / 属国 / 政体）。
 
 原始字段（规格书第 8 节）全部保留且名字不变；扩展字段以显式类型声明，
 响应模型允许额外字段以兼容前端渐进扩展，请求模型禁止未知字段。
@@ -556,6 +556,17 @@ class TurnPreviewRequest(RequestModel):
     sliders: dict[str, SliderValue] = Field(default_factory=dict)
 
 
+class PreviewCountryState(ResponseModel):
+    """预览响应的轻量国家投影（不含 provinces / action_availability 等大字段）。"""
+
+    id: str
+    name: str = ""
+    display_name: str = ""
+    metrics: dict[str, float] = Field(default_factory=dict)
+    relation_to_player: float = 0.0
+    status_to_player: str = "active"
+
+
 class TurnPreviewResponse(ResponseModel):
     # —— 原始字段 ——
     cabinet_predictions: dict[str, CabinetPrediction]
@@ -580,7 +591,7 @@ class TurnPreviewResponse(ResponseModel):
     stability_score: float = 50.0
     stability_tier: str = "常态"
     reputation: float = 50.0
-    countries: dict[str, CountryState] = Field(default_factory=dict)
+    countries: dict[str, PreviewCountryState] = Field(default_factory=dict)
     call_results: list[CallToArmsResult] = Field(default_factory=list)
 
 

@@ -41,9 +41,41 @@
   pointer-events: none;
 }
 
+/* WebGL 不可用时的降级提示：只占 #map，主菜单 / HUD / 回合推演照常可用 */
+.webgl-map-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: var(--space-5, 24px);
+  text-align: center;
+  color: var(--ink-dim, #a7aa9e);
+  font-family: var(--font-body, Georgia, serif);
+  font-size: var(--fs-body, 13px);
+  line-height: 1.7;
+  background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--map-sea, #0b1a17) 78%, #000 22%), var(--map-sea, #0b1a17) 72%);
+}
+
+.webgl-map-fallback b {
+  display: block;
+  color: var(--ink, #e8e2d2);
+  font-family: var(--font-display, Georgia, serif);
+  font-size: var(--fs-title, 18px);
+  font-weight: 600;
+  letter-spacing: .04em;
+}
+
+.webgl-map-fallback span {
+  max-width: 46ch;
+}
+
 /* 悬停浮标：与旧版 .map-hover-tip 同构，单例、pointer-events: none */
 .webgl-hover-tip {
-  position: absolute;
+  /* 挂在 #app / body 上（脱离 #map 的 z-index: 1 层叠上下文）→ fixed 定位 */
+  position: fixed;
   top: 0;
   left: 0;
   z-index: var(--z-float, 400);

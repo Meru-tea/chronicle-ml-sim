@@ -23,6 +23,7 @@ from collections.abc import Iterable, Mapping, MutableMapping
 from typing import Any
 
 from backend.paths import get_resource_path
+from backend.state_utils import clamp
 
 from backend import subjects as subjects_module
 from backend import wars
@@ -199,8 +200,9 @@ def _as_int(value: Any, default: int = 0) -> int:
         return default
 
 
-def _clamp(value: float, lo: float = 0.0, hi: float = 100.0) -> float:
-    return max(lo, min(hi, float(value)))
+# 限幅统一走 `backend.state_utils.clamp`（含 NaN / ±Inf 防护）；
+# 保留模块内 `_clamp` 别名，既有内部与测试调用零改动。
+_clamp = clamp
 
 
 def _player_code(state: Any) -> str:
@@ -952,7 +954,7 @@ def apply_proposal(
             _metric_delta(state, "diplomacy", -6.0)
             relation = _relation(state, enemy, proposer)
             _set_relation(state, enemy, proposer, relation - 35.0)
-            ceded = wars._cede_border_provinces(state, proposer, enemy, count=2)  # noqa: SLF001
+            ceded = wars.cede_border_provinces(state, proposer, enemy, count=2)
             applied["provinces"].extend(ceded)
             for pid in ceded:
                 transfers.append({"province_id": str(pid), "from": proposer, "to": enemy})

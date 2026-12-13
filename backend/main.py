@@ -1,4 +1,4 @@
-"""FastAPI 入口：6 个 RESTful API + 静态地图/前端托管。"""
+"""FastAPI 入口：RESTful API（时代 / 回合 / 事件 / 外交 / 省份 / 属国等）+ 静态地图与前端托管。"""
 
 from __future__ import annotations
 
@@ -26,6 +26,17 @@ def _run(action: Callable[[], T]) -> T:
         return action()
     except EngineError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+
+
+def _is_insufficient_points(result: dict[str, Any]) -> bool:
+    """判断失败是否因外交点数不足。
+
+    优先读结构化 `error_code`（`insufficient_diplomacy_points`），
+    同时保留旧版中文子串回退，兼容未升级的引擎 / 旧响应缓存。
+    """
+    if str(result.get("error_code") or "") == "insufficient_diplomacy_points":
+        return True
+    return "外交点数不足" in str(result.get("message") or "")
 
 
 @app.post("/api/era/start", response_model=schemas.EraStartResponse)
@@ -69,7 +80,7 @@ def subject_act(request: schemas.SubjectActRequest) -> Any:
 
     def _action() -> Any:
         result = engine.act_subject_action(request.code, request.action, dict(request.params))
-        if not result.get("success") and "外交点数不足" in str(result.get("message") or ""):
+        if not result.get("success") and _is_insufficient_points(result):
             raise EngineError(str(result.get("message") or "外交点数不足"), 400)
         return result
 
@@ -82,7 +93,7 @@ def colony_act(request: schemas.ColonyActRequest) -> Any:
 
     def _action() -> Any:
         result = engine.act_colony_action(request.colony_id, request.action, dict(request.params))
-        if not result.get("success") and "外交点数不足" in str(result.get("message") or ""):
+        if not result.get("success") and _is_insufficient_points(result):
             raise EngineError(str(result.get("message") or "外交点数不足"), 400)
         return result
 

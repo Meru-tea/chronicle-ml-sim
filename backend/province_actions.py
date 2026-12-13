@@ -17,11 +17,14 @@ from __future__ import annotations
 
 import copy
 import json
+import math
 from collections.abc import Mapping
 from typing import Any
 
+from backend.errors import EngineError
 from backend.paths import get_resource_path
-from backend.province import aggregate_country_provinces
+from backend.province import aggregate_country_provinces, aggregate_provinces_by_owner
+from backend.state_utils import clamp
 
 PROVINCE_ACTIONS: tuple[str, ...] = ("develop_invest", "fortify", "assault")
 
@@ -43,9 +46,7 @@ _PROVINCE_CACHE: dict[str, dict[str, dict[str, Any]]] = {}
 
 
 def _engine_error(message: str, status_code: int = 400) -> Exception:
-    """延迟导入 `EngineError`，避免 `backend.engine` ↔ 本模块的循环导入。"""
-    from backend.engine import EngineError
-
+    """构造 `EngineError`；错误类型已抽到 `backend.errors`，不再延迟导入 engine。"""
     return EngineError(message, status_code)
 
 
@@ -108,10 +109,14 @@ def sync_country_province_aggregates(
     aggregates: dict[str, dict[str, Any]] = {}
     if not isinstance(countries, dict) or not provinces:
         return aggregates
+    # 单次 O(P) 遍历按 owner_id 分组，再逐国聚合（原实现为 O(C × P) 全表扫描）。
+    by_owner = aggregate_provinces_by_owner(provinces, tax_rate=tax_rate)
     for country_id, entry in countries.items():
         if not isinstance(entry, dict):
             continue
-        aggregate = aggregate_country_provinces(str(country_id), provinces, tax_rate=tax_rate)
+        aggregate = by_owner.get(str(country_id))
+        if aggregate is None:
+            aggregate = aggregate_country_provinces(str(country_id), {}, tax_rate=tax_rate)
         aggregates[str(country_id)] = aggregate
         if int(aggregate.get("province_count", 0)) <= 0:
             entry.setdefault("province_count", 0)
@@ -137,11 +142,81 @@ def _player_code(state: Any) -> str:
     return str(config.get("player_country") or "PLAYER")
 
 
+def _num(value: Any, default: float = 0.0) -> float:
+    """安全浮点读取：非有限值（NaN/Inf）抬回默认值，避免污染聚合量。"""
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return default
+    if not math.isfinite(number):
+        return default
+    return number
+
+
+def _requires_player_control(state: Any, province: Mapping[str, Any], province_id: str) -> None:
+    """`develop_invest` / `fortify` 只能作用于玩家自己所有且自己控制的省份。"""
+    player = _player_code(state)
+    owner = str(province.get("owner_id") or "")
+    controller = str(province.get("controller_id") or owner or "")
+    if owner == player and controller == player:
+        return
+    name = province.get("display_name") or province_id
+    raise _engine_error(
+        f"{name} 并非我国完全控制的领土（归属 {owner or '无'}，控制 {controller or '无'}），无法执行该动作",
+        403,
+    )
+
+
+def _war_side(war: Mapping[str, Any], code: str) -> str | None:
+    """返回 `code` 在该战争记录中的阵营（attackers / defenders）。"""
+    for side in ("attackers", "defenders"):
+        members = {str(item).strip().upper() for item in (war.get(side) or [])}
+        if code in members:
+            return side
+    return None
+
+
+def _is_at_war_with(state: Any, code: str) -> bool:
+    """玩家与 `code` 是否处于一场活跃战争的对立阵营（`state.wars` / `active_wars`）。"""
+    player = _player_code(state).strip().upper()
+    target = str(code or "").strip().upper()
+    if not target:
+        return False
+
+    def _active(war: Any) -> bool:
+        if not isinstance(war, Mapping):
+            return False
+        status = str(war.get("status") or "active").strip().lower()
+        return status in {"active", "ongoing"}
+
+    def _opposed(war: Mapping[str, Any]) -> bool:
+        player_side = _war_side(war, player)
+        target_side = _war_side(war, target)
+        return bool(player_side and target_side and player_side != target_side)
+
+    wars = getattr(state, "wars", None)
+    entries = wars.values() if isinstance(wars, Mapping) else (wars or [])
+    for war in entries:
+        if _active(war) and _opposed(war):
+            return True
+
+    active_wars = getattr(state, "active_wars", None)
+    if isinstance(active_wars, Mapping):
+        for enemy_code, war in active_wars.items():
+            if not _active(war):
+                continue
+            if str(enemy_code).strip().upper() == target or _opposed(war):
+                return True
+    return False
+
+
 def _spend_economy(state: Any, amount: float) -> None:
     metrics = getattr(state, "metrics", None)
     if not isinstance(metrics, dict):
         return
-    metrics["economy"] = round(max(0.0, float(metrics.get("economy", 0.0)) - float(amount)), 2)
+    metrics["economy"] = round(
+        clamp(float(metrics.get("economy", 0.0)) - float(amount), 0.0, 100.0), 2
+    )
 
 
 def act_province(state: Any, province_id: str, action: str) -> dict[str, Any]:
@@ -175,6 +250,7 @@ def act_province(state: Any, province_id: str, action: str) -> dict[str, Any]:
     completed = False
 
     if action_key == "develop_invest":
+        _requires_player_control(state, province, pid)
         if economy < DEV_INVEST_ECONOMY_FLOOR:
             raise _engine_error(
                 f"经济指标过低（{economy:.1f} < {DEV_INVEST_ECONOMY_FLOOR:.1f}），无法投资开发", 400
@@ -201,6 +277,7 @@ def act_province(state: Any, province_id: str, action: str) -> dict[str, Any]:
             )
         province["dev_investment_progress"] = round(progress, 3)
     elif action_key == "fortify":
+        _requires_player_control(state, province, pid)
         level = int(province.get("fort_level", 0) or 0)
         if level >= FORTIFY_MAX_LEVEL:
             raise _engine_error(
@@ -220,6 +297,16 @@ def act_province(state: Any, province_id: str, action: str) -> dict[str, Any]:
         controller = str(province.get("controller_id") or province.get("owner_id") or "")
         if controller == player and float(province.get("occupation_progress", 0.0) or 0.0) <= 0.0:
             raise _engine_error(f"{province.get('display_name') or pid} 已由我方控制，无需强攻", 400)
+        if not _is_at_war_with(state, controller):
+            raise _engine_error("只能进攻交战敌方控制的省份", 400)
+        last_assault = province.get("last_assault_turn")
+        if last_assault is not None and int(_num(last_assault, -1)) == int(
+            _num(getattr(state, "current_turn", 0), 0)
+        ):
+            raise _engine_error(
+                f"{province.get('display_name') or pid} 本回合已强攻过，无法重复进攻", 400
+            )
+        province["last_assault_turn"] = int(_num(getattr(state, "current_turn", 0), 0))
         progress = min(
             ASSAULT_PROGRESS_CAP,
             float(province.get("occupation_progress", 0.0) or 0.0) + ASSAULT_PROGRESS,

@@ -22,7 +22,7 @@
 .province-float {
   position: fixed;
   right: 16px;
-  bottom: calc(var(--layer-bar-h, 44px) + 14px);
+  bottom: calc(var(--layerbar-h, 40px) + 14px);
   width: min(380px, calc(100vw - 32px));
   max-height: 50vh;
   overflow: auto;
