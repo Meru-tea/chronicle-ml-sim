@@ -356,33 +356,33 @@ function phase2SectionHtml(province) {
   const fort = fortLevelOf(province);
   const fortMaxed = fort >= 5;
   const occProgress = occupationPercent(province);
-  const tag = unlocked ? 'Phase 2 交互' : 'Phase 2 预留';
+  const tag = unlocked ? (ownControlled ? '省份建设' : '军事行动') : '省份建设';
   const note = unlocked
     ? (ownControlled
-      ? '己方控制省：可投资发展度或修筑堡垒'
-      : '非己方控制：可强攻占领以扩张前线')
-    : 'Phase 2 解锁后开放省份开发与堡垒建设';
+      ? '可投资发展或修筑堡垒'
+      : '可强攻推进占领进度')
+    : '当前剧本未开放省份建设';
 
   const ownButtons = ownControlled ? `
         <button type="button" class="btn pp-btn" data-act="develop"${disabledAttr}
                 data-province-id="${escapeHtml(id)}"
-                title="投资省内发展度：经济 -1.5，进度满 100% 后发展度 +2.0">
-          投资发展度（经济 -1.5）
+                title="投资发展度：经济 -1.5，满 100% 发展度 +2.0">
+          投资发展（-1.5 经济）
         </button>
         <button type="button" class="btn pp-btn" data-act="fortify"${disabledAttr || (unlocked && fortMaxed) ? ' disabled' : ''}
                 data-province-id="${escapeHtml(id)}"
-                title="${fortMaxed ? `堡垒已达上限 ${fort} 级` : `修筑堡垒：经济 -2.0，当前 Lv.${fort} / 5`}">
-          修筑堡垒（经济 -2.0）· Lv.${fort} / 5
+                title="${fortMaxed ? `堡垒已达上限 ${fort} 级` : `修筑堡垒：经济 -2.0，当前 Lv.${fort}/5`}">
+          修筑堡垒 Lv.${fort}/5
         </button>` : `
         <button type="button" class="btn pp-btn" data-act="assault"${disabledAttr}
                 data-province-id="${escapeHtml(id)}"
-                title="强攻本省：每次推进围城进度，满 100% 后由我方军事控制">
+                title="强攻本省：推进围城进度，满 100% 夺取控制权">
           强攻占领
         </button>`;
 
   const progressLabel = ownControlled
-    ? `开发投资进度 ${devProgress.toFixed(0)}%（满 100% 发展度 +2.0）`
-    : `围城占领进度 ${occProgress.toFixed(0)}%`;
+    ? `开发进度 ${devProgress.toFixed(0)}%`
+    : `占领进度 ${occProgress.toFixed(0)}%`;
   const progressValue = ownControlled ? devProgress : occProgress;
 
   return `
@@ -443,24 +443,19 @@ function panelHtml(province) {
     ${occupationBlockHtml(province)}
     ${loreBlockHtml(province)}
     <div class="pp-metrics">
-      ${metricCardHtml('人力（Manpower）', manpower, pct(manpower), 'is-manpower')}
-      ${metricCardHtml('生产力（Production）', production, pct(production), 'is-production')}
-      ${metricCardHtml('发展度（Development）', development, pct(development), 'is-development')}
+      ${metricCardHtml('人力', manpower, pct(manpower), 'is-manpower')}
+      ${metricCardHtml('生产力', production, pct(production), 'is-production')}
+      ${metricCardHtml('发展度', development, pct(development), 'is-development')}
     </div>
     <div class="pp-extras">
-      <span class="pp-fort" title="堡垒等级">堡垒等级 <b>${'★'.repeat(Math.min(5, fort)) || '—'}</b>${fort > 5 ? ` +${fort - 5}` : ''}</span>
-      <span class="pp-unrest ${unrestToneClass}" title="地方动荡（0–100）">地方动荡 <b>${unrest.toFixed(0)}</b></span>
+      <span class="pp-fort" title="堡垒等级">堡垒 <b>${'★'.repeat(Math.min(5, fort)) || '—'}</b>${fort > 5 ? ` +${fort - 5}` : ''}</span>
+      <span class="pp-unrest ${unrestToneClass}" title="地方动荡（0–100）">动荡 <b>${unrest.toFixed(0)}</b></span>
     </div>
     <div class="pp-actions">
       <button type="button" class="btn btn-primary pp-btn-diplomacy" data-act="diplomacy"
               data-owner-id="${escapeHtml(ownerId)}"
-              title="${ownerIsPlayer ? '返回本国政务面板' : `打开 ${countryName(ownerId)} 的国家外交页`}">
-        ${escapeHtml(ownerIsPlayer ? '查看国家' : '开展外交 / 查看国家')}
-      </button>
-      <button type="button" class="pp-test-occupation${testOn ? ' is-on' : ''}" data-act="test-occupation"
-              data-province-id="${escapeHtml(id)}"
-              title="在本省即时切换 WebGL 双色斜纹占领预览（仅本地视觉测试）">
-        ${testOn ? '关闭占领斜纹（测试）' : '预览占领斜纹（测试）'}
+              title="${ownerIsPlayer ? '返回本国政务面板' : `打开 ${countryName(ownerId)} 的外交页`}">
+        ${escapeHtml(ownerIsPlayer ? '返回本国政务' : '外交 / 查看国家')}
       </button>
     </div>
     ${phase2SectionHtml(province)}`;

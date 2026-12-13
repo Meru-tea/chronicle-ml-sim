@@ -111,3 +111,33 @@ body[data-era="era2"] .country-label.is-player .cl-name { color: #f0b98a; }
 /* 羊皮纸上的引文用斜体衬线 */
 body[data-era="era2"] .historian-note,
 body[data-era="era2"] .intro-story p { font-style: italic; }
+
+/* 羊皮纸浅色皮肤高对比度校准：稳定度胶囊、政体徽章、指标变化值 */
+body[data-era="era2"] .topbar-stability-pill {
+  background: #f6ecd6;
+  border-color: rgba(139, 42, 37, .55);
+  color: #2d1e12;
+}
+
+body[data-era="era2"] .topbar-stability-pill .tsp-label {
+  color: #5c4632;
+}
+
+body[data-era="era2"] .topbar-stability-pill .tsp-value {
+  color: #2d1e12;
+  background: rgba(139, 42, 37, .10);
+  padding: 0 4px;
+  border-radius: 2px;
+}
+
+body[data-era="era2"] .rg-driver-pill,
+body[data-era="era2"] .rga-tag {
+  color: #3a2617;
+  background: rgba(139, 42, 37, .10);
+  border-color: rgba(139, 42, 37, .38);
+}
+
+body[data-era="era2"] .metric-delta,
+body[data-era="era2"] .slider-cost {
+  color: #4c3826;
+}

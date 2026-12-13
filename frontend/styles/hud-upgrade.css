@@ -442,24 +442,27 @@
 
 .topbar-stability-pill .tsp-tier { color: var(--ink-faint); }
 
-/* 档位色标（7 档） */
-.topbar-stability-pill.is-stab-collapse .tsp-dot,
-.topbar-stability-pill.is-stab-collapse .tsp-value { color: var(--danger); background-color: var(--danger); }
-.topbar-stability-pill.is-stab-turbulent .tsp-dot,
-.topbar-stability-pill.is-stab-turbulent .tsp-value { color: var(--danger); background-color: color-mix(in srgb, var(--danger) 55%, var(--warning)); }
-.topbar-stability-pill.is-stab-unstable .tsp-dot,
-.topbar-stability-pill.is-stab-unstable .tsp-value { color: var(--warning); background-color: var(--warning); }
-.topbar-stability-pill.is-stab-normal .tsp-dot,
-.topbar-stability-pill.is-stab-normal .tsp-value { color: var(--ink-dim); background-color: var(--ink-faint); }
-.topbar-stability-pill.is-stab-solid .tsp-dot,
-.topbar-stability-pill.is-stab-solid .tsp-value { color: var(--ok); background-color: var(--ok); }
-.topbar-stability-pill.is-stab-prosperous .tsp-dot,
-.topbar-stability-pill.is-stab-prosperous .tsp-value { color: var(--accent-strong); background-color: var(--accent-strong); }
-.topbar-stability-pill.is-stab-golden .tsp-dot,
+/* 档位色标（7 档）：仅色点填充背景，数值保持透明背景与高对比文字 */
+.topbar-stability-pill.is-stab-collapse .tsp-dot { background-color: var(--danger); color: var(--danger); }
+.topbar-stability-pill.is-stab-collapse .tsp-value { color: var(--danger); background: transparent; }
+.topbar-stability-pill.is-stab-turbulent .tsp-dot { background-color: color-mix(in srgb, var(--danger) 55%, var(--warning)); color: var(--danger); }
+.topbar-stability-pill.is-stab-turbulent .tsp-value { color: var(--danger); background: transparent; }
+.topbar-stability-pill.is-stab-unstable .tsp-dot { background-color: var(--warning); color: var(--warning); }
+.topbar-stability-pill.is-stab-unstable .tsp-value { color: var(--warning); background: transparent; }
+.topbar-stability-pill.is-stab-normal .tsp-dot { background-color: var(--ink-dim); color: var(--ink-dim); }
+.topbar-stability-pill.is-stab-normal .tsp-value { color: var(--ink); background: transparent; }
+.topbar-stability-pill.is-stab-solid .tsp-dot { background-color: var(--ok); color: var(--ok); }
+.topbar-stability-pill.is-stab-solid .tsp-value { color: var(--ok); background: transparent; }
+.topbar-stability-pill.is-stab-prosperous .tsp-dot { background-color: var(--accent-strong); color: var(--accent-strong); }
+.topbar-stability-pill.is-stab-prosperous .tsp-value { color: var(--accent-strong); background: transparent; }
+.topbar-stability-pill.is-stab-golden .tsp-dot {
+  background-color: var(--accent-strong);
+  color: var(--accent-strong);
+  box-shadow: 0 0 8px var(--accent-glow);
+}
 .topbar-stability-pill.is-stab-golden .tsp-value {
   color: var(--accent-strong);
-  background-color: var(--accent-strong);
-  box-shadow: 0 0 8px var(--accent-glow);
+  background: transparent;
 }
 
 .stability-tip {
@@ -1874,4 +1877,271 @@ body[data-era="era4"] .brewing-btn:hover {
   background: rgba(41, 224, 208, .22);
   color: #7bf3e9;
   box-shadow: 0 0 10px rgba(41, 224, 208, .4);
+}
+
+/* ==========================================================================
+   11. UI 品质精修：单行 6 页签 / 顶栏不换行 / 暗色细滚动条 / 紧凑浮卡
+   ========================================================================== */
+
+/* 6 个政务页签单行均分，消除 4+2 不对称折行 */
+.dock-tabs {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 3px;
+  padding: 5px 6px 0;
+}
+
+.dock-tab {
+  flex-direction: column;
+  gap: 2px;
+  padding: 5px 2px 6px;
+}
+
+.dock-tab-copy {
+  align-items: center;
+  text-align: center;
+}
+
+.dock-tab-name {
+  font-size: 12px;
+  letter-spacing: .02em;
+}
+
+.dock-tab-hint {
+  display: none;
+}
+
+/* 顶栏右侧快捷按钮改为清晰双字标签（图鉴 / 教程 / 菜单） */
+.hud-top .brand-toggle {
+  min-width: 176px;
+  max-width: 248px;
+}
+
+.hud-top .icon-btn {
+  width: auto;
+  min-width: 38px;
+  padding: 0 8px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .04em;
+  white-space: nowrap;
+}
+
+/* 所有核心数值统一等宽齐线数字，解决 era2 衬线数字高低不齐与 0/8 混淆 */
+.clock-year,
+.metric-value,
+.metric-delta,
+.resource-value,
+.topbar-stability-pill .tsp-value,
+.slider-value,
+.budget-value,
+.rgr-v,
+.pp-metric-val {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* 顶栏稳定度胶囊增强对比度（深浅主题自适应） */
+.topbar-stability-pill {
+  background: color-mix(in srgb, var(--panel-solid) 86%, var(--ink) 8%);
+  border-color: var(--panel-border-strong);
+  color: var(--ink);
+}
+
+.topbar-stability-pill .tsp-label {
+  color: var(--ink-dim);
+}
+
+.topbar-stability-pill .tsp-value {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+/* 1280×720 窄屏：外交点数单行排列不折行 */
+@media (max-width: 1366px) {
+  .hud-top .resource-block {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 5px;
+  }
+
+  .hud-top .resource-label {
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  .hud-top .icon-btn {
+    padding: 0 6px;
+    min-width: 34px;
+  }
+}
+
+/* 政策滑块行间距与标签防拥挤 */
+.slider-row {
+  gap: 8px;
+}
+
+.slider-name {
+  min-width: 116px;
+  font-size: 12px;
+}
+
+.slider-cost {
+  font-size: 11px;
+  color: var(--ink-dim);
+}
+
+/* 邻国情报筛选栏（主要/全部 + 搜索框） */
+.neighbor-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.neighbor-search {
+  flex: 1;
+  min-width: 0;
+  height: 24px;
+  padding: 0 8px;
+  background: var(--panel-inset);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius);
+  color: var(--ink);
+  font-size: 11.5px;
+  outline: none;
+}
+
+.neighbor-search:focus {
+  border-color: var(--accent-strong);
+}
+
+.neighbor-search::placeholder {
+  color: var(--ink-faint);
+}
+
+/* 军事页可点击战事行 */
+.dock-war-row {
+  padding: 0;
+}
+
+.dwr-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+  transition: background var(--fast);
+}
+
+.dwr-btn:hover {
+  background: var(--accent-soft);
+}
+
+/* X-Ray 模型回退说明改为柔和内嵌提示条 */
+.xray-macro-note {
+  margin: 0;
+  padding: 6px 9px;
+  background: var(--panel-inset);
+  border: 1px solid var(--panel-border);
+  border-left: 2px solid var(--warning);
+  border-radius: var(--radius);
+  font-size: 11px;
+  color: var(--ink-dim);
+  line-height: 1.45;
+}
+
+/* 政体面板更紧凑，让决议按钮首屏可见 */
+.rg-card {
+  padding: 10px 12px;
+  gap: 7px;
+}
+
+.rg-action-card {
+  padding: 9px 11px;
+  gap: 5px;
+}
+
+/* 省份浮卡紧凑网格：操作按钮无需滚动即可见 */
+.province-float {
+  max-height: min(74vh, 520px);
+}
+
+.province-panel {
+  gap: 7px;
+  padding: 10px 12px;
+}
+
+.pp-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.pp-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.pp-btn-diplomacy {
+  flex: 1;
+}
+
+/* 统一暗色/浅色主题细滚动条，告别刺眼原生白滚动条 */
+.dock-body,
+.dock-panel,
+.dock-subview,
+.province-float,
+.xray-scroll,
+.neighbor-list,
+.overlay-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--ink-dim) 40%, transparent) transparent;
+}
+
+.dock-body::-webkit-scrollbar,
+.dock-panel::-webkit-scrollbar,
+.dock-subview::-webkit-scrollbar,
+.province-float::-webkit-scrollbar,
+.xray-scroll::-webkit-scrollbar,
+.neighbor-list::-webkit-scrollbar,
+.overlay-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.dock-body::-webkit-scrollbar-track,
+.dock-panel::-webkit-scrollbar-track,
+.dock-subview::-webkit-scrollbar-track,
+.province-float::-webkit-scrollbar-track,
+.xray-scroll::-webkit-scrollbar-track,
+.neighbor-list::-webkit-scrollbar-track,
+.overlay-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.dock-body::-webkit-scrollbar-thumb,
+.dock-panel::-webkit-scrollbar-thumb,
+.dock-subview::-webkit-scrollbar-thumb,
+.province-float::-webkit-scrollbar-thumb,
+.xray-scroll::-webkit-scrollbar-thumb,
+.neighbor-list::-webkit-scrollbar-thumb,
+.overlay-scroll::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--ink-dim) 36%, transparent);
+  border-radius: 3px;
+}
+
+.dock-body::-webkit-scrollbar-thumb:hover,
+.dock-panel::-webkit-scrollbar-thumb:hover,
+.dock-subview::-webkit-scrollbar-thumb:hover,
+.province-float::-webkit-scrollbar-thumb:hover,
+.xray-scroll::-webkit-scrollbar-thumb:hover,
+.neighbor-list::-webkit-scrollbar-thumb:hover,
+.overlay-scroll::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--accent-strong) 62%, transparent);
 }

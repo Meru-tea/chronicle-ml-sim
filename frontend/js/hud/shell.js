@@ -175,25 +175,27 @@ function applyDock() {
 /* ------------------------------------------------ 军事页（占位 + 战力总览） */
 
 const MILITARY_PLACEHOLDER = `
-  <div class="panel-head"><h2>战线与战事</h2></div>
-  <p class="dock-placeholder-note">战争清单、宣战目标与和谈会议（谈判页）由后续代理接入：
-  本页保留 <code>#military-panel-root</code> 槽位，直接在其中渲染即可。</p>`;
+  <div class="panel-head"><h2>当前战事</h2></div>
+  <p class="dock-placeholder-note">暂无进行中的战争。在地图或「情报」页选择目标国即可宣战，开战后可在此查看战线与进入和谈。</p>`;
 
-/** 军事页：复用内政页的综合军力卡，附战争列表占位。 */
+/** 军事页：展示综合军力构成与当前战事列表。 */
 export function renderMilitaryDockPanel() {
   const root = $('#military-panel-root');
   if (!root) return;
   if (!store.game.eraId) {
-    root.innerHTML = '<p class="empty-note">载入时代剧本后显示战力总览与战线清单。</p>';
+    root.innerHTML = '<p class="empty-note">载入剧本后显示战力总览与战事列表。</p>';
     return;
   }
   const wars = Array.isArray(store.game.activeWars) ? store.game.activeWars : [];
   const warsHtml = wars.length
-    ? `<ul class="dock-war-list">${wars.map((war) => {
+    ? `<div class="panel-head"><h2>进行中的战事（${wars.length}）</h2></div>
+       <ul class="dock-war-list">${wars.map((war) => {
       const code = String(war.enemy_code || '');
       const score = Number(war.warscore);
-      return `<li class="dock-war-row"><span class="dwr-name">⚔ ${escapeHtml(war.enemy_name || code)}</span>`
-        + `<span class="dwr-score">战分 ${Number.isFinite(score) ? (score >= 0 ? '+' : '') + Math.round(score) : '—'}%</span></li>`;
+      return `<li class="dock-war-row"><button type="button" class="dwr-btn" data-war-open-hq="${escapeHtml(code)}">`
+        + `<span class="dwr-name">⚔ ${escapeHtml(war.enemy_name || code)}</span>`
+        + `<span class="dwr-score">战分 ${Number.isFinite(score) ? (score >= 0 ? '+' : '') + Math.round(score) : '—'}% · 司令部 ›</span>`
+        + `</button></li>`;
     }).join('')}</ul>`
     : MILITARY_PLACEHOLDER;
   root.innerHTML = `${renderMilitaryOverviewHtml(store.game)}${warsHtml}`;
@@ -502,13 +504,19 @@ export function bindShell() {
     }
   });
 
+  $('#military-panel-root')?.addEventListener('click', async (event) => {
+    const hqBtn = event.target.closest('[data-war-open-hq]');
+    if (!hqBtn) return;
+    const { openWarHqModal } = await import('./diplomacy.js');
+    openWarHqModal(hqBtn.dataset.warOpenHq);
+  });
+
   subscribe(['worldDispatches', 'eraId', 'gameOver'], onDispatchesUpdated);
   /* 两级导航：子页路由 / 页签 / 折叠 / 宽模式改动都要重算坞布局 */
   subscribe(
     ['ui.dockTab', 'ui.dockSub', 'ui.dockStack', 'ui.dockWide', 'ui.dockCollapsed', 'ui.hudHidden'],
     applyDock,
   );
-  subscribe(['countries', 'activeWars', 'eraId', 'gameOver'], renderMilitaryDockPanel);
   subscribe(['countries', 'activeWars', 'eraId', 'gameOver'], renderMilitaryDockPanel);
 
   bindDockNav(document);

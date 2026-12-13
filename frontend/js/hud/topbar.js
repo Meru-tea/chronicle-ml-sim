@@ -334,17 +334,15 @@ export function renderTopbar() {
       : '';
     dockFlagBox.dataset.code = game.playerCode;
   }
-  $('#player-name').textContent = game.playerName || '等待剧本';
+  $('#player-name').textContent = game.playerName || 'Chronicle ML';
   const diffLabel = game.difficulty === 'hardcore' ? '铁人硬核' : '历史标准';
-  const subText = game.eraMeta?.title
-    ? `${game.eraMeta.title} · ${diffLabel}`
-    : '跨时代治国模拟';
+  const subText = game.eraMeta?.title || '历史推演';
   $('#player-sub').textContent = subText;
 
   const dockName = $('#dock-country-name');
-  if (dockName) dockName.textContent = game.playerName || '等待剧本';
+  if (dockName) dockName.textContent = game.playerName || 'Chronicle ML';
   const dockEra = $('#dock-era-tag');
-  if (dockEra) dockEra.textContent = game.eraMeta?.title ? `${subText} · 国家政务总览` : '国家政务总览 · 点击国旗可随时收起';
+  if (dockEra) dockEra.textContent = game.eraMeta?.title ? `${game.eraMeta.title} · ${diffLabel}` : '政务总览';
 
   $('#year-label').textContent = game.eraId ? yearFull(game.year) : '—';
   const total = num(game.totalTurns, 0);

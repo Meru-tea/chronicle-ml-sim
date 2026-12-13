@@ -216,7 +216,7 @@ export async function startEra(eraId, options = {}) {
     : (store.game.difficulty === 'hardcore' ? 'hardcore' : 'standard');
 
   const { showMenuLoading, showMenuError, closeMainMenu, openIntroBriefing } = await import('./hud/menu.js');
-  showMenuLoading('载入 era 配置与 sklearn 模型包（首次约需数秒）');
+  showMenuLoading('正在载入历史剧本与推演引擎…');
   store.setUi({ startingEra: eraId, startError: '' });
 
   try {

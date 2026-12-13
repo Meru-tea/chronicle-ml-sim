@@ -3052,3 +3052,40 @@ body[data-era] .overlay-scrim.is-transparent,
   font-style: normal;
   color: var(--menu-ink);
 }
+
+/* ==========================================================================
+   主菜单 / 选国页 / 开局简报视觉精修
+   ========================================================================== */
+
+/* 防止右上角关闭按钮 × 遮挡难度单选「铁人硬核」 */
+.menu-sc-bar.vic-bar {
+  padding-right: 52px;
+}
+
+/* 主菜单金色主按钮副标题增强深墨对比度 */
+.menu-btn-primary .mb-sub {
+  color: rgba(24, 15, 5, 0.86);
+  font-weight: 500;
+}
+
+/* 消除首张推荐国卡片初始焦点抬升不齐 */
+.v3-pillar:focus:not(:focus-visible) {
+  transform: none;
+  box-shadow: none;
+}
+
+/* 选国展开页与开局简报压缩头图高度，避免底部政体卡与模型卡被裁切 */
+.v3s-hero {
+  min-height: 112px;
+  max-height: 128px;
+}
+
+.intro-hero {
+  height: 132px;
+  max-height: 132px;
+}
+
+.intro-model-card {
+  padding: 10px 12px;
+  gap: 4px;
+}

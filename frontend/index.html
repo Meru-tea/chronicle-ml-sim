@@ -30,8 +30,8 @@
               title="点击国旗展开 / 收起国家政务面板（B）">
         <div class="player-emblem"><div id="player-flag" class="player-flag" aria-hidden="true"></div></div>
         <div class="player-id">
-          <h1 class="player-name" id="player-name">等待剧本</h1>
-          <span class="player-sub" id="player-sub">跨时代治国模拟</span>
+          <h1 class="player-name" id="player-name">Chronicle ML</h1>
+          <span class="player-sub" id="player-sub">历史推演</span>
         </div>
         <span class="brand-chevron" aria-hidden="true"></span>
       </button>
@@ -56,9 +56,9 @@
         </div>
         <button id="btn-next" class="btn btn-primary" type="button" disabled>推进回合</button>
         <div class="icon-buttons">
-          <button id="btn-guide" class="icon-btn" type="button" title="模型图鉴（G）" aria-label="模型图鉴">鉴</button>
-          <button id="btn-tutorial" class="icon-btn" type="button" title="操作教程" aria-label="操作教程">导</button>
-          <button id="btn-menu" class="icon-btn" type="button" title="主菜单" aria-label="主菜单">册</button>
+          <button id="btn-guide" class="icon-btn" type="button" title="模型图鉴（G）" aria-label="模型图鉴">图鉴</button>
+          <button id="btn-tutorial" class="icon-btn" type="button" title="操作教程" aria-label="操作教程">教程</button>
+          <button id="btn-menu" class="icon-btn" type="button" title="主菜单" aria-label="主菜单">菜单</button>
         </div>
       </div>
       <div id="crisis-pill" class="crisis-pill" role="alert" tabindex="0" hidden></div>
@@ -91,8 +91,8 @@
         <div class="dock-crest">
           <div id="dock-flag" class="dock-flag" aria-hidden="true"></div>
           <div class="dock-title-group">
-            <strong id="dock-country-name" class="dock-country-name">等待剧本</strong>
-            <span id="dock-era-tag" class="dock-era-tag">国家政务总览 · 欧陆政体面板</span>
+            <strong id="dock-country-name" class="dock-country-name">Chronicle ML</strong>
+            <span id="dock-era-tag" class="dock-era-tag">政务总览</span>
           </div>
         </div>
         <button id="dock-collapse" class="dock-collapse" type="button" aria-expanded="true"
@@ -175,15 +175,13 @@
 
         <div class="dock-panel is-active" id="panel-domestic" role="tabpanel"
              aria-labelledby="tab-domestic" data-panel="domestic">
-          <div id="stability-rep-bar" class="stability-rep-bar" aria-label="国家稳定度与外交声誉"></div>
-          <div id="military-overview-root" class="military-overview-root"></div>
           <div class="domestic-col domestic-sliders">
             <div class="panel-head">
               <h2>内政政策</h2>
               <span class="preview-state" id="preview-state">待推演</span>
             </div>
             <div id="slider-list" class="slider-list">
-              <p class="empty-note">等待时代剧本载入…</p>
+              <p class="empty-note">选择剧本后显示政策条。</p>
             </div>
           </div>
 
@@ -203,6 +201,8 @@
             </div>
           </div>
 
+          <div id="stability-rep-bar" class="stability-rep-bar" aria-label="国家稳定度与外交声誉"></div>
+
           <div class="domestic-col domestic-chart">
             <div class="panel-head">
               <h2>玩家 vs 史实</h2>
@@ -212,14 +212,13 @@
           </div>
         </div>
 
-        <!-- 外交：顶层宿主。country / subjects / colony / peace 子页由 F2 注册到 #dock-subview；
-             旧版外交卡 overlay（hud/diplomacy.js）保留为回退。 -->
+        <!-- 外交：顶层宿主 -->
         <div class="dock-panel" id="panel-diplomacy" role="tabpanel"
              aria-labelledby="tab-diplomacy" data-panel="diplomacy" hidden>
           <div id="diplomacy-panel-root" class="dock-placeholder">
-            <div class="panel-head"><h2>外交</h2></div>
-            <p class="dock-placeholder-note">◆ 点击地图上的国家或右侧邻国列表，展开该国外交页</p>
-            <p class="dock-placeholder-note">左键省份：省份详情 · 右键/双击：所属国外交</p>
+            <div class="panel-head"><h2>国家外交</h2></div>
+            <p class="dock-placeholder-note">在地图上点选国家，或在「情报」页选择目标发起外交。</p>
+            <p class="dock-placeholder-note">左键省份查看详情 · 右键或双击直接打开所属国外交。</p>
           </div>
         </div>
 
@@ -279,11 +278,11 @@
             </div>
             <div class="xray-scroll">
               <article class="chart-card">
-                <header><h3>Stacking 内阁圆桌</h3><em>四位大臣的风险分歧</em></header>
+                <header><h3>Stacking 内阁</h3><em>模型风险分歧</em></header>
                 <div class="chart-box chart-box-wide" id="chart-cabinet"></div>
               </article>
               <article class="chart-card xray-risk-card">
-                <header><h3>主风险通道</h3><em>按时代语义选择开战 / 危机风险</em></header>
+                <header><h3>主风险通道</h3><em>当前剧本主风险</em></header>
                 <div id="xray-risk-channel" class="xray-risk-channel">—</div>
                 <p class="chart-note" id="xray-risk-secondary" hidden></p>
               </article>
@@ -291,11 +290,11 @@
               <p class="xray-macro-note" id="xray-macro-note" hidden></p>
               <div class="xray-live-row">
                 <article class="chart-card">
-                  <header><h3>GMM 黑天鹅刻度</h3><em>对数似然 vs 第 5 百分位阈值</em></header>
+                  <header><h3>GMM 黑天鹅</h3><em>似然 vs 5% 阈值</em></header>
                   <div class="chart-box chart-box-gauge" id="chart-gmm"></div>
                 </article>
                 <article class="chart-card">
-                  <header><h3>危机后验</h3><em>GaussianNB 动态危机概率</em></header>
+                  <header><h3>危机后验</h3><em>GaussianNB 概率</em></header>
                   <div id="bayes-readout" class="bayes-readout">—</div>
                   <p class="chart-note" id="stacking-note"></p>
                 </article>
@@ -310,7 +309,7 @@
             </div>
             <div class="xray-scroll">
               <article class="chart-card">
-                <header><h3>特征归因</h3><em>随机森林重要性 / Logistic 系数</em></header>
+                <header><h3>特征归因</h3><em>关键影响权重</em></header>
                 <div class="chart-box chart-box-bars" id="chart-feature-importance"></div>
               </article>
               <article class="chart-card">
@@ -319,11 +318,11 @@
               </article>
               <div class="xray-state-row">
                 <article class="chart-card">
-                  <header><h3>CART 史官判词</h3><em>真实决策树命中路径</em></header>
+                  <header><h3>CART 史官判词</h3><em>决策树命中路径</em></header>
                   <div id="cart-verdict" class="cart-verdict">等待模型判词…</div>
                 </article>
                 <article class="chart-card">
-                  <header><h3>kNN 历史回声</h3><em>最相似的三个历史切片</em></header>
+                  <header><h3>kNN 历史回声</h3><em>最相似历史切片</em></header>
                   <div id="knn-matches" class="knn-list"></div>
                 </article>
               </div>

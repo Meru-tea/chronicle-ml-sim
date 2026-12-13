@@ -36,7 +36,7 @@ const SEGMENT_COLORS = [
 
 function sliderCostText(cost) {
   if (!Number.isFinite(cost) || cost === 0) return '免费';
-  return `预算 ${cost > 0 ? '+' : ''}${cost.toFixed(2)}/档`;
+  return `${cost > 0 ? '+' : ''}${cost.toFixed(2)}/档`;
 }
 
 function pctFor(def, value) {
@@ -56,7 +56,7 @@ export function renderSliders() {
   const { sliderDefs, sliders } = store.game;
 
   if (!sliderDefs.length) {
-    list.innerHTML = '<p class="empty-note">后端尚未下发 slider_defs，无法显示政策条。</p>';
+    list.innerHTML = '<p class="empty-note">选择剧本后显示政策条。</p>';
     return;
   }
 

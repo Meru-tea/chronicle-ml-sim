@@ -26,9 +26,19 @@ function renderRegimePill() {
   const { eraId, regimeState } = store.game;
   if (!pill) return;
 
-  if (!eraId || !regimeState) {
+  if (!eraId || !regimeState || !store.ui.dockCollapsed) {
     pill.hidden = true;
-    if (dot) dot.hidden = true;
+    if (dot) {
+      if (!eraId || !regimeState) {
+        dot.hidden = true;
+      } else {
+        const inCrisis = Boolean(regimeState.in_crisis);
+        const ready = Math.max(0, Number(regimeState.cooldown_remaining ?? 0)) === 0;
+        dot.hidden = !(inCrisis || ready);
+        dot.classList.toggle('is-crisis', inCrisis);
+        dot.classList.toggle('is-ready', !inCrisis && ready);
+      }
+    }
     return;
   }
 
@@ -92,7 +102,7 @@ export function renderRegimePanel() {
     const disabled = Boolean(gameOver || regimeBusy || !act.available);
     const btnText = gameOver
       ? '对局已终结'
-      : (cd > 0 ? `冷却中 · 剩 ${cd} 回合` : `颁布决议（${cdTotal} 回合冷却）`);
+      : (cd > 0 ? `冷却中 · 剩 ${cd} 回合` : '颁布决议');
     return `
       <article class="rg-action-card${disabled ? ' is-locked' : ''}">
         <div class="rga-head">
@@ -116,7 +126,7 @@ export function renderRegimePanel() {
           <h2 class="rg-name">${escapeHtml(regimeState.regime_name || '')}</h2>
         </div>
         <span class="rg-status-badge is-${tone}">
-          ${regimeState.in_crisis ? '政体危机 · 效能 82%' : (meter >= 75 ? '政体鼎盛 · 正效 +8%' : '政体稳健 · 100%')}
+          ${regimeState.in_crisis ? '危机 · 效能 82%' : (meter >= 75 ? '鼎盛 · 正效 +8%' : '稳健')}
         </span>
       </div>
       <div class="rg-drivers">${driverPills}</div>
@@ -141,9 +151,9 @@ export function renderRegimePanel() {
 
     <section class="rg-card rg-ml-box">
       <div class="panel-head">
-        <h2>ML 政体实时诊断</h2>
+        <h2>ML 政体诊断</h2>
         <span class="rg-cd-pill${cd === 0 ? ' is-ready' : ''}">
-          ${cd === 0 ? '政体决议：可立即颁布' : `决议冷却：还需 ${cd} / ${cdTotal} 回合`}
+          ${cd === 0 ? '决议就绪' : `冷却 ${cd}/${cdTotal} 回合`}
         </span>
       </div>
       ${readingsHtml ? `<div class="rg-readings">${readingsHtml}</div>` : ''}
@@ -152,7 +162,7 @@ export function renderRegimePanel() {
 
     <section class="rg-actions-wrap">
       <div class="panel-head">
-        <h2>国本大决议（共享 3 回合冷却 · 不耗外交点）</h2>
+        <h2>国本决议 · ${cdTotal} 回合冷却</h2>
       </div>
       <div class="rg-actions">${actionsHtml}</div>
       ${regimeState.last_decree_note ? `<div class="rg-last-note">${escapeHtml(regimeState.last_decree_note)}</div>` : ''}
@@ -178,6 +188,6 @@ export function bindRegime() {
     });
   }
 
-  subscribe(['eraId', 'regimeState', 'regimeBusy', 'gameOver'], renderRegimePanel);
+  subscribe(['eraId', 'regimeState', 'regimeBusy', 'gameOver', 'ui.dockCollapsed'], renderRegimePanel);
   renderRegimePanel();
 }
