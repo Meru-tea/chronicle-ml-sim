@@ -343,14 +343,26 @@ def test_province_act_gate_actions_and_gzip(client: TestClient) -> None:
     assert fort_response.status_code == 200, fort_response.text
     assert int(state.provinces[owned[1]]["fort_level"]) == min(5, fort_before + 1)
 
-    # assault：占领进度推进，完成后归属玩家
+    # assault：仅允许进攻交战敌方控制的省份，且同省同回合限 1 次。
     assault_target = foreign[0]
+    assault_controller = str(
+        state.provinces[assault_target].get("controller_id")
+        or state.provinces[assault_target].get("owner_id")
+    )
+    declared = api_engine.act_diplomacy(assault_controller, "declare_war")
+    assert declared["success"] is True
     assault_response = client.post(
         "/api/province/act", json={"province_id": assault_target, "action": "assault"}
     )
     assert assault_response.status_code == 200, assault_response.text
     assert float(state.provinces[assault_target]["occupation_progress"]) > 0.0
+    # 同省同回合连点：冷却门控 400
+    repeated = client.post(
+        "/api/province/act", json={"province_id": assault_target, "action": "assault"}
+    )
+    assert repeated.status_code == 400, repeated.text
     for _ in range(2):
+        state.current_turn += 1
         assault_response = client.post(
             "/api/province/act", json={"province_id": assault_target, "action": "assault"}
         )

@@ -556,6 +556,17 @@ class TurnPreviewRequest(RequestModel):
     sliders: dict[str, SliderValue] = Field(default_factory=dict)
 
 
+class PreviewCountryState(ResponseModel):
+    """预览响应的轻量国家投影（不含 provinces / action_availability 等大字段）。"""
+
+    id: str
+    name: str = ""
+    display_name: str = ""
+    metrics: dict[str, float] = Field(default_factory=dict)
+    relation_to_player: float = 0.0
+    status_to_player: str = "active"
+
+
 class TurnPreviewResponse(ResponseModel):
     # —— 原始字段 ——
     cabinet_predictions: dict[str, CabinetPrediction]
@@ -580,7 +591,7 @@ class TurnPreviewResponse(ResponseModel):
     stability_score: float = 50.0
     stability_tier: str = "常态"
     reputation: float = 50.0
-    countries: dict[str, CountryState] = Field(default_factory=dict)
+    countries: dict[str, PreviewCountryState] = Field(default_factory=dict)
     call_results: list[CallToArmsResult] = Field(default_factory=list)
 
 

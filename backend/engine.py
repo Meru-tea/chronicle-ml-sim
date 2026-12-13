@@ -512,6 +512,7 @@ class SimulationEngine:
         self._neighbor_cluster_cache: dict[tuple[Any, ...], dict[str, Any]] = {}
 
     # --------------------------------------------------------------- config io
+    @_locked
     def load_era_config(self, era_id: str) -> dict[str, Any]:
         if era_id in self._configs:
             return self._configs[era_id]
@@ -1269,6 +1270,54 @@ class SimulationEngine:
             state.relations.setdefault(code, {})[player_code] = relation
             state.relations.setdefault(code, {})[code] = 100.0
 
+    # 预览专用国家字段（足够驱动前端预览面板 / 测试校验，不携带 provinces /
+    # action_availability / 历史等大字段）。
+    _PREVIEW_COUNTRY_KEYS = (
+        "id",
+        "name",
+        "display_name",
+        "metrics",
+        "relation_to_player",
+        "status_to_player",
+    )
+
+    @classmethod
+    def _preview_countries_payload(cls, state: GameState) -> dict[str, dict[str, Any]]:
+        """预览响应的国家轻量投影（era4 实测：~760 KB → ~30 KB）。"""
+        out: dict[str, dict[str, Any]] = {}
+        for code, entry in (state.countries or {}).items():
+            if not isinstance(entry, dict):
+                continue
+            out[str(code)] = {
+                key: entry[key] for key in cls._PREVIEW_COUNTRY_KEYS if key in entry
+            }
+            out[str(code)].setdefault("id", str(code))
+            out[str(code)].setdefault("name", str(code))
+            out[str(code)].setdefault("display_name", out[str(code)]["name"])
+            out[str(code)].setdefault("metrics", {})
+        return out
+
+    @classmethod
+    def _countries_response(cls, state: GameState) -> dict[str, Any]:
+        """响应体里的 `countries`：去掉与顶层 `diplomacy_availability` 重复的副本。
+
+        `action_availability` 已由 `diplomacy_availability[code]` 与
+        `neighbors[i].action_availability` 各提供一份（前端只读这两处），
+        同份数据第三次挂在 `countries` 上纯属重复序列化。内部 `state.countries`
+        仍保留该字段，仅响应投影不携带。
+        """
+        out: dict[str, Any] = {}
+        for code, entry in (state.countries or {}).items():
+            if isinstance(entry, dict) and "action_availability" in entry:
+                out[str(code)] = {
+                    key: value
+                    for key, value in entry.items()
+                    if key != "action_availability"
+                }
+            else:
+                out[str(code)] = entry
+        return out
+
     @staticmethod
     def _v2_payload(
         state: GameState, call_results: list[dict[str, Any]] | None = None
@@ -1286,7 +1335,7 @@ class SimulationEngine:
             "stability_score": stability_to_score(state.stability),
             "stability_tier": str(tier["label"]),
             "reputation": round(float(state.reputation), 4),
-            "countries": state.countries,
+            "countries": SimulationEngine._countries_response(state),
             "call_results": list(call_results or []),
             "feature_flags": dict(state.config.get("feature_flags") or {}),
             "stability_effects": SimulationEngine._stability_effects_payload(state),
@@ -1548,9 +1597,19 @@ class SimulationEngine:
     def _neighbor_war_risk(self, state: GameState, neighbor: dict[str, Any]) -> float:
         if neighbor.get("status") == "at_war":
             return 1.0
-        bilateral, global_risk = state.gateway.predict_war_risk_pair(
+        pair = state.gateway.predict_war_risk_pair(
             state.metrics, state.sliders, state.neighbors, neighbor
         )
+        return self._war_risk_from_pair(state, neighbor, pair)
+
+    def _war_risk_from_pair(
+        self,
+        state: GameState,
+        neighbor: dict[str, Any],
+        pair: tuple[float, float],
+    ) -> float:
+        """把批量算出的 ``(双边, 全局)`` 概率落成与单行完全一致的 war_risk。"""
+        bilateral, global_risk = pair
         # 70% 双边 LogisticRegression 概率 + 30% 全局局势概率，体现邻国差异
         risk = 0.70 * float(bilateral) + 0.30 * float(global_risk)
         # 关系越恶劣额外抬升局部风险，避免极低基线时代全部趋近 0
@@ -1566,6 +1625,41 @@ class SimulationEngine:
         if state.difficulty == "hardcore":
             risk = min(0.99, risk + 0.07)
         return round(_clamp(risk, 0.01, 0.99), 4)
+
+    def _neighbor_war_risks(self, state: GameState) -> dict[str, float]:
+        """批量计算所有邻国 war_risk（单次 ``predict_proba``，替代 N 次单行推理）。"""
+        risks: dict[str, float] = {}
+        batch_targets = [
+            n for n in state.neighbors if n.get("status") != "at_war"
+        ]
+        if batch_targets:
+            pairs = state.gateway.predict_war_risk_pairs_batch(
+                state.metrics, state.sliders, state.neighbors
+            )
+        else:
+            pairs = []
+        if len(pairs) == len(state.neighbors):
+            pair_by_code = {
+                str(n["code"]): pair for n, pair in zip(state.neighbors, pairs)
+            }
+        else:  # pragma: no cover - 批量不可用时安全回退
+            pair_by_code = {
+                str(n["code"]): state.gateway.predict_war_risk_pair(
+                    state.metrics, state.sliders, state.neighbors, n
+                )
+                for n in batch_targets
+            }
+        for neighbor in state.neighbors:
+            code = str(neighbor["code"])
+            if neighbor.get("status") == "at_war":
+                risks[code] = 1.0
+                continue
+            pair = pair_by_code.get(code)
+            if pair is None:  # pragma: no cover - 防御性回退
+                risks[code] = self._neighbor_war_risk(state, neighbor)
+                continue
+            risks[code] = self._war_risk_from_pair(state, neighbor, pair)
+        return risks
 
     def _neighbor_risk_channels(
         self,
@@ -2111,10 +2205,7 @@ class SimulationEngine:
             state.metrics, state.sliders, state.neighbors
         )
         player_code = str(config.get("player_country", "PLAYER"))
-        risks = {
-            str(neighbor["code"]): self._neighbor_war_risk(state, neighbor)
-            for neighbor in state.neighbors
-        }
+        risks = self._neighbor_war_risks(state)
         player_channels = self._player_risk_channels(state)
         channels = {
             str(neighbor["code"]): self._neighbor_risk_channels(
@@ -2584,7 +2675,17 @@ class SimulationEngine:
             "bayes_crisis_prob": prediction["bayes_crisis_prob"],
             "risk_channels": self._player_risk_channels(state),
             "model_status": state.gateway.metadata(),
-            **self._v2_payload(state),
+            # 预览只需轻量 v2 标量 + 精简国家投影；不携带 countries 全量、
+            # brewing_situations / subjects / colonies / wars / province_overrides，
+            # 避免同一份大载荷在推演热路径上重复序列化（era4 ~830 KB → < 50 KB）。
+            "stability": round(float(state.stability), 4),
+            "stability_score": stability_to_score(state.stability),
+            "stability_tier": str(stability_tier(state.stability)["label"]),
+            "reputation": round(float(state.reputation), 4),
+            "countries": self._preview_countries_payload(state),
+            "call_results": [],
+            "feature_flags": dict(state.config.get("feature_flags") or {}),
+            "stability_effects": self._stability_effects_payload(state),
         }
 
     # ------------------------------------------------------------- diplomacy
@@ -2653,15 +2754,27 @@ class SimulationEngine:
         return outcome
 
     def _count_same_cluster_neighbors(self, state: GameState) -> int:
+        """统计与玩家同一聚类簇的邻国数量（直接读聚类缓存 / 实时分配，不依赖 map_states）。
+
+        旧实现读 `state.map_states`，迫使 `next_turn` 在回合中途先全量重建地图。
+        这里改用 `_neighbor_cluster`（内部带缓存），语义完全一致。
+        """
         p_code = str(state.config.get("player_country", ""))
-        p_cid = (state.map_states.get(p_code) or {}).get("cluster_id", -1)
+        assignments = state.gateway.get_cluster_assignments(
+            state.metrics, state.sliders, state.neighbors
+        )
+        p_cid = int((assignments.get(p_code) or {}).get("cluster_id", -1))
         if p_cid < 0:
             return 0
-        return sum(
-            1
-            for n in state.neighbors
-            if (state.map_states.get(str(n["code"])) or {}).get("cluster_id", -2) == p_cid
-        )
+        count = 0
+        for idx, neighbor in enumerate(state.neighbors):
+            code = str(neighbor["code"])
+            assignment = self._neighbor_cluster(
+                state, neighbor, idx, assignments.get(code) or {}
+            )
+            if int(assignment.get("cluster_id", -2)) == p_cid:
+                count += 1
+        return count
 
     def _sync_regime_budget_limit(self, state: GameState) -> None:
         bonus = (
@@ -3226,7 +3339,9 @@ class SimulationEngine:
             raise EngineError("对局已结束，无法继续省份动作", 409)
         result = apply_province_action(state, province_id, action)
         self._sync_countries_state(state)
-        state.map_states = self._build_map_states(state)
+        # 省份动作只改单省属性（发展度 / 堡垒 / 占领进度），不影响国家级外交可用性、
+        # 聚类或 war_risk。全量 `_build_map_states`（当天数百个政体）属于不必要的
+        # 热路径开销；前端靠 `province_overrides` 做即时地图刷新，下一回合末会统一重建。
         state.action_log.append(
             f"{_year_label(state.year)}，{action} 作用于省份 {result.get('province_id')}："
             f"{result.get('message', '')}"
@@ -3304,6 +3419,7 @@ class SimulationEngine:
         hre_system["emperor_bonus"] = {"reputation": 5, "elector_relation": 10}
         state.hre_system = hre_system
 
+    @_locked
     def transfer_hre_emperor(self, new_emperor_id: str) -> dict[str, Any]:
         """神圣罗马帝国皇位转移：校验成员身份，保证皇冠唯一，并回写 `map_states`。"""
         state = self._require_state()
@@ -5163,10 +5279,9 @@ class SimulationEngine:
                     + " 爆发战争"
                 )
             wars_module.sync_player_active_wars(state)
-        # 战争结算会改 `occupied_territories` / `territory_overrides` / 政体状态，
-        # 但 `map_states` 只在 `start_era` 与外交动作后重建，`next_turn` 里从不刷新，
-        # 导致占领标记（`occupied_by`）与归属变化永远到不了前端。回合末统一重建。
-        state.map_states = self._build_map_states(state)
+        # 战争结算会改 `occupied_territories` / `territory_overrides` / 政体状态。
+        # 回合末统一重建一次 `map_states`（下面 `_build_map_states` 之前没有任何
+        # 消费者，因此不再在中途重复全量重建）。
         turn_lda = state.gateway.predict_lda_scalar(state.metrics, state.sliders, state.neighbors)
         tick_regime_turn(
             state.regime_state,
@@ -5214,7 +5329,6 @@ class SimulationEngine:
                 )
             state.reputation = step_reputation(state.reputation, state.reputation_events)
             state.reputation_events = []
-            self._sync_countries_state(state)
         # 先落历史点再判终局：end_report 的双轨折线必须包含最后一个回合。
         state.history_series.append(self._history_point(state))
         triggered = self._maybe_trigger_event(state, prediction)
@@ -5848,8 +5962,9 @@ class SimulationEngine:
                 ),
                 2,
             )
+        risks = self._neighbor_war_risks(state)
         for neighbor in state.neighbors:
-            neighbor["war_risk"] = self._neighbor_war_risk(state, neighbor)
+            neighbor["war_risk"] = risks[str(neighbor["code"])]
             neighbor["diplomacy_status"] = (
                 "交战"
                 if neighbor.get("status") == "at_war"
@@ -6979,6 +7094,7 @@ class SimulationEngine:
             ],
         }
 
+    @_locked
     def act_subject_action(
         self, code: str, action: str, params: dict[str, Any] | None = None
     ) -> dict[str, Any]:
@@ -6987,9 +7103,16 @@ class SimulationEngine:
         if state.game_over:
             raise EngineError("对局已结束，无法继续属国动作", 409)
         result = subjects_module.act_subject(state, str(code), str(action), params)
+        if result.get("success"):
+            # 属国归属变更会改 `polities` / `countries` / `neighbors` / `map_states`，
+            # 必须当场重建，否则前端地图与外交可用性会滞后一回合。
+            self._sync_polities(state)
+            self._sync_countries_state(state)
+            state.map_states = self._build_map_states(state)
         return {
             "success": bool(result.get("success")),
             "message": str(result.get("message") or ""),
+            "error_code": str(result.get("error_code") or ""),
             "applied": dict(result.get("applied") or {}),
             "subjects": subjects_module.serialize_subjects(state),
             "colonies": subjects_module.serialize_colonies(state),
@@ -6997,6 +7120,7 @@ class SimulationEngine:
             "subject_income": subjects_module.subject_income(state),
         }
 
+    @_locked
     def act_colony_action(
         self, colony_id: str, action: str, params: dict[str, Any] | None = None
     ) -> dict[str, Any]:
@@ -7005,9 +7129,15 @@ class SimulationEngine:
         if state.game_over:
             raise EngineError("对局已结束，无法继续殖民地动作", 409)
         result = subjects_module.act_colony(state, str(colony_id), str(action), params)
+        if result.get("success"):
+            # `cede_colony` 会改写省份 owner/controller，必须同步全部派生视图。
+            self._sync_polities(state)
+            self._sync_countries_state(state)
+            state.map_states = self._build_map_states(state)
         return {
             "success": bool(result.get("success")),
             "message": str(result.get("message") or ""),
+            "error_code": str(result.get("error_code") or ""),
             "applied": dict(result.get("applied") or {}),
             "subjects": subjects_module.serialize_subjects(state),
             "colonies": subjects_module.serialize_colonies(state),

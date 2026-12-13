@@ -567,6 +567,54 @@ class ModelGateway:
         return deltas
 
     # --------------------------------------------------------------- war risk
+    def predict_war_risk_pairs_batch(
+        self,
+        state: dict[str, Any],
+        sliders: dict[str, Any],
+        neighbors: list[dict[str, Any]] | None,
+    ) -> list[tuple[float, float]]:
+        """一次性返回每个邻国的 ``(双边, 全局)`` war_risk 概率。
+
+        地图热路径原本对每个邻国调用一次 :meth:`predict_war_risk_pair`
+        （era4 单回合 545 次单行推理）。这里把全部 ``2N`` 行拼成一个
+        ``(2N, D)`` 矩阵，**只调用一次** ``predict_proba``，校准器也批量执行；
+        返回顺序与 ``neighbors`` 一一对应，数值与逐邻国调用逐位一致
+        （误差 < 1e-9）。
+        """
+        neighbors = neighbors or []
+        if not neighbors:
+            return []
+        if self.fallback_mode:
+            return [self.predict_war_risk_pair(state, sliders, neighbors, target) for target in neighbors]
+
+        features_batch: list[dict[str, float]] = []
+        for target in neighbors:
+            features_batch.append(self._feature_dict(state, sliders, [target], target))
+            features_batch.append(self._feature_dict(state, sliders, neighbors, target))
+        X = np.vstack([self._vector(features) for features in features_batch])
+        probabilities = self._predict_proba_many(self.bundle["war_risk_model"], X)
+        calibrated = self._apply_calibrator_many("war_risk_calibrator", probabilities)
+        return [
+            (float(calibrated[2 * idx]), float(calibrated[2 * idx + 1]))
+            for idx in range(len(neighbors))
+        ]
+
+    def _apply_calibrator_many(self, key: str, probabilities: np.ndarray) -> np.ndarray:
+        """批量版 :meth:`_apply_calibrator`：一次 ``predict`` 处理多行概率。"""
+        values = np.asarray(probabilities, dtype=float)
+        calibrator = (self.bundle or {}).get(key)
+        if calibrator is None:
+            return values
+        try:
+            calibrated = np.ravel(
+                calibrator.predict(values.reshape(-1, 1).astype(float))
+            )
+            if calibrated.shape[0] != values.shape[0]:  # pragma: no cover - 异常校准器
+                return values
+            return np.array([_clamp(float(item)) for item in calibrated], dtype=float)
+        except Exception:  # pragma: no cover - 校准器异常时保持原始概率
+            return values
+
     def predict_war_risk_pair(
         self,
         state: dict[str, Any],

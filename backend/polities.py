@@ -93,8 +93,67 @@ NEW_DIPLOMACY_ACTIONS: dict[str, dict[str, Any]] = {
     "invest_colony": {"label": "投资殖民地", "cost": 1, "category": "colony", "description": "提升殖民地投资与产出"},
     "appoint_governor": {"label": "任命总督", "cost": 1, "category": "colony", "description": "任命总督降低殖民地动荡"},
     "garrison_colony": {"label": "殖民地驻军", "cost": 1, "category": "colony", "description": "驻军镇压殖民地叛乱"},
+    "suppress_independence": {"label": "镇压独立运动", "cost": 1, "category": "colony", "description": "压制殖民地独立进度"},
     "cede_colony": {"label": "割让殖民地", "cost": 1, "category": "colony", "description": "在和谈中割让殖民地"},
 }
+
+
+# ---------------------------------------------------------------- 动作成本真源
+# 属国 / 殖民地动作的**唯一真相源**是 `backend.subjects` 的 `SUBJECT_ACTIONS` /
+# `COLONY_ACTIONS`。本模块只做别名归一与透传，避免两处成本各自漂移
+# （历史上 `levy_subject_troops` = 1/0、`release_subject` = 0/1 两套值并存）。
+_SUBJECT_ACTION_ALIASES: dict[str, str] = {
+    "annex_subject": "depose_subject",
+    "demand_tribute": "requisition_tribute",
+}
+
+#: 本模块沿用、但 `subjects` 里没有同名键的殖民地动作（保持既有成本）。
+_EXTRA_COLONY_COSTS: dict[str, int] = {
+    "suppress_independence": 1,
+    "garrison_colony": 1,
+}
+
+
+def _load_subject_action_meta() -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]]]:
+    """容错导入 `subjects` 的动作元数据（循环导入 / 缺失时返回空表）。"""
+    try:
+        from backend.subjects import COLONY_ACTIONS, SUBJECT_ACTIONS
+    except Exception:  # pragma: no cover - 仅在循环导入异常时降级
+        return {}, {}
+    return dict(SUBJECT_ACTIONS), dict(COLONY_ACTIONS)
+
+
+def _subject_action_meta() -> dict[str, dict[str, Any]]:
+    """合并属国 + 殖民地动作元数据，并注入别名键。"""
+    subject_actions, colony_actions = _load_subject_action_meta()
+    merged: dict[str, dict[str, Any]] = {**subject_actions, **colony_actions}
+    for alias, target in _SUBJECT_ACTION_ALIASES.items():
+        if target in merged:
+            merged[alias] = dict(merged[target])
+    for action, cost in _EXTRA_COLONY_COSTS.items():
+        merged.setdefault(action, {"label": action, "cost": cost})
+    return merged
+
+
+def subject_action_cost(action: str, default: int | None = None) -> int | None:
+    """返回 `subjects` 定义的动作成本（未定义时回退 `default`）。"""
+    meta = _subject_action_meta().get(str(action))
+    if isinstance(meta, Mapping):
+        try:
+            return int(meta.get("cost"))
+        except (TypeError, ValueError):
+            return default
+    return default
+
+
+# 用真源覆写成本表与新动作元数据里的 subject / colony 条目。
+for _action, _meta in NEW_DIPLOMACY_ACTIONS.items():
+    _canonical_cost = subject_action_cost(_action)
+    if _canonical_cost is not None:
+        _meta["cost"] = int(_canonical_cost)
+        DIPLOMACY_ACTION_COSTS_V3[_action] = int(_canonical_cost)
+for _action, _meta in _subject_action_meta().items():
+    DIPLOMACY_ACTION_COSTS_V3.setdefault(_action, int(_meta.get("cost", 1)))
 
 
 # ------------------------------------------------------------------ 基础工具

@@ -18,6 +18,7 @@
 from __future__ import annotations
 
 import copy
+import contextvars
 import hashlib
 import json
 import math
@@ -514,14 +515,35 @@ def _diplomacy_memory(state: Any) -> list[dict[str, Any]]:
 
 
 def _country_name(state: Any, code: str) -> str:
+    """O(1) 国家名查询：先查 `state.countries` / `state.polities`，再回退到邻国。
+
+    旧实现每次都调 `_build_country_pool`（逐事件重建全场国家池），
+    是事件评估与预警计算的头号热点。现在只做字典直查；如需完整名称回退，
+    才走当前作用域内已构建的国家池 / 邻国列表。
+    """
     key = str(code or "").strip().upper()
     if not key:
         return ""
     if key == _player_code(state):
         return _player_name(state)
-    pool = _build_country_pool(state, include_player=True)
-    entry = pool.get(key, {})
-    return str(entry.get("display_name") or entry.get("name") or key)
+    for container in ("countries", "polities"):
+        table = _field(state, container, None)
+        if isinstance(table, Mapping):
+            entry = table.get(key)
+            if isinstance(entry, Mapping):
+                name = entry.get("display_name") or entry.get("name")
+                if name:
+                    return str(name)
+    for neighbor in _neighbors(state):
+        if str(neighbor.get("code") or "").strip().upper() == key:
+            name = neighbor.get("display_name") or neighbor.get("name")
+            if name:
+                return str(name)
+    active = _ACTIVE_COUNTRY_POOL.get()
+    if active is not None and active[0] == id(state):
+        entry = active[1].get(key) or {}
+        return str(entry.get("display_name") or entry.get("name") or key)
+    return key
 
 
 def record_diplomacy_memory(
@@ -746,6 +768,45 @@ def _build_country_pool(state: Any, *, include_player: bool = False) -> dict[str
     return pool
 
 
+#: 当前调用作用域内的国家池（避免 `select_turn_event` / `compute_brewing_situations`
+#: 每评估一个事件就全量重建一次）。ContextVar 保证多线程下的隔离。
+_ACTIVE_COUNTRY_POOL: contextvars.ContextVar[
+    tuple[int, dict[str, dict[str, Any]]] | None
+] = contextvars.ContextVar("chronicle_event_country_pool", default=None)
+
+
+def _country_pool_scope(state: Any):
+    """构建一次包含玩家的国家池，并在 `with` 作用域内复用。"""
+    import contextlib
+
+    @contextlib.contextmanager
+    def _scope():
+        token = _ACTIVE_COUNTRY_POOL.set(
+            (id(state), _build_country_pool(state, include_player=True))
+        )
+        try:
+            yield
+        finally:
+            _ACTIVE_COUNTRY_POOL.reset(token)
+
+    return _scope()
+
+
+def _country_pool(
+    state: Any, *, include_player: bool = False
+) -> dict[str, dict[str, Any]]:
+    """优先复用当前作用域已构建的国家池，否则现构。"""
+    active = _ACTIVE_COUNTRY_POOL.get()
+    if active is not None and active[0] == id(state):
+        pool = active[1]
+    else:
+        return _build_country_pool(state, include_player=include_player)
+    if include_player:
+        return pool
+    player = _player_code(state)
+    return {code: entry for code, entry in pool.items() if code != player}
+
+
 def _military_strength(entry: Mapping[str, Any], metrics: Mapping[str, float]) -> float:
     """目标军力近似：常备军优先，其次国力 CINC，最后回退军力指标。"""
     military_metric = _as_float(metrics.get("military", 50.0), 50.0)
@@ -886,7 +947,7 @@ def _evaluate_target(
         return True, "", {}
 
     prefix = str(block.get("bind_as") or "target")
-    pool = _build_country_pool(state)
+    pool = _country_pool(state)
     if not pool:
         return False, "境内尚无可用他国情报", {}
 
@@ -979,7 +1040,7 @@ def _evaluate_third_party(
     if not isinstance(block, Mapping) or not block:
         return True, "", {}
 
-    pool = _build_country_pool(state)
+    pool = _country_pool(state)
     if len(pool) < 2:
         return False, "第三方情报不足，无法判断大国博弈", {}
 
@@ -1680,6 +1741,21 @@ def select_turn_event(
     prediction: Any = None,
     catalog: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any] | None:
+    """确定性筛选并实例化本回合事件；未触发时返回 ``None``。
+
+    国家池在此**只构建一次**并在整个评估过程（条件求值 / 目标绑定）复用。
+    """
+    if state is None:
+        return None
+    with _country_pool_scope(state):
+        return _select_turn_event_impl(state, prediction, catalog)
+
+
+def _select_turn_event_impl(
+    state: Any,
+    prediction: Any = None,
+    catalog: list[dict[str, Any]] | None = None,
+) -> dict[str, Any] | None:
     """确定性筛选并实例化本回合事件；未触发时返回 ``None``。"""
     if state is None:
         return None
@@ -1918,6 +1994,22 @@ def compute_brewing_situations(
     catalog: list[dict[str, Any]] | None = None,
     top_k: int = 3,
 ) -> list[dict[str, Any]]:
+    """扫描未触发事件，返回满足度 ``>= 60%`` 的高权重 Top K 预警。
+
+    国家池在此**只构建一次**并在整个扫描过程复用（原实现每个事件重建一次）。
+    """
+    if state is None or top_k <= 0:
+        return []
+    with _country_pool_scope(state):
+        return _compute_brewing_situations_impl(state, prediction, catalog, top_k)
+
+
+def _compute_brewing_situations_impl(
+    state: Any,
+    prediction: Any = None,
+    catalog: list[dict[str, Any]] | None = None,
+    top_k: int = 3,
+) -> list[dict[str, Any]]:
     """扫描未触发事件，返回满足度 ``>= 60%`` 的高权重 Top K 预警。"""
     if state is None or top_k <= 0:
         return []
@@ -2001,7 +2093,7 @@ def _ensure_neighbor(state: Any, code: str) -> dict[str, Any]:
     for neighbor in neighbors:
         if isinstance(neighbor, MutableMapping) and str(neighbor.get("code", "")).upper() == code:
             return neighbor
-    entry = _build_country_pool(state, include_player=True).get(code, {})
+    entry = _country_pool(state, include_player=True).get(code, {})
     name = str(entry.get("name") or entry.get("display_name") or code)
     neighbor = {
         "code": code,
