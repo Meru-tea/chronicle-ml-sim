@@ -5,12 +5,16 @@ from __future__ import annotations
 import copy
 import functools
 import json
+import logging
 import threading
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
+# `EngineError` 已迁移到 `backend.errors`，此处 re-export 保证
+# `backend.engine.EngineError is backend.errors.EngineError`，旧调用方无需改动。
+from .errors import EngineError
 from .inference import METRIC_KEYS, ModelGateway
 from .paths import get_resource_path
 from .regime import (
@@ -72,11 +76,15 @@ from . import peace as peace_module
 from . import wars as wars_module
 from .code_aliases import load_code_aliases
 
+logger = logging.getLogger(__name__)
+
 ERA_ORDER = ("era1_ancient", "era2_renaissance", "era3_imperial", "era4_modern")
 VALID_DIFFICULTIES = ("standard", "hardcore")
 MAX_CRISIS_TURNS = 2
 # 单个 AI 邻国两次敌对行动（最后通牒 / 禁运 / 反玩家包围网）之间至少间隔的回合数。
 HOSTILE_COOLDOWN_TURNS = 2
+# 邻国聚类缓存的容量上限：超限即整体清空，防止长局内存无限增长。
+NEIGHBOR_CLUSTER_CACHE_LIMIT = 512
 # 每回合允许的敌对行动总数（宣战不计入，保持原有宣战节奏）。
 MAX_HOSTILE_ACTIONS_PER_TURN = 1
 HOSTILE_DISPATCH_KINDS = frozenset({"ultimatum", "embargo", "coalition"})
@@ -115,6 +123,7 @@ def _event_catalog(era_id: str) -> list[dict[str, Any]]:
         try:
             catalog = event_engine.load_era_event_catalog(key)
         except Exception:  # pragma: no cover - 事件库缺失时优雅降级
+            logger.warning("加载事件库失败，回退空目录：%s", key, exc_info=True)
             catalog = []
         _EVENT_CATALOG_CACHE[key] = catalog
     return catalog
@@ -286,15 +295,6 @@ MODEL_LABELS = {
     "lda_model": "LDA",
     "knn_model": "kNN",
 }
-
-
-class EngineError(Exception):
-    """可映射为 HTTP 状态码的引擎错误。"""
-
-    def __init__(self, message: str, status_code: int = 400) -> None:
-        super().__init__(message)
-        self.message = message
-        self.status_code = status_code
 
 
 def _year_label(year: int) -> str:
@@ -767,6 +767,7 @@ class SimulationEngine:
         try:
             table = load_code_aliases()
         except Exception:  # pragma: no cover - 别名表缺失时优雅降级
+            logger.warning("加载 code_aliases 失败，回退空别名表", exc_info=True)
             return {}
         era_id = str(state.era_id or "").strip().lower()
         if era_id in table:
@@ -1411,6 +1412,7 @@ class SimulationEngine:
                 top_k=3,
             )
         except Exception:  # pragma: no cover - 预警计算永不阻断主流程
+            logger.warning("预警计算失败，回退空列表", exc_info=True)
             return []
 
     @staticmethod
@@ -1548,6 +1550,7 @@ class SimulationEngine:
                                 "centroid": list(props.get("centroid", [0.0, 0.0])),
                             }
                 except Exception:
+                    logger.warning("解析地图要素索引失败，回退空表", exc_info=True)
                     index = {}
         self._map_features_cache[state.era_id] = index
         return index
@@ -1783,9 +1786,12 @@ class SimulationEngine:
             merged["cluster_label"] = str(
                 entry.get("cluster_label", base_assignment.get("cluster_label", ""))
             )
+            if len(self._neighbor_cluster_cache) >= NEIGHBOR_CLUSTER_CACHE_LIMIT:
+                self._neighbor_cluster_cache.clear()
             self._neighbor_cluster_cache[cache_key] = dict(merged)
             return merged
         except Exception:
+            logger.warning("邻国聚类缓存计算失败，回退基础分配", exc_info=True)
             return dict(base_assignment)
 
     def _compute_diplomacy_availability(
@@ -2893,8 +2899,8 @@ class SimulationEngine:
         self._sync_regime_budget_limit(state)
         pred = state.gateway.predict_cabinet_and_stacking(state.ml_state(), state.sliders, state.neighbors)
         lda_val = state.gateway.predict_lda_scalar(state.ml_state(), state.sliders, state.neighbors)
-        from .regime import _ml_diagnostics
-        diag, readings = _ml_diagnostics(
+        from .regime import ml_diagnostics
+        diag, readings = ml_diagnostics(
             state.era_id,
             float(regime["meter_value"]),
             pred,
@@ -3663,6 +3669,7 @@ class SimulationEngine:
             )
             svm_win_rate = float(outcome["attacker_win_rate"])
         except Exception:  # pragma: no cover - 模型不可用时回退中性胜率
+            logger.warning("战争结果模型不可用，回退中性胜率", exc_info=True)
             svm_win_rate = 0.5
 
         result = act_on_background_country(
@@ -6232,6 +6239,7 @@ class SimulationEngine:
                 state, prediction, catalog=_dynamic_event_catalog(state)
             )
         except Exception:  # pragma: no cover - 事件引擎异常绝不阻断回合推进
+            logger.warning("回合事件选择失败，本回合不发放事件卡", exc_info=True)
             card = None
         if card is not None:
             card["engine_managed"] = True

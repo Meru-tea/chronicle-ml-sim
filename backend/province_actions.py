@@ -21,8 +21,10 @@ import math
 from collections.abc import Mapping
 from typing import Any
 
+from backend.errors import EngineError
 from backend.paths import get_resource_path
 from backend.province import aggregate_country_provinces, aggregate_provinces_by_owner
+from backend.state_utils import clamp
 
 PROVINCE_ACTIONS: tuple[str, ...] = ("develop_invest", "fortify", "assault")
 
@@ -44,9 +46,7 @@ _PROVINCE_CACHE: dict[str, dict[str, dict[str, Any]]] = {}
 
 
 def _engine_error(message: str, status_code: int = 400) -> Exception:
-    """延迟导入 `EngineError`，避免 `backend.engine` ↔ 本模块的循环导入。"""
-    from backend.engine import EngineError
-
+    """构造 `EngineError`；错误类型已抽到 `backend.errors`，不再延迟导入 engine。"""
     return EngineError(message, status_code)
 
 
@@ -214,7 +214,9 @@ def _spend_economy(state: Any, amount: float) -> None:
     metrics = getattr(state, "metrics", None)
     if not isinstance(metrics, dict):
         return
-    metrics["economy"] = round(max(0.0, float(metrics.get("economy", 0.0)) - float(amount)), 2)
+    metrics["economy"] = round(
+        clamp(float(metrics.get("economy", 0.0)) - float(amount), 0.0, 100.0), 2
+    )
 
 
 def act_province(state: Any, province_id: str, action: str) -> dict[str, Any]:

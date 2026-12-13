@@ -1,4 +1,4 @@
-"""FastAPI 入口：6 个 RESTful API + 静态地图/前端托管。"""
+"""FastAPI 入口：RESTful API（时代 / 回合 / 事件 / 外交 / 省份 / 属国等）+ 静态地图与前端托管。"""
 
 from __future__ import annotations
 

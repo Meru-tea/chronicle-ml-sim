@@ -17,6 +17,8 @@ import math
 from collections.abc import Iterable, Mapping
 from typing import Any
 
+from backend.state_utils import clamp
+
 CORE_MANPOWER_BONUS = 1.15
 OCCUPIED_MANPOWER_RATIO = 0.45
 AUTONOMY_BASE = 0.35
@@ -29,8 +31,9 @@ TECH_PROD_WEIGHT = 0.4
 TECH_SATURATION = 0.02
 
 
-def _clamp(value: float, lo: float = 0.0, hi: float = 100.0) -> float:
-    return max(lo, min(hi, float(value)))
+# 限幅统一走 `backend.state_utils.clamp`（含 NaN / ±Inf 防护）；
+# 保留模块内 `_clamp` 别名，既有内部与测试调用零改动。
+_clamp = clamp
 
 
 def _field(obj: Any, key: str, default: Any = None) -> Any:

@@ -19,11 +19,15 @@
 
 from __future__ import annotations
 
+import logging
 import math
 from collections.abc import Iterable, Mapping, MutableMapping
 from typing import Any
 
 from backend.paths import get_resource_path
+from backend.state_utils import clamp
+
+logger = logging.getLogger(__name__)
 
 # --------------------------------------------------------------------------- #
 # 常量
@@ -137,15 +141,9 @@ def _as_int(value: Any, default: int = 0) -> int:
         return default
 
 
-def _clamp(value: float, lo: float = 0.0, hi: float = 100.0) -> float:
-    """限幅；非有限值（``NaN`` / ``±Inf``）直接回落到下界，绝不让 ``NaN`` 过审。"""
-    try:
-        number = float(value)
-    except (TypeError, ValueError):
-        return float(lo)
-    if not math.isfinite(number):
-        return float(lo)
-    return max(lo, min(hi, number))
+# 限幅统一走 `backend.state_utils.clamp`（含 NaN / ±Inf 防护）；
+# 保留模块内 `_clamp` 别名，既有内部与测试调用零改动。
+_clamp = clamp
 
 
 def _finite_or_none(value: Any) -> float | None:
@@ -239,6 +237,7 @@ def _load_json(relative_path: str) -> dict[str, Any]:
     try:
         path = get_resource_path(relative_path)
     except Exception:  # pragma: no cover - 资源路径异常时优雅降级
+        logger.warning("属国资源路径解析失败：%s", relative_path, exc_info=True)
         return {}
     try:
         import json
@@ -246,6 +245,7 @@ def _load_json(relative_path: str) -> dict[str, Any]:
         with open(path, encoding="utf-8") as handle:
             payload = json.load(handle)
     except Exception:
+        logger.warning("属国名册读取失败：%s", relative_path, exc_info=True)
         return {}
     return payload if isinstance(payload, dict) else {}
 

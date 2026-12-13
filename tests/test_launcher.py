@@ -275,6 +275,7 @@ def test_spec_hiddenimports_cover_every_module_referenced_by_model_joblibs():
     """
     import importlib.util
     import re
+    import zlib
 
     _, namespace = _execute_spec()
     hidden = set(namespace["a"].kwargs["hiddenimports"])
@@ -282,7 +283,12 @@ def test_spec_hiddenimports_cover_every_module_referenced_by_model_joblibs():
     pattern = re.compile(rb"(?:sklearn|scipy)\.[A-Za-z0-9_.]{1,80}")
     candidates: set[str] = set()
     for path in sorted((ROOT / "models").glob("era*/*.joblib")):
-        for match in pattern.finditer(path.read_bytes()):
+        raw = path.read_bytes()
+        try:
+            raw = zlib.decompress(raw)
+        except zlib.error:
+            pass
+        for match in pattern.finditer(raw):
             parts = match.group(0).decode("ascii", "ignore").rstrip(".").split(".")
             for end in range(len(parts), 1, -1):
                 candidates.add(".".join(parts[:end]))

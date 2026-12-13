@@ -85,6 +85,11 @@ from sklearn.tree import DecisionTreeClassifier
 warnings.filterwarnings("ignore", category=ConvergenceWarning)
 warnings.filterwarnings("ignore", category=FutureWarning, module="sklearn.svm")
 
+try:  # 以 `python ml_pipeline/train_era*.py` 直接运行时包路径不可用
+    from ml_pipeline.train_common import carry_over_sidecars
+except ImportError:  # pragma: no cover - 脚本模式回退
+    from train_common import carry_over_sidecars
+
 ROOT = Path(__file__).resolve().parents[1]
 DATA_PATH = ROOT / "data" / "processed" / "era3.csv"
 CONFIG_PATH = ROOT / "backend" / "era_configs" / "era3.json"
@@ -1257,26 +1262,6 @@ def backtest_1914(frame: pd.DataFrame) -> dict[str, Any]:
     }
 
 
-def _carry_over_sidecars(metrics: dict[str, Any]) -> dict[str, Any]:
-    """保留 ``ml_pipeline/train_combat_v3`` 写入的侧栏。
-
-    本脚本不生成 ``war_outcome_model_v3`` / ``ncp_weights``，但会整体覆盖
-    ``metrics.json``；这两个块描述的 ``bundle_v3.joblib`` 并未在此重训，
-    因此必须原样保留，否则 base 重训会静默丢掉战争结果模型与 NCP 权重的记录。
-    """
-    path = OUTPUT_DIR / "metrics.json"
-    if not path.exists():
-        return metrics
-    try:
-        existing = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return metrics
-    for key in ("war_outcome_model_v3", "ncp_weights"):
-        if key not in metrics and key in existing:
-            metrics[key] = existing[key]
-    return metrics
-
-
 def export(bundle: dict[str, Any], metrics: dict[str, Any]) -> None:
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     joblib.dump(bundle, OUTPUT_DIR / "bundle.joblib", compress=3)
@@ -1304,12 +1289,10 @@ def export(bundle: dict[str, Any], metrics: dict[str, Any]) -> None:
         OUTPUT_DIR / "knn_mirror.joblib",
         compress=3,
     )
-    (OUTPUT_DIR / "metrics.json").write_text(
-        json.dumps(
-            _carry_over_sidecars(_round_nested(metrics)),
-            ensure_ascii=False,
-            indent=2,
-        ),
+    metrics_path = OUTPUT_DIR / "metrics.json"
+    payload = carry_over_sidecars(metrics_path, _round_nested(metrics))
+    metrics_path.write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
 

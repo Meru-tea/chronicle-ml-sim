@@ -20,6 +20,7 @@
 
 from __future__ import annotations
 
+import logging
 import math
 from collections.abc import Iterable, Mapping
 from typing import Any
@@ -32,6 +33,9 @@ from backend.countries import (
     compute_systemic_pressure,
     get_relation,
 )
+from backend.state_utils import clamp
+
+logger = logging.getLogger(__name__)
 
 BACKGROUND_STANCES: tuple[str, ...] = (
     "independent",
@@ -95,8 +99,9 @@ ACTION_COSTS: dict[str, int] = {
 
 
 # --------------------------------------------------------------- 基础工具
-def _clamp(value: float, lo: float = 0.0, hi: float = 100.0) -> float:
-    return max(lo, min(hi, float(value)))
+# 限幅统一走 `backend.state_utils.clamp`（含 NaN / ±Inf 防护）；
+# 保留模块内 `_clamp` 别名，既有内部与测试调用零改动。
+_clamp = clamp
 
 
 def _as_float(value: Any, default: float = 0.0) -> float:
@@ -234,6 +239,9 @@ def resolve_background_target(
         try:
             return str(resolve_geo_code(era_id, code_text))
         except Exception:  # pragma: no cover - 别名表异常不应阻断外交
+            logger.warning(
+                "GeoJSON 码解析失败：era=%s code=%s", era_id, code_text, exc_info=True
+            )
             return code_text
 
     def _eligible(entry: Any) -> bool:
@@ -255,6 +263,7 @@ def resolve_background_target(
     try:
         semantic = str(resolve_actor_code(era_id, upper))
     except Exception:  # pragma: no cover
+        logger.warning("语义国码解析失败：era=%s code=%s", era_id, upper, exc_info=True)
         semantic = upper
 
     for code_text in (semantic, upper, _geo(upper), _geo(semantic)):

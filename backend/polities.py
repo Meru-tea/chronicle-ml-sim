@@ -21,6 +21,8 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+from backend.state_utils import clamp
+
 # ---------------------------------------------------------------- 枚举与常量
 TIER_VALUES: tuple[str, ...] = (
     "great",
@@ -180,8 +182,9 @@ def _as_float(value: Any, default: float = 0.0) -> float:
         return float(default)
 
 
-def _clamp(value: float, lo: float = 0.0, hi: float = 100.0) -> float:
-    return max(lo, min(hi, float(value)))
+# 限幅统一走 `backend.state_utils.clamp`（含 NaN / ±Inf 防护）；
+# 保留模块内 `_clamp` 别名，既有内部与测试调用零改动。
+_clamp = clamp
 
 
 def normalize_tier(value: Any, kind: str | None = None) -> str:

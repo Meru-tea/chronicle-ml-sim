@@ -21,12 +21,15 @@ import copy
 import contextvars
 import hashlib
 import json
+import logging
 import math
 import re
 from collections.abc import Iterable, Mapping, MutableMapping
 from typing import Any
 
 from backend.paths import get_resource_path
+
+logger = logging.getLogger(__name__)
 
 # --------------------------------------------------------------------------- #
 # 常量
@@ -447,6 +450,7 @@ def _load_json_events(relative_path: str) -> list[dict[str, Any]]:
     try:
         path = get_resource_path(relative_path)
     except Exception:  # pragma: no cover - 资源路径损坏时优雅降级
+        logger.warning("事件资源路径解析失败：%s", relative_path, exc_info=True)
         return []
     if not path.exists():
         return []
@@ -617,6 +621,7 @@ def _set_flag(state: Any, flag: str) -> None:
             _set_field(state, "event_flags", set())
             event_flags = _field(state, "event_flags", set())
         except Exception:  # pragma: no cover - 不可写对象
+            logger.warning("写入 event_flags 失败，退化为只读判断", exc_info=True)
             event_flags = None
     if isinstance(event_flags, set):
         event_flags.add(name)
@@ -838,7 +843,7 @@ def _resolve_code_variants(era_id: str, raw: str) -> set[str]:
         variants.add(str(resolve_geo_code(era_id, raw)).upper())
         variants.add(str(resolve_actor_code(era_id, raw)).upper())
     except Exception:
-        pass
+        logger.warning("解析国码别名失败：era=%s raw=%s", era_id, raw, exc_info=True)
     variants.discard("")
     return variants
 
