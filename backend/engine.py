@@ -5636,14 +5636,21 @@ class SimulationEngine:
         declared_war_this_turn = False
         annexed_this_turn = False
         hostile_actions_this_turn = 0
+        # 玩家本国也在 `state.neighbors` 投影内（便于外交页统一取数），但 AI 自主行动
+        # 必须严格排除玩家：否则「盟友{我国}重申条约支持」「{我国}向小国施压」会自我
+        # 扮演，凭空产生经济 +1 / 社会 +1 的自我输血管道。
         hostile_neighbors = [
             n
             for n in state.neighbors
-            if float(n.get("relation", 0.0)) <= hostile_rel_thresh
+            if str(n.get("code")) != player_code
+            and float(n.get("relation", 0.0)) <= hostile_rel_thresh
             and n.get("status") not in {"allied", "truce", "at_war"}
         ]
 
         for idx, neighbor in enumerate(state.neighbors):
+            code = str(neighbor["code"])
+            if code == player_code:
+                continue
             code = str(neighbor["code"])
             name = str(neighbor["display_name"])
             status = str(neighbor.get("status", "active"))
@@ -5920,11 +5927,15 @@ class SimulationEngine:
                     )
                     summary.append(f"【保卫战爆发】{minor['display_name']} 拒绝 {agg['display_name']} 胁迫，全面开战自保！")
 
+        player_code = str(state.config.get("player_country", ""))
         if active_crises < 2 and state.current_turn >= 2 and state.current_turn % 3 == 2:
             for idx, neighbor in enumerate(state.neighbors):
                 if neighbor.get("status") == "at_war":
                     continue
                 code = str(neighbor["code"])
+                # 背景小国的边境施压只能由 AI 国家发起，玩家本国的扩张走省份行动。
+                if code == player_code:
+                    continue
                 if (state.current_turn + idx) % 2 != 0:
                     continue
                 candidates = [

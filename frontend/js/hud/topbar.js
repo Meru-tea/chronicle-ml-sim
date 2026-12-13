@@ -319,6 +319,8 @@ function metricCardHtml(key) {
 
 export function renderTopbar() {
   const { game, ui } = store;
+  /* 未选定剧本前隐藏常驻 HUD：避免主菜单阶段闪现英文占位指标与「危急 0」。 */
+  document.body.classList.toggle('is-pregame', !game.eraId);
 
   const flagBox = $('#player-flag');
   if (flagBox && flagBox.dataset.code !== game.playerCode) {

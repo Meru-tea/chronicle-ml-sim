@@ -8,7 +8,7 @@ import { api } from './api.js';
 import { num, clamp } from './format.js';
 import { store, isEngineBusy } from './state.js';
 import { toast } from './toast.js';
-import { renderLegend } from './hud/shell.js';
+import { renderLegend, resetDockScroll } from './hud/shell.js';
 import { setPreviewStatus } from './hud/domestic.js';
 import { hideMetricTip } from './hud/topbar.js';
 
@@ -161,6 +161,7 @@ function normalizeSliderDefs(defs) {
       key: String(def.key ?? def.id ?? `policy_${index}`),
       label: String(def.label ?? def.key ?? ''),
       hint: String(def.hint ?? ''),
+      description: String(def.description ?? ''),
       min,
       max,
       step: step > 0 ? step : 1,
@@ -303,6 +304,8 @@ export async function startEra(eraId, options = {}) {
       startingEra: null,
       selectedProvince: null,
     });
+    /* 新剧本从面板顶部开始：绝不继承上一局的滚动偏移。 */
+    resetDockScroll();
 
     closeMainMenu();
     await loadEraMap(
