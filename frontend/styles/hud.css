@@ -1346,7 +1346,7 @@ body.dock-collapsed .dock {
 /* --------------------------------------------------------------------------
    视口适配：1280×720 为最小设计尺寸，左侧侧栏按视口平滑收缩
    -------------------------------------------------------------------------- */
-@media (max-width: 1360px) {
+@media (max-width: 1366px) {
   :root { --dock-side-w: min(444px, calc(100vw - 24px)); }
   .hud-top { grid-template-columns: 206px 156px minmax(0, 1fr) auto; gap: var(--space-3); }
   .dock-tab-hint { display: none; }
@@ -2135,7 +2135,7 @@ body.hud-hidden #toast-root {
   bottom: var(--space-4);
 }
 
-@media (max-width: 1360px) {
+@media (max-width: 1366px) {
   .wartime-bar {
     width: min(600px, calc(100vw - var(--dock-side-w) - 278px));
     min-width: 440px;

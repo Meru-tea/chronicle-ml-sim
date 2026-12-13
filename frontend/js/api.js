@@ -114,11 +114,12 @@ export const api = {
     }));
   },
 
-  /** POST /api/turn/preview */
-  previewTurn(eraId, sliders) {
+  /** POST /api/turn/preview（可选 signal：新推演 / 换局时中止在途请求） */
+  previewTurn(eraId, sliders, signal) {
     return guard('previewTurn', () => request('/api/turn/preview', {
       method: 'POST',
       body: { era_id: eraId, sliders: { ...sliders } },
+      signal,
     }));
   },
 
@@ -203,6 +204,22 @@ export const api = {
   /** GET /api/models/guide */
   modelGuide() {
     return guard('modelGuide', () => request('/api/models/guide'));
+  },
+
+  /**
+   * 静默探测后端是否已有进行中的对局。
+   *
+   * 直连 request（绕过 guard），因此 409 / 网络失败 / 无对局都不会弹出错误 Toast，
+   * 也不会写入全局错误广播，仅返回布尔值供引导页决定下一步。
+   */
+  async probeActiveGame() {
+    try {
+      await request('/api/turn/xray');
+      return true;
+    } catch (error) {
+      if (error?.name === 'AbortError') throw error;
+      return false;
+    }
   },
 };
 

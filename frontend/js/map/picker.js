@@ -1,13 +1,14 @@
 /* ==========================================================================
    picker.js — O(1) 省份拾取（零射线检测）
 
-   provinces_id.png 载入后一次性绘入离屏 Canvas（下采样至 2048 × 1024，
-   imageSmoothingEnabled = false）并缓存 Uint8ClampedArray；之后 pickAtUv(u, v)
-   只是数组索引 + RGB → idx 解码，u 自动环绕支持东西经无缝循环。
+   provinces_id.png 载入后一次性绘入全分辨率离屏 Canvas（4096 × 2048，
+   imageSmoothingEnabled = false），逐像素解码为 Uint16Array（4096×2048×2B = 16 MB）。
+   不再降采样：细碎公国 / 小岛的 1–2px 省份不会被采样丢掉。
+   之后 pickAtUv(u, v) 只是数组索引，u 自动环绕支持东西经无缝循环。
    ========================================================================== */
 
-const DEFAULT_WIDTH = 2048;
-const DEFAULT_HEIGHT = 1024;
+const DEFAULT_WIDTH = 4096;
+const DEFAULT_HEIGHT = 2048;
 
 function wrap01(value) {
   return ((value % 1) + 1) % 1;
@@ -22,8 +23,8 @@ function clamp01(value) {
 export class ProvincePicker {
   /**
    * @param {object} [options]
-   * @param {number} [options.width=2048] 离屏缓存宽（源图 4096 的一半）
-   * @param {number} [options.height=1024]
+   * @param {number} [options.width=4096] 缓存宽（与 provinces_id.png 同分辨率）
+   * @param {number} [options.height=2048]
    */
   constructor({ width = DEFAULT_WIDTH, height = DEFAULT_HEIGHT } = {}) {
     this.width = width;
@@ -35,7 +36,7 @@ export class ProvincePicker {
   }
 
   /**
-   * 一次性栅格化 provinces_id.png。
+   * 一次性栅格化 provinces_id.png（全分辨率，不降采样）。
    * @param {HTMLImageElement|HTMLCanvasElement|ImageBitmap} image
    */
   load(image) {
@@ -48,7 +49,14 @@ export class ProvincePicker {
     ctx.imageSmoothingEnabled = false;
     ctx.clearRect(0, 0, this.width, this.height);
     ctx.drawImage(image, 0, 0, this.width, this.height);
-    this.pixels = ctx.getImageData(0, 0, this.width, this.height).data;
+    const rgba = ctx.getImageData(0, 0, this.width, this.height).data;
+    /* 小端 RGB → idx 直接存 Uint16Array（idx 上限 65535），拾取时零解码。 */
+    const pixels = new Uint16Array(this.width * this.height);
+    for (let i = 0, p = 0; i < pixels.length; i += 1, p += 4) {
+      const idx = rgba[p] + (rgba[p + 1] << 8) + (rgba[p + 2] << 16);
+      pixels[i] = idx > 0xffff ? 0 : idx;
+    }
+    this.pixels = pixels;
     this.ready = true;
     return this;
   }
@@ -85,11 +93,7 @@ export class ProvincePicker {
     if (!this.ready || !this.pixels) return null;
     const x = Math.min(this.width - 1, Math.floor(wrap01(u) * this.width));
     const y = Math.min(this.height - 1, Math.floor(clamp01(v) * this.height));
-    const offset = (y * this.width + x) * 4;
-    const r = this.pixels[offset];
-    const g = this.pixels[offset + 1];
-    const b = this.pixels[offset + 2];
-    const idx = r + g * 256 + b * 65536;
+    const idx = this.pixels[y * this.width + x];
     if (idx <= 0) return { idx: 0, province: null, ownerId: '' };
     const province = this.byIdx.get(idx) || null;
     return {
@@ -111,8 +115,8 @@ export class ProvincePicker {
     if (!this.ready || !this.pixels) return null;
     const x = Math.min(this.width - 1, Math.floor(wrap01(u) * this.width));
     const y = Math.min(this.height - 1, Math.floor(clamp01(v) * this.height));
-    const offset = (y * this.width + x) * 4;
-    return [this.pixels[offset], this.pixels[offset + 1], this.pixels[offset + 2]];
+    const idx = this.pixels[y * this.width + x];
+    return [idx & 0xff, (idx >> 8) & 0xff, (idx >> 16) & 0xff];
   }
 
   dispose() {

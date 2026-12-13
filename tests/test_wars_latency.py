@@ -12,6 +12,8 @@ import sys
 import time
 from pathlib import Path
 
+import pytest
+
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
@@ -31,6 +33,10 @@ from backend.wars import (  # noqa: E402
     ai_declare_war_candidates,
     side_codes,
 )
+
+
+# 4 回合 era4 时延回归 + 全量候选复刻对比：分钟级，默认排除在快测之外。
+pytestmark = pytest.mark.slow
 
 
 # --------------------------------------------------------------------------- #

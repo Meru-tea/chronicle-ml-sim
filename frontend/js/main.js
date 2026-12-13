@@ -7,7 +7,7 @@
  */
 
 import { api, onApiError } from './api.js';
-import { store, restoreUi, subscribe } from './state.js';
+import { store, restoreUi, subscribe, isEngineBusy } from './state.js';
 import { toast } from './toast.js';
 import { EraMap } from './map.js';
 import { loadFlagManifest } from './flags.js';
@@ -104,6 +104,10 @@ async function runProvinceAction(provinceId, action, label) {
     toast(`${label}：Phase 2 预留功能，解锁后开放。`, 'warn', 4200);
     return;
   }
+  if (isEngineBusy()) {
+    toast('回合结算中，请稍候再执行省份行动。', 'warn', 3600);
+    return;
+  }
   try {
     const data = await api.provinceAct(provinceId, action);
     const gamePatch = {};
@@ -196,12 +200,12 @@ function bindKeyboard() {
       toggleHud();
       return;
     }
-    if (event.key === 'b' || event.key === 'B') {
+    if ((event.key === 'b' || event.key === 'B') && !inField && !event.ctrlKey && !event.metaKey && !event.altKey) {
       event.preventDefault();
       toggleDock();
       return;
     }
-    if (event.key === 'g' || event.key === 'G') {
+    if ((event.key === 'g' || event.key === 'G') && !inField && !event.ctrlKey && !event.metaKey && !event.altKey) {
       event.preventDefault();
       void openGuide();
       return;

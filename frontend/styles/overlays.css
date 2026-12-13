@@ -9,7 +9,7 @@
   inset: 0;
   width: 100vw;
   height: 100vh;
-  z-index: 1200;
+  z-index: var(--z-overlay);
   pointer-events: none;
 }
 
@@ -45,7 +45,7 @@ body[data-era] .overlay-scrim.is-transparent,
   border-radius: 0;
   max-width: none;
   max-height: none;
-  z-index: 1200;
+  z-index: var(--z-overlay);
   overflow: hidden;
 }
 
@@ -59,7 +59,7 @@ body[data-era] .overlay-scrim.is-transparent,
   border: 0;
   border-radius: 0;
   background: transparent;
-  z-index: 1200;
+  z-index: var(--z-overlay);
   pointer-events: auto;
   overflow: hidden;
 }
@@ -967,7 +967,7 @@ body[data-era] .overlay-scrim.is-transparent,
   padding: 0;
   border: 0;
   box-shadow: none;
-  z-index: 1200;
+  z-index: var(--z-overlay);
   display: flex;
   align-items: stretch;
   justify-content: stretch;
@@ -2504,7 +2504,7 @@ body[data-era] .overlay-scrim.is-transparent,
   inset: 0;
   width: 100vw;
   height: 100vh;
-  z-index: 1200;
+  z-index: var(--z-overlay);
   background: transparent;
   pointer-events: auto;
   overflow: hidden;

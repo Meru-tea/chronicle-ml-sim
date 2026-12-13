@@ -31,6 +31,9 @@ from backend.main import app, engine as api_engine  # noqa: E402
 from backend.minor_country_fsm import compute_background_pressure  # noqa: E402
 from test_gameplay_ml import set_war_frontline, set_war_warscore  # noqa: E402
 
+# 四时代运行时集成（启动装载 / 背景国压力 / 战争动作 / 省份动作）：分钟级，默认排除在快测之外。
+pytestmark = pytest.mark.slow
+
 ERA_IDS = ("era1_ancient", "era2_renaissance", "era3_imperial", "era4_modern")
 EXPECTED_MAJORS = {
     "era1_ancient": 8,

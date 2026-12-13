@@ -52,9 +52,6 @@
 :root {
   --topbar-h: 64px;
   --layerbar-h: 40px;
-  --dock-h: 188px;
-  --dock-collapsed-h: 44px;
-  --dock-w: min(1320px, 100vw - 32px);
   --dock-side-w: min(504px, calc(100vw - 24px));
   /* F1 两级导航：外交 / 和谈子页的宽模式宽度（body.dock-wide） */
   --dock-wide-w: 720px;

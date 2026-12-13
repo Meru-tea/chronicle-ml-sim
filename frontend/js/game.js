@@ -6,7 +6,7 @@
 
 import { api } from './api.js';
 import { num, clamp } from './format.js';
-import { store } from './state.js';
+import { store, isEngineBusy } from './state.js';
 import { toast } from './toast.js';
 import { renderLegend } from './hud/shell.js';
 import { setPreviewStatus } from './hud/domestic.js';
@@ -15,8 +15,35 @@ import { hideMetricTip } from './hud/topbar.js';
 let previewTimer = null;
 let previewToken = 0;
 let xrayToken = 0;
+let previewController = null;
+let xrayController = null;
+let startInFlight = false;
 let mapInstance = null;
 let mapLoadToken = 0;
+
+/** 引擎互斥锁（回合结算 / 外交 / 政体决议 / 剧本载入期间禁止并发写入）。 */
+export { isEngineBusy };
+
+/** 中止在途预览请求并作废其令牌（换局 / 推进回合 / 重排推演时调用）。 */
+function cancelPreview() {
+  clearTimeout(previewTimer);
+  previewTimer = null;
+  previewToken += 1;
+  if (previewController) {
+    previewController.abort();
+    previewController = null;
+  }
+  if (store.game.previewPending) store.setGame({ previewPending: false });
+}
+
+/** 中止在途 xray 请求（令牌递增由 invalidateXray 统一负责）。 */
+function abortXray() {
+  xrayToken += 1;
+  if (xrayController) {
+    xrayController.abort();
+    xrayController = null;
+  }
+}
 
 const V2_DEFAULTS = Object.freeze({
   stability: 0,
@@ -166,10 +193,19 @@ export function normalizeNeighbors(raw) {
 
 export async function startEra(eraId, options = {}) {
   if (!eraId) return;
-  if (store.game.nextLocked) {
+  if (startInFlight) {
+    toast('剧本正在载入，请稍候。', 'warn');
+    return;
+  }
+  if (isEngineBusy()) {
     toast('回合结算中，请稍候切换时代。', 'warn');
     return;
   }
+  startInFlight = true;
+  /* 换局前先清空在途的推演 / 透视：令牌失效 + AbortController 中止，
+     避免上一局的响应在 resetGame 之后回写新局。 */
+  cancelPreview();
+  abortXray();
 
   const opts = typeof options === 'string'
     ? { difficulty: options }
@@ -284,26 +320,34 @@ export async function startEra(eraId, options = {}) {
   } catch (error) {
     store.setUi({ startingEra: null, startError: error?.message || '载入失败' });
     showMenuError(`剧本载入失败：${error?.message || '未知错误'}。请确认本地服务与模型包完整后重试。`);
+  } finally {
+    startInFlight = false;
   }
 }
 
 /* -------------------------------------------------------------- 推演 */
 
 export function schedulePreview({ immediate = false } = {}) {
-  if (!store.game.eraId || store.game.gameOver) return;
+  if (!store.game.eraId || store.game.gameOver || store.game.nextLocked) return;
   clearTimeout(previewTimer);
   const token = ++previewToken;
+  if (previewController) previewController.abort();
+  const controller = new AbortController();
+  previewController = controller;
   store.setGame({ previewPending: true });
   setPreviewStatus('推演中…', 'is-busy');
   previewTimer = setTimeout(async () => {
     try {
-      const data = await api.previewTurn(store.game.eraId, store.game.sliders);
+      const data = await api.previewTurn(store.game.eraId, store.game.sliders, controller.signal);
       if (token !== previewToken) return;
       applyPreview(data);
       setPreviewStatus('已推演', 'is-ok');
-    } catch {
+    } catch (error) {
+      /* 被新一次推演 / 换局中止：交给新请求接管状态，不写失败提示。 */
+      if (error?.name === 'AbortError') return;
       if (token === previewToken) setPreviewStatus('推演失败', 'is-error');
     } finally {
+      if (previewController === controller) previewController = null;
       if (token === previewToken) store.setGame({ previewPending: false });
     }
   }, immediate ? 0 : 300);
@@ -347,10 +391,13 @@ export async function nextTurn() {
   }
 
   const selectedOptionId = game.activeEvent ? game.selectedEventOptionId : null;
+  /* 推进回合前作废任何在途预览：迟到的 preview 响应会覆盖刚结算的新状态。 */
+  cancelPreview();
   store.setGame({ nextLocked: true });
 
   let triggered = null;
   let ended = false;
+  let failed = false;
   try {
     const data = await api.nextTurn(game.sliders, selectedOptionId);
     const previous = game.stateMetrics || {};
@@ -415,11 +462,14 @@ export async function nextTurn() {
 
     if (ended) toast('推演终局已生成。', 'ok');
   } catch {
-    /* api.js 已统一提示 */
+    /* api.js 已统一提示；本轮未结算，不得用 schedulePreview 覆盖本地真实状态 */
+    failed = true;
   } finally {
     store.setGame({ nextLocked: false });
     window.setTimeout(() => import('./charts.js').then(({ resizeAllCharts }) => resizeAllCharts()), 30);
   }
+
+  if (failed) return;
 
   if (ended) {
     const { openEndReport } = await import('./hud/endreport.js');
@@ -436,7 +486,7 @@ export async function nextTurn() {
 
 export async function performRegimeAction(actionId) {
   const { game } = store;
-  if (!actionId || !game.eraId || game.gameOver || game.regimeBusy) return null;
+  if (!actionId || !game.eraId || game.gameOver || game.regimeBusy || game.nextLocked) return null;
   store.setGame({ regimeBusy: true });
   try {
     const data = await api.regimeAct(actionId);
@@ -488,30 +538,38 @@ export async function performRegimeAction(actionId) {
 
 /** 缓存与在途请求一起失效；透视页可见时由 xray 订阅自动重拉。 */
 export function invalidateXray() {
-  xrayToken += 1;
+  abortXray();
   if (store.game.xray !== null) store.setGame({ xray: null });
 }
 
 export async function fetchXray() {
   if (!store.game.eraId) return;
-  const token = ++xrayToken;
+  abortXray();
+  const token = xrayToken;
+  const controller = new AbortController();
+  xrayController = controller;
   try {
-    const data = await api.xray();
+    const data = await api.xray(controller.signal);
     if (token !== xrayToken) return;
     store.setGame({ xray: data || {} });
-  } catch {
-    /* api.js 已统一提示 */
+  } catch (error) {
+    /* 被换局 / 新一轮透视中止时静默丢弃；其余错误由 api.js 统一提示。 */
+    if (error?.name === 'AbortError') return;
+  } finally {
+    if (xrayController === controller) xrayController = null;
   }
 }
 
-/** 探测后端是否已有进行中的对局（优先读 /api/models/guide 的 has_active_game 避免首次加载触发 409）。 */
+/**
+ * 探测后端是否已有进行中的对局（优先读 /api/models/guide 的 has_active_game）。
+ * 回退路径走 api.probeActiveGame()：409 无对局时静默返回 false，不弹错误 Toast。
+ */
 export async function probeActiveGame() {
   if (typeof store.game.guide?.has_active_game === 'boolean') {
     return store.game.guide.has_active_game;
   }
   try {
-    await api.xray();
-    return true;
+    return await api.probeActiveGame();
   } catch {
     return false;
   }

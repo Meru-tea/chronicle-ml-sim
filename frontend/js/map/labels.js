@@ -109,6 +109,14 @@ export class MapLabels {
     this._themeOverrides = { ...(options.theme || {}) };
     this._recomputeTheme();
 
+    /* 两层画布：arcsCanvas（动画弧线，底层） + canvas（静态标注，上层）。
+       战时脉动只重绘轻量的弧线层，国名 / 省名 / 首都星标层完全不参与。 */
+    this.arcsCanvas = document.createElement('canvas');
+    this.arcsCanvas.className = 'webgl-map-overlay webgl-map-arcs';
+    this.arcsCanvas.setAttribute('aria-hidden', 'true');
+    this.stage.appendChild(this.arcsCanvas);
+    this.arcCtx = this.arcsCanvas.getContext('2d');
+
     this.canvas = document.createElement('canvas');
     this.canvas.className = 'webgl-map-overlay';
     this.canvas.setAttribute('aria-hidden', 'true');
@@ -116,6 +124,7 @@ export class MapLabels {
     this.ctx = this.canvas.getContext('2d');
 
     this.provinces = [];
+    this.provincesById = new Map();
     this.countries = {};
     this.playerCode = null;
     this.playerName = '';
@@ -127,6 +136,7 @@ export class MapLabels {
     this.uvFlipV = false;
 
     this._needsDraw = true;
+    this._arcDirty = true;
     this._disposed = false;
     this._time = 0;
     this._raf = 0;
@@ -154,6 +164,10 @@ export class MapLabels {
   setMeta(provinces, countries) {
     this.provinces = Array.isArray(provinces) ? provinces.filter(Boolean) : [];
     this.countries = countries && typeof countries === 'object' ? countries : {};
+    /* province_id → province 预建索引：首都星标每帧都查，禁止每帧 new Map(...)。 */
+    this.provincesById = new Map(
+      this.provinces.map((province) => [String(province?.province_id || ''), province]),
+    );
     this.requestDraw();
   }
 
@@ -198,10 +212,13 @@ export class MapLabels {
     this.width = width;
     this.height = height;
     this.dpr = dpr;
-    this.canvas.width = Math.round(width * dpr);
-    this.canvas.height = Math.round(height * dpr);
-    this.canvas.style.width = `${width}px`;
-    this.canvas.style.height = `${height}px`;
+    for (const canvas of [this.canvas, this.arcsCanvas]) {
+      if (!canvas) continue;
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+    }
   }
 
   /**
@@ -211,6 +228,7 @@ export class MapLabels {
   requestDraw() {
     if (this._disposed) return;
     this._needsDraw = true;
+    this._arcDirty = true;
     this._schedule();
   }
 
@@ -219,16 +237,40 @@ export class MapLabels {
     this._raf = window.requestAnimationFrame(this._tick);
   }
 
-  /* 同步执行待绘制（仅供 _tick 消费；外部一律走 requestDraw 合并调度）。 */
-  _drawNow() {
+  /* 静态标注层：只在 move / resize / setState 之后重绘。 */
+  _drawStatic() {
     if (this._disposed) return;
-    this._needsDraw = false;
-    const time = this.activeWars.length > 0 ? performance.now() / 1000 : this._time;
-    try {
-      this.draw(time);
-    } catch (error) {
-      console.error('[webgl-map] overlay draw failed', error);
-    }
+    const ctx = this.ctx;
+    if (!ctx) return;
+    /* 时代切换（body[data-era] 变化）可能不触发 setTheme，每次重绘轻量重算底色。 */
+    this._recomputeTheme();
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    ctx.clearRect(0, 0, this.width, this.height);
+    if (!this.provinces.length && !Object.keys(this.countries).length) return;
+
+    const placed = [];
+    this._drawCountryLabels(ctx, placed);
+    this._drawColonialLabels(ctx, placed);
+    this._drawCapitalMarkers(ctx, placed);
+    this._drawProvinceLabels(ctx, placed);
+  }
+
+  /* 动画弧线层：战时每帧重绘，平时只在视图 / 状态变化时重绘一次。 */
+  _drawArcsLayer() {
+    if (this._disposed) return;
+    const ctx = this.arcCtx;
+    if (!ctx) return;
+    this._recomputeTheme();
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    ctx.clearRect(0, 0, this.width, this.height);
+    this._drawArcs(ctx, this._time);
+  }
+
+  /* 兼容旧入口：一次性重绘两层（外部 / 调试用）。 */
+  draw(time = this._time) {
+    this._time = Number(time) || 0;
+    this._drawStatic();
+    this._drawArcsLayer();
   }
 
   _tick(now) {
@@ -237,13 +279,27 @@ export class MapLabels {
     const animating = this.activeWars.length > 0;
     if (animating) {
       this._time = now / 1000;
-      this._needsDraw = true;
+      this._arcDirty = true;
     }
-    if (!this._needsDraw) return;
-    this._drawNow();
+    if (this._needsDraw) {
+      this._needsDraw = false;
+      try {
+        this._drawStatic();
+      } catch (error) {
+        console.error('[webgl-map] overlay draw failed', error);
+      }
+    }
+    if (this._arcDirty) {
+      this._arcDirty = false;
+      try {
+        this._drawArcsLayer();
+      } catch (error) {
+        console.error('[webgl-map] arc draw failed', error);
+      }
+    }
     /* 仅交战弧线脉动需要常驻循环；其余情况画完即停，
        下一次 requestDraw 再重新预约，避免空转 RAF。 */
-    if (this.activeWars.length > 0) this._schedule();
+    if (animating) this._schedule();
   }
 
   /* 文本宽度缓存：键含 font + letterSpacing + 文本，超限整表清空防无界增长。 */
@@ -276,6 +332,7 @@ export class MapLabels {
     this.renderer.off('dragend', this._onDragEnd);
     this._textWidthCache.clear();
     this.canvas.remove();
+    this.arcsCanvas.remove();
   }
 
   /* ------------------------------------------------------------ 坐标 */
@@ -328,23 +385,6 @@ export class MapLabels {
   }
 
   /* ------------------------------------------------------------ 绘制 */
-
-  draw(time = 0) {
-    const ctx = this.ctx;
-    if (!ctx) return;
-    /* 时代切换（body[data-era] 变化）可能不触发 setTheme，每帧轻量重算底色。 */
-    this._recomputeTheme();
-    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    ctx.clearRect(0, 0, this.width, this.height);
-    if (!this.provinces.length && !Object.keys(this.countries).length) return;
-
-    this._drawArcs(ctx, time);
-    const placed = [];
-    this._drawCountryLabels(ctx, placed);
-    this._drawColonialLabels(ctx, placed);
-    this._drawCapitalMarkers(ctx, placed);
-    this._drawProvinceLabels(ctx, placed);
-  }
 
   /* 大字号衬线国名统一入口：字距随字号微调，远景大字舒展大气。 */
   _applyLabelFont(ctx, fontPx) {
@@ -677,7 +717,7 @@ export class MapLabels {
     const zoom = this.renderer.zoom;
     const alpha = smoothstep(1.6, 2.2, zoom);
     if (alpha <= 0.01 || !this.states) return;
-    const byId = new Map(this.provinces.map((p) => [String(p.province_id || ''), p]));
+    const byId = this.provincesById;
     const radius = 6.5;
     for (const [code, state] of Object.entries(this.states)) {
       const capitalPid = state?.capital_province;
@@ -763,8 +803,12 @@ export class MapLabels {
     const mapWidth = renderer.projection.width;
     let dx = b.x - a.x;
     dx -= Math.round(dx / mapWidth) * mapWidth;
-    const p0 = renderer.worldToScreenRaw(a.x, a.y);
-    const p1 = renderer.worldToScreenRaw(a.x + dx, b.y);
+    /* 起点也取离视口中心最近的那份经度副本：跨日界线时 a / b 的世界坐标
+       可能分处地图两端，若不平移起点，弧线会被画到屏外而“消失”。 */
+    let startX = a.x;
+    startX -= Math.round((startX - renderer.center.x) / mapWidth) * mapWidth;
+    const p0 = renderer.worldToScreenRaw(startX, a.y);
+    const p1 = renderer.worldToScreenRaw(startX + dx, b.y);
     const ddx = p1.x - p0.x;
     const ddy = p1.y - p0.y;
     const bend = 0.2;

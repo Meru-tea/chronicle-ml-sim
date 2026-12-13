@@ -240,8 +240,13 @@ export class EraMap {
     tip.className = 'webgl-hover-tip map-hover-tip';
     tip.hidden = true;
     tip.setAttribute('aria-hidden', 'true');
-    this.renderer.stage.appendChild(tip);
+    /* 挂到 #app / body：脱离 #map（z-index: 1）的层叠上下文，
+       否则浮标永远被 HUD 与弹窗盖住。CSS 侧用 position: fixed 定位。 */
+    const host = document.getElementById('app') || document.body;
+    host.appendChild(tip);
     this.hoverTip = tip;
+    this._hoverTipKey = '';
+    this._hoverTipSize = { width: 0, height: 0 };
   }
 
   _bindRenderer() {
@@ -258,7 +263,14 @@ export class EraMap {
     this.renderer.on('contextmenu', (payload) => this._handleContextMenu(payload));
     this.renderer.on('dragstart', () => this.renderer.stage.classList.add('is-dragging'));
     this.renderer.on('dragend', () => this.renderer.stage.classList.remove('is-dragging'));
-    this.renderer.on('contextrestored', () => this.renderer.requestRender());
+    this.renderer.on('contextrestored', () => {
+      /* 上下文重建后 Three 侧纹理缓存全部失效，必须显式重传再重绘。 */
+      for (const texture of Object.values(this.textures || {})) {
+        if (texture) texture.needsUpdate = true;
+      }
+      if (this.lut?.texture) this.lut.texture.needsUpdate = true;
+      this.renderer.requestRender();
+    });
   }
 
   /* ------------------------------------------------------------ 载入 */
@@ -776,12 +788,23 @@ export class EraMap {
   _showHoverTip(province, payload) {
     if (!this.hoverTip) return;
     const ownerCode = this.lut.ownerOf(province);
-    this.hoverTip.innerHTML = this._tipHtml(province, ownerCode);
-    this.hoverTip.hidden = false;
+    /* 仅当省份 / 归属 / 图层变化或浮标原先隐藏时才重建 innerHTML，
+       同省内移动只更新 transform，避免每条 pointermove 触发整块重排。 */
+    const key = `${this._hoverIdx}|${ownerCode}|${this.mode}`;
+    if (this.hoverTip.hidden || key !== this._hoverTipKey) {
+      this.hoverTip.innerHTML = this._tipHtml(province, ownerCode);
+      this.hoverTip.hidden = false;
+      this._hoverTipKey = key;
+      this._hoverTipSize = {
+        width: this.hoverTip.offsetWidth,
+        height: this.hoverTip.offsetHeight,
+      };
+    }
     this._placeHoverTip(payload);
   }
 
   _hideHoverTip() {
+    this._hoverTipKey = '';
     if (!this.hoverTip || this.hoverTip.hidden) return;
     this.hoverTip.hidden = true;
     this.hoverTip.innerHTML = '';
@@ -792,8 +815,10 @@ export class EraMap {
     const rect = this.renderer.canvas.getBoundingClientRect();
     const x = payload.clientX - rect.left;
     const y = payload.clientY - rect.top;
-    const width = this.hoverTip.offsetWidth;
-    const height = this.hoverTip.offsetHeight;
+    /* 宽高来自 _showHoverTip 的缓存，避免每次移动都强制同步布局。 */
+    const size = this._hoverTipSize || { width: 0, height: 0 };
+    const width = size.width || this.hoverTip.offsetWidth;
+    const height = size.height || this.hoverTip.offsetHeight;
     let left = x + 16;
     if (left + width > rect.width - 8) left = x - width - 16;
     left = Math.max(8, Math.min(left, Math.max(8, rect.width - width - 8)));
@@ -946,6 +971,15 @@ export class EraMap {
     this.renderer?.dispose?.();
     this.lut?.dispose?.();
     this.picker?.dispose?.();
+    if (this._hoverRaf) {
+      window.cancelAnimationFrame(this._hoverRaf);
+      this._hoverRaf = 0;
+    }
+    this.hoverTip?.remove?.();
+    this.hoverTip = null;
+    if (typeof window !== 'undefined' && window.__eraMap === this) {
+      window.__eraMap = null;
+    }
   }
 }
 

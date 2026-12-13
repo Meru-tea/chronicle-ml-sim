@@ -507,7 +507,9 @@ export class ProvinceLut {
       data[s + 2] = Math.round(clamp(secondary[2], 0, 255));
       data[s + 3] = occupyStrength;
 
-      const numId = this.countryNum.get(owner) || 0;
+      /* 动态新主人（战局改属 / 新政权）没有预分配 country_num_id 时按需分配新号，
+         绝不退回 0：0 是海洋 ID，着色器会把它当成“无主”跳过渲染。 */
+      const numId = this._countryNumFor(owner);
       const f = (ROW_STATE * LUT_WIDTH + idx) * 4;
       data[f] = numId & 255;
       data[f + 1] = (numId >> 8) & 255;
@@ -527,6 +529,18 @@ export class ProvinceLut {
 
   _fallbackColor(code) {
     return BACKGROUND_PALETTE[hashString(code) % BACKGROUND_PALETTE.length];
+  }
+
+  /** owner 的 country_num_id：已注册直接返回，否则按需分配并缓存 1..65535。 */
+  _countryNumFor(owner) {
+    if (!owner) return 0;
+    const existing = this.countryNum.get(owner);
+    if (existing) return existing;
+    let num = 1;
+    while (num <= 65535 && this._numTaken(num)) num += 1;
+    if (num > 65535) return 0;
+    this.countryNum.set(owner, num);
+    return num;
   }
 
   _normalized(province, key) {

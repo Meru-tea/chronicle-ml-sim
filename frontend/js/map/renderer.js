@@ -115,12 +115,15 @@ export class MapRenderer {
     this._appliedPixelRatio = 0;
     this._interactionUntil = 0;
 
+    this._raf = 0;
+    this.failed = false;
+    /* 帧回调必须先绑定：invalidateSize() 会经由 _invalidate() 预约首帧。 */
+    this._frame = this._frame.bind(this);
     this._buildDom();
     this._buildRenderer();
     this._bindEvents();
     this.invalidateSize();
-    this._frame = this._frame.bind(this);
-    this._raf = window.requestAnimationFrame(this._frame);
+    this._scheduleFrame();
   }
 
   /* ------------------------------------------------------------ 构建 */
@@ -138,16 +141,8 @@ export class MapRenderer {
   }
 
   _buildRenderer() {
-    this.renderer = new THREE.WebGLRenderer({
-      canvas: this.canvas,
-      antialias: false,
-      alpha: false,
-      powerPreference: 'high-performance',
-      preserveDrawingBuffer: false,
-    });
-    this.renderer.setClearColor(0x0b1a17, 1);
-    this.renderer.autoClear = true;
-
+    /* 先把纯 JS 的场景 / uniform / 材质建好，再尝试拿 WebGL 上下文：
+       不可用时所有 setUniform / setTextures 调用仍然安全，只有绘制被跳过。 */
     this.scene = new THREE.Scene();
     this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10);
     this.camera.position.set(0, 0, 5);
@@ -181,6 +176,36 @@ export class MapRenderer {
     this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.material);
     this.mesh.frustumCulled = false;
     this.scene.add(this.mesh);
+
+    try {
+      this.renderer = new THREE.WebGLRenderer({
+        canvas: this.canvas,
+        antialias: false,
+        alpha: false,
+        powerPreference: 'high-performance',
+        preserveDrawingBuffer: false,
+      });
+      this.renderer.setClearColor(0x0b1a17, 1);
+      this.renderer.autoClear = true;
+    } catch (error) {
+      /* WebGL 初始化失败（禁用 GPU / 老显卡 / 无头环境）：降级但不阻断主菜单与 HUD。 */
+      console.error('[webgl-map] WebGL 初始化失败', error);
+      this.renderer = null;
+      this.failed = true;
+      this._buildFallbackNotice();
+    }
+  }
+
+  /* WebGL 不可用时的 #map 占位提示：纯本地 DOM，不含任何外链资源。 */
+  _buildFallbackNotice() {
+    this.canvas?.remove?.();
+    const notice = document.createElement('div');
+    notice.className = 'webgl-map-fallback';
+    notice.setAttribute('role', 'status');
+    notice.innerHTML = '<b>地图渲染不可用</b>'
+      + '<span>当前环境未能启用 WebGL，地图与省份交互已暂停；其余界面（主菜单、HUD、事件与回合推演）可正常使用。</span>';
+    this.stage?.appendChild(notice);
+    this.fallbackNotice = notice;
   }
 
   _bindEvents() {
@@ -235,7 +260,7 @@ export class MapRenderer {
         this.velocity.x = -dx / scale;
         this.velocity.y = dy / scale;
         this._clampCenter();
-        this._dirty = true;
+        this._invalidate();
         this._noteInteraction();
         /* 直接鼠标拖拽更新视图时也必须同步派发 'move'，标注层据此合并调度重绘。 */
         this._emitMove();
@@ -272,11 +297,6 @@ export class MapRenderer {
       this.emit('contextmenu', { uv, clientX: event.clientX, clientY: event.clientY, event });
     };
 
-    this._onDblClick = (event) => {
-      const uv = this.screenToUv(event.clientX, event.clientY);
-      this.emit('dblclick', { uv, clientX: event.clientX, clientY: event.clientY, event });
-    };
-
     this._onWheel = (event) => {
       event.preventDefault();
       const delta = event.deltaMode === 1 ? event.deltaY * 32 : event.deltaY;
@@ -297,8 +317,13 @@ export class MapRenderer {
 
     this._onContextRestored = () => {
       this._contextLost = false;
-      this._dirty = true;
+      this._invalidate();
       this.emit('contextrestored', {});
+    };
+
+    /* 切回前台时补一帧：后台期间 RAF 被浏览器暂停，恢复后需要重绘。 */
+    this._onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') this._invalidate();
     };
 
     this.canvas.addEventListener('pointerdown', this._onPointerDown);
@@ -311,6 +336,7 @@ export class MapRenderer {
     this.canvas.addEventListener('pointerleave', this._onLeave);
     this.canvas.addEventListener('webglcontextlost', this._onContextLost);
     this.canvas.addEventListener('webglcontextrestored', this._onContextRestored);
+    document.addEventListener('visibilitychange', this._onVisibilityChange);
   }
 
   _pinchSpan() {
@@ -371,7 +397,7 @@ export class MapRenderer {
     this.center.y = height / 2;
     this._recomputeMinZoom();
     this._clampCenter();
-    this._dirty = true;
+    this._invalidate();
     this._emitMove();
   }
 
@@ -512,7 +538,7 @@ export class MapRenderer {
       worldY: this.center.y - (point.y - this.height / 2) / scale,
     };
     this.flight = null;
-    this._dirty = true;
+    this._invalidate();
   }
 
   setZoom(zoom, { animate = false } = {}) {
@@ -522,7 +548,7 @@ export class MapRenderer {
     if (!animate) {
       this.zoom = target;
       this._clampCenter();
-      this._dirty = true;
+      this._invalidate();
     }
   }
 
@@ -547,7 +573,7 @@ export class MapRenderer {
     this.anchor = null;
     this.velocity.x = 0;
     this.velocity.y = 0;
-    this._dirty = true;
+    this._invalidate();
   }
 
   /** 立即定位（无动画）。 */
@@ -563,7 +589,7 @@ export class MapRenderer {
     this.flight = null;
     this.anchor = null;
     this._clampCenter();
-    this._dirty = true;
+    this._invalidate();
     this._emitMove();
   }
 
@@ -581,7 +607,7 @@ export class MapRenderer {
     if (provincesId) this.uniforms.uProvincesId.value = provincesId;
     if (terrain) this.uniforms.uTerrain.value = terrain;
     if (borderSdf) this.uniforms.uBorderSdf.value = borderSdf;
-    this._dirty = true;
+    this._invalidate();
   }
 
   /**
@@ -594,7 +620,7 @@ export class MapRenderer {
     const texHeight = Number(texture?.image?.height) || Number(height) || LUT_HEIGHT;
     if (this.uniforms.uLutWidth) this.uniforms.uLutWidth.value = texWidth;
     if (this.uniforms.uLutHeight) this.uniforms.uLutHeight.value = texHeight;
-    this._dirty = true;
+    this._invalidate();
   }
 
   setUniform(name, value) {
@@ -607,17 +633,28 @@ export class MapRenderer {
     } else {
       uniform.value = value;
     }
-    this._dirty = true;
+    this._invalidate();
   }
 
   setAnimate(enabled) {
     if (this.animate === Boolean(enabled)) return;
     this.animate = Boolean(enabled);
-    this._dirty = true;
+    this._invalidate();
   }
 
   requestRender() {
+    this._invalidate();
+  }
+
+  /** 置脏并（若空闲）预约一帧：静止时不再常驻 RAF，消除 60fps 空转。 */
+  _invalidate() {
     this._dirty = true;
+    this._scheduleFrame();
+  }
+
+  _scheduleFrame() {
+    if (this._disposed || this.failed || this._raf) return;
+    this._raf = window.requestAnimationFrame(this._frame);
   }
 
   /* ---------------------------------------------------- 动态分辨率 */
@@ -634,7 +671,7 @@ export class MapRenderer {
     if (Math.abs(target - this._appliedPixelRatio) < 0.001) return;
     this._appliedPixelRatio = target;
     this.renderer.setPixelRatio(target);
-    this._dirty = true;
+    this._invalidate();
   }
 
   /** 标记一次拖拽 / 缩放活动：立即降 DPR，并把恢复时刻推迟到停稳之后。 */
@@ -652,19 +689,21 @@ export class MapRenderer {
     this.pixelRatio = this._fullPixelRatio;
     this._interactionUntil = 0;
     this._appliedPixelRatio = this._fullPixelRatio;
-    this.renderer.setPixelRatio(this._fullPixelRatio);
-    this.renderer.setSize(width, height, false);
+    if (this.renderer) {
+      this.renderer.setPixelRatio(this._fullPixelRatio);
+      this.renderer.setSize(width, height, false);
+    }
     this.canvas.style.width = `${width}px`;
     this.canvas.style.height = `${height}px`;
     this._recomputeMinZoom();
     this._clampCenter();
-    this._dirty = true;
+    this._invalidate();
     this.emit('resize', { width, height, pixelRatio: this.pixelRatio });
   }
 
   _frame(now) {
+    this._raf = 0;
     if (this._disposed) return;
-    this._raf = window.requestAnimationFrame(this._frame);
     const dt = Math.min(64, now - (this._lastFrame || now));
     this._lastFrame = now;
 
@@ -727,9 +766,19 @@ export class MapRenderer {
     }
 
     if (moved) this._emitMove();
+
+    /* 仅在仍有动画（flight / 缩放缓动 / 惯性 / 脉动）/ 待绘脏标记时续帧，
+       否则自然停摆；任何 requestRender()/交互都会通过 _scheduleFrame 重启。 */
+    const zooming = Math.abs(this.zoomTarget - this.zoom) > 0.0005;
+    const gliding = !this.dragging
+      && (Math.abs(this.velocity.x) > 0.01 || Math.abs(this.velocity.y) > 0.01);
+    if (this._dirty || this.flight || this.animate || zooming || gliding || this._interactionUntil) {
+      this._scheduleFrame();
+    }
   }
 
   _render() {
+    if (!this.renderer) return;
     const viewW = this.width / this.scale();
     const viewH = this.height / this.scale();
     this.camera.left = this.center.x - viewW / 2;
@@ -756,6 +805,8 @@ export class MapRenderer {
     this._disposed = true;
     this._interactionUntil = 0;
     window.cancelAnimationFrame(this._raf);
+    this._raf = 0;
+    document.removeEventListener('visibilitychange', this._onVisibilityChange);
     this.canvas.removeEventListener('pointerdown', this._onPointerDown);
     this.canvas.removeEventListener('pointermove', this._onPointerMove);
     this.canvas.removeEventListener('pointerup', this._onPointerUp);
@@ -769,8 +820,9 @@ export class MapRenderer {
     this.material?.dispose?.();
     this.mesh?.geometry?.dispose?.();
     this.renderer?.dispose?.();
+    this.fallbackNotice?.remove?.();
     this.listeners.clear();
-    this.stage?.remove();
+    this.stage?.remove?.();
   }
 }
 
