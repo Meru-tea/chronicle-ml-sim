@@ -1801,7 +1801,7 @@ class SimulationEngine:
         neighbor_clusters: dict[str, int],
         svm_rates: dict[str, float],
     ) -> dict[str, dict[str, Any]]:
-        """EU4 风格硬关系门槛 + 4 源 ML（relation / Logistic / RBF SVM / KMeans）接受度拆解。"""
+        """硬关系门槛 + 4 源 ML（relation / Logistic / RBF SVM / KMeans）接受度拆解。"""
         all_avail: dict[str, dict[str, Any]] = {}
         # 未受信时代的胜负模型只输出兰彻斯特先验，不得继续标注 RBF SVM。
         svm_label = "RBF SVM" if state.gateway.war_outcome_trusted else "先验估算"
@@ -4713,7 +4713,7 @@ class SimulationEngine:
         neighbor["status"] = "truce"
         truce_turns = 4
 
-        # 若前端传入 EU4 自由勾选和约条款，则按条款组合逐项履约
+        # 若前端传入自由勾选和约条款，则按条款组合逐项履约
         if peace_terms:
             terms = list(dict.fromkeys(peace_terms))
             notes: list[str] = []

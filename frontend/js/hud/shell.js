@@ -219,10 +219,20 @@ export function renderMilitaryDockPanel() {
   root.innerHTML = `${renderMilitaryOverviewHtml(store.game)}${warsHtml}`;
 }
 
+function syncLayerButtons() {
+  const active = store.ui.mapMode;
+  for (const button of document.querySelectorAll('#layer-buttons [data-mode]')) {
+    const isActive = button.dataset.mode === active;
+    button.classList.toggle('is-active', isActive);
+    button.setAttribute('aria-pressed', String(isActive));
+  }
+}
+
 export function selectLayer(mode) {
   if (!LAYER_MODES.some((item) => item.id === mode)) return;
   store.setUi({ mapMode: mode });
   window.__eraMap?.setMode(mode);
+  syncLayerButtons();
   renderLegend();
 }
 
@@ -323,7 +333,7 @@ export function renderWartimeBar() {
     <button type="button"
             class="wb-act is-peace${hqReady ? ' is-peace-ready' : ''}"
             data-war-open-hq="${escapeHtml(code)}"
-            title="展开 EU4 战时司令部：7 项战术战略行动 + 勾选式和约条款谈判">
+            title="展开战时司令部：7 项战术战略行动 + 勾选式和约条款谈判">
       司令部 / 和谈
     </button>`;
 
@@ -536,6 +546,11 @@ export function bindShell() {
     applyDock,
   );
   subscribe(['countries', 'activeWars', 'eraId', 'gameOver'], renderMilitaryDockPanel);
+  subscribe(['ui.mapMode'], () => {
+    syncLayerButtons();
+    renderLegend();
+  });
+  subscribe(['ui.legendOpen'], renderLegend);
 
   bindDockNav(document);
   renderLayerButtons();

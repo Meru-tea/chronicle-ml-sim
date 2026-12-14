@@ -1,9 +1,9 @@
 /**
- * hud/diplomacy.js — 外交卡（EU4 风格门控 + ML 接受度拆解 + 多回合战局指挥）。
+ * hud/diplomacy.js — 外交卡（关系门控 + ML 接受度拆解 + 多回合战局指挥）。
  *
  * - 支持 improve_relations（「遣使修好」）与后端 diplomacy_availability[code]；
  * - 未达关系门槛的动作禁用并展示锁定徽标（如「需关系 ≥ +35」）；
- * - 可尝试的条约动作（同盟 / 商约 / 互不侵犯）展示 EU4 接受度徽标（✓ 同意 +16 / ✗ 拒绝 -12），
+ * - 可尝试的条约动作（同盟 / 商约 / 互不侵犯）展示接受度徽标（✓ 同意 +16 / ✗ 拒绝 -12），
  *   悬停或聚焦时弹出 ML 接受度拆解悬浮卡（双边关系 / Logistic / RBF SVM / KMeans）；
  * - 宣战翻面确认明确提示进入多回合动态战局；
  * - 交战中直接展示战分进度与 4 项战时指令（全面总攻 / 纵深防御 / 破交封锁 / 停战和谈）。
@@ -285,7 +285,7 @@ function showBreakdownTip(anchor, code, actionId, label) {
 
   tip.innerHTML = `
     <div class="db-head">
-      <span class="db-eyebrow">EU4 · ML 接受度拆解</span>
+      <span class="db-eyebrow">ML 接受度拆解</span>
       <strong class="db-title">${escapeHtml(label)}</strong>
     </div>
     ${gateHtml}
@@ -560,7 +560,7 @@ function frontHtml(code, result) {
   const actionsBlock = isAtWar
     ? `${wartimeSectionHtml(code, war || { enemy_code: code, warscore: 0, turns_at_war: 1, war_exhaustion: 0, stance: 'balanced' }, points)}
        <button type="button" class="btn btn-primary diplo-open-hq-btn" data-open-war-hq="${escapeHtml(code)}">
-         展开 EU4 战时司令部（7 项行动 & 勾选式和约）
+         展开战时司令部（7 项行动 & 勾选式和约）
        </button>`
     : `<div class="diplo-actions">${peacetimeActionsHtml(code, points)}</div>`;
 
@@ -579,7 +579,7 @@ function frontHtml(code, result) {
     <div class="diplo-front">
       <div class="card-head diplo-head">
         <div class="card-heading">
-          <span class="card-eyebrow">${isAtWar ? '战时交涉与前线指挥' : '外交互动 · EU4 接受度评估'}</span>
+          <span class="card-eyebrow">${isAtWar ? '战时交涉与前线指挥' : '外交互动 · 接受度评估'}</span>
           <h2 class="card-title">${renderFlagSvg(code, { size: 26, name })}${escapeHtml(name)}</h2>
           <p class="card-sub">关系 / ${escapeHtml(primary.term)} / ${escapeHtml(outcome)} 预估胜率</p>
         </div>
@@ -995,7 +995,7 @@ export async function performDiplomacy(code, actionId, card = null, peaceTerms =
   }
 }
 
-/* ------------------------------------------------ EU4 战时司令部与和约条款弹窗 */
+/* ------------------------------------------------ 战时司令部与和约条款弹窗 */
 
 /** 号召盟友的预估关价值变化：胜率越高、好感越好，代价越小（对齐 backend `call_to_arms_relation_cost`）。 */
 function callAllyCost(winRate, relation) {
@@ -1276,7 +1276,7 @@ function warHqHtml(code, result = null) {
   return `
     <div class="card-head">
       <div class="card-heading">
-        <span class="card-eyebrow">EU4 战时司令部 · 三维战局指挥与和约谈判</span>
+        <span class="card-eyebrow">战时司令部 · 三维战局指挥与和约谈判</span>
         <h2 class="card-title">${renderFlagSvg(code, { size: 28, name })}对 ${escapeHtml(name)} 战局（第 ${turns} 回合）</h2>
         <p class="card-sub">当前姿态：${escapeHtml(stanceLabel(stance))} · 联军 ${escapeHtml(outcome)} 回合胜率 ${escapeHtml(riskText(war.svm_win_rate))} · 厌战 ${Math.round(exhaustion)}%</p>
       </div>
@@ -1327,7 +1327,7 @@ function warHqHtml(code, result = null) {
 
         <section class="whq-col whq-peace-col">
           <div class="whq-peace-top">
-            <h3 class="whq-sec-title">EU4 停战和约条款（自由勾选）</h3>
+            <h3 class="whq-sec-title">停战和约条款（自由勾选）</h3>
             <span class="whq-peace-budget" id="whq-peace-budget">已选 0 / 战分 ${Math.max(0, Math.round(ws))}</span>
           </div>
           <div class="whq-peace-list">${peaceRows || '<p class="empty-note">暂无可用和约条款</p>'}</div>
@@ -1752,7 +1752,7 @@ function dockCountryActionsHtml(code) {
            展开旧版战时司令部（回退）
          </button>`
       : `<button type="button" class="btn btn-primary diplo-open-hq-btn" data-open-war-hq="${escapeHtml(code)}">
-           展开 EU4 战时司令部（7 项行动 & 勾选式和约）
+           展开战时司令部（7 项行动 & 勾选式和约）
          </button>`;
     return `${wartimeSectionHtml(code, war, points)}${hqBtn}`;
   }

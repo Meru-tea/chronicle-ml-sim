@@ -307,7 +307,7 @@ export const WARTIME_ACTIONS = Object.freeze([
   { id: 'war_guerrilla', label: '敌后游击', cost: 1, stance: null, group: 'strategic', hint: '激活敌后游击网：持续损耗敌军补给与兵力，国内代价低' },
   { id: 'war_call_ally', label: '号召盟友', cost: 0, stance: null, group: 'strategic', hint: '0 外交点 · 按战局胜率消耗盟国好感度，低胜算可能拒战并撕盟' },
   { id: 'war_mobilize', label: '战时总动员', cost: 1, stance: null, group: 'strategic', hint: '紧急拉升军力 +9、士气 +10%（经济 -5、社会 -4、警惕 GMM 异常）' },
-  { id: 'sue_peace', label: '停战和谈', cost: 1, stance: null, group: 'peace', hint: '打开 EU4 勾选式和约条款谈判（割地 / 赔款 / 裁军 / 解放小国）' },
+  { id: 'sue_peace', label: '停战和谈', cost: 1, stance: null, group: 'peace', hint: '打开勾选式和约条款谈判（割地 / 赔款 / 裁军 / 解放小国）' },
 ]);
 
 export const MINOR_ACTIONS = Object.freeze([
