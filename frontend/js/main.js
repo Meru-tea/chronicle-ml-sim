@@ -273,7 +273,13 @@ async function boot() {
 
   const map = ensureMap();
   bindTopbar({
-    onAdvance: () => void nextTurn(),
+    onAdvance: () => {
+      if (store.game.gameOver) {
+        void import('./hud/endreport.js').then(({ openEndReport }) => openEndReport());
+        return;
+      }
+      void nextTurn();
+    },
     onOpenGuide: () => void openGuide(),
     onOpenTutorial: () => void startTutorial(),
     onOpenMenu: () => openMainMenu('main'),

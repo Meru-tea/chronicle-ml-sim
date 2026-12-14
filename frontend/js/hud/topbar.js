@@ -349,8 +349,14 @@ export function renderTopbar() {
   $('#year-label').textContent = game.eraId ? yearFull(game.year) : '—';
   const total = num(game.totalTurns, 0);
   const turn = num(game.currentTurn, 0);
-  $('#turn-label').textContent = game.eraId ? `回合 ${turn || '—'} / ${total || '—'}` : '等待剧本载入';
-  $('#turn-progress-fill').style.width = total > 0 ? `${clamp((turn / total) * 100, 0, 100)}%` : '0%';
+  $('#turn-label').textContent = !game.eraId
+    ? '等待剧本载入'
+    : game.endlessMode
+      ? `自由延续 · 第 ${turn || '—'} 回合`
+      : `回合 ${turn || '—'} / ${total || '—'}`;
+  $('#turn-progress-fill').style.width = game.endlessMode
+    ? '100%'
+    : (total > 0 ? `${clamp((turn / total) * 100, 0, 100)}%` : '0%');
 
   $('#metrics').innerHTML = METRIC_KEYS.map(metricCardHtml).join('');
 
@@ -358,11 +364,11 @@ export function renderTopbar() {
   $('#diplomacy-points').textContent = Number.isFinite(points) ? String(points) : '—';
 
   const btnNext = $('#btn-next');
-  btnNext.disabled = !canAdvance();
+  btnNext.disabled = game.gameOver ? false : !canAdvance();
   btnNext.classList.toggle('is-busy', game.nextLocked);
   btnNext.textContent = game.nextLocked
     ? '结算中…'
-    : game.gameOver ? '推演结束'
+    : game.gameOver ? '终局 / 继续'
       : ui.startingEra ? '载入中…' : '推进回合';
 
   renderCrisisPill();
@@ -465,7 +471,7 @@ export function bindTopbar({ onAdvance, onOpenGuide, onOpenTutorial, onOpenMenu,
     [
       'eraId', 'eraMeta', 'difficulty', 'playerCode', 'playerName', 'year', 'currentTurn', 'totalTurns',
       'stateMetrics', 'metricDeltas', 'metricSpecs', 'diplomacyPoints', 'budgetValid',
-      'crisisCountdown', 'nextLocked', 'previewPending', 'gameOver', 'ui.mapLoading', 'ui.startingEra',
+      'crisisCountdown', 'nextLocked', 'previewPending', 'gameOver', 'endlessMode', 'ui.mapLoading', 'ui.startingEra',
       'stability', 'stabilityScore', 'stabilityTier', 'stabilityEffects', 'countries',
       'activeEvent', 'selectedEventOptionId', 'selectedEventOption',
     ],

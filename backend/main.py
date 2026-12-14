@@ -111,6 +111,11 @@ def turn_next(request: schemas.TurnNextRequest) -> Any:
     )
 
 
+@app.post("/api/game/continue", response_model=schemas.ContinueEndlessResponse)
+def game_continue() -> Any:
+    return _run(engine.continue_endless)
+
+
 @app.post("/api/regime/act", response_model=schemas.RegimeActResponse)
 def regime_act(request: schemas.RegimeActRequest) -> Any:
     return _run(lambda: engine.act_regime(request.action))

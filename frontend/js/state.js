@@ -110,6 +110,7 @@ function emptyGame() {
     endReport: null,
     victoryStatus: 'ongoing',
     gameOver: false,
+    endlessMode: false,
     log: [],
     previewPending: false,
     nextLocked: false,

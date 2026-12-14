@@ -41,6 +41,7 @@ const CONTEXT_LABEL = {
   previewTurn: '推演政策影响',
   diplomacyAct: '外交行动结算',
   nextTurn: '推进回合',
+  continueEndless: '进入自由延续模式',
   regimeAct: '颁布政体决议',
   provinceAct: '执行省份建设/行动',
   polities: '读取政体注册表',
@@ -177,6 +178,13 @@ export const api = {
     return guard('nextTurn', () => request('/api/turn/next', {
       method: 'POST',
       body: { sliders: { ...sliders }, selected_event_option_id: selectedEventOptionId },
+    }));
+  },
+
+  /** POST /api/game/continue —— 剧本回合结束后进入无限延续模式（无事件）。 */
+  continueEndless() {
+    return guard('continueEndless', () => request('/api/game/continue', {
+      method: 'POST',
     }));
   },
 

@@ -288,6 +288,7 @@ export async function startEra(eraId, options = {}) {
       endReport: null,
       victoryStatus: data?.victory_status || 'ongoing',
       gameOver: false,
+      endlessMode: false,
       log: [{
         year: data?.year ?? meta.start_year,
         text: `剧本开幕：${meta.title || eraId} · ${meta.player_country_name || ''}（${difficulty === 'hardcore' ? '铁人硬核' : '历史标准'}）`,
@@ -441,6 +442,7 @@ export async function nextTurn() {
       selectedEventOption: null,
       victoryStatus: data.victory_status || game.victoryStatus,
       gameOver: ended,
+      endlessMode: Boolean(data.endless_mode ?? game.endlessMode),
       endReport: data.end_report || null,
     });
     invalidateXray();

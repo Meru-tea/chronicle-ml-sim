@@ -15,6 +15,8 @@ import {
 } from '../format.js';
 import { openOverlay, closeOverlay } from '../overlay.js';
 import { store, metricSpec } from '../state.js';
+import { api } from '../api.js';
+import { toast } from '../toast.js';
 import { renderFinalComparisonChart, resizeAllCharts } from '../charts.js';
 
 const OVERLAY_ID = 'endreport';
@@ -140,6 +142,7 @@ export function openEndReport() {
         <span class="foot-hint">${escapeHtml(report.reason || '')}</span>
         <div class="foot-actions">
           <button type="button" class="btn" data-end-act="map">回到地图</button>
+          <button type="button" class="btn" data-end-act="continue">继续游玩（无事件）</button>
           <button type="button" class="btn" data-end-act="switch">切换时代</button>
           <button type="button" class="btn btn-primary" data-end-act="restart">重开本时代</button>
         </div>
@@ -160,6 +163,27 @@ export function openEndReport() {
       card.addEventListener('click', async (event) => {
         const act = event.target.closest('[data-end-act]')?.dataset.endAct;
         if (!act) return;
+        if (act === 'continue') {
+          try {
+            const res = await api.continueEndless();
+            store.setGame({
+              gameOver: false,
+              endlessMode: Boolean(res?.endless_mode ?? true),
+              victoryStatus: res?.victory_status || 'ongoing',
+              activeEvent: null,
+              selectedEventOptionId: null,
+              selectedEventOption: null,
+              crisisCountdown: null,
+            });
+            closeOverlay(OVERLAY_ID);
+            const { schedulePreview } = await import('../game.js');
+            schedulePreview({ immediate: true });
+            toast('已进入自由延续模式：可无限推进回合，后续不再触发新事件。', 'ok');
+          } catch {
+            /* api.js 已统一提示 */
+          }
+          return;
+        }
         closeOverlay(OVERLAY_ID);
         if (act === 'restart') {
           const { startEra } = await import('../game.js');

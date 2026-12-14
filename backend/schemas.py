@@ -662,6 +662,7 @@ class TurnNextResponse(ResponseModel):
     # —— 原始字段 ——
     year: int
     is_game_over: bool
+    endless_mode: bool = False
     victory_status: VictoryStatus
     state_metrics: dict[str, float]
     triggered_event: ActiveEvent | None = None
@@ -699,6 +700,16 @@ class TurnNextResponse(ResponseModel):
     # —— v3 泛化战争 / 和谈会议（契约 §5）——
     wars: list[WarState] = Field(default_factory=list)
     peace_conference: PeaceConferenceState | None = None
+
+
+class ContinueEndlessResponse(ResponseModel):
+    ok: bool = True
+    endless_mode: bool = True
+    is_game_over: bool = False
+    victory_status: VictoryStatus = "ongoing"
+    current_turn: int
+    year: int
+    diplomacy_points: int
 
 
 class LdaProjection(ResponseModel):

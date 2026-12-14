@@ -442,6 +442,7 @@ class GameState:
     flags: list[str] = field(default_factory=list)
     action_log: list[str] = field(default_factory=list)
     game_over: bool = False
+    endless_mode: bool = False
     victory_status: str = "ongoing"
     end_report: dict[str, Any] | None = None
     dynamic_last_turn: int = -10
@@ -5285,7 +5286,9 @@ class SimulationEngine:
         # AI 殖民红利每回合落账一次（玩家分红已在 _compute_effective_deltas）。
         subjects_module.apply_colonial_dividends(state)
         summary.append(
-            f"回合推进至 {_year_label(state.year)}（第 {state.current_turn}/{state.config['era_meta']['total_turns']} 回合）"
+            f"自由延续推进至 {_year_label(state.year)}（第 {state.current_turn} 回合）"
+            if state.endless_mode
+            else f"回合推进至 {_year_label(state.year)}（第 {state.current_turn}/{state.config['era_meta']['total_turns']} 回合）"
         )
         summary.append(
             "内阁分歧："
@@ -5389,6 +5392,7 @@ class SimulationEngine:
         return {
             "year": state.year,
             "is_game_over": state.game_over,
+            "endless_mode": state.endless_mode,
             "victory_status": state.victory_status,
             "state_metrics": dict(state.metrics),
             "triggered_event": triggered,
@@ -6229,11 +6233,33 @@ class SimulationEngine:
         if category:
             state.category_last_fired_turn[category] = turn
 
+    def continue_endless(self) -> dict[str, Any]:
+        """剧本回合结束后进入自由延续模式：允许无限推进回合，且后续不再触发事件。"""
+        state = self._require_state()
+        state.endless_mode = True
+        state.game_over = False
+        state.victory_status = "ongoing"
+        state.active_event = None
+        state.crisis_turns = 0
+        state.breached_metrics = []
+        state.action_log.append(
+            f"{_year_label(state.year)}进入自由延续模式（第 {state.current_turn} 回合起不再触发新事件）"
+        )
+        return {
+            "ok": True,
+            "endless_mode": True,
+            "is_game_over": False,
+            "victory_status": state.victory_status,
+            "current_turn": state.current_turn,
+            "year": state.year,
+            "diplomacy_points": state.diplomacy_points,
+        }
+
     def _maybe_trigger_event(
         self, state: GameState, prediction: dict[str, Any]
     ) -> dict[str, Any] | None:
         state.active_event = None
-        if state.game_over:
+        if state.game_over or state.endless_mode:
             return None
         if state.current_turn >= int(state.config["era_meta"]["total_turns"]):
             return None
@@ -6298,6 +6324,10 @@ class SimulationEngine:
         return None
 
     def _end_check(self, state: GameState, summary: list[str] | None = None) -> None:
+        if state.endless_mode:
+            state.crisis_turns = 0
+            state.breached_metrics = []
+            return
         conditions = state.config.get("victory_conditions") or {}
         minimums = conditions.get("min_state_metrics") or {}
         breached = [
