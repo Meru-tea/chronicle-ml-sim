@@ -2603,15 +2603,23 @@ class SimulationEngine:
                 dividends["military"] += 0.6
         if state.subjects or state.colonies:
             subject_dividends = subjects_module.subject_income(state)
-            dividends["economy"] += float(subject_dividends["economy"])
-            dividends["military"] += float(subject_dividends["military"])
-            dividends["diplomacy"] += float(subject_dividends["diplomacy"])
             # 战时行政：玩家占领他国殖民省份时，50% 份额计入经济分红；
             # 玩家殖民省被占则已由 subject_income 的控制过滤归零。
             player_war_admin = (
                 subjects_module.war_administration_income(state).get(player_code) or {}
             )
-            dividends["economy"] += float(player_war_admin.get("economy", 0.0) or 0.0)
+            raw_sub_econ = max(
+                0.0,
+                float(subject_dividends["economy"])
+                + float(player_war_admin.get("economy", 0.0) or 0.0),
+            )
+            # 属国/殖民地原始产值按边际递减映射到 0–100 经济评分增量（上限 +2.8/回合），
+            # 防止 era3 德意志等多殖民地大国单回合工业产值暴涨 +40+。
+            dividends["economy"] += (
+                2.8 * raw_sub_econ / (raw_sub_econ + 28.0) if raw_sub_econ > 0 else 0.0
+            )
+            dividends["military"] += min(2.0, float(subject_dividends["military"]))
+            dividends["diplomacy"] += min(2.0, float(subject_dividends["diplomacy"]))
 
         # Stacking 共识高危时的内政与外交拖累（滚雪球效应）
         stacking_risk = float(prediction["stacking_consensus"]["war_risk"])
