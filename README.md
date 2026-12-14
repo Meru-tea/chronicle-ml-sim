@@ -231,28 +231,28 @@ PY
 
 ---
 
-## 7. PyInstaller 打包
+## 7. 独立可执行文件与 PyInstaller 打包
 
-使用仓库自带 spec（目录模式、无控制台、只打包运行期资源）：
+仓库根目录已提供免环境单文件可执行程序，可直接双击离线运行：
+
+```text
+ChronicleML.exe
+```
+
+也可在终端运行无界面自检验证包内资源与模型状态：
+
+```bash
+.\ChronicleML.exe --check-only
+```
+
+如需从源码重新打包，可使用仓库自带 `ChronicleML.spec`（目录模式、无控制台、只打包运行期资源）：
 
 ```bash
 pip install pyinstaller
 pyinstaller --noconfirm ChronicleML.spec
 ```
 
-产物：
-
-```text
-dist/ChronicleML/ChronicleML.exe
-```
-
-`ChronicleML.spec` 仅收集 `frontend/`、`backend/era_configs/`、`models/`、`data/maps/` 四项运行期资源，排除 `data/raw`、`data/processed`、`ml_pipeline`、`tests`、`reports`。打包后可直接双击桌面运行，或用：
-
-```bash
-dist/ChronicleML/ChronicleML.exe --check-only
-```
-
-验证包内资源、模型 bundle 与静态页面均可离线加载。
+目录模式产物位于 `dist/ChronicleML/ChronicleML.exe`；`ChronicleML.spec` 仅收集 `frontend/`、`backend/era_configs/`、`models/`、`data/maps/` 四项运行期资源，排除 `data/raw`、`data/processed`、`ml_pipeline`、`tests`、`reports`。
 
 ---
 
