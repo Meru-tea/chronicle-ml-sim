@@ -277,6 +277,7 @@ async function boot() {
     onOpenGuide: () => void openGuide(),
     onOpenTutorial: () => void startTutorial(),
     onOpenMenu: () => openMainMenu('main'),
+    onReopenEvent: () => openEventCard(),
   });
   bindDomestic();
   bindIntel({

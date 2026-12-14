@@ -366,13 +366,52 @@ export function renderTopbar() {
       : ui.startingEra ? '载入中…' : '推进回合';
 
   renderCrisisPill();
+  renderEventPill();
   renderStabilitySlot();
   if (tipKey && !document.querySelector(`.metric[data-metric="${tipKey}"]`)) hideMetricTip();
 }
 
+export function renderEventPill({ forceShow = false, pulse = false } = {}) {
+  const pill = $('#event-pill');
+  if (!pill) return;
+  const { eraId, gameOver, activeEvent, selectedEventOptionId, selectedEventOption } = store.game;
+  const cardOpen = !forceShow && document.querySelector('.event-card') !== null;
+  if (!eraId || gameOver || !activeEvent || cardOpen) {
+    pill.hidden = true;
+    pill.classList.remove('is-pending', 'is-decided', 'is-arriving');
+    return;
+  }
+
+  const decided = selectedEventOptionId !== null;
+  const options = Array.isArray(activeEvent.options) ? activeEvent.options : [];
+  const option = decided
+    ? (selectedEventOption || options.find((item) => String(item.id) === String(selectedEventOptionId)))
+    : null;
+  const title = String(activeEvent.title || '历史事件');
+  const detail = decided && option?.text ? option.text : title;
+
+  pill.classList.toggle('is-pending', !decided);
+  pill.classList.toggle('is-decided', decided);
+  pill.title = decided
+    ? `已选定「${detail}」，点击可重新打开事件卡修改`
+    : `待决事件《${title}》，点击展开事件卡做出抉择`;
+  pill.innerHTML = `
+    <span class="ep-dot" aria-hidden="true"></span>
+    <span class="ep-tag">${decided ? '已选定' : '待决事件'}</span>
+    <span class="ep-title">${escapeHtml(detail)}</span>
+    <span class="ep-action">${decided ? '修改' : '展开 ↗'}</span>`;
+  pill.hidden = false;
+
+  if (pulse) {
+    pill.classList.remove('is-arriving');
+    void pill.offsetWidth;
+    pill.classList.add('is-arriving');
+  }
+}
+
 /* ------------------------------------------------------------------ 绑定 */
 
-export function bindTopbar({ onAdvance, onOpenGuide, onOpenTutorial, onOpenMenu }) {
+export function bindTopbar({ onAdvance, onOpenGuide, onOpenTutorial, onOpenMenu, onReopenEvent }) {
   const metricsBox = $('#metrics');
   metricsBox?.addEventListener('mouseover', (event) => {
     const card = event.target.closest?.('[data-metric]');
@@ -420,6 +459,7 @@ export function bindTopbar({ onAdvance, onOpenGuide, onOpenTutorial, onOpenMenu 
   $('#btn-guide')?.addEventListener('click', () => onOpenGuide?.());
   $('#btn-tutorial')?.addEventListener('click', () => onOpenTutorial?.());
   $('#btn-menu')?.addEventListener('click', () => onOpenMenu?.());
+  $('#event-pill')?.addEventListener('click', () => onReopenEvent?.());
 
   subscribe(
     [
@@ -427,6 +467,7 @@ export function bindTopbar({ onAdvance, onOpenGuide, onOpenTutorial, onOpenMenu 
       'stateMetrics', 'metricDeltas', 'metricSpecs', 'diplomacyPoints', 'budgetValid',
       'crisisCountdown', 'nextLocked', 'previewPending', 'gameOver', 'ui.mapLoading', 'ui.startingEra',
       'stability', 'stabilityScore', 'stabilityTier', 'stabilityEffects', 'countries',
+      'activeEvent', 'selectedEventOptionId', 'selectedEventOption',
     ],
     renderTopbar,
   );

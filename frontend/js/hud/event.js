@@ -16,9 +16,94 @@ import { eventSourceText } from '../i18n.js';
 import { openOverlay, closeOverlay } from '../overlay.js';
 import { store, metricSpec, displayName } from '../state.js';
 import { toast } from '../toast.js';
+import { renderEventPill } from './topbar.js';
 
 const OVERLAY_ID = 'event';
 const ART_MANIFEST_URL = 'assets/events/manifest.json';
+
+let cleanupEventEsc = null;
+
+function prefersReducedMotion() {
+  return Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+}
+
+function animateCardIn(card, originRect) {
+  if (!card || prefersReducedMotion()) return;
+  const scrim = card.closest('.overlay-scrim');
+  if (scrim) {
+    scrim.style.transition = 'none';
+    scrim.style.opacity = '0';
+  }
+  const targetRect = card.getBoundingClientRect();
+  if (originRect && originRect.width > 0 && targetRect.width > 0) {
+    const dx = (originRect.left + originRect.width / 2) - (targetRect.left + targetRect.width / 2);
+    const dy = (originRect.top + originRect.height / 2) - (targetRect.top + targetRect.height / 2);
+    const sx = Math.max(0.18, Math.min(0.45, originRect.width / targetRect.width));
+    const sy = Math.max(0.08, Math.min(0.24, originRect.height / Math.max(1, targetRect.height)));
+    card.style.transition = 'none';
+    card.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
+    card.style.opacity = '0.2';
+  } else {
+    card.style.transition = 'none';
+    card.style.transform = 'translate3d(0, 18px, 0) scale(0.965)';
+    card.style.opacity = '0';
+  }
+  void card.offsetWidth;
+  window.requestAnimationFrame(() => {
+    if (scrim) {
+      scrim.style.transition = 'opacity 280ms cubic-bezier(0.22, 1, 0.36, 1)';
+      scrim.style.opacity = '1';
+    }
+    card.style.transition = 'transform 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 260ms cubic-bezier(0.22, 1, 0.36, 1)';
+    card.style.transform = 'translate3d(0, 0, 0) scale(1)';
+    card.style.opacity = '1';
+    window.setTimeout(() => {
+      if (scrim) { scrim.style.transition = ''; scrim.style.opacity = ''; }
+      card.style.transition = '';
+      card.style.transform = '';
+      card.style.opacity = '';
+    }, 360);
+  });
+}
+
+function closeEventCardAnimated(card, onDone) {
+  if (!card || card.dataset.closing === '1') return;
+  card.dataset.closing = '1';
+  hideTip(true);
+
+  const pill = document.getElementById('event-pill');
+  renderEventPill({ forceShow: true, pulse: false });
+  const pillRect = pill && !pill.hidden ? pill.getBoundingClientRect() : null;
+  const scrim = card.closest('.overlay-scrim');
+
+  const finish = () => {
+    if (pill) pill.style.opacity = '';
+    closeOverlay(OVERLAY_ID);
+    renderEventPill({ pulse: true });
+    onDone?.();
+  };
+
+  if (prefersReducedMotion() || !pillRect || pillRect.width <= 0) {
+    finish();
+    return;
+  }
+
+  const cardRect = card.getBoundingClientRect();
+  const dx = (pillRect.left + pillRect.width / 2) - (cardRect.left + cardRect.width / 2);
+  const dy = (pillRect.top + pillRect.height / 2) - (cardRect.top + cardRect.height / 2);
+  if (pill) pill.style.opacity = '0';
+
+  card.style.pointerEvents = 'none';
+  if (scrim) {
+    scrim.style.transition = 'opacity 250ms cubic-bezier(0.4, 0, 0.2, 1)';
+    scrim.style.opacity = '0';
+  }
+  card.style.transition = 'transform 270ms cubic-bezier(0.4, 0, 0.2, 1), opacity 220ms cubic-bezier(0.4, 0, 0.2, 1)';
+  card.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(0.18)`;
+  card.style.opacity = '0';
+
+  window.setTimeout(finish, 275);
+}
 
 let artManifest = null;
 let artManifestPromise = null;
@@ -289,6 +374,9 @@ export function openEventCard() {
   if (!event) return;
   hideTip(true);
 
+  const pillEl = document.getElementById('event-pill');
+  const originRect = pillEl && !pillEl.hidden ? pillEl.getBoundingClientRect() : null;
+
   const options = Array.isArray(event.options) ? event.options : [];
   const selectedId = store.game.selectedEventOptionId;
   const art = eventArtUrl(event);
@@ -337,6 +425,11 @@ export function openEventCard() {
         ${art
           ? `<img src="${escapeHtml(art)}" alt="${escapeHtml(title)} 配图" decoding="async">`
           : `<span class="art-fallback" aria-hidden="true">${escapeHtml(initial)}</span>`}
+        <button type="button" class="event-min-btn" id="event-minimize"
+                title="最小化，稍后再做抉择（Esc）" aria-label="最小化事件卡">
+          <span class="em-icon" aria-hidden="true">−</span>
+          <span class="em-label">最小化</span>
+        </button>
         <div class="event-art-caption">
           <div>
             <span class="card-eyebrow">第 ${store.game.currentTurn} 回合 · ${escapeHtml(event.subtitle || '')}</span>
@@ -358,14 +451,18 @@ export function openEventCard() {
       <div class="card-foot">
         <span class="foot-hint" id="event-choice-summary">请选择一项</span>
         <div class="foot-actions">
-          <button type="button" class="btn" id="event-stage" disabled>仅暂存抉择</button>
-          <button type="button" class="btn btn-primary" id="event-confirm" disabled>确认并推进回合</button>
+          <button type="button" class="btn" id="event-defer">稍后抉择</button>
+          <button type="button" class="btn btn-primary" id="event-confirm" disabled>确认抉择</button>
         </div>
       </div>`,
     onMount: (card) => {
       const confirm = card.querySelector('#event-confirm');
-      const stage = card.querySelector('#event-stage');
+      const defer = card.querySelector('#event-defer');
+      const minimize = card.querySelector('#event-minimize');
       const summary = card.querySelector('#event-choice-summary');
+
+      renderEventPill();
+      animateCardIn(card, originRect);
 
       // 配图加载失败 → 退化为时代纹章底纹
       const img = card.querySelector('.event-art img');
@@ -390,7 +487,6 @@ export function openEventCard() {
           item.setAttribute('aria-pressed', String(active));
         }
         if (confirm) confirm.disabled = false;
-        if (stage) stage.disabled = false;
         if (summary) summary.textContent = `已选：${option.text}`;
       };
 
@@ -409,26 +505,50 @@ export function openEventCard() {
         const found = options.find((item) => String(item.id) === String(selectedId));
         if (found && summary) summary.textContent = `已选：${found.text}`;
         if (found && confirm) confirm.disabled = false;
-        if (found && stage) stage.disabled = false;
       }
 
-      /* 仅暂存：锁定选项后关闭卡片，先调政策条再手动推进。 */
-      stage?.addEventListener('click', () => {
-        if (store.game.selectedEventOptionId === null) return;
-        hideTip(true);
-        closeOverlay(OVERLAY_ID);
-        toast('抉择已暂存：调整内政与外交后，点击「推进回合」结算。', 'ok');
-      });
+      const handleMinimize = () => {
+        const decided = store.game.selectedEventOptionId !== null;
+        closeEventCardAnimated(card, () => {
+          toast(
+            decided
+              ? '事件已收起，当前选项已保留。'
+              : '事件已最小化：可先查看地图与内政，随时点击左上角标签继续抉择。',
+            'ok',
+          );
+        });
+      };
 
-      /* 主按钮：锁定选项 + 立即结算本回合（已在结算中则忽略，避免双重推进）。 */
-      confirm?.addEventListener('click', async () => {
+      minimize?.addEventListener('click', handleMinimize);
+      defer?.addEventListener('click', handleMinimize);
+
+      /* Esc 快捷键最小化事件卡，不丢失已选状态 */
+      cleanupEventEsc?.();
+      const onEsc = (e) => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          handleMinimize();
+        }
+      };
+      document.addEventListener('keydown', onEsc, true);
+      cleanupEventEsc = () => {
+        document.removeEventListener('keydown', onEsc, true);
+        cleanupEventEsc = null;
+      };
+
+      /* 主按钮：确认并锁定事件选项（不自动推进回合），丝滑收起至事件胶囊 */
+      confirm?.addEventListener('click', () => {
         if (store.game.selectedEventOptionId === null) return;
-        if (store.game.nextLocked) return;
-        hideTip(true);
-        closeOverlay(OVERLAY_ID);
-        const { nextTurn } = await import('../game.js');
-        await nextTurn();
+        const chosenText = store.game.selectedEventOption?.text || '所选方案';
+        closeEventCardAnimated(card, () => {
+          toast(`已选定「${chosenText}」：可继续调整内政与外交，点击「推进回合」生效。`, 'ok');
+        });
       });
+    },
+    onClose: () => {
+      cleanupEventEsc?.();
+      renderEventPill();
     },
   });
 }

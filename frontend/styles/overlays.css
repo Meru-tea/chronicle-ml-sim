@@ -366,7 +366,51 @@ body[data-era] .overlay-scrim.is-transparent,
 /* --------------------------------------------------------------------------
    事件卡：顶部一张事件图 + 三个竖排全宽选项
    -------------------------------------------------------------------------- */
-.event-card { width: 760px; }
+.event-card {
+  width: 760px;
+  will-change: transform, opacity;
+}
+
+.event-min-btn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  background: color-mix(in srgb, var(--panel-solid) 78%, #000 22%);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid color-mix(in srgb, var(--panel-border-strong) 85%, transparent);
+  border-radius: var(--radius);
+  color: var(--ink);
+  font-size: var(--fs-small);
+  cursor: pointer;
+  transition: border-color var(--fast), background-color var(--fast), transform 160ms ease;
+}
+
+.event-min-btn:hover {
+  border-color: var(--accent-strong);
+  background: color-mix(in srgb, var(--panel-solid) 92%, var(--accent-soft));
+  transform: translateY(-1px);
+}
+
+.event-min-btn:active {
+  transform: translateY(0) scale(0.97);
+}
+
+.event-min-btn .em-icon {
+  font-size: 14px;
+  line-height: 1;
+  font-weight: 700;
+  color: var(--accent-strong);
+}
+
+.event-min-btn .em-label {
+  letter-spacing: .04em;
+}
 
 .event-art {
   position: relative;

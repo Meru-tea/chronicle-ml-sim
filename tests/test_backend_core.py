@@ -364,23 +364,21 @@ def test_diplomacy_actions_and_point_limit(client: TestClient):
         w["enemy_code"] == "RUS" for w in refilled.json().get("active_wars") or []
     ), "停战期宣战不得开战"
 
-    # v3 §3.3：外交点数**可累计**（+3/回合，上限 12），不再是每回合清零。
-    # 3 回合不操作后应从 1 点涨到 10 点（1 + 3×3），且停战期内宣战不扣点。
-    assert refilled.json()["remaining_points"] == 10, "停战期宣战不得扣点"
+    # 外交点数结余每回合最多存 1 点（carryover=1 + 每回合回复 3 = 4 点），且停战期内宣战不扣点。
+    assert refilled.json()["remaining_points"] == 4, "每回合最多存 1 点且停战期宣战不得扣点"
 
-    # 累计上限 12：直接置 11 点推进 1 回合（+3 但封顶 12），再验证封顶与扣点。
-    # 不再依赖「再活 3 回合」，只验证点数规则本身。
+    # 即便上回合结余多于 1 点（例如 11 点），推进回合后也仅结转 1 点 + 回复 3 点 = 4 点。
     api_engine.state.diplomacy_points = 11
     advanced = client.post(
         "/api/turn/next", json={"sliders": {}, "selected_event_option_id": None}
     )
     assert advanced.status_code == 200, advanced.text
-    assert advanced.json()["diplomacy_points"] == 12, "点数上限 12"
+    assert advanced.json()["diplomacy_points"] == 4, "每回合结余最多存 1 点，回复后应为 4 点"
     capped = client.post(
         "/api/diplomacy/act", json={"target_country": "GBR", "action": "improve_relations"}
     )
     assert capped.json()["success"] is True
-    assert capped.json()["remaining_points"] == 11, "点数上限 12，遣使修好扣 1"
+    assert capped.json()["remaining_points"] == 3, "4 点基础上遣使修好扣 1 后应余 3 点"
 
     # 点数耗尽后返回 400
     for _ in range(11):

@@ -1378,6 +1378,7 @@ body.hud-hidden .wartime-bar,
 body.hud-hidden .dispatch-feed,
 body.hud-hidden .crisis-pill,
 body.hud-hidden .regime-pill,
+body.hud-hidden .event-pill,
 body.hud-hidden .crisis-tip,
 body.hud-hidden .diplo-breakdown-tip {
   opacity: 0;
@@ -2247,6 +2248,119 @@ body.dock-collapsed .regime-pill {
   font-size: 10.5px;
   color: var(--ink-dim);
   white-space: nowrap;
+}
+
+/* ---- 3. 最小化事件悬浮胶囊（Event Pill：位于政体胶囊下方，点击丝滑展开事件卡） ---- */
+.event-pill {
+  position: absolute;
+  left: calc(var(--dock-side-w) + 22px);
+  top: calc(100% + 8px);
+  z-index: calc(var(--z-hud) + 12);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(320px, calc(100vw - 32px));
+  padding: 6px 11px;
+  background: var(--panel-solid);
+  border: 1px solid var(--accent-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-soft), 0 0 0 1px color-mix(in srgb, var(--accent) 20%, transparent);
+  color: var(--ink);
+  font-size: var(--fs-small);
+  cursor: pointer;
+  transition: left 360ms var(--ease-drawer), top var(--fast), border-color var(--fast), transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity var(--slow);
+}
+
+.event-pill[hidden] { display: none; }
+
+body.dock-collapsed .event-pill {
+  left: var(--edge);
+}
+
+.crisis-pill:not([hidden]) ~ .event-pill,
+.regime-pill:not([hidden]) ~ .event-pill {
+  top: calc(100% + 44px);
+}
+
+.crisis-pill:not([hidden]) ~ .regime-pill:not([hidden]) ~ .event-pill {
+  top: calc(100% + 80px);
+}
+
+.event-pill:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-soft), 0 4px 14px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.event-pill:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.event-pill.is-decided {
+  border-color: color-mix(in srgb, var(--ok) 65%, var(--panel-border-strong));
+  box-shadow: var(--shadow-soft);
+}
+
+.event-pill .ep-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--accent-strong);
+}
+
+.event-pill.is-pending .ep-dot {
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent-strong) 65%, transparent);
+  animation: ep-pulse 1.8s ease-out infinite;
+}
+
+.event-pill.is-decided .ep-dot {
+  background: var(--ok);
+}
+
+.event-pill .ep-tag {
+  flex: none;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  color: var(--accent-strong);
+}
+
+.event-pill.is-decided .ep-tag {
+  color: var(--ok);
+}
+
+.event-pill .ep-title {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.event-pill .ep-action {
+  flex: none;
+  font-size: 10.5px;
+  color: var(--ink-dim);
+  padding-left: 4px;
+  border-left: 1px solid var(--panel-border);
+}
+
+.event-pill.is-arriving {
+  animation: ep-arrive 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes ep-arrive {
+  0% { opacity: 0; transform: scale(0.86) translateY(-4px); }
+  65% { opacity: 1; transform: scale(1.04) translateY(0); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes ep-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent-strong) 65%, transparent); }
+  70% { box-shadow: 0 0 0 6px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
 }
 
 #panel-regime {

@@ -5253,15 +5253,19 @@ class SimulationEngine:
         state.year = int(state.config["era_meta"]["start_year"]) + (
             state.current_turn - 1
         ) * years_per_turn
-        # v3 §3.3：外交点数**可累计**（原为每回合重置为 3）。
+        # 外交点数结余每回合最多保留 1 点（可由 diplomacy_points_carryover_cap 覆写），再加本回合回复。
         hre_emperor = str((state.hre_system or {}).get("emperor") or "").strip()
         player_code_turn = str(state.config.get("player_country", ""))
         emperor_diplomacy_bonus = (
             1 if hre_emperor and hre_emperor == player_code_turn else 0
         )
+        carryover_cap = max(
+            0, int(state.config.get("diplomacy_points_carryover_cap", 1))
+        )
+        carried_points = min(max(0, int(state.diplomacy_points)), carryover_cap)
         state.diplomacy_points = min(
             int(state.diplomacy_points_cap),
-            int(state.diplomacy_points)
+            carried_points
             + int(state.config.get("diplomacy_points_per_turn", 3))
             + emperor_diplomacy_bonus,
         )
