@@ -346,70 +346,70 @@ body[data-era="era3"] {
 }
 
 /* ==========================================================================
-   era4 · 汉江风暴 — 金融终端
-   近黑底 + 青 / 琥珀双主色（刻意不用「近黑 + 单一荧光绿」）
+   era4 · 汉江风暴 — 现代央行简报室 / 财经桌面（Architectural Slate）
+   哑光冷岩灰蓝底 + 韩国太极钴蓝 / 克制财经琥珀，零霓虹发光、零点阵、零科幻青
    ========================================================================== */
 body[data-era="era4"] {
-  --bg: #05080b;
-  --ink: #d7e8e6;
-  --ink-dim: #8ba3a2;
-  --ink-faint: #5c7273;
+  --bg: #13171e;
+  --ink: #edf1f7;
+  --ink-dim: #9aa7bc;
+  --ink-faint: #6b788e;
 
-  --panel-bg: rgba(6, 15, 19, .94);
-  --panel-solid: #071116;
-  --panel-inset: rgba(41, 224, 208, .045);
-  --panel-border: rgba(41, 224, 208, .22);
-  --panel-border-strong: #1fa89c;
-  --tooltip-bg: #07141a;
-  --tooltip-ink: #d7e8e6;
+  --panel-bg: rgba(24, 29, 38, .96);
+  --panel-solid: #181d26;
+  --panel-inset: #1e2531;
+  --panel-border: rgba(182, 194, 212, .16);
+  --panel-border-strong: #3b4b63;
+  --tooltip-bg: #1c222d;
+  --tooltip-ink: #edf1f7;
 
-  --accent: #29e0d0;
-  --accent-strong: #7bf3e9;
-  --accent-soft: rgba(41, 224, 208, .10);
-  --accent-glow: rgba(41, 224, 208, .55);
-  --secondary: #ffb02e;
+  --accent: #3b76d6;
+  --accent-strong: #6096ee;
+  --accent-soft: rgba(59, 118, 214, .14);
+  --accent-glow: rgba(59, 118, 214, .22);
+  --secondary: #d4943a;
 
-  --danger: #ff3b53;
-  --warning: #ffb02e;
-  --ok: #35d08a;
-  --track: rgba(215, 232, 230, .10);
+  --danger: #d94c57;
+  --warning: #d4943a;
+  --ok: #36a374;
+  --track: rgba(237, 241, 247, .11);
 
-  --map-sea: #030a0e;
-  --map-sea-glow: rgba(20, 82, 88, .26);
-  --map-grid: rgba(41, 224, 208, .10);
-  --map-vignette: rgba(0, 4, 8, .78);
-  --land-bg: #1a2a30;
-  --land-border: #3d6b6c;
-  --map-border: #1f2a33;
+  --map-sea: #0f1724;
+  --map-sea-glow: rgba(46, 76, 118, .18);
+  --map-grid: rgba(180, 198, 224, .06);
+  --map-vignette: rgba(8, 11, 16, .64);
+  --land-bg: #252f3d;
+  --land-border: #52637c;
+  --map-border: #19202b;
 
-  --shadow-color: rgba(0, 0, 0, .8);
-  --shadow-soft: 0 12px 34px -16px rgba(0, 0, 0, .9);
-  --btn-bg: rgba(10, 26, 30, .55);
-  --btn-primary-ink: #02110f;
+  --shadow-color: rgba(0, 0, 0, .55);
+  --shadow-soft: 0 10px 28px -14px rgba(0, 0, 0, .68);
+  --btn-bg: #202734;
+  --btn-primary-ink: #f8fafc;
 
-  --m-economy: #29e0d0;
-  --m-military: #ffb02e;
-  --m-society: #35d08a;
-  --m-diplomacy: #6a8dff;
-  --line-alliance: #6a8dff;
+  --m-economy: #4e89e8;
+  --m-military: #d4943a;
+  --m-society: #36a374;
+  --m-diplomacy: #8a7ee6;
+  --line-alliance: #4e89e8;
 
-  --risk-low: #35d08a;
-  --risk-mid: #ffb02e;
-  --risk-high: #ff3b53;
+  --risk-low: #36a374;
+  --risk-mid: #d4943a;
+  --risk-high: #d94c57;
 
-  --c1: #29e0d0;
-  --c2: #ffb02e;
-  --c3: #6a8dff;
-  --c4: #35d08a;
-  --c5: #ff3b53;
-  --c6: #b08cff;
+  --c1: #4e89e8;
+  --c2: #d4943a;
+  --c3: #36a374;
+  --c4: #8a7ee6;
+  --c5: #d94c57;
+  --c6: #7c96b8;
 
-  --chart-grid: rgba(215, 232, 230, .08);
-  --chart-axis: rgba(215, 232, 230, .26);
-  --chart-text: #8ba3a2;
+  --chart-grid: rgba(237, 241, 247, .07);
+  --chart-axis: rgba(237, 241, 247, .24);
+  --chart-text: #9aa7bc;
 
-  --radius: 2px;
-  --font-display: "Chronicle Mono", "Microsoft YaHei", "PingFang SC", sans-serif;
+  --radius: 4px;
+  --font-display: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
   --font-body: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", sans-serif;
   --font-num: "Chronicle Mono", "Consolas", monospace;
 }

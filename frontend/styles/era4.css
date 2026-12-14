@@ -1,40 +1,41 @@
 /* ==========================================================================
-   era4 · 汉江风暴 — 金融终端
-   颜色与字体见 tokens.css；这里只加材质：细密点阵、青/琥珀双主色、
-   1px 高对比描边、零圆角。
+   era4 · 汉江风暴 — 现代央行简报室 / 机构财经桌面
+   哑光冷岩灰蓝 + 太极红蓝克制细标 + 干练无衬线排版，告别科幻青霓虹与点阵
    ========================================================================== */
 
-/* 韩国金融终端专属：深靛青不透明实底顶栏 + 太极红蓝青光带 + 韩式精密点阵 */
+/* 韩国现代机构顶栏：纯哑光深岩灰蓝 + 左上极细太极红蓝双色标记 */
 body[data-era="era4"] .hud-top {
-  background-color: #061118;
+  background-color: #161b24;
   background-image:
-    linear-gradient(90deg, #e03e52 0%, #29e0d0 50%, #2d6cdf 100%),
-    radial-gradient(circle at 1px 1px, rgba(41, 224, 208, .12) 1px, transparent 0),
-    linear-gradient(180deg, #0b1c26 0%, #061017 100%);
-  background-size: 100% 2px, 12px 12px, 100% 100%;
-  background-repeat: no-repeat, repeat, no-repeat;
-  background-position: top left, 0 2px, top left;
-  border-bottom: 2px solid #1fa89c;
-  box-shadow: 0 10px 28px -10px rgba(0, 0, 0, .92), 0 1px 12px -4px rgba(41, 224, 208, .35);
+    linear-gradient(90deg, #c83745 0 42px, #2f66c4 42px 84px, transparent 84px),
+    linear-gradient(180deg, #1b212c 0%, #151a22 100%);
+  background-size: 100% 2px, 100% 100%;
+  background-repeat: no-repeat, no-repeat;
+  background-position: top left, top left;
+  border-bottom: 1px solid #2e394b;
+  box-shadow: 0 8px 22px -12px rgba(0, 0, 0, .72);
 }
 
 body[data-era="era4"] .hud-top .metric,
 body[data-era="era4"] .hud-top .brand-toggle {
-  background-color: #0b1b24;
-  border-color: rgba(41, 224, 208, .34);
-  box-shadow: inset 0 1px 0 rgba(123, 243, 233, .14);
+  background-color: #1d2430;
+  border-color: rgba(182, 194, 212, .16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04);
 }
 
+body[data-era="era4"] .hud-top .brand-toggle:hover,
+body[data-era="era4"] .hud-top .metric:hover {
+  border-color: rgba(120, 158, 224, .42);
+}
+
+/* 哑光现代面板：去除点阵与霓虹渐变，强调干净分层与边界 */
 body[data-era="era4"] .dock,
 body[data-era="era4"] .layer-bar,
 body[data-era="era4"] .card {
-  background-image:
-    radial-gradient(circle at 1px 1px, rgba(41, 224, 208, .10) 1px, transparent 0),
-    linear-gradient(180deg, rgba(41, 224, 208, .035), transparent 34%);
-  background-size: 10px 10px, 100% 100%;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, .02), transparent 28%);
+  border-color: #2d3849;
 }
 
-/* 终端：1px 高对比描边 + 零圆角 */
 body[data-era="era4"] .metric,
 body[data-era="era4"] .summary-cell,
 body[data-era="era4"] .neighbor-row,
@@ -46,22 +47,27 @@ body[data-era="era4"] .intro-objective,
 body[data-era="era4"] .intro-model-card,
 body[data-era="era4"] .metric-pill,
 body[data-era="era4"] .fx-chip {
-  border-radius: 0;
-  border-color: color-mix(in srgb, var(--accent) 26%, transparent);
+  border-radius: var(--radius);
+  border-color: rgba(182, 194, 212, .15);
 }
 
+/* 主按钮：克制稳重的现代钴蓝实底，无荧光外发光 */
 body[data-era="era4"] .btn-primary {
-  background: linear-gradient(180deg, #7bf3e9, #1fa89c);
-  border-color: #7bf3e9;
-  color: #02110f;
+  background: #2f66c4;
+  border-color: #467bd6;
+  color: #f8fafc;
   text-shadow: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14);
 }
 
-body[data-era="era4"] .btn-primary:hover:not(:disabled) { box-shadow: 0 0 16px var(--accent-glow); }
+body[data-era="era4"] .btn-primary:hover:not(:disabled) {
+  background: #3b76d6;
+  border-color: #6096ee;
+  box-shadow: 0 2px 10px -2px rgba(47, 102, 196, .45);
+}
 
-body[data-era="era4"] .overlay-scrim { background: rgba(0, 4, 8, .78); }
+body[data-era="era4"] .overlay-scrim { background: rgba(9, 12, 18, .72); }
 
-/* 琥珀色作为第二主色：警示与次要强调不再复用青色 */
 body[data-era="era4"] .metric-tier.tone-accent,
 body[data-era="era4"] .is-good,
 body[data-era="era4"] .up { color: var(--ok); }
@@ -69,16 +75,20 @@ body[data-era="era4"] .up { color: var(--ok); }
 body[data-era="era4"] .badge.badge-alt { color: var(--secondary); border-color: var(--secondary); }
 body[data-era="era4"] .fx-chip.is-flag { color: var(--secondary); border-color: var(--secondary); }
 
+/* 进度条与滑块：实心干练，无霓虹光晕 */
 body[data-era="era4"] .metric-track i,
 body[data-era="era4"] .budget-seg,
-body[data-era="era4"] .turn-progress i { box-shadow: 0 0 8px var(--accent-glow); }
+body[data-era="era4"] .turn-progress i {
+  box-shadow: none;
+}
 
 body[data-era="era4"] .slider-control input[type="range"]::-webkit-slider-thumb,
 body[data-era="era4"] .slider-control input[type="range"]::-moz-range-thumb {
-  background: var(--accent);
-  border-color: var(--panel-solid);
-  box-shadow: 0 0 8px var(--accent-glow);
+  background: #edf1f7;
+  border: 2px solid #3b76d6;
+  border-radius: 3px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .45);
 }
 
-body[data-era="era4"] .country-label .cl-name { color: #d7e8e6; }
-body[data-era="era4"] .country-label.is-player .cl-name { color: #7bf3e9; }
+body[data-era="era4"] .country-label .cl-name { color: #e2e8f2; }
+body[data-era="era4"] .country-label.is-player .cl-name { color: #8ab4f8; }
