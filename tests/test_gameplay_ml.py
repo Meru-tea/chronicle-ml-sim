@@ -78,14 +78,17 @@ def _mirror_field(record: dict, field: str, player: str, enemy: str, value: floa
     `side_mean` / `_set_side` 都按**政体码**索引（不是阵营名），因此这里必须用
     玩家码与敌国码作键；早先用 `war_side_of` 的返回值（`attackers` /
     `defenders`）当键会写出无人读取的伪条目。
+    参战盟友（如 AUT）同样属于该阵营，必须一并写入，否则 side_mean 会被旧值稀释。
     """
 
     table = record.get(field)
     if not isinstance(table, dict):
         table = {}
         record[field] = table
-    table[player] = float(value)
-    table[enemy] = -float(value)
+    for code in record.get("attackers") or []:
+        table[str(code)] = float(value)
+    for code in record.get("defenders") or []:
+        table[str(code)] = -float(value)
 
 
 def set_war_frontline(state, enemy_code: str, frontline: float, *, recalc: bool = True) -> None:

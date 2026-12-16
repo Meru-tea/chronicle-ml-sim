@@ -63,40 +63,40 @@ function legacyWarFor(code) {
   return legacy.find((war) => String(war?.enemy_code || '').toUpperCase() === key) || null;
 }
 
-/** 统一读取战争字段：v3 dict（按国家码取值）或旧标量。 */
-function warScalar(war, key, code, fallback = NaN) {
+/** 统一读取战争字段：v3 dict（按政体码取值）或旧标量。 */
+export function warScalar(war, key, code, fallback = NaN) {
   if (!war) return fallback;
   const raw = war[key];
   const k = String(code || '').toUpperCase();
   if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
-    let v = num(raw[k], NaN);
-    if (!Number.isFinite(v)) {
-      const inner = raw[k] && typeof raw[k] === 'object' ? raw[k] : null;
-      v = num(inner?.rate ?? inner?.value ?? inner?.win_rate, NaN);
+    // 只按目标政体码取值：绝不回退到 Object.values 的首项，否则我方视角会读到
+    // 敌国条目（旧 bug：svm_win_rate 显示敌方 13%，士气/补给/厌战全取错边）。
+    const entry = raw[k];
+    if (entry && typeof entry === 'object') {
+      return num(entry.rate ?? entry.value ?? entry.win_rate, fallback);
     }
-    if (Number.isFinite(v)) return v;
-    for (const item of Object.values(raw)) {
-      v = num(item?.rate ?? item?.value ?? item, NaN);
-      if (Number.isFinite(v)) return v;
-    }
-    return fallback;
+    const v = num(entry, NaN);
+    return Number.isFinite(v) ? v : fallback;
   }
   const v = num(raw, NaN);
   return Number.isFinite(v) ? v : fallback;
 }
 
-function warFor(code) {
+export function warFor(code) {
   const key = String(code || '').toUpperCase();
+  const player = playerCode();
   const v3 = v3WarFor(key);
   if (v3) {
+    // 战局记录按政体码存双方数据；和平页是「我方提案」视角：士气与胜率读玩家
+    // 自身，敌补给与敌厌战读敌国（预算修正与接受度用的就是敌国厌战/补给）。
     return {
       war_id: String(v3.war_id || ''),
       name: String(v3.name || ''),
-      warscore: num(v3.player_warscore, num(v3.warscore?.[playerCode()], 0)),
-      morale: warScalar(v3, 'morale', key, NaN),
+      warscore: num(v3.player_warscore, num(v3.warscore?.[player], 0)),
+      morale: warScalar(v3, 'morale', player, NaN),
       supply: warScalar(v3, 'supply', key, NaN),
       exhaustion: warScalar(v3, 'war_exhaustion', key, NaN),
-      svm_win_rate: warScalar(v3, 'svm_win_rate', key, NaN),
+      svm_win_rate: warScalar(v3, 'svm_win_rate', player, NaN),
       svm_method: '',
       peace_options: [],
       legacy: false,
@@ -245,7 +245,7 @@ function renderPeaceHtml(code) {
   const stats = [];
   if (Number.isFinite(war?.morale)) stats.push(['我方士气', `${fixed(war.morale, 1)}`]);
   if (Number.isFinite(war?.supply)) stats.push(['敌方补给', `${fixed(war.supply, 1)}`]);
-  if (Number.isFinite(war?.exhaustion)) stats.push(['厌战度', `${fixed(war.exhaustion, 1)}`]);
+  if (Number.isFinite(war?.exhaustion)) stats.push(['敌方厌战', `${fixed(war.exhaustion, 1)}`]);
   if (Number.isFinite(war?.svm_win_rate)) {
     stats.push(['svm 胜率', `${Math.round(clamp(war.svm_win_rate, 0, 1) * 100)}%`]);
   }

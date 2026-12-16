@@ -2819,12 +2819,81 @@ class SimulationEngine:
             self._strength(state, enemy_cinc * 1.05, enemy_code, supply=e_supply / 100.0),
         ) * supply_penalty * enemy_mob_bonus
         outcome = state.gateway.predict_war_outcome(player_str, enemy_str)
+        if war is not None:
+            # 模型只吃静态国力/士气/补给；把已经打出来的战局（战分 / 前线 / 占领省）
+            # 作为有界动量修正折进来，避免「战分 +86.9 但胜率仍停在宣战瞬间」。
+            ws = _clamp(float(war.get("warscore", 0.0) or 0.0), -100.0, 100.0)
+            fl = _clamp(float(war.get("frontline", ws) or 0.0), -100.0, 100.0)
+            occupied_share = _clamp(float(war.get("occupied_share", 0.0) or 0.0), -1.0, 1.0)
+            progress = _clamp(
+                0.10 * (ws / 100.0) + 0.04 * (fl / 100.0) + 0.06 * occupied_share,
+                -0.15,
+                0.15,
+            )
+            if abs(progress) > 1e-9:
+                base_rate = float(outcome["attacker_win_rate"])
+                adjusted = _clamp(base_rate + progress, 0.03, 0.97)
+                outcome = dict(outcome)
+                outcome["attacker_win_rate"] = round(adjusted, 4)
+                outcome["defender_win_rate"] = round(1.0 - adjusted, 4)
+                features = dict(outcome.get("features") or {})
+                features["war_progress_adjustment"] = round(progress, 4)
+                outcome["features"] = features
         if int(state.regime_state.get("general_staff_turns", 0)) > 0:
             boosted = round(_clamp(float(outcome["attacker_win_rate"]) + 0.06, 0.02, 0.98), 4)
             outcome = dict(outcome)
             outcome["attacker_win_rate"] = boosted
             outcome["defender_win_rate"] = round(1.0 - boosted, 4)
         return outcome
+
+    def _refresh_player_war_win_rates(self, state: GameState) -> None:
+        """回合推进后按当前战分 / 前线 / 占领省重算玩家战争的 SVM 胜率。
+
+        ``wars.step_wars`` 只读取记录里既有的 ``svm_win_rate``；若不在回合后刷新，
+        胜率会一直停在宣战瞬间，无法反映已占领省份与战分优势。这里用兼容投影
+        （玩家视角）调用 :meth:`_war_outcome_for` 并把新胜率写回权威记录。
+        """
+        player = str(state.config.get("player_country", ""))
+        if not player:
+            return
+        changed = False
+        for code, compat in list(state.active_wars.items()):
+            if not isinstance(compat, dict):
+                continue
+            war_id = self._player_war_id_for(state, str(code))
+            if war_id is None:
+                continue
+            record = wars_module.get_war(state, war_id)
+            neighbor = next((n for n in state.neighbors if str(n["code"]) == str(code)), None)
+            if record is None or neighbor is None:
+                continue
+            side = wars_module.player_war_side(record, player) or "attackers"
+            enemy_side = wars_module.other_side(side)
+            own_codes = {str(c) for c in wars_module.side_codes(record, side)}
+            enemy_codes = {str(c) for c in wars_module.side_codes(record, enemy_side)}
+            occupied = record.get("provinces_occupied")
+            occupied_map = occupied if isinstance(occupied, dict) else {}
+            own_occ = sum(1 for occ in occupied_map.values() if str(occ) in own_codes)
+            enemy_occ = sum(1 for occ in occupied_map.values() if str(occ) in enemy_codes)
+            contested = len(record.get("contested_provinces") or [])
+            occupied_share = _clamp((own_occ - enemy_occ) / max(1, contested), -1.0, 1.0)
+            view = dict(compat)
+            view["occupied_share"] = occupied_share
+            outcome = self._war_outcome_for(state, neighbor, view)
+            rate = round(float(outcome["attacker_win_rate"]), 4)
+            wars_module._set_side(record, "svm_win_rate", side, rate)
+            wars_module._set_side(record, "svm_win_rate", enemy_side, round(1.0 - rate, 4))
+            record.setdefault("svm_win_rate", {})["attackers"] = round(rate if side == "attackers" else 1.0 - rate, 4)
+            record["svm_win_rate"]["defenders"] = round(1.0 - record["svm_win_rate"]["attackers"], 4)
+            method = str(outcome.get("method") or "lanchester_prior")
+            methods = record.setdefault("svm_method", {})
+            for member in own_codes | enemy_codes:
+                methods[str(member)] = method
+            methods["attackers"] = method
+            methods["defenders"] = method
+            changed = True
+        if changed:
+            wars_module.sync_player_active_wars(state)
 
     def _count_same_cluster_neighbors(self, state: GameState) -> int:
         """统计与玩家同一聚类簇的邻国数量（直接读聚类缓存 / 实时分配，不依赖 map_states）。
@@ -5333,6 +5402,7 @@ class SimulationEngine:
         # [OWNER:B3] v3 §5：泛化战争推进（state.wars）→ 兼容投影刷新 → 国库消耗 / 领土占领标记
         wars_module.step_wars(state, prediction, dispatches=turn_dispatches)
         wars_module.sync_player_active_wars(state)
+        self._refresh_player_war_win_rates(state)
         war_diff_mult = 1.25 if state.difficulty == "hardcore" else 1.0
         for compat_war in list(state.active_wars.values()):
             if not isinstance(compat_war, dict):

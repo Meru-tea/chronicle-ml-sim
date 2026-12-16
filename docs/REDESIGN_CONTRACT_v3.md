@@ -215,7 +215,8 @@ Conference = {
   rounds: int
 }
 ```
-- `budget = f(战分, 交战回合数, 敌方厌战)`，公式写在 `backend/peace.py`。
+- `budget = max(0, (战分差·1.0 + min(回合, 8)·2.5)) × modifier`，`modifier` 由我方胜率 / 敌方厌战 / 敌方补给构成并 clamp 到 `[0.75, 1.25]`；公式写在 `backend/peace.py`，序列化返回实时预算。
+- 和谈页按我方视角读取：`svm_win_rate` / `morale` 取玩家码，`supply` / `war_exhaustion` 取敌国码。
 - 省份定价 = f(`development`, `manpower`, 是否敌国核心, 是否殖民地)。
 - 条款（`backend/era_configs/peace_terms.json`）：`war_reparations`、`force_disarmament`、`release_subject`、`puppet`（傀儡化）、`cede_colony`、`humiliate_concede`、`white_peace`。
 - 界面实时显示 已选/预算 与缺口；总价 > 预算 → 敌国拒绝，战争继续。

@@ -76,7 +76,8 @@ War = {war_id, name, initiated_by: "player"|"ai", attackers[], defenders[],
 
 - 战分：`clamp(frontline + supply_edge + morale_edge, -100, 100)`，`supply_edge = (70 - 敌补给) × (0.24 if frontline >= -10 else 0.08)`，`morale_edge = (士气 - 65) × 0.12`。
 - 占领阈值：战分 ≥25 且前线 ≥20 占 1 省；≥50 且 ≥40 且敌补给 ≤55 占全部争议省。
-- **和谈预算**：`clamp(max(0, 战分差 × 1.0 + min(回合, 8) × 2.5 + 敌厌战 × 0.30), 0, 200)`。
+- **和谈预算**：`clamp(max(0, ((发起方战分 − 敌方战分) × 1.0 + min(回合, 8) × 2.5) × modifier), 0, 200)`，其中 `modifier = clamp((0.85 + 0.30 × 我方胜率) × (0.85 + 0.25 × 敌厌战/100) × (1.10 - 0.20 × 敌补给/100), 0.75, 1.25)`；战分差是主基准，胜率/厌战/补给只做温和倍率修正；`serialize_conference` 每次返回实时预算而非会议创建时的旧快照。
+- **战局胜率**：`_war_outcome_for` 在模型胜率上叠加有界战局动量 `clamp(0.10×战分/100 + 0.04×前线/100 + 0.06×占领省份额, -0.15, +0.15)`；回合推进后 `_refresh_player_war_win_rates` 把新胜率写回权威战争记录并镜像到敌方。
 - **省份定价**：`(4 + development × 0.16 + manpower × 0.08) × 1.6(敌核心) × 0.6(殖民地) × 0.8(已占领)`。
 - **接受度**：`clamp(50 + (预算 - 花费) × 0.8 + 敌厌战 × 0.25 - 敌士气 × 0.15, 0, 100)`；`will_accept = spent <= budget and enemy_acceptance >= 50`。
 - 超预算 → `success=False` 且 state 深等价不变，战争继续。

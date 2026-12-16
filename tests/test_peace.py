@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import copy
+import shutil
+import subprocess
 
 import pytest
 
@@ -151,30 +153,67 @@ def test_peace_terms_table_is_loaded_from_era_config():
 
 
 def test_budget_formula_components():
-    def war_with(advantage: float, turns: int, enemy_exhaustion: float) -> dict:
+    def war_with(
+        advantage: float,
+        turns: int,
+        enemy_exhaustion: float,
+        *,
+        svm: float = 0.5,
+        enemy_supply: float = 80.0,
+    ) -> dict:
         war = wars.standalone_war(["A"], ["B"], turn_count=turns, enemy_exhaustion=enemy_exhaustion)
+        # 预算以双方战分差为基准：A=+advantage/2, B=-advantage/2 → advantage
         war["warscore"] = {"A": advantage / 2.0, "B": -advantage / 2.0}
+        war["svm_win_rate"] = {"A": svm, "B": 1.0 - svm}
+        war["supply"] = {"A": 85.0, "B": enemy_supply}
         return war
 
+    # 战分 ≤ 0 时预算截断到 0（不靠厌战 / 胜率凭空获得预算）
     assert budget_for(war_with(0.0, 0, 0.0), "attackers") == 0.0
-    assert budget_for(war_with(20.0, 0, 0.0), "attackers") == pytest.approx(20.0)
-    # 交战回合数封顶 8 回合
-    assert budget_for(war_with(0.0, 25, 0.0), "attackers") == pytest.approx(8 * 2.5)
-    assert budget_for(war_with(0.0, 0, 100.0), "attackers") == pytest.approx(30.0)
-    # 战分劣势被截断到 0，且永不超上限
     assert budget_for(war_with(-40.0, 3, 0.0), "attackers") == 0.0
-    assert budget_for(war_with(100.0, 8, 100.0), "attackers") == pytest.approx(150.0)
-    assert budget_for(war_with(400.0, 8, 100.0), "attackers") == BUDGET_MAX
+    # 修正倍率始终锁在 [0.75, 1.25]，极端指标不再让预算雪崩或爆炸
+    low = budget_for(war_with(20.0, 0, 0.0, svm=0.0, enemy_supply=100.0), "attackers")
+    high = budget_for(war_with(20.0, 0, 100.0, svm=1.0, enemy_supply=0.0), "attackers")
+    assert low == pytest.approx(20.0 * 0.75)
+    assert high == pytest.approx(20.0 * 1.25)
+    # 交战回合数封顶 8 回合，战分仍为主基准
+    capped = war_with(100.0, 25, 13.0, svm=0.87, enemy_supply=80.0)
+    assert budget_for(capped, "attackers") == pytest.approx(
+        budget_for({**capped, "turn_count": 8}, "attackers")
+    )
+    # 战分差限幅到 ±200（每方 ±100），且永不超上限
+    assert budget_for(war_with(400.0, 8, 100.0, svm=1.0, enemy_supply=0.0), "attackers") == BUDGET_MAX
+
+
+def test_reported_war_state_budget_supports_major_terms():
+    """对局复现：战分 +86.9、回合 3、我方胜率 87%、敌厌战 13、敌补给 80。"""
+
+    war = wars.standalone_war(["DEU"], ["NETHER"], turn_count=3, enemy_exhaustion=13.0)
+    war["warscore"] = {"DEU": 86.9, "NETHER": -86.9}
+    war["supply"] = {"DEU": 85.0, "NETHER": 80.0}
+    war["morale"] = {"DEU": 88.0, "NETHER": 88.0}
+    war["svm_win_rate"] = {"DEU": 0.87, "NETHER": 0.13}
+
+    budget = budget_for(war, "attackers")
+    # 足以支持傀儡化（60）与多个核心省割让（25+）
+    assert budget >= 60.0
+    # 与手算：base = (86.9 - (-86.9)) + 3*2.5 = 181.3；倍率 = 1.111 * 0.8825 * 0.94
+    expected = 181.3 * min(1.25, (0.85 + 0.30 * 0.87) * (0.85 + 0.25 * 0.13) * (1.10 - 0.20 * 0.80))
+    assert budget == pytest.approx(expected, abs=0.02)
+    # 敌方视角仍为 0（战分为负）
+    assert budget_for(war, "defenders") == 0.0
 
 
 def test_budget_uses_proposer_side_view():
     state = make_state(warscore=(30.0, -20.0))
     war = _war(state)
-    assert budget_for(war, "attackers") == pytest.approx(30.0 - (-20.0) + 4 * 2.5 + 20.0 * 0.30)
+    assert budget_for(war, "attackers") > 0.0
     assert budget_for(war, "defenders") == 0.0
     # 也可以直接传政体码
     assert budget_for(war, "SPR") == 0.0
     assert budget_for(war, "ATCH") == budget_for(war, "attackers")
+    # 预算以战分差为基准：+30 vs -20 → advantage 50 + 4*2.5，再乘温和倍率
+    assert 60.0 * 0.75 <= budget_for(war, "attackers") <= 60.0 * 1.25
 
 
 # --------------------------------------------------------------------------- #
@@ -585,8 +624,127 @@ def test_serialize_conference_reports_budget_and_catalog():
         assert payload["shortfall"] == pytest.approx(payload["spent"] - payload["budget"])
 
 
+def test_serialize_conference_budget_is_live_not_stale_snapshot():
+    """会议在宣战/打开时创建；战分推进后序列化必须返回实时预算，而非旧快照。"""
+    state = make_state(warscore=(-2.0, 3.0), turn_count=0, exhaustion=(5.0, 5.0))
+    war_id = state["_war_id"]
+    conference = open_conference(state, war_id)
+    stale_budget = conference["budget"]
+    assert stale_budget < 5.0
+
+    war = _war(state)
+    war["turn_count"] = 3
+    war["warscore"] = {"ATCH": 86.9, "SPR": -86.9}
+    war["supply"] = {"ATCH": 85.0, "SPR": 80.0}
+    war["morale"] = {"ATCH": 88.0, "SPR": 88.0}
+    war["war_exhaustion"] = {"ATCH": 20.0, "SPR": 13.0}
+    war["svm_win_rate"] = {"ATCH": 0.87, "SPR": 0.13}
+
+    payload = serialize_conference(state, war_id)
+    live_budget = budget_for(war, "attackers")
+    assert live_budget >= 60.0
+    assert payload["budget"] == pytest.approx(live_budget)
+    assert payload["conference"]["budget"] == pytest.approx(live_budget)
+    assert payload["budget"] > stale_budget
+    # 会议快照仍深拷贝，前端误改不影响后端状态
+    assert payload["conference"] is not state["peace_conference"][war_id]
+
+
+def test_refresh_player_war_win_rates_writes_back_perspective_rates():
+    """回合后刷新：把重新评估的玩家胜率写回权威记录并镜像到敌国。"""
+    from types import SimpleNamespace
+
+    from backend.engine import SimulationEngine
+
+    war = wars.standalone_war(["DEU"], ["NETHER"], war_id="war_x")
+    war["svm_win_rate"] = {"DEU": 0.12, "NETHER": 0.88}
+    state = SimpleNamespace(
+        config={"player_country": "DEU"},
+        wars={"war_x": war},
+        active_wars={"NETHER": {"enemy_code": "NETHER", "warscore": 90.8, "frontline": 90.8}},
+        neighbors=[{"code": "NETHER"}],
+    )
+    dummy = SimulationEngine.__new__(SimulationEngine)
+    dummy._war_outcome_for = lambda _state, _nb, view: {
+        "attacker_win_rate": 0.94,
+        "method": "rbf_svm",
+        "features": {"war_progress_adjustment": view.get("occupied_share", 0.0)},
+    }
+    SimulationEngine._refresh_player_war_win_rates(dummy, state)
+
+    assert war["svm_win_rate"]["DEU"] == pytest.approx(0.94)
+    assert war["svm_win_rate"]["NETHER"] == pytest.approx(0.06)
+    assert war["svm_method"]["attackers"] == "rbf_svm"
+    assert state.active_wars["NETHER"]["svm_win_rate"] == pytest.approx(0.94)
+
+
 def test_serialize_conference_missing_war_is_error_free():
     state = make_state()
     payload = serialize_conference(state, "missing")
     assert payload["status"] == "missing"
     assert payload["terms"] == []
+
+
+_NODE_PEACE_JS = r"""
+import { pathToFileURL } from 'node:url';
+
+const mod = await import(pathToFileURL(process.env.PEACE_FILE).href);
+const { warFor, warScalar } = mod;
+const { store } = await import(pathToFileURL(process.env.STATE_FILE).href);
+store.setGame({
+  playerCode: 'DEU',
+  wars: [{
+    war_id: 'war_1_1',
+    attackers: ['DEU'],
+    defenders: ['NETHER'],
+    player_warscore: 86.9,
+    warscore: { DEU: 86.9, NETHER: -86.9 },
+    morale: { DEU: 88.0, NETHER: 60.0 },
+    supply: { DEU: 85.0, NETHER: 80.0 },
+    war_exhaustion: { DEU: 21.0, NETHER: 13.0 },
+    svm_win_rate: { DEU: 0.93, NETHER: 0.07, attackers: 0.93, defenders: 0.07 },
+  }],
+});
+const view = warFor('NETHER');
+console.log(JSON.stringify({
+  view,
+  directMissing: warScalar({ svm_win_rate: { DEU: 0.93, NETHER: 0.07, attackers: 0.93 } }, 'svm_win_rate', 'FRA', -1),
+  scalar: warScalar({ svm_win_rate: 0.42 }, 'svm_win_rate', 'DEU', -1),
+}));
+"""
+
+
+def test_frontend_peace_hud_reads_player_view_fields():
+    """和谈页必须显示我方胜率/士气与敌方补给/厌战，且缺键时不回退到 Object.values 首项。"""
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node 不可用，跳过前端和谈页视角回归")
+
+    import json
+    import os
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    env = dict(
+        **os.environ,
+        PEACE_FILE=(root / "frontend" / "js" / "hud" / "peace.js").resolve().as_posix(),
+        STATE_FILE=(root / "frontend" / "js" / "state.js").resolve().as_posix(),
+    )
+    proc = subprocess.run(
+        [node, "--input-type=module", "-e", _NODE_PEACE_JS],
+        capture_output=True,
+        text=True,
+        timeout=60,
+        env=env,
+        cwd=str(root / "frontend" / "js"),
+    )
+    assert proc.returncode == 0, proc.stderr or proc.stdout
+    payload = json.loads(proc.stdout.strip().splitlines()[-1])
+    view = payload["view"]
+    assert view["warscore"] == pytest.approx(86.9)
+    assert view["morale"] == pytest.approx(88.0), "我方士气必须读玩家自身（不是敌国 60）"
+    assert view["supply"] == pytest.approx(80.0), "敌补给读敌国"
+    assert view["exhaustion"] == pytest.approx(13.0), "敌厌战读敌国（预算/接受度使用的敌国厌战）"
+    assert view["svm_win_rate"] == pytest.approx(0.93), "胜率必须是我方 93%，不得回退成敌国 7%"
+    assert payload["directMissing"] == -1, "缺键时不得回退到 Object.values 的首项（attackers）"
+    assert payload["scalar"] == pytest.approx(0.42)

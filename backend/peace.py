@@ -3,8 +3,10 @@
 模型：
 
 * 进攻方（或任一发起方）在会议中拥有一个**积分预算**
-  ``budget = max(0, warscore_advantage·1.0 + min(turn_count, 8)·2.5 + enemy_war_exhaustion·0.30)``，
-  再 clamp 到 ``[0, 200]``；
+  ``base = warscore_advantage·1.0 + min(turn_count, 8)·2.5``（``base ≤ 0`` 时预算为 0），
+  其中 ``warscore_advantage = warscore[proposer_side] - warscore[enemy_side]``；
+  再乘以由胜率 / 敌厌战 / 敌补给计算的温和倍率（总倍率 clamp 到 ``[0.75, 1.25]``），
+  最后 clamp 到 ``[0, 200]``；战争分数是主基准，低厌战 / 高补给不再导致预算雪崩；
 * 每条条款与每个省份都有确定价格；``spent = Σ province_prices + Σ term_prices``；
 * 敌国接受度
   ``enemy_acceptance = clamp(50 + (budget - spent)·0.8 + enemy_war_exhaustion·0.25 - enemy_morale·0.15, 0, 100)``；
@@ -49,7 +51,15 @@ BUDGET_MAX = 200.0
 BUDGET_WARSCORE_WEIGHT = 1.0
 BUDGET_TURN_WEIGHT = 2.5
 BUDGET_TURN_CAP = 8
-BUDGET_EXHAUSTION_WEIGHT = 0.30
+#: 三个修正倍率的合理区间：单个指标偏低不再让预算雪崩。
+BUDGET_MODIFIER_MIN = 0.75
+BUDGET_MODIFIER_MAX = 1.25
+BUDGET_SVM_BASE = 0.85
+BUDGET_SVM_SPAN = 0.30  # 我方胜率 0→1 映射到 0.85→1.15
+BUDGET_EXHAUSTION_BASE = 0.85
+BUDGET_EXHAUSTION_SPAN = 0.25  # 敌厌战 0→100 映射到 0.85→1.10
+BUDGET_SUPPLY_BASE = 1.10
+BUDGET_SUPPLY_SPAN = -0.20  # 敌补给 0→100 映射到 1.10→0.90
 
 #: 接受度公式系数。
 ACCEPTANCE_BASE = 50.0
@@ -119,8 +129,19 @@ PROVINCE_CESSION_MIN_WARSCORE = _load_province_cession_gate()
 
 __all__ = [
     "ACCEPTANCE_ACCEPT_THRESHOLD",
+    "BUDGET_EXHAUSTION_BASE",
+    "BUDGET_EXHAUSTION_SPAN",
     "BUDGET_MAX",
     "BUDGET_MIN",
+    "BUDGET_MODIFIER_MAX",
+    "BUDGET_MODIFIER_MIN",
+    "BUDGET_SUPPLY_BASE",
+    "BUDGET_SUPPLY_SPAN",
+    "BUDGET_SVM_BASE",
+    "BUDGET_SVM_SPAN",
+    "BUDGET_TURN_CAP",
+    "BUDGET_TURN_WEIGHT",
+    "BUDGET_WARSCORE_WEIGHT",
     "DEFAULT_TRUCE_TURNS",
     "DISARMAMENT_TRUCE_TURNS",
     "PEACE_TERMS",
@@ -348,23 +369,40 @@ def side_warscore(war: Mapping[str, Any], side: Any) -> float:
 
 
 def budget_for(war: Mapping[str, Any], side: Any = SIDE_ATTACKERS) -> float:
-    """会议预算。
+    """会议预算：战分差 / 回合数为主基准，其余指标只做温和倍率修正。
 
-    ``budget = max(0, warscore_advantage·1.0 + min(turn_count, 8)·2.5 + enemy_war_exhaustion·0.30)``
-    其中 ``warscore_advantage = warscore[proposer_side] - warscore[enemy_side]``，
-    结果 clamp 到 ``[0, 200]``。
+    ``base = warscore_advantage·1.0 + min(turn_count, 8)·2.5``（``base ≤ 0`` 时预算为 0），
+    其中 ``warscore_advantage = warscore[proposer_side] - warscore[enemy_side]``；
+    修正倍率（各项均限制在合理区间，乘积再 clamp 到 ``[0.75, 1.25]``）：
+
+    * 我方 SVM 胜率：``0.85 + 0.30 · svm_win_rate``（0→0.85，1→1.15）
+    * 敌方厌战度：``0.85 + 0.25 · enemy_exhaustion / 100``（0→0.85，100→1.10）
+    * 敌方补给：``1.10 - 0.20 · enemy_supply / 100``（100→0.90，0→1.10）
+
+    最终结果 clamp 到 ``[0, 200]``。
     """
     side_key = _resolve_side(war, side)
     enemy_key = other_side(side_key)
-    advantage = side_mean(war, "warscore", side_key, 0.0) - side_mean(war, "warscore", enemy_key, 0.0)
+    own_ws = _clamp(side_mean(war, "warscore", side_key, 0.0), -100.0, 100.0)
+    enemy_ws = _clamp(side_mean(war, "warscore", enemy_key, 0.0), -100.0, 100.0)
+    advantage = own_ws - enemy_ws
     turn_count = min(_as_int(war.get("turn_count"), 0), BUDGET_TURN_CAP)
-    enemy_exhaustion = side_mean(war, "war_exhaustion", enemy_key, 0.0)
-    raw = (
-        advantage * BUDGET_WARSCORE_WEIGHT
-        + turn_count * BUDGET_TURN_WEIGHT
-        + enemy_exhaustion * BUDGET_EXHAUSTION_WEIGHT
+    enemy_exhaustion = _clamp(side_mean(war, "war_exhaustion", enemy_key, 0.0), 0.0, 100.0)
+    enemy_supply = _clamp(side_mean(war, "supply", enemy_key, 80.0), 0.0, 100.0)
+    svm_win_rate = _clamp(side_mean(war, "svm_win_rate", side_key, 0.5), 0.0, 1.0)
+    base = advantage * BUDGET_WARSCORE_WEIGHT + turn_count * BUDGET_TURN_WEIGHT
+    if base <= 0.0:
+        return float(BUDGET_MIN)
+    svm_modifier = BUDGET_SVM_BASE + BUDGET_SVM_SPAN * svm_win_rate
+    exhaustion_modifier = BUDGET_EXHAUSTION_BASE + BUDGET_EXHAUSTION_SPAN * (enemy_exhaustion / 100.0)
+    supply_modifier = BUDGET_SUPPLY_BASE + BUDGET_SUPPLY_SPAN * (enemy_supply / 100.0)
+    modifier = _clamp(
+        svm_modifier * exhaustion_modifier * supply_modifier,
+        BUDGET_MODIFIER_MIN,
+        BUDGET_MODIFIER_MAX,
     )
-    return round(_clamp(max(BUDGET_MIN, raw), BUDGET_MIN, BUDGET_MAX), 2)
+    raw = base * modifier
+    return round(_clamp(raw, BUDGET_MIN, BUDGET_MAX), 2)
 
 
 # --------------------------------------------------------------------------- #
@@ -1041,7 +1079,9 @@ def serialize_conference(state: Any, war_id: str) -> dict[str, Any]:
     side_key = str(conference.get("side") or proposer_side(war))
     proposer = str(conference.get("proposer") or _player_code(state))
     enemy = str(conference.get("enemy_code") or enemy_code_for(war, proposer))
-    budget = _as_float(conference.get("budget"), budget_for(war, side_key))
+    # 会议在宣战/首次打开时创建，但战争分数、厌战与补给会随回合推进：
+    # 序列化必须返回**实时预算**，不能展示创建时的旧快照（旧快照会让高战分玩家只看到 3.4）。
+    budget = budget_for(war, side_key)
     spent = _as_float(conference.get("spent"), 0.0)
     province_entries = []
     for pid in valid_provinces_for_war(state, war, proposer):
@@ -1049,6 +1089,7 @@ def serialize_conference(state: Any, war_id: str) -> dict[str, Any]:
         priced["selected"] = pid in _as_list(conference.get("selected_provinces"))
         province_entries.append(priced)
     snapshot = copy.deepcopy(conference)
+    snapshot["budget"] = budget
     return {
         "war_id": str(war_id),
         "status": str(war.get("status") or WAR_STATUS_ACTIVE),
