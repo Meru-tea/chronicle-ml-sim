@@ -326,11 +326,18 @@ def test_multiturn_war_stances_peace_treaty_and_territory_transfer(client: TestC
     assert not any(w["enemy_code"] == "FRA" for w in peace["active_wars"])
     assert peace["map_states"]["FRA"]["status"] == "truce"
     assert peace["state_metrics"]["economy"] > econ_before
-    # 省份永久划归 DEU（省级割让，非整国吞并）
-    assert peace["territory_overrides"]["FRA"]["owner"] == "DEU"
+    # 省份永久划归 DEU（省级割让，非整国吞并）：不写国家级 owner
+    assert peace["territory_overrides"]["FRA"]["status"] == "ceded"
+    assert "owner" not in peace["territory_overrides"]["FRA"]
     assert peace["territory_overrides"]["FRA"]["province_transfers"] == [
         {"province_id": ceded_pid, "from": "FRA", "to": "DEU"}
     ]
+    # 剩余法国省份不得被前端 LUT 错判为 DEU / 占领
+    assert all(
+        p["controller_id"] == p["owner_id"]
+        for pid, p in api_engine.state.provinces.items()
+        if pid != ceded_pid
+    )
     assert api_engine.state.provinces[ceded_pid]["owner_id"] == "DEU"
     assert "DEU" in api_engine.state.provinces[ceded_pid]["core_ids"]
     # 省份级变更经 `province_overrides` 下发，WebGL 地图据此重绘国界

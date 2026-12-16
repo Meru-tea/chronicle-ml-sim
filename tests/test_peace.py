@@ -413,7 +413,12 @@ def test_accepted_proposal_transfers_province_and_sets_truce():
     assert "ATCH" in province["core_ids"], "core_ids 必须包含新主"
     assert "SPR" in province["core_ids"], "旧主保留为历史核心"
     assert result["province_transfers"] == [{"province_id": "p2", "from": "SPR", "to": "ATCH"}]
-    assert state["territory_overrides"]["SPR"]["owner"] == "ATCH"
+    override = state["territory_overrides"]["SPR"]
+    assert override["status"] == "ceded"
+    assert "owner" not in override
+    assert override["province_transfers"] == [{"province_id": "p2", "from": "SPR", "to": "ATCH"}]
+    assert state["provinces"]["p3"]["owner_id"] == "SPR"
+    assert state["provinces"]["p3"]["controller_id"] == "SPR"
 
     war = _war(state)
     assert war["status"] == "ended"

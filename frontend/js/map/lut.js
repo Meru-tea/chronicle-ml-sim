@@ -158,6 +158,21 @@ function normalizeCode(code) {
   return String(code || '').trim().toUpperCase();
 }
 
+/** 局部割省条目（status=ceded 或带 province_transfers）：不得把国家级 owner 套到整国。 */
+function isPartialCessionOverride(territory) {
+  if (!territory || typeof territory !== 'object') return false;
+  if (String(territory.status || '').toLowerCase() === 'ceded') return true;
+  return Array.isArray(territory.province_transfers) && territory.province_transfers.length > 0;
+}
+
+/** 仅整国级覆盖（吞并 / 附庸）允许走国家级 owner 回退；局部割省以 provinceOverrides 为准。 */
+function isWholeCountryOverride(territory) {
+  if (!territory || typeof territory !== 'object') return false;
+  if (isPartialCessionOverride(territory)) return false;
+  const status = String(territory.status || '').toLowerCase();
+  return status === 'annexed' || status === 'vassal';
+}
+
 /* ------------------------------------------------------------------ 主体 */
 
 export class ProvinceLut {
@@ -409,7 +424,7 @@ export class ProvinceLut {
     if (override && override.owner_id) return normalizeCode(override.owner_id);
     const base = normalizeCode(province.owner_id);
     const territory = this.territoryOverrides?.[base] || this.territoryOverrides?.[province.owner_id];
-    if (territory && (territory.owner || territory.owner_code)) {
+    if (isWholeCountryOverride(territory) && (territory.owner || territory.owner_code)) {
       return normalizeCode(territory.owner || territory.owner_code);
     }
     return base;
@@ -428,10 +443,23 @@ export class ProvinceLut {
         : 1;
       return code && code !== owner ? { code, progress: Math.max(0.05, progress) } : null;
     }
-    const base = normalizeCode(province.controller_id);
-    if (base && base !== owner) return { code: base, progress: 1 };
+    /* 静态 controller_id == 静态 owner_id 表示元数据里本省未被占领，不能拿它和动态
+       owner 比对（割让省会经 provinceOverrides 把 owner 改成新主，否则整国会误盖斜纹）。 */
+    const staticOwner = normalizeCode(province.owner_id);
+    const staticController = normalizeCode(province.controller_id);
+    if (staticController && staticController !== staticOwner && staticController !== owner) {
+      return { code: staticController, progress: 1 };
+    }
     const territory = this.territoryOverrides?.[normalizeCode(province.owner_id)]
       || this.territoryOverrides?.[province.owner_id];
+    /* 附庸契约（v3）：宗主颜色 + 斜纹，斜纹色为附庸本国色；局部割省不在此列。 */
+    if (
+      !isPartialCessionOverride(territory)
+      && String(territory?.status || '').toLowerCase() === 'vassal'
+      && staticOwner && staticOwner !== owner
+    ) {
+      return { code: staticOwner, progress: 1 };
+    }
     if (territory && territory.occupied_by) {
       const code = normalizeCode(territory.occupied_by);
       if (code && code !== owner) return { code, progress: 1 };

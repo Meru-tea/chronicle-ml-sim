@@ -563,10 +563,14 @@ def test_end_war_with_explicit_transfer_writes_overrides_and_truce():
     assert province["controller_id"] == "ATCH"
     assert "ATCH" in province["core_ids"]
     override = state["territory_overrides"]["SPR"]
-    assert override["owner"] == "ATCH"
+    assert override["status"] == "ceded"
+    assert "owner" not in override, "局部割省不得写国家级 owner"
     assert override["province_transfers"] == [
         {"province_id": "p2", "from": "SPR", "to": "ATCH"}
     ]
+    # 未割让的其余斯巴达省份保持原归属与控制
+    assert state["provinces"]["p3"]["owner_id"] == "SPR"
+    assert state["provinces"]["p3"]["controller_id"] == "SPR"
     expected_truce = state["current_turn"] + result["truce_turns"]
     assert result["truce_until_turn"] == expected_truce
     assert state["polities"]["SPR"]["truce_until_turn"] == expected_truce
@@ -602,6 +606,82 @@ def test_end_war_cede_territory_auto_picks_border_provinces():
     for item in result["province_transfers"]:
         assert item["from"] == "SPR" and item["to"] == "ATCH"
         assert state["provinces"][item["province_id"]]["owner_id"] == "ATCH"
+
+
+def test_partial_cession_does_not_mark_remaining_loser_provinces_occupied():
+    """局部割省：被割 2 省归胜方，失败国其余省份保持原主且不被占。"""
+    provinces = {
+        "p1": {
+            "province_id": "p1", "owner_id": "RUS", "controller_id": "RUS",
+            "core_ids": ["RUS"], "adjacency": ["p2"], "occupation_progress": 0.0,
+        },
+        "p2": {
+            "province_id": "p2", "owner_id": "OTT", "controller_id": "OTT",
+            "core_ids": ["OTT"], "adjacency": ["p1", "p3", "p4"], "occupation_progress": 0.0,
+        },
+        "p3": {
+            "province_id": "p3", "owner_id": "OTT", "controller_id": "OTT",
+            "core_ids": ["OTT"], "adjacency": ["p2", "p4"], "occupation_progress": 0.0,
+        },
+        "p4": {
+            "province_id": "p4", "owner_id": "OTT", "controller_id": "OTT",
+            "core_ids": ["OTT"], "adjacency": ["p2", "p3"], "occupation_progress": 0.0,
+        },
+    }
+    polities = {
+        "RUS": {"code": "RUS", "display_name": "俄罗斯帝国", "kind": "state", "cinc": 0.135},
+        "OTT": {"code": "OTT", "display_name": "奥斯曼帝国", "kind": "state", "cinc": 0.10},
+        "PLAY": {"code": "PLAY", "display_name": "观察者", "kind": "state", "cinc": 0.05},
+    }
+    state = make_state(
+        config={"player_country": "PLAY", "player_country_name": "观察者", "player_cinc": 0.05},
+        provinces=provinces,
+        polities=polities,
+    )
+    war_id = start_war(state, ["RUS"], ["OTT"], initiated_by="ai")
+    result = end_war(
+        state, war_id,
+        {"winner": "RUS", "terms": ["war_reparations", "cede_territory"]},
+        winner="RUS",
+    )
+    ceded_ids = [item["province_id"] for item in result["province_transfers"]]
+    assert len(ceded_ids) == 2
+    for pid in ceded_ids:
+        assert state["provinces"][pid]["owner_id"] == "RUS"
+        assert state["provinces"][pid]["controller_id"] == "RUS"
+    remaining = [pid for pid, p in state["provinces"].items() if p["owner_id"] == "OTT"]
+    assert remaining == ["p4"]
+    assert state["provinces"]["p4"]["controller_id"] == "OTT"
+    override = state["territory_overrides"]["OTT"]
+    assert override["status"] == "ceded"
+    assert "owner" not in override
+    assert [item["province_id"] for item in override["province_transfers"]] == ceded_ids
+
+
+def test_full_annexation_writes_country_level_owner_override():
+    """真正全吞（失败国无剩余省份）仍写国家级 owner + status=annexed。"""
+    state = make_state()
+    state["provinces"] = {
+        "p1": {
+            "province_id": "p1", "owner_id": "ATCH", "controller_id": "ATCH",
+            "core_ids": ["ATCH"], "adjacency": ["p2"], "occupation_progress": 0.0,
+        },
+        "p2": {
+            "province_id": "p2", "owner_id": "SPR", "controller_id": "SPR",
+            "core_ids": ["SPR"], "adjacency": ["p1"], "occupation_progress": 0.0,
+        },
+    }
+    war_id = start_war(state, ["ATCH"], ["SPR"])
+    end_war(
+        state, war_id,
+        {"winner": "ATCH", "terms": ["cede_territory"]},
+        winner="ATCH",
+        province_transfers=[{"province_id": "p2", "from": "SPR", "to": "ATCH"}],
+    )
+    override = state["territory_overrides"]["SPR"]
+    assert override["status"] == "annexed"
+    assert override["owner"] == "ATCH"
+    assert "province_transfers" not in override
 
 
 # --------------------------------------------------------------------------- #
@@ -652,6 +732,21 @@ def test_run_ai_wars_white_peace_when_stalemate():
     war["warscore"] = {"SPR": 2.0, "THB": -1.0}
     result = run_ai_wars(state)
     assert result["settled"] and result["settled"][0]["auto"] == "white_peace"
+    assert war["status"] == "ended"
+    assert war["province_transfers"] == []
+
+
+def test_run_ai_wars_white_peace_on_zero_frontline_when_warscore_drifts():
+    """前线长期贴 0、战分被补给/士气边拉到 ±7 的僵持 AI 战争也应自动白和。"""
+    state = make_state()
+    war_id = start_war(state, ["SPR"], ["THB"], initiated_by="ai")
+    war = state["wars"][war_id]
+    war["turn_count"] = 5
+    war["frontline"] = {"SPR": 0.0, "THB": -0.0}
+    war["warscore"] = {"SPR": -7.2, "THB": -5.0}
+    result = run_ai_wars(state)
+    settled = [item for item in result["settled"] if item["war_id"] == war_id]
+    assert settled and settled[0]["auto"] == "white_peace"
     assert war["status"] == "ended"
     assert war["province_transfers"] == []
 

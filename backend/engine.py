@@ -2230,6 +2230,18 @@ class SimulationEngine:
         for war_code in list(state.active_wars):
             self._ensure_war_neighbor(state, str(war_code))
 
+    @staticmethod
+    def _is_annexed_override(override: Any) -> bool:
+        """国家级吞并覆盖：仅 ``status="annexed"`` 且不是带省级移交的局部割省。"""
+        if not isinstance(override, dict):
+            return False
+        if str(override.get("status") or "").strip().lower() != "annexed":
+            return False
+        transfers = override.get("province_transfers")
+        if isinstance(transfers, list) and transfers:
+            return False
+        return bool(override.get("owner") or override.get("owner_code"))
+
     def _build_map_states(self, state: GameState) -> dict[str, dict[str, Any]]:
         gateway = state.gateway
         config = state.config
@@ -2343,6 +2355,8 @@ class SimulationEngine:
             if code in state.polities and map_states.get(code, {}).get("is_actor"):
                 continue
             override = state.territory_overrides.get(code)
+            if not self._is_annexed_override(override):
+                override = None
             occ = state.occupied_territories.get(code)
             stance = str(minor.get("stance", "independent"))
             owner_code = str(override["owner"]) if override else (
@@ -2413,6 +2427,8 @@ class SimulationEngine:
             if code in map_states:
                 continue
             override = state.territory_overrides.get(code)
+            if not self._is_annexed_override(override):
+                override = None
             occ = state.occupied_territories.get(code)
             owner_code = str(override["owner"]) if override else None
             suffix = ""
@@ -2447,11 +2463,17 @@ class SimulationEngine:
 
         # 动态吞并或战时占领的地图小国：补入 map_states 以驱动 Leaflet 原地变色与斜线占领纹
         geo_index = self._map_feature_index(state)
-        dynamic_codes = set(state.territory_overrides.keys()) | set(state.occupied_territories.keys())
+        dynamic_codes = {
+            code
+            for code, ov in state.territory_overrides.items()
+            if self._is_annexed_override(ov)
+        } | set(state.occupied_territories.keys())
         for code in sorted(dynamic_codes):
             if code in map_states:
                 continue
             override = state.territory_overrides.get(code)
+            if not self._is_annexed_override(override):
+                override = None
             occ = state.occupied_territories.get(code)
             feat = geo_index.get(code) or {}
             owner_code = str(override["owner"]) if override else None
@@ -2585,7 +2607,11 @@ class SimulationEngine:
         # `backend.subjects.subject_income` 按忠诚度与贡率计算，不再用固定分红）。
         player_code = str(state.config.get("player_country"))
         owned_extras = sum(
-            1 for ov in state.territory_overrides.values() if ov.get("owner") == player_code
+            1
+            for ov in state.territory_overrides.values()
+            if isinstance(ov, dict)
+            and ov.get("owner") == player_code
+            and self._is_annexed_override(ov)
         )
         if owned_extras:
             dividends["economy"] += 0.6 * owned_extras
@@ -2738,7 +2764,11 @@ class SimulationEngine:
         candidates: list[str] = []
         # 优先选择敌国已吞并或其势力范围内的真实地图小国
         for code, ov in state.territory_overrides.items():
-            if ov.get("owner") == enemy_code and code not in candidates:
+            if (
+                self._is_annexed_override(ov)
+                and ov.get("owner") == enemy_code
+                and code not in candidates
+            ):
                 candidates.append(code)
         for code in expand_map.get(enemy_code) or []:
             c = str(code)

@@ -72,6 +72,10 @@ AI_OCCUPY_FULL_WARSCORE = 55.0
 AI_SETTLE_WARSCORE = 35.0
 AI_WHITE_PEACE_WARSCORE = 5.0
 AI_WHITE_PEACE_MIN_TURNS = 3
+#: 僵持白和：前线长期贴 0 时，战分被补给/士气边拉偏也不会无限拖下去。
+AI_WHITE_PEACE_STALEMATE_TURNS = 5
+AI_WHITE_PEACE_STALEMATE_FRONTLINE = 5.0
+AI_WHITE_PEACE_STALEMATE_WARSCORE = 10.0
 AI_CEDE_COUNT = 2
 
 WAR_EXHAUSTION_START = 5.0
@@ -153,6 +157,9 @@ __all__ = [
     "AI_SETTLE_WARSCORE",
     "AI_WAR_LIMIT",
     "AI_WHITE_PEACE_MIN_TURNS",
+    "AI_WHITE_PEACE_STALEMATE_FRONTLINE",
+    "AI_WHITE_PEACE_STALEMATE_TURNS",
+    "AI_WHITE_PEACE_STALEMATE_WARSCORE",
     "AI_WHITE_PEACE_WARSCORE",
     "COUNTER_TABLE",
     "DEFENDER_STANCES",
@@ -714,7 +721,11 @@ def _legacy_contested_territories(state: Any, defenders: list[str]) -> list[str]
     out: list[str] = []
     overrides = _as_mapping(_field(state, "territory_overrides", {}))
     for code, override in overrides.items():
-        if isinstance(override, Mapping) and str(override.get("owner") or "") in defenders:
+        if not isinstance(override, Mapping):
+            continue
+        if str(override.get("status") or "").strip().lower() != "annexed":
+            continue
+        if str(override.get("owner") or "") in defenders:
             out.append(str(code))
     for code in defenders:
         for territory in _as_list(expand_map.get(code)):
@@ -1821,7 +1832,15 @@ def _transfer_province(state: Any, province_id: str, to_code: str) -> dict[str, 
 def _write_territory_overrides(
     state: Any, transfers: list[Mapping[str, Any]], *, status: str = "ceded"
 ) -> None:
-    """写 ``state.territory_overrides``：键沿用国家码，附省份级 ``province_transfers``。"""
+    """写 ``state.territory_overrides``：键沿用国家码，附省份级 ``province_transfers``。
+
+    有省份地图数据时区分局部割省与整国吞并：
+
+    - 割让后 ``from_code`` 仍有剩余省份 → 仅记 ``status="ceded"`` + ``province_transfers``，
+      不写国家级 ``owner``（省级易主以 ``provinceOverrides`` 为准，避免整国被误判易主/占领）；
+    - ``from_code`` 已无任何省份（真正全吞）→ 写国家级 ``owner`` 且 ``status="annexed"``；
+    - 无省份数据（旧存档 / 鸭子类型夹具）→ 保持旧结构兼容。
+    """
     if not transfers:
         return
     overrides = _ensure_map(state, "territory_overrides")
@@ -1834,16 +1853,34 @@ def _write_territory_overrides(
         by_from.setdefault(from_code, []).append(
             {"province_id": str(item.get("province_id")), "from": from_code, "to": to_code}
         )
+    provinces = _provinces(state)
     for from_code, items in by_from.items():
         to_code = items[0]["to"]
-        overrides[from_code] = {
-            "owner": to_code,
-            "owner_name": _display_name(state, to_code),
-            "status": str(status),
+        remaining = sum(
+            1
+            for province in provinces.values()
+            if isinstance(province, Mapping)
+            and str(province.get("owner_id") or "") == from_code
+        )
+        full_annex = bool(provinces) and remaining == 0
+        entry: dict[str, Any] = {
             "year": _current_year(state),
             "territory_name": _display_name(state, from_code),
             "province_transfers": items,
         }
+        if provinces and not full_annex:
+            entry["status"] = "ceded"
+        elif full_annex:
+            # 整国吞并：不保留 province_transfers，避免被前端/引擎误判为局部割省。
+            entry.pop("province_transfers", None)
+            entry["owner"] = to_code
+            entry["owner_name"] = _display_name(state, to_code)
+            entry["status"] = "annexed"
+        else:
+            entry["owner"] = to_code
+            entry["owner_name"] = _display_name(state, to_code)
+            entry["status"] = str(status)
+        overrides[from_code] = entry
 
 
 def end_war(
@@ -2195,8 +2232,14 @@ def run_ai_wars(
     settled: list[dict[str, Any]] = []
     for war_id, war in _ai_wars(state):
         att_ws = side_mean(war, "warscore", SIDE_ATTACKERS, 0.0)
+        att_fl = side_mean(war, "frontline", SIDE_ATTACKERS, 0.0)
         turns = _as_int(war.get("turn_count"), 0)
-        if abs(att_ws) <= AI_WHITE_PEACE_WARSCORE and turns >= AI_WHITE_PEACE_MIN_TURNS:
+        stalemate = (
+            turns >= AI_WHITE_PEACE_STALEMATE_TURNS
+            and abs(att_fl) <= AI_WHITE_PEACE_STALEMATE_FRONTLINE
+            and abs(att_ws) <= AI_WHITE_PEACE_STALEMATE_WARSCORE
+        )
+        if (abs(att_ws) <= AI_WHITE_PEACE_WARSCORE and turns >= AI_WHITE_PEACE_MIN_TURNS) or stalemate:
             result = end_war(state, war_id, "white_peace", truce_turns=4, dispatches=dispatches)
             settled.append({**result, "auto": "white_peace"})
             continue
