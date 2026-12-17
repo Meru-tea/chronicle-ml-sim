@@ -949,6 +949,8 @@ export async function performDiplomacy(code, actionId, card = null, peaceTerms =
     window.__eraMap?.setStates(store.game.mapStates, store.game.playerCode, store.game.neighbors, {
       territoryOverrides: store.game.territoryOverrides,
       activeWars: store.game.activeWars,
+      countries: store.game.countries,
+      provinceOverrides: store.game.provinceOverrides,
     });
     renderLegend();
 

@@ -131,9 +131,16 @@ export class MapLabels {
     this.neighbors = [];
     this.states = {};
     this.activeWars = [];
+    this.territoryOverrides = {};
+    this.provinceOverrides = {};
     this.mode = 'political';
     this.uvFlipU = false;
     this.uvFlipV = false;
+
+    this._effectiveAnchors = new Map();
+    this._effectiveTierRank = new Map();
+    this._ownedProvinceCounts = new Map();
+    this._staticProvinceCounts = new Map();
 
     this._needsDraw = true;
     this._arcDirty = true;
@@ -164,10 +171,11 @@ export class MapLabels {
   setMeta(provinces, countries) {
     this.provinces = Array.isArray(provinces) ? provinces.filter(Boolean) : [];
     this.countries = countries && typeof countries === 'object' ? countries : {};
-    /* province_id → province 预建索引：首都星标每帧都查，禁止每帧 new Map(...)。 */
+    /* province_id → province 预建索引：首都星标与动态领土连通块每帧/每次状态更新复用。 */
     this.provincesById = new Map(
       this.provinces.map((province) => [String(province?.province_id || ''), province]),
     );
+    this._rebuildOwnershipCache();
     this.requestDraw();
   }
 
@@ -193,14 +201,328 @@ export class MapLabels {
     this.theme = { ...base, ...(this._themeOverrides || {}) };
   }
 
-  setState({ playerCode, playerName, neighbors, states, activeWars, mode } = {}) {
+  setState({
+    playerCode,
+    playerName,
+    neighbors,
+    states,
+    activeWars,
+    territoryOverrides,
+    provinceOverrides,
+    mode,
+  } = {}) {
+    let ownershipChanged = false;
     if (playerCode !== undefined) this.playerCode = String(playerCode || '').toUpperCase() || null;
     if (playerName !== undefined) this.playerName = playerName || '';
     if (Array.isArray(neighbors)) this.neighbors = neighbors;
-    if (states && typeof states === 'object') this.states = states;
+    if (states && typeof states === 'object') {
+      this.states = states;
+      ownershipChanged = true;
+    }
     if (Array.isArray(activeWars)) this.activeWars = activeWars;
+    if (territoryOverrides && typeof territoryOverrides === 'object') {
+      this.territoryOverrides = territoryOverrides;
+      ownershipChanged = true;
+    }
+    if (provinceOverrides && typeof provinceOverrides === 'object') {
+      this.provinceOverrides = provinceOverrides;
+      ownershipChanged = true;
+    }
     if (mode) this.mode = mode;
+    if (ownershipChanged) this._rebuildOwnershipCache();
     this.requestDraw();
+  }
+
+  /* ------------------------------------------------------------ 动态归属与标签锚点 */
+
+  /**
+   * 标签层使用的省份实际所有者：
+   *   provinceOverrides.owner_id > territoryOverrides(仅整国吞并 annexed) > meta.owner_id。
+   * 注意：附庸（status === 'vassal'）仍是独立政治实体，保留自身国名标签，不并入宗主国名。
+   */
+  _labelOwnerOf(province) {
+    const override = this.provinceOverrides?.[province?.province_id];
+    if (override && override.owner_id) return String(override.owner_id).trim().toUpperCase();
+    const base = String(province?.owner_id || '').trim().toUpperCase();
+    const territory = this.territoryOverrides?.[base] || this.territoryOverrides?.[province?.owner_id];
+    if (territory && typeof territory === 'object') {
+      const status = String(territory.status || '').toLowerCase();
+      const isPartial = status === 'ceded'
+        || (Array.isArray(territory.province_transfers) && territory.province_transfers.length > 0);
+      if (!isPartial && status === 'annexed' && (territory.owner || territory.owner_code)) {
+        return String(territory.owner || territory.owner_code).trim().toUpperCase();
+      }
+    }
+    return base;
+  }
+
+  _isAnnexedCode(code) {
+    const key = String(code || '').trim().toUpperCase();
+    if (!key) return false;
+    const staticCount = this._staticProvinceCounts.get(key) || 0;
+    const ownedCount = this._ownedProvinceCounts.get(key) || 0;
+    if (staticCount > 0 && ownedCount === 0) return true;
+    const territory = this.territoryOverrides?.[key];
+    if (territory && typeof territory === 'object') {
+      const status = String(territory.status || '').toLowerCase();
+      const isPartial = status === 'ceded'
+        || (Array.isArray(territory.province_transfers) && territory.province_transfers.length > 0);
+      if (!isPartial && status === 'annexed') return true;
+    }
+    const state = this.states?.[key];
+    if (String(state?.status || '').toLowerCase() === 'annexed') return true;
+    return false;
+  }
+
+  _minZoomForArea(areaPx) {
+    if (areaPx >= 52000) return 1.0;
+    if (areaPx >= 12000) return 1.2;
+    if (areaPx >= 2600) return 2.4;
+    return 3.8;
+  }
+
+  _tierRankForArea(areaPx, meta) {
+    const baseRank = TIER_RANK[String(meta?.tier || '').toLowerCase()] || 0;
+    if (areaPx >= 52000) return Math.max(baseRank, TIER_RANK.superpower);
+    if (areaPx >= 12000) return Math.max(baseRank, TIER_RANK.major);
+    if (areaPx >= 2600) return Math.max(baseRank, TIER_RANK.regional);
+    return baseRank || TIER_RANK.minor;
+  }
+
+  /**
+   * 针对疆域发生变动（吞并扩张或割省缩减）的国家，按当前实控省份连通块
+   * 重算国名标注锚点（polylabel_uv / axis_angle_deg / axis_span_uv / area_px / min_zoom）。
+   */
+  _computeDynamicAnchorsForProvinces(provinces, meta) {
+    if (!provinces.length) return [];
+    const mapW = Math.max(1, Number(this.renderer?.projection?.width) || 4096);
+    const mapH = Math.max(1, Number(this.renderer?.projection?.height) || 2048);
+
+    /* 与烘焙器保持一致：国名锚点优先取本土（非殖民）省份，
+       避免列强吞并或割省后国名被面积更大的殖民地抢走；全为殖民地时再回退。 */
+    const nonColonial = provinces.filter((p) => !p?.is_colonial);
+    const targetProvinces = nonColonial.length ? nonColonial : provinces;
+
+    /* 1. 按 adjacency 拆分成若干实控连通块 */
+    const byId = new Map();
+    for (const p of targetProvinces) {
+      const pid = String(p?.province_id || '');
+      if (pid) byId.set(pid, p);
+    }
+    const visited = new Set();
+    const components = [];
+    for (const start of targetProvinces) {
+      const startId = String(start?.province_id || '');
+      if (!startId || visited.has(startId)) continue;
+      const queue = [start];
+      visited.add(startId);
+      const comp = [];
+      let compArea = 0;
+      while (queue.length) {
+        const cur = queue.shift();
+        comp.push(cur);
+        compArea += Math.max(1, Number(cur?.area_px) || 100);
+        const adj = Array.isArray(cur?.adjacency) ? cur.adjacency : [];
+        for (const nextId of adj) {
+          const nid = String(nextId || '');
+          if (visited.has(nid)) continue;
+          const neighbor = byId.get(nid);
+          if (!neighbor) continue;
+          visited.add(nid);
+          queue.push(neighbor);
+        }
+      }
+      components.push({ provinces: comp, area: compArea });
+    }
+    if (!components.length) return [];
+
+    components.sort((a, b) => b.area - a.area);
+    const selected = [components[0]];
+    if (components.length > 1 && components[1].area >= components[0].area * 0.25) {
+      selected.push(components[1]);
+    }
+
+    const anchors = [];
+    for (const comp of selected) {
+      const list = comp.provinces.filter((p) => Array.isArray(p?.polylabel_uv) && p.polylabel_uv.length >= 2);
+      if (!list.length) continue;
+
+      /* 以块内最大省的经度 u 为基准展开，避免跨日界线求均值跑偏 */
+      let refProv = list[0];
+      let refArea = Number(refProv.area_px) || 0;
+      for (const p of list) {
+        const a = Number(p.area_px) || 0;
+        if (a > refArea) {
+          refArea = a;
+          refProv = p;
+        }
+      }
+      const refU = Number(refProv.polylabel_uv[0]) || 0;
+
+      const pts = [];
+      let totalArea = 0;
+      let sumX = 0;
+      let sumY = 0;
+      for (const p of list) {
+        let u = Number(p.polylabel_uv[0]);
+        const v = Number(p.polylabel_uv[1]);
+        if (!Number.isFinite(u) || !Number.isFinite(v)) continue;
+        let du = u - refU;
+        if (du > 0.5) du -= 1;
+        else if (du < -0.5) du += 1;
+        const x = (refU + du) * mapW;
+        const y = v * mapH;
+        const area = Math.max(1, Number(p.area_px) || 100);
+        pts.push({ x, y, area, u: p.polylabel_uv[0], v });
+        totalArea += area;
+        sumX += x * area;
+        sumY += y * area;
+      }
+      if (!pts.length || totalArea <= 0) continue;
+
+      const cx = sumX / totalArea;
+      const cy = sumY / totalArea;
+
+      /* 若质心远离所有省份中心（如 C 形或群岛领土），回落到最靠近质心的省份内部 */
+      let anchorX = cx;
+      let anchorY = cy;
+      let nearest = pts[0];
+      let nearestDist = Infinity;
+      for (const pt of pts) {
+        const d = Math.hypot(pt.x - cx, pt.y - cy);
+        if (d < nearestDist) {
+          nearestDist = d;
+          nearest = pt;
+        }
+      }
+      const nearestR = Math.sqrt(nearest.area / Math.PI);
+      if (pts.length > 1 && nearestDist > Math.max(24, nearestR * 1.85)) {
+        anchorX = nearest.x;
+        anchorY = nearest.y;
+      }
+
+      /* 面积加权 PCA 求主轴倾角与跨度 */
+      let angleDeg = 0;
+      let spanPx = Math.sqrt(totalArea) * 1.15;
+      if (pts.length >= 2) {
+        let cxx = 0;
+        let cyy = 0;
+        let cxy = 0;
+        for (const pt of pts) {
+          const dx = pt.x - cx;
+          const dy = pt.y - cy;
+          const selfVar = pt.area / (2 * Math.PI);
+          cxx += pt.area * (dx * dx + selfVar);
+          cyy += pt.area * (dy * dy + selfVar);
+          cxy += pt.area * (dx * dy);
+        }
+        cxx /= totalArea;
+        cyy /= totalArea;
+        cxy /= totalArea;
+        const trace = cxx + cyy;
+        const diff = cxx - cyy;
+        const disc = Math.sqrt(diff * diff + 4 * cxy * cxy);
+        const lambda1 = (trace + disc) / 2;
+        const lambda2 = Math.max(1e-6, (trace - disc) / 2);
+        const theta = lambda1 / lambda2 >= 1.35 ? 0.5 * Math.atan2(2 * cxy, diff) : 0;
+        const ux = Math.cos(theta);
+        const uy = Math.sin(theta);
+
+        let minP = Infinity;
+        let maxP = -Infinity;
+        for (const pt of pts) {
+          const proj = (pt.x - cx) * ux + (pt.y - cy) * uy;
+          const r = Math.sqrt(pt.area / Math.PI) * 0.85;
+          if (proj - r < minP) minP = proj - r;
+          if (proj + r > maxP) maxP = proj + r;
+        }
+        spanPx = Math.max(maxP - minP, Math.sqrt(totalArea) * 1.1);
+        angleDeg = clamp((theta * 180) / Math.PI, -45, 45);
+      }
+
+      const normU = (((anchorX / mapW) % 1) + 1) % 1;
+      const normV = clamp(anchorY / mapH, 0, 1);
+      const minZoom = this._minZoomForArea(totalArea);
+
+      anchors.push({
+        polylabel_uv: [normU, normV],
+        axis_angle_deg: angleDeg,
+        axis_span_uv: spanPx / mapW,
+        area_px: Math.round(totalArea),
+        min_zoom: minZoom,
+        _dynamic: true,
+      });
+    }
+    void meta;
+    return anchors;
+  }
+
+  _rebuildOwnershipCache() {
+    this._effectiveAnchors.clear();
+    this._effectiveTierRank.clear();
+    this._ownedProvinceCounts.clear();
+    this._staticProvinceCounts.clear();
+
+    const currentByOwner = new Map();
+    const sameAsStatic = new Map();
+
+    for (const province of this.provinces) {
+      const staticOwner = String(province?.owner_id || '').trim().toUpperCase();
+      const effectiveOwner = this._labelOwnerOf(province);
+      if (staticOwner) {
+        this._staticProvinceCounts.set(staticOwner, (this._staticProvinceCounts.get(staticOwner) || 0) + 1);
+      }
+      if (!effectiveOwner) continue;
+      let list = currentByOwner.get(effectiveOwner);
+      if (!list) {
+        list = [];
+        currentByOwner.set(effectiveOwner, list);
+        sameAsStatic.set(effectiveOwner, true);
+      }
+      list.push(province);
+      if (effectiveOwner !== staticOwner) {
+        sameAsStatic.set(effectiveOwner, false);
+      }
+    }
+
+    for (const [code, list] of currentByOwner.entries()) {
+      this._ownedProvinceCounts.set(code, list.length);
+    }
+
+    const allCodes = new Set([
+      ...Object.keys(this.countries || {}).map((c) => String(c).trim().toUpperCase()),
+      ...currentByOwner.keys(),
+    ]);
+
+    for (const code of allCodes) {
+      if (!code) continue;
+      const meta = this.countries?.[code];
+      const staticCount = this._staticProvinceCounts.get(code) || 0;
+      const currentList = currentByOwner.get(code) || [];
+
+      /* 已完全失去所有省份或被标记为整国吞并 → 隐藏该国国名 */
+      if ((staticCount > 0 && currentList.length === 0) || (staticCount === 0 && this._isAnnexedCode(code))) {
+        this._effectiveAnchors.set(code, []);
+        continue;
+      }
+
+      const unchanged = staticCount > 0
+        && currentList.length === staticCount
+        && sameAsStatic.get(code) === true;
+
+      if (unchanged && Array.isArray(meta?.label_anchors) && meta.label_anchors.length) {
+        this._effectiveAnchors.set(code, meta.label_anchors);
+        this._effectiveTierRank.set(code, TIER_RANK[String(meta?.tier || '').toLowerCase()] || 0);
+      } else if (currentList.length > 0) {
+        const dynamicAnchors = this._computeDynamicAnchorsForProvinces(currentList, meta);
+        this._effectiveAnchors.set(code, dynamicAnchors);
+        const totalArea = currentList.reduce((acc, p) => acc + (Number(p?.area_px) || 0), 0);
+        this._effectiveTierRank.set(code, this._tierRankForArea(totalArea, meta));
+      } else if (Array.isArray(meta?.label_anchors) && meta.label_anchors.length) {
+        this._effectiveAnchors.set(code, meta.label_anchors);
+        this._effectiveTierRank.set(code, TIER_RANK[String(meta?.tier || '').toLowerCase()] || 0);
+      }
+    }
   }
 
   /* ------------------------------------------------------------ 生命周期 */
@@ -346,19 +668,26 @@ export class MapLabels {
     };
   }
 
+  getAnchorUv(code) {
+    return this._anchorUvFor(String(code || '').trim().toUpperCase());
+  }
+
   _anchorUvFor(code) {
-    const meta = this.countries?.[code];
-    const anchors = Array.isArray(meta?.label_anchors) ? meta.label_anchors : [];
+    const key = String(code || '').trim().toUpperCase();
+    if (!key) return null;
+    const dynamicAnchors = this._effectiveAnchors.get(key);
+    const meta = this.countries?.[key] || this.countries?.[code];
+    const anchors = Array.isArray(dynamicAnchors)
+      ? dynamicAnchors
+      : (Array.isArray(meta?.label_anchors) ? meta.label_anchors : []);
     if (anchors.length) {
       const best = anchors.reduce((acc, item) => (
         (Number(item?.area_px) || 0) > (Number(acc?.area_px) || 0) ? item : acc
       ), anchors[0]);
       return this._uv(best.polylabel_uv);
     }
-    const indices = Array.isArray(meta?.province_indices) ? meta.province_indices : null;
-    const list = indices
-      ? this.provinces.filter((p) => indices.includes(p.idx))
-      : this.provinces.filter((p) => String(p.owner_id || '').toUpperCase() === code);
+    if (Array.isArray(dynamicAnchors) && !dynamicAnchors.length) return null;
+    const list = this.provinces.filter((p) => this._labelOwnerOf(p) === key);
     if (!list.length) return null;
     let sx = 0;
     let sy = 0;
@@ -461,18 +790,19 @@ export class MapLabels {
     const mapWidth = this.renderer.projection.width;
     const candidates = [];
 
-    for (const [code, meta] of Object.entries(this.countries)) {
-      const anchors = Array.isArray(meta?.label_anchors) ? meta.label_anchors : [];
-      if (!anchors.length) continue;
+    for (const [code, anchors] of this._effectiveAnchors.entries()) {
+      if (!Array.isArray(anchors) || !anchors.length) continue;
+      const meta = this.countries?.[code];
       const name = this._countryName(code);
       if (!name) continue;
       const isPlayer = code === this.playerCode;
-      const tierRank = TIER_RANK[String(meta?.tier || '').toLowerCase()] || 0;
-      /* 皇帝标记以烘焙 meta 为准；meta 无此字段时才回退运行时 state。 */
-      const isHreEmperor = meta?.is_hre_emperor !== undefined
-        ? meta.is_hre_emperor === true
-        : (this.states?.[code]?.is_hre_emperor === true
-          || this.states?.[code.toUpperCase()]?.is_hre_emperor === true);
+      const tierRank = this._effectiveTierRank.get(code)
+        ?? (TIER_RANK[String(meta?.tier || '').toLowerCase()] || 0);
+      /* 皇帝标记优先取运行时 state（支持吞并后皇位继任转移），缺省回退烘焙 meta。 */
+      const runtimeState = this.states?.[code] || this.states?.[code.toUpperCase()];
+      const isHreEmperor = runtimeState?.is_hre_emperor !== undefined
+        ? runtimeState.is_hre_emperor === true
+        : meta?.is_hre_emperor === true;
       for (const anchor of anchors) {
         const minZoom = Number.isFinite(Number(anchor.min_zoom)) ? Number(anchor.min_zoom) : 0;
         const alpha = smoothstep(minZoom, minZoom + 0.55, zoom);
@@ -511,7 +841,7 @@ export class MapLabels {
           angle: normalizeAngle(anchor.axis_angle_deg),
           uv: (() => {
             const uv = this._uv(anchor.polylabel_uv);
-            const off = LABEL_UV_OFFSETS[code];
+            const off = anchor._dynamic ? null : LABEL_UV_OFFSETS[code];
             if (off) {
               uv.u = ((uv.u + off[0]) % 1 + 1) % 1;
               uv.v = clamp(uv.v + off[1], 0, 1);
@@ -720,9 +1050,12 @@ export class MapLabels {
     const byId = this.provincesById;
     const radius = 6.5;
     for (const [code, state] of Object.entries(this.states)) {
+      const key = String(code || '').trim().toUpperCase();
+      if (this._isAnnexedCode(key)) continue;
       const capitalPid = state?.capital_province;
       const capitalUv = Array.isArray(state?.capital_uv) ? state.capital_uv : null;
       const province = capitalPid ? byId.get(String(capitalPid)) : null;
+      if (province && this._labelOwnerOf(province) !== key) continue;
       if (!capitalUv && (!province || !province.polylabel_uv)) continue;
       const uv = this._uv(capitalUv || province.polylabel_uv);
       const copies = this.renderer.uvToLocalCopies(uv.u, uv.v);
@@ -740,7 +1073,6 @@ export class MapLabels {
         ctx.stroke();
         ctx.restore();
       }
-      void code;
     }
   }
 
@@ -758,12 +1090,15 @@ export class MapLabels {
     ctx.lineJoin = 'round';
     ctx.font = `500 ${fontPx.toFixed(1)}px ${FONT_STACK}`;
 
-    const capitalPids = new Set(
-      Object.values(this.states || {})
-        .map((state) => state?.capital_province)
-        .filter(Boolean)
-        .map(String),
-    );
+    const capitalPids = new Set();
+    for (const [code, state] of Object.entries(this.states || {})) {
+      const key = String(code || '').trim().toUpperCase();
+      const pid = state?.capital_province;
+      if (!pid || this._isAnnexedCode(key)) continue;
+      const prov = this.provincesById.get(String(pid));
+      if (prov && this._labelOwnerOf(prov) !== key) continue;
+      capitalPids.add(String(pid));
+    }
     for (const province of this.provinces) {
       const name = capitalPids.has(String(province.province_id || ''))
         ? `★ ${province.display_name}`

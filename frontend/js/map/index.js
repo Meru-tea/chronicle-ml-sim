@@ -512,6 +512,8 @@ export class EraMap {
       neighbors: this.neighbors,
       states: this.states,
       activeWars: this.activeWars,
+      territoryOverrides: this.territoryOverrides,
+      provinceOverrides: this.provinceOverrides,
       mode: this.mode,
     });
     this.renderer.setAnimate(this._wantsAnimation());
@@ -921,14 +923,16 @@ export class EraMap {
   screenPointFor(code) {
     const key = normalizeCode(code);
     if (!key) return null;
-    const meta = this.countries?.[key];
-    const anchors = Array.isArray(meta?.label_anchors) ? meta.label_anchors : [];
-    let uv = null;
-    if (anchors.length) {
-      const best = anchors.reduce((acc, item) => (
-        (Number(item?.area_px) || 0) > (Number(acc?.area_px) || 0) ? item : acc
-      ), anchors[0]);
-      uv = this.metaUvToTex(best.polylabel_uv);
+    let uv = this.labels?.getAnchorUv?.(key) || null;
+    if (!uv) {
+      const meta = this.countries?.[key];
+      const anchors = Array.isArray(meta?.label_anchors) ? meta.label_anchors : [];
+      if (anchors.length) {
+        const best = anchors.reduce((acc, item) => (
+          (Number(item?.area_px) || 0) > (Number(acc?.area_px) || 0) ? item : acc
+        ), anchors[0]);
+        uv = this.metaUvToTex(best.polylabel_uv);
+      }
     }
     if (!uv) {
       const list = this.provinces.filter((province) => normalizeCode(province.owner_id) === key);
